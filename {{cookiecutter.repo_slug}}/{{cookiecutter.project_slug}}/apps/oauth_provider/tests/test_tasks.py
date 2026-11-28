@@ -92,7 +92,7 @@ def test_the_beat_runs_it_daily():
     entry = beat_schedule()["clear_expired_tokens"]
 
     assert entry["task"] == clear_expired_tokens.name
-    assert (entry["schedule"].hour, entry["schedule"].minute) == ({4}, {30})
+    assert (entry["schedule"].hour, entry["schedule"].minute) == ({0}, {0})
 {%- else %}
 
 

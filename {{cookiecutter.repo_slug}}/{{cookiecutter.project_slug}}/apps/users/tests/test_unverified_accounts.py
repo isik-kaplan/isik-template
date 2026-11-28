@@ -104,7 +104,7 @@ def test_the_beat_runs_it_daily():
     entry = beat_schedule()["remove_unverified_accounts"]
 
     assert entry["task"] == remove_unverified_accounts.name
-    assert (entry["schedule"].hour, entry["schedule"].minute) == ({4}, {45})
+    assert (entry["schedule"].hour, entry["schedule"].minute) == ({0}, {0})
 {%- else %}
 
 

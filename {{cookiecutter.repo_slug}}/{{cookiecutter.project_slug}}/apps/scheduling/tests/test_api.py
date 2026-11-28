@@ -25,7 +25,7 @@ def staff(signed_in):
 def test_staff_see_every_task_with_what_they_may_do_to_it(client, staff):
     tasks = {task["name"]: task for task in client.get(TASKS).json()["results"]}
 
-    assert tasks["clear_expired_tokens"]["code"]["crontab"] == "30 4 * * *"
+    assert tasks["clear_expired_tokens"]["code"]["crontab"] == "0 0 * * *"
     assert tasks["clear_expired_tokens"]["may"] == ["view", "pause", "run_now"]
     assert tasks["isik.features.sweep"]["effective"]["every"] == 3600
 
