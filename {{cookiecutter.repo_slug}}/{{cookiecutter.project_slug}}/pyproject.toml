@@ -7,7 +7,7 @@ dependencies = [
     # Below 6.1 until mail settings move to its MAILERS.
     "django>=6.0,<6.1",
     "psycopg[binary]>=3.2.0",
-    "isik[django,drf,sentry,celery,notifications,push{{ ",sms" if cookiecutter.phone != "none" }}{{ ",scheduling" if cookiecutter.background_jobs == "celery-with-beat" }}]>={{ cookiecutter.isik_version }}",
+    "isik[django,drf,sentry,celery,notifications,push{{ ",sms" if cookiecutter.phone != "none" }},scheduling]>={{ cookiecutter.isik_version }}",
     "pyuwsgi>=2.0.28",
     "python-dotenv>=1.0.0",
     "drf-spectacular>=0.27.0",
@@ -24,9 +24,7 @@ dependencies = [
     "cryptography>=49.0.0",
     "requests>=2.32.0",
     "celery>=5.5.0",
-{%- if cookiecutter.background_jobs != "inline" %}
     "django-celery-results>=2.6.0",
-{%- endif %}
     "django-storages[s3]>=1.14.0",
     "redis>=8.1.0",
 ]

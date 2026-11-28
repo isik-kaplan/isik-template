@@ -1,16 +1,11 @@
-"""Expired tokens are deleted on a schedule{% if cookiecutter.background_jobs == "celery-with-beat" %} (the beat){% else %} (uWSGI's cron){% endif %}, and only expired ones."""
+"""Expired tokens are deleted on a schedule (the beat), and only expired ones."""
 
 from datetime import timedelta
 
 import pytest
-{%- if cookiecutter.background_jobs != "celery-with-beat" %}
-from django.conf import settings
-{%- endif %}
 from django.core.management import call_command
 from django.utils import timezone
-{%- if cookiecutter.background_jobs == "celery-with-beat" %}
 from isik.django.scheduling import beat_schedule
-{%- endif %}
 from oauth2_provider.models import get_access_token_model, get_grant_model, get_id_token_model, get_refresh_token_model
 
 from apps.oauth_provider import tasks
@@ -85,7 +80,6 @@ def test_the_command_runs_the_same_cleanup(application):
     call_command("clear_expired_tokens")
 
     assert not AccessToken.objects.filter(pk=dead.pk).exists()
-{%- if cookiecutter.background_jobs == "celery-with-beat" %}
 
 
 def test_the_beat_runs_it_daily():
@@ -93,11 +87,3 @@ def test_the_beat_runs_it_daily():
 
     assert entry["task"] == clear_expired_tokens.name
     assert (entry["schedule"].hour, entry["schedule"].minute) == ({0}, {0})
-{%- else %}
-
-
-def test_the_cron_runs_it_daily():
-    uwsgi = (settings.BASE_DIR / "uwsgi.ini").read_text()
-
-    assert "cron2 = hour=4,minute=30,unique=1 python manage.py clear_expired_tokens" in uwsgi
-{%- endif %}

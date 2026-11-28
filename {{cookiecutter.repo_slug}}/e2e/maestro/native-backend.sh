@@ -12,8 +12,7 @@ value() { sed -n "s/^{{ cookiecutter.config_prefix }}__$1=//p" .env; }
 cache="$(value CACHE__BACKEND)"
 cache="${cache:-{{ cookiecutter.cache }}}"
 
-brew install postgresql@18 mailpit $([ "$cache" = redis ] && echo redis)
-{%- if cookiecutter.background_jobs != "inline" %} rabbitmq{% endif %}
+brew install postgresql@18 mailpit $([ "$cache" = redis ] && echo redis) rabbitmq
 {%- if cookiecutter.languages.split(',') | length > 1 %} gettext{% endif %}
 
 pg="$(brew --prefix postgresql@18)/bin"
@@ -26,7 +25,6 @@ pg="$(brew --prefix postgresql@18)/bin"
 if [ "$cache" = redis ]; then
   redis-server --bind 127.0.0.1 --requirepass "$(value CACHE__PASSWORD)" --daemonize yes --logfile "$state/redis.log"
 fi
-{%- if cookiecutter.background_jobs != "inline" %}
 
 # The stack's own broker settings, which RabbitMQ 4 needs for Celery.
 # In the background and polled: await_startup gives up at once on a node that hasn't registered yet.
@@ -40,7 +38,6 @@ rabbitmq-diagnostics -q ping >/dev/null || { cat "$state/rabbitmq.log" >&2; exit
 rabbitmqctl await_startup --timeout 120
 rabbitmqctl add_user "$(value BROKER__USER)" "$(value BROKER__PASSWORD)"
 rabbitmqctl set_permissions -p / "$(value BROKER__USER)" ".*" ".*" ".*"
-{%- endif %}
 
 mailpit --smtp 127.0.0.1:1025 --listen 127.0.0.1:8025 >"$state/mailpit.log" 2>&1 &
 python3 -m http.server 8026 --bind 127.0.0.1 --directory "$state/sms" >"$state/sms.log" 2>&1 &
@@ -48,9 +45,7 @@ python3 -m http.server 8026 --bind 127.0.0.1 --directory "$state/sms" >"$state/s
 # Where the stack's containers find each of these, here on this machine; the rest is e2e/.env's.
 export {{ cookiecutter.config_prefix }}__DB__HOST=127.0.0.1
 export {{ cookiecutter.config_prefix }}__CACHE__HOST=127.0.0.1
-{%- if cookiecutter.background_jobs != "inline" %}
 export {{ cookiecutter.config_prefix }}__BROKER__HOST=127.0.0.1
-{%- endif %}
 export {{ cookiecutter.config_prefix }}__EMAIL__BACKEND=smtp
 export {{ cookiecutter.config_prefix }}__EMAIL__SMTP__HOST=127.0.0.1
 export {{ cookiecutter.config_prefix }}__EMAIL__SMTP__PORT=1025
@@ -69,11 +64,9 @@ uv run python manage.py compilemessages -i .venv -i mutants
 uv run python manage.py migrate
 uv run python manage.py createcachetable
 uv run python manage.py setup
-{%- if cookiecutter.background_jobs != "inline" %}
 # Threads, not forks: a forked worker on macOS can die or hang in the system's networking. From .venv, not
 # uv run, which holds uv's cache lock while it runs and leaves the job's cache save waiting on it.
 PYTHONUNBUFFERED=1 .venv/bin/celery -A {{ cookiecutter.project_slug }} worker --pool threads --loglevel INFO >"$state/worker.log" 2>&1 &
-{%- endif %}
 # Port 80 is root's; -E keeps the settings above.
 sudo -E PYTHONUNBUFFERED=1 .venv/bin/python manage.py runserver 127.0.0.1:80 --noreload >"$state/backend.log" 2>&1 &
 for _ in $(seq 60); do

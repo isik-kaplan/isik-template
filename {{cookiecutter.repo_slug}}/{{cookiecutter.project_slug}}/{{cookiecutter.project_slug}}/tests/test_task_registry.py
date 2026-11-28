@@ -18,9 +18,4 @@ def test_every_task_beat_sends_is_one_a_fresh_worker_knows():
 
     scheduled, unknown = result.stdout.splitlines()[-1].split(" ", 1)
     assert unknown == "[]"
-{%- if cookiecutter.background_jobs == "celery-with-beat" %}
     assert int(scheduled) > 0
-{%- else %}
-    # Nothing runs on a schedule without beat.
-    assert int(scheduled) == 0
-{%- endif %}

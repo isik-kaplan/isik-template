@@ -1,11 +1,10 @@
 {
   "project_name": "Minimal Project",
-  "description": "The smallest stack: no mobile app, English only, external TLS, inline tasks, files on disk.",
+  "description": "The smallest stack: no mobile app, English only, external TLS, files on disk.",
   "author_name": "Test Author",
   "author_email": "test@example.test",
   "domain": "minimal.test",
   "license": "Apache-2.0",
-  "background_jobs": "inline",
   "storage": "disk",
   "cache": "database",
   "webhooks": "none"

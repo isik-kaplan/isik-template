@@ -84,7 +84,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        context: [minimal, self-tls, beat-disk-self-tls, celery-disk, inline-garage-self-tls]
+        context: [minimal, self-tls, disk-self-tls, disk-redis, garage-self-tls]
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v3

@@ -1,13 +1,9 @@
 import { GroupForm } from '@/components/app-admin/GroupForm'
-{%- if cookiecutter.background_jobs == "celery-with-beat" %}
 import { ScheduledTaskActions } from '@/components/app-admin/ScheduledTaskActions'
-{%- endif %}
 import { SiteSettingsForm } from '@/components/app-admin/SiteSettingsForm'
-{%- if cookiecutter.background_jobs == "celery-with-beat" %}
 
 import type { Translate } from '@/i18n/config'
 import { scheduleLabel } from '@/lib/scheduledTasks'
-{%- endif %}
 
 import { freshDom } from '../../support/dom'
 import { calls, navigation, toast } from '../../support/requests'
@@ -149,7 +145,6 @@ describe('the site settings', () => {
       }
     )
 })
-{%- if cookiecutter.background_jobs == "celery-with-beat" %}
 
 describe('a scheduled task', () => {
   test.prop([fc.subarray(['view', 'pause', 'run_now']), fc.boolean()])(
@@ -204,4 +199,3 @@ describe('a scheduled task', () => {
       )
   )
 })
-{%- endif %}

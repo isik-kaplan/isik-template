@@ -28,18 +28,12 @@ or point real DNS at these subdomains if deploying to the real domain instead.
 docker compose build
 docker compose up -d
 ```
-
-{%- if cookiecutter.background_jobs != "inline" %}
-Split rather than `up -d --build` in one shot: {% if cookiecutter.background_jobs == "celery-with-beat" %}`worker`/`scheduler` share{% else %}`worker` shares{% endif %} `backend`'s image tag
+Split rather than `up -d --build` in one shot: `worker`/`scheduler` share `backend`'s image tag
 with no `build:` of their own, and starting them before that build finishes tagging the image can
 race compose into trying to pull it instead of using what was just built.
-{%- endif %}
-{%- set services = ["database"] %}
-{%- if cookiecutter.background_jobs != "inline" %}{% set _ = services.append("broker") %}{% endif %}
+{%- set services = ["database"] %}{% set _ = services.append("broker") %}
 {%- if cookiecutter.storage != "disk" %}{% set _ = services.append("storage") %}{% endif %}
-{%- set _ = services.append("backend") %}
-{%- if cookiecutter.background_jobs != "inline" %}{% set _ = services.append("worker") %}{% endif %}
-{%- if cookiecutter.background_jobs == "celery-with-beat" %}{% set _ = services.append("scheduler") %}{% endif %}
+{%- set _ = services.append("backend") %}{% set _ = services.append("worker") %}{% set _ = services.append("scheduler") %}
 
 Brings up `{{ services|join("`, `") }}`, `frontend`, and `server` (nginx,
 {%- if cookiecutter.tls_termination == "self" %}
@@ -55,33 +49,19 @@ local development to a real deployment, which generates strong secrets and promp
 domain/SMTP/OAuth/Sentry config instead of leaving `.env.example`'s dev defaults in place.
 
 ## Background jobs
-{% if cookiecutter.background_jobs == "inline" %}
-There is no broker and no worker. Tasks are still Celery tasks (`@shared_task(base=OnCommitTask)`,
-called with `.delay()`), but `CELERY_TASK_ALWAYS_EAGER` runs each one in the process that asked for
-it, once that request's transaction commits. A failing task is logged with its traceback and never
-fails the response. What that costs:
 
-- The request waits for the task, and for the notifications its writes fanned out - mail and webhooks
-  included.
-- A `countdown` or `eta` is not waited for, and a retry runs at once rather than later.
-- Nothing runs on a schedule but uWSGI's minute cron, `manage.py notices --work` (see Notifications).
-
-To move to a worker, regenerate with `background_jobs` set to `celery` or `celery-with-beat` and
-carry over the `broker` and `worker` services, the `BROKER__*` settings and
-`django-celery-results`; no task changes.
-{% else %}
-Tasks are Celery tasks over RabbitMQ (`broker`), run by `worker`{% if cookiecutter.background_jobs == "celery-with-beat" %}; `scheduler` runs Celery beat
+Tasks are Celery tasks over RabbitMQ (`broker`), run by `worker`; `scheduler` runs Celery beat
 on isik's scheduler, from the tasks declared in `apps/scheduling/declarations.py`; staff pause or run them from the
-admin's Scheduled tasks{% endif %}. Every task takes
+admin's Scheduled tasks. Every task takes
 `base=OnCommitTask`, so it is dispatched once the transaction that asked for it commits, and its
 history rows name whoever caused it.
-{% endif %}
+
 ## Object storage
 
 Uploads (`FileField`/`ImageField`, anything through `default_storage`) go where
 `{{ cookiecutter.config_prefix }}__STORAGE__BACKEND` says, `{{ "disk" if cookiecutter.storage == "disk" else "s3" }}` by default:
 
-- **disk**: under `/media` on the `media` volume, mounted into the backend{% if cookiecutter.background_jobs != "inline" %} and the worker{% endif %}, and read-only into
+- **disk**: under `/media` on the `media` volume, mounted into the backend and the worker, and read-only into
   nginx. Back that volume up.
 - **s3**: a bucket, through django-storages. Either the `storage` service, a one-node
   [Garage](https://garagehq.deuxfleurs.fr/) that runs under the `local-storage` compose profile, with its
@@ -311,7 +291,7 @@ it. Both are told by mail.
 Both are isik's (`isik.django.apps.accounts`); which rows go and which stay is `apps/users/erasures.py`, and a
 model with a key to the user model that neither cascades nor is registered there fails `check`. For a backend
 of your own, any class with `delete(user)`, set `ISIK["DJANGO"]["ACCOUNTS"]["DELETION_BACKEND"]` in settings.py.
-Due accounts are deleted hourly ({% if cookiecutter.background_jobs == "celery-with-beat" %}beat{% else %}uWSGI's cron{% endif %}, `manage.py delete_due_accounts`).
+Due accounts are deleted hourly (beat, `manage.py delete_due_accounts`).
 
 ## Signing in to other apps with this one
 
@@ -344,7 +324,7 @@ Those moves are `apps/oauth_provider/services.py`'s alone: triggers refuse an ap
 scope, written from anywhere else - a shell, a stray `update()` - and check constraints
 keep DOT's own columns from skipping the consent question or naming a grant this project does not
 serve. Expired
-tokens and spent grants are deleted daily ({% if cookiecutter.background_jobs == "celery-with-beat" %}beat{% else %}uWSGI's cron{% endif %}, `manage.py clear_expired_tokens`).
+tokens and spent grants are deleted daily (beat, `manage.py clear_expired_tokens`).
 
 Beyond signing somebody in, an app can ask to act for them on the API. Its scopes are this project's
 permissions (`apps/users/permissions.py`, the `where:action:what` names), and only the delegatable
@@ -396,15 +376,10 @@ unread inbox count.
 Each kind declares its `label`, `description` and `message` in `kinds.py`, rendered in the request's
 language: `/v0/notifications/kinds/` lists every kind with what the caller gets of it and whether they may
 change it, and every inbox item carries its sentence, so a client needs no text of its own for either.
-{% if cookiecutter.background_jobs == "celery-with-beat" %}
+
 Fan-out, the reaper (retries due, stranded deliveries) and pruning run from `scheduler`'s beat
 (isik declares them; `apps/scheduling/declarations.py` changes any).
-{% else %}
-There is no beat, so a write that left a notice waiting starts its fan-out once it commits
-(`FanOutAfterWritesMiddleware`, and `FAN_OUT_AFTER_TASKS` for tasks), and uWSGI runs
-`manage.py notices --work` every minute for the rest: retries that fell due, notices written outside a
-request (psql, a script) and pruning.
-{% endif %}{% if cookiecutter.webhooks != "none" %}
+{% if cookiecutter.webhooks != "none" %}
 **Webhooks** ({% if cookiecutter.webhooks == "staff" %}the deployment's, registered by staff{% else %}each user's own, sent only that user's notices{% endif %}): `/v0/notifications/endpoints/`.
 Registering or editing one asks somebody to prove it is them, and its secret is shown once. Each delivery
 is signed in `X-{{ cookiecutter.project_slug.replace("_", "-") }}-Signature` - the slug, not the display
@@ -429,8 +404,8 @@ declared in `apps/features/declarations.py`:
 
 `/v0/settings/` lists each setting with its value and why it is that value, and takes a change under the
 version it read (If-Match); `/v0/features/` lists what a person has. The profile's Settings tab is one
-component reading both. A grant ending changes things with no write, so a sweep says so: {% if cookiecutter.background_jobs == "celery-with-beat" %}one runs at the
-next boundary a grant has (`SWEEP: "next_boundary"`), with beat running it hourly as a backstop{% else %}uWSGI runs `manage.py features --sweep` every minute{% endif %}. Deleting a person erases their grants and settings, with
+component reading both. A grant ending changes things with no write, so a sweep says so: one runs at the
+next boundary a grant has (`SWEEP: "next_boundary"`), with beat running it hourly as a backstop. Deleting a person erases their grants and settings, with
 their history, in the same transaction.
 
 ## Permissions

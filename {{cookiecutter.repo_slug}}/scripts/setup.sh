@@ -88,9 +88,7 @@ set_var "${PREFIX}__SECRET_KEY" "$(random_hex 32)"
 # A Fernet key: 32 random bytes, url-safe base64.
 set_var "${PREFIX}__CREDENTIAL_KEY" "$(openssl rand -base64 32 | tr '+/' '-_')"
 set_var "${PREFIX}__DB__PASSWORD" "$(random_hex 24)"
-{%- if cookiecutter.background_jobs != "inline" %}
 set_var "${PREFIX}__BROKER__PASSWORD" "$(random_hex 24)"
-{%- endif %}
 set_var "${PREFIX}__CACHE__PASSWORD" "$(random_hex 24)"
 set_var "${PREFIX}__FRONTEND_KEY" "$(random_hex 32)"
 

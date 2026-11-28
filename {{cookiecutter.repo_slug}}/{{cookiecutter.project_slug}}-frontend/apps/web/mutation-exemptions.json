@@ -1817,7 +1817,6 @@
       ]
     }
   ],
-{%- if cookiecutter.background_jobs == "celery-with-beat" %}
   "src/app/admin/scheduled-tasks/page.tsx": [
     {
       "mutator": "ArrayDeclaration",
@@ -1854,7 +1853,6 @@
       ]
     }
   ],
-{%- endif %}
   "src/app/admin/settings/page.tsx": [
     {
       "mutator": "ArrayDeclaration",

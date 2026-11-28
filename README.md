@@ -78,11 +78,8 @@ client requested it, so a mobile version of those routes would never actually be
 everything else in this template, `include_mobile` is opt-in: most generated projects don't want a
 companion mobile app, unlike (say) Celery, which nearly all of them eventually do.
 
-`background_jobs` picks how tasks run: `celery-with-beat` (default) brings RabbitMQ, a Celery worker
-and a beat scheduler; `celery` the worker without the scheduler; `inline` no broker and no worker -
-tasks keep the same `@shared_task`/`.delay()` code and run in the request that asked for them, once
-it commits (`CELERY_TASK_ALWAYS_EAGER`). `storage` picks where uploads go: `garage` (default)
-bundles a one-node [Garage](https://garagehq.deuxfleurs.fr/) S3 for development, tests and production;
+Every project runs background tasks on Celery: RabbitMQ, a worker and beat. `storage` picks where
+uploads go: `garage` (default) bundles a one-node [Garage](https://garagehq.deuxfleurs.fr/) S3 for development, tests and production;
 `s3` keeps that Garage for development and tests only and points production at a provider; `disk`
 writes to a Docker volume through Django's `FileSystemStorage`, with no storage service at all. In
 all three no stored file is public: a view decides who may have one and answers with
@@ -131,12 +128,11 @@ result at increasing cost:
   suite (100% coverage) against a real database and, unless files go to disk, Garage. One CI job per
   context, side by side.
 
-The answers that change what the backend runs (`background_jobs`, `storage`, `tls_termination`,
-`cache`) are covered pairwise rather than in every combination: every answer meets every answer of the other two
-somewhere. "default" plus the five contexts in `test_backend.py` do that for the backend suite, with
+The answers that change what the backend runs (`storage`, `tls_termination`, `cache`) are covered
+pairwise rather than in every combination: every answer meets every answer of the others somewhere. "default" plus the five contexts in `test_backend.py` do that for the backend suite, with
 `garage` and `s3` counted as one there, since they render the same code; `PAIRWISE` in
 `tests/conftest.py` does it with all three storage answers for the cheaper bake-and-validate checks in
-`test_docker_compose.py`. The smallest stack is "minimal" (`inline` tasks, `disk` storage).
+`test_docker_compose.py`. The smallest stack is "minimal" (`disk` storage).
 
 The "default" context (`include_mobile: true` and two languages - the "everything on"
 configuration, with the OIDC test IdP its `e2e/.env` switches on) has its backend build/coverage, backend-mutation, frontend

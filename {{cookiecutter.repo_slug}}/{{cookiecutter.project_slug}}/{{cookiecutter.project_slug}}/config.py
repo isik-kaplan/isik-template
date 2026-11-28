@@ -21,14 +21,12 @@ CONFIG = config(
             "HOST": string(),
             "PORT": string(),
         },
-{%- if cookiecutter.background_jobs != "inline" %}
         "BROKER": {
             "USER": string(),
             "PASSWORD": string(),
             "HOST": string(),
             "PORT": string(),
         },
-{%- endif %}
         "CACHE": {
             # redis or database: where rate limits count.
             "BACKEND": string(missing_default={{ cookiecutter.cache|tojson }}),

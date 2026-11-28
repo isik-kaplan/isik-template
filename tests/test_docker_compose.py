@@ -164,26 +164,17 @@ def test_nginx_is_on_a_network_docker_publishes_ports_from(cookies, context_name
     assert server["ports"]
 
 
-@pytest.mark.parametrize(
-    ("context_name", "expected"),
-    [
-        ("default", {"broker", "worker", "scheduler"}),
-        ("self-tls", {"broker", "worker"}),
-        ("minimal", set()),
-    ],
-)
-def test_background_jobs_decide_the_broker_worker_and_scheduler(cookies, context_name, expected):
+@pytest.mark.parametrize("context_name", ["default", "self-tls", "minimal"])
+def test_every_project_runs_a_broker_a_worker_and_beat(cookies, context_name):
     result = cookies.bake(extra_context=load_context(context_name))
     assert result.exit_code == 0
 
     services = _services(result.project_path)
-    assert {"broker", "worker", "scheduler"} & set(services) == expected
-    assert ("broker" in services["backend"]["depends_on"]) == bool(expected)
-    assert (result.project_path / "broker").exists() == bool(expected)
-    assert ("BROKER__" in (result.project_path / ".env.example").read_text()) == bool(expected)
-
-
-JOBS = {"celery-with-beat": {"broker", "worker", "scheduler"}, "celery": {"broker", "worker"}, "inline": set()}
+    assert {"broker", "worker", "scheduler"} <= set(services)
+    assert "broker" in services["backend"]["depends_on"]
+    assert (result.project_path / "broker").exists()
+    assert "BROKER__" in (result.project_path / ".env.example").read_text()
+    assert not (result.project_path / result.context["project_slug"] / "uwsgi.ini").read_text().count("cron2")
 
 
 def test_pairwise_meets_every_answer_with_every_other():
@@ -192,7 +183,6 @@ def test_pairwise_meets_every_answer_with_every_other():
         wanted = set(itertools.product(set(answers[first]), set(answers[second])))
         assert {(row[first], row[second]) for row in PAIRWISE} == wanted
     assert [set(column) for column in answers] == [
-        set(JOBS),
         {"garage", "s3", "disk"},
         {"external", "self"},
         {"redis", "database"},
@@ -200,13 +190,10 @@ def test_pairwise_meets_every_answer_with_every_other():
     ]
 
 
-@pytest.mark.parametrize(("background_jobs", "storage", "tls_termination", "cache", "webhooks"), PAIRWISE)
-def test_every_pair_of_answers_bakes_a_stack_that_holds_together(
-    cookies, background_jobs, storage, tls_termination, cache, webhooks
-):
+@pytest.mark.parametrize(("storage", "tls_termination", "cache", "webhooks"), PAIRWISE)
+def test_every_pair_of_answers_bakes_a_stack_that_holds_together(cookies, storage, tls_termination, cache, webhooks):
     """Config only: the answers that run code are tested for real by test_backend.py's contexts."""
     answers = {
-        "background_jobs": background_jobs,
         "storage": storage,
         "tls_termination": tls_termination,
         "cache": cache,
@@ -221,7 +208,7 @@ def test_every_pair_of_answers_bakes_a_stack_that_holds_together(
         ["docker", "compose", "config", "--quiet"], cwd=project_path / "e2e", capture_output=True, text=True
     )
     assert e2e.returncode == 0, e2e.stderr
-    assert {"broker", "worker", "scheduler"} & set(services) == JOBS[background_jobs]
+    assert {"broker", "worker", "scheduler"} <= set(services)
     # Garage runs only under its profile, which .env.example turns on when a bucket is the default.
     assert ("storage" in services) == (storage != "disk")
     assert ("certbot" in services) == (tls_termination == "self")

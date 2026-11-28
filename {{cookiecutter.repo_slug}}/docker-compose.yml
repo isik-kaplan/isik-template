@@ -19,8 +19,6 @@ services:
       retries: 5
     restart: unless-stopped
 
-{%- if cookiecutter.background_jobs != "inline" %}
-
   broker:
     build:
       context: ./broker
@@ -36,8 +34,6 @@ services:
       interval: 10s
       timeout: 10s
       retries: 10
-
-{%- endif %}
 
 
   # Rate-limit counts and the cache: nothing in it needs to survive a restart, so no persistence.
@@ -123,10 +119,8 @@ services:
     depends_on:
       database:
         condition: service_healthy
-{%- if cookiecutter.background_jobs != "inline" %}
       broker:
         condition: service_healthy
-{%- endif %}
       cache:
         condition: service_healthy
         # Only while the redis profile runs it.
@@ -143,7 +137,6 @@ services:
       retries: 10
       # A first boot migrates every app and collects static files before uwsgi listens: more than ten retries.
       start_period: 300s
-{%- if cookiecutter.background_jobs != "inline" %}
 
   worker:
     image: ${COMPOSE_PROJECT_NAME:-{{ cookiecutter.repo_slug }}}-backend:latest
@@ -164,7 +157,6 @@ services:
       backend:
         condition: service_healthy
     restart: unless-stopped
-{%- if cookiecutter.background_jobs == "celery-with-beat" %}
 
   scheduler:
     image: ${COMPOSE_PROJECT_NAME:-{{ cookiecutter.repo_slug }}}-backend:latest
@@ -185,8 +177,6 @@ services:
       backend:
         condition: service_healthy
     restart: unless-stopped
-{%- endif %}
-{%- endif %}
 
   # The frontend suites, as CI runs them: `docker compose run --rm frontend-test`.
   frontend-test:

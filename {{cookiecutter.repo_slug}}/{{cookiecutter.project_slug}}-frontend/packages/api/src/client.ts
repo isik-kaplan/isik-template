@@ -216,7 +216,6 @@ export class Api {
       params: { path: { id }, header: { 'Idempotency-Key': idempotencyKey } },
     })
   }
-{%- if cookiecutter.background_jobs == "celery-with-beat" %}
 
   async scheduledTasks() {
     return this.client.GET('/v0/scheduled-tasks/')
@@ -239,7 +238,6 @@ export class Api {
       params: { path: { name }, header: { 'Idempotency-Key': idempotencyKey } },
     })
   }
-{%- endif %}
 
   async authorizedApplications() {
     return this.client.GET('/v0/authorized-applications/')

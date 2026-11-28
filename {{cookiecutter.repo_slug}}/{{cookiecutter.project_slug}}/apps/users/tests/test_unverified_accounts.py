@@ -5,14 +5,9 @@ from datetime import timedelta
 import pytest
 from allauth.account import app_settings
 from allauth.account.models import EmailAddress
-{%- if cookiecutter.background_jobs != "celery-with-beat" %}
-from django.conf import settings
-{%- endif %}
 from django.core.management import call_command
 from django.utils import timezone
-{%- if cookiecutter.background_jobs == "celery-with-beat" %}
 from isik.django.scheduling import beat_schedule
-{%- endif %}
 
 from apps.users.models.user import User
 from apps.users.tasks import unverified
@@ -97,7 +92,6 @@ def test_the_command_runs_the_same_removal(monkeypatch):
     call_command("remove_unverified_accounts")
 
     assert not User.objects.exists()
-{%- if cookiecutter.background_jobs == "celery-with-beat" %}
 
 
 def test_the_beat_runs_it_daily():
@@ -105,11 +99,3 @@ def test_the_beat_runs_it_daily():
 
     assert entry["task"] == remove_unverified_accounts.name
     assert (entry["schedule"].hour, entry["schedule"].minute) == ({0}, {0})
-{%- else %}
-
-
-def test_the_cron_runs_it_daily():
-    uwsgi = (settings.BASE_DIR / "uwsgi.ini").read_text()
-
-    assert "cron2 = hour=4,minute=45,unique=1 python manage.py remove_unverified_accounts" in uwsgi
-{%- endif %}

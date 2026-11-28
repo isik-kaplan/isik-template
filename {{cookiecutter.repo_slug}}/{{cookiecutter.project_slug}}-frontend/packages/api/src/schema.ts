@@ -786,7 +786,6 @@ export interface paths {
         };
         /** @description What the signed-in person may give a token: the delegatable permissions they hold. */
         get: operations["personal_access_tokens_scopes_list"];
-{%- if cookiecutter.background_jobs == "celery-with-beat" %}
         put?: never;
         post?: never;
         delete?: never;
@@ -821,10 +820,8 @@ export interface paths {
         };
         /** @description One task. */
         get: operations["scheduled_tasks_retrieve"];
-{%- endif %}
         put?: never;
         post?: never;
-{%- if cookiecutter.background_jobs == "celery-with-beat" %}
         delete?: never;
         options?: never;
         head?: never;
@@ -860,14 +857,12 @@ export interface paths {
         put?: never;
         /** @description Sets the task's schedule and pause back to its declaration's now - as far as staff may change them. */
         post: operations["scheduled_tasks_reset_create"];
-{%- endif %}
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-{%- if cookiecutter.background_jobs == "celery-with-beat" %}
     "/v0/scheduled-tasks/{name}/reset-at-restart/": {
         parameters: {
             query?: never;
@@ -919,7 +914,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-{%- endif %}
     "/v0/settings/": {
         parameters: {
             query?: never;
@@ -2178,7 +2172,6 @@ export interface components {
              */
             total_pages: number;
             results: components["schemas"]["ReviewedApplication"][];
-{%- if cookiecutter.background_jobs == "celery-with-beat" %}
         };
         PaginatedScheduledTaskList: {
             /**
@@ -2197,7 +2190,6 @@ export interface components {
              */
             total_pages: number;
             results: components["schemas"]["ScheduledTask"][];
-{%- endif %}
         };
         PaginatedSubscriptionList: {
             /**
@@ -2271,7 +2263,6 @@ export interface components {
             type: "bool";
             value?: boolean;
         };
-{%- if cookiecutter.background_jobs == "celery-with-beat" %}
         PatchedChangeRequest: {
             /** @description Seconds between runs. */
             every?: number;
@@ -2279,7 +2270,6 @@ export interface components {
             crontab?: string;
             on_restart?: components["schemas"]["ScheduledTaskStateOnRestart"];
         };
-{%- endif %}
         /** @description What a PATCH names, whatever the setting's type - each type's own serializer adds its typed value. */
         PatchedChoiceOrNullSettingValueRequest: {
             /**
@@ -2606,7 +2596,6 @@ export interface components {
             /** @description Shown once, here. It is stored hashed, so this is the only copy. */
             readonly client_secret: string;
         };
-{%- if cookiecutter.background_jobs == "celery-with-beat" %}
         ScheduledTask: {
             readonly name: string;
             /** @description The Celery task it sends. */
@@ -2636,7 +2625,6 @@ export interface components {
         };
         /** @enum {string} */
         ScheduledTaskStateOnRestart: "code" | "database";
-{%- endif %}
         Setting: components["schemas"]["BoolSetting"] | components["schemas"]["IntSetting"] | components["schemas"]["DecimalSetting"] | components["schemas"]["FloatSetting"] | components["schemas"]["DurationSetting"] | components["schemas"]["TextSetting"] | components["schemas"]["ChoiceSetting"] | components["schemas"]["BoolOrNullSetting"] | components["schemas"]["IntOrNullSetting"] | components["schemas"]["DecimalOrNullSetting"] | components["schemas"]["FloatOrNullSetting"] | components["schemas"]["DurationOrNullSetting"] | components["schemas"]["TextOrNullSetting"] | components["schemas"]["ChoiceOrNullSetting"];
         /** @description A 400's body: the type named isn't the setting's, or the value isn't one it takes. */
         SettingInvalidValue: {
@@ -2691,7 +2679,6 @@ export interface components {
             code: string;
             current: components["schemas"]["SiteSettings"];
         };
-{%- if cookiecutter.background_jobs == "celery-with-beat" %}
         State: {
             /** @description Seconds between runs - null at a crontab. */
             every: number | null;
@@ -2700,7 +2687,6 @@ export interface components {
             paused: boolean;
             on_restart: components["schemas"]["ScheduledTaskStateOnRestart"] | null;
         };
-{%- endif %}
         Subscription: {
             /**
              * Format: uuid
@@ -5091,7 +5077,6 @@ export interface operations {
             };
         };
     };
-{%- if cookiecutter.background_jobs == "celery-with-beat" %}
     scheduled_tasks_list: {
         parameters: {
             query?: {
@@ -5423,7 +5408,6 @@ export interface operations {
             };
         };
     };
-{%- endif %}
     settings_list: {
         parameters: {
             query?: {

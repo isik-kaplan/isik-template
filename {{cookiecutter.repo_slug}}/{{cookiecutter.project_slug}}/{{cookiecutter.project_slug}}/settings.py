@@ -8,9 +8,6 @@ from corsheaders.defaults import default_headers
 from django.conf.locale import LANG_INFO
 from isik.django.apps.common.checks import Check, CheckOption, Severity
 from isik.django.apps.notifications.channels import Channel
-{%- if cookiecutter.background_jobs == "inline" and cookiecutter.webhooks != "none" %}
-from isik.django.apps.notifications.exemptions import SendsInline
-{%- endif %}
 
 from apps.common.caches import configured_caches
 from apps.common.logging.scrub import scrub_event
@@ -86,21 +83,15 @@ INSTALLED_APPS = [
     "allauth.mfa",
     "allauth.headless",
     "oauth2_provider",
-{%- if cookiecutter.background_jobs == "celery-with-beat" %}
     "isik.django.apps.scheduling",
-{%- endif %}
-{%- if cookiecutter.background_jobs != "inline" %}
     "django_celery_results",
-{%- endif %}
     "apps.common.apps.CommonConfig",
     "apps.core.apps.CoreConfig",
     "apps.users.apps.UsersConfig",
     "apps.oauth_provider.apps.OAuthProviderConfig",
     "apps.notifications.apps.NotificationsConfig",
     "apps.features.apps.FeaturesConfig",
-{%- if cookiecutter.background_jobs == "celery-with-beat" %}
     "apps.scheduling.apps.SchedulingConfig",
-{%- endif %}
 ]
 
 MIDDLEWARE = [
@@ -128,10 +119,6 @@ MIDDLEWARE = [
     "apps.common.middleware.request_log.RequestLogMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "django_hosts.middleware.HostsResponseMiddleware",
-{%- if cookiecutter.background_jobs != "celery-with-beat" %}
-    # No beat runs fan-out here: a write that left a notice waiting starts one once it has committed.
-    "isik.django.apps.notifications.hooks.FanOutAfterWritesMiddleware",
-{%- endif %}
 ]
 
 LOGGING = {
@@ -536,14 +523,6 @@ ISIK = {
             "PUSH": PUSH_CREDENTIALS,
             "SUBSCRIPTION_FORCED_KIND": "notification_settings_forced",
             "KINDS_VISIBLE": "apps.notifications.visible_kinds.visible_kinds",
-{%- if cookiecutter.background_jobs != "celery-with-beat" %}
-            "FAN_OUT_AFTER_TASKS": True,
-{%- endif %}
-{%- if cookiecutter.background_jobs == "inline" and cookiecutter.webhooks != "none" %}
-            "SENDS_INLINE": SendsInline(
-                reason="Inline means a task runs in the request that asked for it, and a webhook is one such task."
-            ),
-{%- endif %}
         },
         "ACCOUNTS": {
             "DELETION_AFTER": timedelta(days=config.ACCOUNTS.DELETION_AFTER_DAYS),
@@ -559,17 +538,13 @@ ISIK = {
             "SETTINGS": "apps.features.declarations",
             # A grant's source: given by staff, or a trial with an end.
             "GRANT_SOURCES": ("staff", "trial"),
-{%- if cookiecutter.background_jobs == "celery-with-beat" %}
             # One run at the next boundary, rather than a minute's tick that almost always finds nothing.
             "SWEEP": "next_boundary",
-{%- endif %}
         },
-{%- if cookiecutter.background_jobs == "celery-with-beat" %}
         "SCHEDULING": {
             "TASKS": "apps.scheduling.declarations",
             "TASK_MODEL": "scheduling.ScheduledTaskState",
         },
-{%- endif %}
     },
 }
 
@@ -590,21 +565,13 @@ SPECTACULAR_SETTINGS = {
     # Labels differ per project; the values are the contract.
     "ENUM_GENERATE_CHOICE_DESCRIPTION": False,
 }
-
-{%- if cookiecutter.background_jobs == "inline" %}
-# No broker: a task runs in-process on commit (celery_task.py). Countdown/eta is not waited for.
-CELERY_TASK_ALWAYS_EAGER = True
-{%- else %}
 # RabbitMQ's guest user is loopback-only, so real credentials are needed even locally.
 CELERY_BROKER_URL = f"amqp://{config.BROKER.USER}:{config.BROKER.PASSWORD}@{config.BROKER.HOST}:{config.BROKER.PORT}//"
 CELERY_RESULT_BACKEND = "django-db"
-{%- endif %}
-{%- if cookiecutter.background_jobs == "celery-with-beat" %}
 # isik's: the declarations in apps/scheduling are beat's schedule, and staff pause or run them from the admin.
 CELERY_BEAT_SCHEDULER = "isik.django.apps.scheduling.scheduler:Scheduler"
 # How soon what staff change reaches beat, which reads their rows again this often.
 CELERY_BEAT_MAX_LOOP_INTERVAL = 30
-{%- endif %}
 
 # EMAIL__BACKEND overrides DEBUG's choice: e2e needs the provider but DEBUG=false would force secure cookies.
 {%- if cookiecutter.email == "smtp" %}

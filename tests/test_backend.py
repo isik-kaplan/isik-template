@@ -13,7 +13,7 @@ pytestmark = [
     pytest.mark.usefixtures("skip_lockfile_generation"),
 ]
 
-CONTEXTS = ["minimal", "self-tls", "beat-disk-self-tls", "celery-disk", "inline-garage-self-tls"]
+CONTEXTS = ["minimal", "self-tls", "disk-self-tls", "disk-redis", "garage-self-tls"]
 
 
 def _reclaim_ownership(project_path):

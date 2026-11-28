@@ -12,12 +12,8 @@ is and how to run it; [SETUP.md](../SETUP.md) what to do before launch.
   directly, failing startup here rather than warning as isik does by default. Anything that cannot roll back
   waits for the commit: Celery tasks are dispatched on commit
   (isik's `HistoryContextTask` default), and `AccountAdapter.send_mail` uses `transaction.on_commit`. Account mail
-{%- if cookiecutter.background_jobs == "inline" %}
-  is rendered and sent by a task, which retries an SMTP outage - inline, once the request commits.
-{%- else %}
   is rendered in the request and sent by the `worker`, which retries an SMTP outage, so under DEBUG
   the console backend prints it in the worker's log rather than the backend's.
-{%- endif %}
 {%- if cookiecutter.phone != "none" %}
 - **A phone number is allauth's**: two columns on `User`, read and written only by `AccountAdapter`'s phone
   methods, and texted through isik's `send_sms` (`ISIK["DJANGO"]["SMS"]`). Under DEBUG a text is printed in the
