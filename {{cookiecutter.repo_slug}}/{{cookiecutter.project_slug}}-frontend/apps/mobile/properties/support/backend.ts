@@ -207,7 +207,10 @@ function authBody(path: string, w: World, visitor: Visitor, holding: boolean): [
       200,
       {
         status: 200,
-        data: { mfa: { supported_types: ['totp', 'recovery_codes', 'webauthn'], passkey_login_enabled: false } },
+        data: {
+          account: { is_open_for_signup: true },
+          mfa: { supported_types: ['totp', 'recovery_codes', 'webauthn'], passkey_login_enabled: false },
+        },
       },
     ]
   return [200, { status: 200, data: holding ? [] : [] }]

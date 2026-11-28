@@ -33,6 +33,8 @@ jest.mock('@/lib/phoneOption', () => ({
     return mockBake.phone
   },
 }))
+// Asked of allauth on mount; open or closed is the example tests' to cover, not every form answer's.
+jest.mock('@/lib/useSignupOpen', () => ({ useSignupOpen: () => true }))
 
 // Only where the handle is required does every account have one to sign in with.
 const HANDLE_SIGNS_IN: NameRequirement[] = ['username_with_optional_full', 'full_and_username', 'username_only']

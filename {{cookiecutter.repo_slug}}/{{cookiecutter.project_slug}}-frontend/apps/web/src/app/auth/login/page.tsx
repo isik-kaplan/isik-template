@@ -10,6 +10,7 @@ import { redirectIfAuthenticated } from '@/lib/getSession'
 import { isAdminHost, siblingOrigin } from '@/lib/hosts'
 import { passwordsSignIn } from '@/lib/passwords'
 import { requestOrigin } from '@/lib/requestOrigin'
+import { signupOpen } from '@/lib/signupOpen'
 
 import { PROVIDER_REDIRECT_PATH } from '@{{ cookiecutter.repo_slug }}/auth-api'
 
@@ -22,17 +23,19 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const passwords = passwordsSignIn()
   // Without passwords a superuser's still opens the admin, so a provider outage never locks everybody out.
   const passwordForm = passwords || admin
+  // The admin's sign-in page is for accounts that exist already.
+  const signup = !admin && (await signupOpen())
 
   return (
     <AuthCard
       title={admin ? t('auth:adminLoginTitle') : t('auth:loginTitle')}
       footer={
-        admin ? undefined : (
+        signup ? (
           <p className="text-muted-foreground text-center text-sm">
             {t('auth:noAccountLink')}
             <AuthCardFooterLink href="/auth/signup">{t('auth:signupLink')}</AuthCardFooterLink>
           </p>
-        )
+        ) : undefined
       }
     >
       <SocialLoginSection

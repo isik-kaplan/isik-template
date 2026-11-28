@@ -206,6 +206,7 @@ AUTHENTICATION_BACKENDS = [
 
 # What a signup asks somebody to be called.
 NAME_REQUIREMENT = NameRequirement.named(config.ACCOUNTS.NAME_REQUIREMENT)
+SIGNUP_OPEN = config.ACCOUNTS.SIGNUP_OPEN
 {%- if cookiecutter.phone == "required" %}
 # allauth refuses phone as a login method unless signup requires one.
 ACCOUNT_LOGIN_METHODS = NAME_REQUIREMENT.login_methods | {"phone"}

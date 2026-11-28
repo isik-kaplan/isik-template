@@ -13,6 +13,8 @@ const CONFIG = vi.hoisted(() => ({ OAUTH_PROVIDER: { MODE: 'approval' } }))
 vi.mock('@/config/public', () => ({ CONFIG }))
 const me = vi.fn()
 vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ me }) }))
+const signup = vi.hoisted(() => ({ open: true }))
+vi.mock('@/lib/signupOpen', () => ({ signupOpen: async () => signup.open }))
 
 const JANE = { user: { id: '1', username: 'jd', display: 'Jane Doe', email: 'jane@test.test' } }
 
@@ -26,6 +28,7 @@ describe('HomePage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     CONFIG.OAUTH_PROVIDER.MODE = 'approval'
+    signup.open = true
   })
 
   it('greets a logged-in visitor by their account label, with a logout button', async () => {
@@ -109,5 +112,15 @@ describe('HomePage', () => {
     expect(loginLink.getAttribute('href')).toBe('/auth/login')
     const signupLink = screen.getByRole('link', { name: 'Sign up' })
     expect(signupLink.getAttribute('href')).toBe('/auth/signup')
+  })
+
+  it('offers no signup while signups are closed', async () => {
+    getSession.mockResolvedValue(null)
+    signup.open = false
+
+    render(await HomePage())
+
+    expect(screen.getByRole('link', { name: 'Log in' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Sign up' })).toBeNull()
   })
 })

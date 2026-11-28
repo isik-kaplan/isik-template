@@ -22,6 +22,8 @@ vi.mock('@/lib/socialProviders', () => ({
 }))
 const passwords = vi.hoisted(() => ({ signIn: true }))
 vi.mock('@/lib/passwords', () => ({ passwordsSignIn: () => passwords.signIn }))
+const signup = vi.hoisted(() => ({ open: true }))
+vi.mock('@/lib/signupOpen', () => ({ signupOpen: async () => signup.open }))
 
 function jsonResponse(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -36,6 +38,16 @@ describe('LoginPage', () => {
     document.querySelectorAll('form').forEach((form) => form.remove())
     passwords.signIn = true
     request.host = 'test-project.test'
+    signup.open = true
+  })
+
+  it('offers no signup while signups are closed', async () => {
+    signup.open = false
+    render(await LoginPage({ searchParams: Promise.resolve({}) }))
+
+    expect(screen.getByRole('button', { name: 'Log in' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Sign up' })).toBeNull()
+    expect(screen.queryByText(/Don't have an account/)).toBeNull()
   })
 
   it('offers only the providers, with no divider or reset link, when nobody signs in with a password', async () => {

@@ -94,7 +94,7 @@ def test_the_command_runs_the_same_removal(monkeypatch):
     assert not User.objects.exists()
 
 
-def test_the_beat_runs_it_daily():
+def test_the_beat_runs_it_daily(every_switch_on):
     entry = beat_schedule()["remove_unverified_accounts"]
 
     assert entry["task"] == remove_unverified_accounts.name

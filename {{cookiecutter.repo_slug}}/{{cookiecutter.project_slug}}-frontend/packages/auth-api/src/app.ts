@@ -62,6 +62,10 @@ export class AppAuthApi {
     return this.client.GET('/v0/app/auth/session')
   }
 
+  async config() {
+    return this.client.GET('/v0/app/config')
+  }
+
   async isAuthenticated(): Promise<boolean> {
     const { data, error } = await this.session()
     // A 401 can still mean "authenticated, flow pending" - only meta is reliable.

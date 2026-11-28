@@ -27,6 +27,7 @@
   "signupSubmitting": "Signing up…",
   "signupError": "Could not sign up - check the fields above.",
   "signupLoginLink": "Already have an account? Log in",
+  "signupClosedMessage": "New accounts can't be made here right now.",
   "signupVerifyEmailHeading": "Check your email",
   "signupVerifyEmailMessage": "We've sent a link to {{email}}. Open it to finish signing up, then log in.",
 

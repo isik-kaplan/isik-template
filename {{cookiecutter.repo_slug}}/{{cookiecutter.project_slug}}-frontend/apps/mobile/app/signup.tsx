@@ -19,6 +19,7 @@ import { PHONE } from '@/lib/phoneOption'
 import { getAuthApi } from '@/lib/session'
 import { passwordsSignIn } from '@/lib/socialProviders'
 import { tooManyRequestsMessage } from '@/lib/tooManyRequests'
+import { useSignupOpen } from '@/lib/useSignupOpen'
 
 import { errorsOf, hasPendingVerifyEmail, pendingFlow } from '@{{ cookiecutter.repo_slug }}/auth-api/app'
 
@@ -26,6 +27,7 @@ import { Link, router } from 'expo-router'
 
 export default function Signup() {
   const { t } = useTranslation()
+  const signupOpen = useSignupOpen()
   const [names, setNames] = useState<Record<NameField, string>>({ first_name: '', last_name: '', username: '' })
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
@@ -66,6 +68,18 @@ export default function Signup() {
     } finally {
       setSubmitting(false)
     }
+  }
+
+  if (!signupOpen) {
+    return (
+      <Screen testID="signup-closed">
+        <Heading testID="signup-heading">{t('signupHeading')}</Heading>
+        <Text testID="signup-closed-message">{t('signupClosedMessage')}</Text>
+        <Link href="/login" testID="login-link">
+          <Text>{t('backToLoginLink')}</Text>
+        </Link>
+      </Screen>
+    )
   }
 
   if (verifying) {

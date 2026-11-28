@@ -71,7 +71,7 @@ type Authenticator = {
 type RecoveryCodes = Authenticator & { total_code_count: number; unused_code_count: number; unused_codes?: string[] }
 type ConfigOk = {
   status: number
-  data: { mfa?: { supported_types: AuthenticatorType[]; passkey_login_enabled: boolean } }
+  data: { account: { is_open_for_signup: boolean }; mfa?: { supported_types: AuthenticatorType[]; passkey_login_enabled: boolean } }
 }
 // WebAuthn's own options as JSON, which @isikk/core/webauthn turns into what the browser takes.
 type WebAuthnCreationOptions = { publicKey: PublicKeyCredentialCreationOptionsJSON }
@@ -244,6 +244,9 @@ export interface paths {
     }
   }
   '/v0/browser/config': {
+    get: { responses: { 200: { content: { 'application/json': ConfigOk } } } }
+  }
+  '/v0/app/config': {
     get: { responses: { 200: { content: { 'application/json': ConfigOk } } } }
   }
   // Every write below needs a recent login: past ACCOUNT_REAUTHENTICATION_TIMEOUT allauth answers 401

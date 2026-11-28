@@ -22,6 +22,8 @@ jest.mock('@/lib/phoneOption', () => ({
 
 const mockLogin = jest.fn()
 jest.mock('@/lib/session', () => ({ getAuthApi: () => ({ login: (...args: unknown[]) => mockLogin(...args) }) }))
+let mockSignupOpen = true
+jest.mock('@/lib/useSignupOpen', () => ({ useSignupOpen: () => mockSignupOpen }))
 
 const mockReplace = jest.fn()
 const mockPush = jest.fn()
@@ -175,6 +177,16 @@ describe('Login', () => {
     await fireEvent.press(screen.getByTestId('login-submit'))
     await waitFor(() => expect(screen.getByTestId('login-error')).toBeTruthy())
     expect(screen.getByTestId('login-error').props.style).toEqual(look.error(LIGHT))
+  })
+
+  it('offers no signup while signups are closed', async () => {
+    mockSignupOpen = false
+    try {
+      await render(<Login />)
+      expect(screen.queryByTestId('signup-link')).toBeNull()
+    } finally {
+      mockSignupOpen = true
+    }
   })
 
   it('links to the signup screen', async () => {

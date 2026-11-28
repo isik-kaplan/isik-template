@@ -259,6 +259,16 @@
     }
   ],
 {%- endif %}
+  "lib/useSignupOpen.ts": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "fe46519c184b",
+      "reason": [
+        "Equivalent: a deps array of one constant runs the effect once at mount, exactly as an empty one does,",
+        "and nothing the effect reads ever changes."
+      ]
+    }
+  ],
   "lib/useAuthenticated.ts": [
     {
       "mutator": "ConditionalExpression",

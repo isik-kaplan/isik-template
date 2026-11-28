@@ -83,6 +83,8 @@ CONFIG = config(
             "DELETION_AFTER_DAYS": integer(missing_default=14),
             # What a signup asks somebody to be called: one of apps/users/names.py's NameRequirement.
             "NAME_REQUIREMENT": string(missing_default={{ cookiecutter.name_requirement|tojson }}),
+            # Whether anybody new may sign up, by password or through a provider. Web and mobile ask allauth.
+            "SIGNUP_OPEN": boolean(missing_default=True),
         },
         "SENTRY": {
             "DSN": string(missing_default=None),

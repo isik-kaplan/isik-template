@@ -160,4 +160,15 @@ describe('AppAuthApi', () => {
     expect(request.url).toBe(`https://auth.example.test${path}`)
     expect(await request.json()).toEqual(body)
   })
+
+  it("reads allauth's configuration from the app tree", async () => {
+    const config = { status: 200, data: { account: { is_open_for_signup: false } } }
+    const baseFetch = vi.fn<typeof fetch>(async () => jsonResponse(config))
+    const api = new AppAuthApi('https://auth.example.test', { getToken: () => 't', setToken: vi.fn(), baseFetch })
+    const { data } = await api.config()
+    const [request] = baseFetch.mock.calls[0] as unknown as [Request]
+    expect(request.method).toBe('GET')
+    expect(request.url).toBe('https://auth.example.test/v0/app/config')
+    expect(data).toEqual(config)
+  })
 })

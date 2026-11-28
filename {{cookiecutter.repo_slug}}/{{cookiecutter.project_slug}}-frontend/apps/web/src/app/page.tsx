@@ -7,6 +7,7 @@ import { sUseTranslation } from '@/i18n'
 import { applicationsAreOn, mayEnterAdmin{% if cookiecutter.webhooks != "none" %}, mayManageWebhooks{% endif %} } from '@/lib/access'
 import { getSession } from '@/lib/getSession'
 import { serverApi } from '@/lib/serverApi'
+import { signupOpen } from '@/lib/signupOpen'
 
 import brand from '@{{ cookiecutter.repo_slug }}/brand/brand.json'
 
@@ -15,6 +16,7 @@ export default async function HomePage() {
   const { t } = await sUseTranslation(['auth'])
   // Only asked of somebody signed in: it decides which of the pages beyond their own profile they reach.
   const me = session ? (await (await serverApi()).me()).data : undefined
+  const open = !session && (await signupOpen())
 
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
@@ -50,9 +52,11 @@ export default async function HomePage() {
       ) : (
         <div className="flex gap-2">
           <Button render={<Link href="/auth/login" />}>{t('auth:loginLink')}</Button>
-          <Button variant="outline" render={<Link href="/auth/signup" />}>
-            {t('auth:signupLink')}
-          </Button>
+          {open && (
+            <Button variant="outline" render={<Link href="/auth/signup" />}>
+              {t('auth:signupLink')}
+            </Button>
+          )}
         </div>
       )}
     </main>

@@ -14,6 +14,7 @@ from django.conf import settings as django_settings
 from django.core.cache import cache
 from django.db import connections, transaction
 from django.test import Client
+from isik.django import scheduling
 from isik.django.apps.common.db.concurrency import current_concurrency_etag
 from isik.django.apps.common.db.constraints import lifted_constraint
 from isik.django.apps.idempotency.drf import IdempotencyMixin
@@ -23,6 +24,7 @@ from isik.django.apps.notifications.swapping import get_delivery_model
 
 from apps.common.logging.emit import AUDIT_LOGGER, LOGGER
 from apps.common.logging.events import PAYLOAD
+from apps.scheduling import declarations
 from apps.users.models.user import User
 from apps.users.social_login import reauthentication_methods
 
@@ -67,6 +69,19 @@ def _passwords_sign_in():
 def social_login_only(settings):
     settings.SOCIAL_LOGIN_ONLY = True
     settings.ACCOUNT_REAUTHENTICATION_METHODS = reauthentication_methods(True)
+
+
+def declare_switched_tasks(monkeypatch, settings, *, oauth_provider_mode, signup_open):
+    """The project's declarations as a deployment with these switches makes them, read afresh."""
+    settings.OAUTH_PROVIDER_MODE = oauth_provider_mode
+    settings.SIGNUP_OPEN = signup_open
+    monkeypatch.setattr(scheduling, "declared", {})
+    declarations.declare_switched_tasks()
+
+
+@pytest.fixture
+def every_switch_on(monkeypatch, settings):
+    declare_switched_tasks(monkeypatch, settings, oauth_provider_mode="approval", signup_open=True)
 
 
 @pytest.fixture(autouse=True)

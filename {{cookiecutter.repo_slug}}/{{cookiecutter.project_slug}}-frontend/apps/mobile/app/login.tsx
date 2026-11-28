@@ -8,6 +8,7 @@ import { PHONE } from '@/lib/phoneOption'
 import { getAuthApi } from '@/lib/session'
 import { passwordsSignIn } from '@/lib/socialProviders'
 import { tooManyRequestsMessage } from '@/lib/tooManyRequests'
+import { useSignupOpen } from '@/lib/useSignupOpen'
 
 import { errorsOf, hasPendingVerifyEmail, pendingFlow, pendingMfaTypes } from '@{{ cookiecutter.repo_slug }}/auth-api/app'
 
@@ -30,6 +31,7 @@ function identifierPlaceholder(t: TFunction, byHandle: boolean, byPhone: boolean
 
 export default function Login() {
   const { t } = useTranslation()
+  const signupOpen = useSignupOpen()
   const [login, setLogin] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | undefined>()
@@ -113,9 +115,11 @@ export default function Login() {
         />
       )}
       <SocialLoginButtons onError={setError} />
-      <Link href="/signup" testID="signup-link">
-        <Text>{t('loginSignupLink')}</Text>
-      </Link>
+      {signupOpen && (
+        <Link href="/signup" testID="signup-link">
+          <Text>{t('loginSignupLink')}</Text>
+        </Link>
+      )}
       {passwordsSignIn() && (
         <Link href="/forgot-password" testID="forgot-password-link">
           <Text>{t('loginForgotPasswordLink')}</Text>

@@ -250,6 +250,8 @@ export const world = fc.record({
   // Reads that fail on their own while the rest answer, by their place in the route table.
   down: fc.uniqueArray(fc.nat(20), { maxLength: 4 }),
   totp: fc.constantFrom('active', 'unset', 'needs proof', 'refused'),
+  // What allauth's /config says of signing up, or that it can't be reached at all.
+  signup: fc.constantFrom('open', 'closed', 'unreachable'),
   emails: fc.array(fc.record({ email: fc.emailAddress(), primary: fc.boolean(), verified: fc.boolean() }), {
     minLength: 1,
     maxLength: 3,
@@ -363,7 +365,10 @@ function authBody(path: string, w: World, visitor: Visitor, holding: boolean): [
       200,
       {
         status: 200,
-        data: { mfa: { supported_types: ['totp', 'recovery_codes', 'webauthn'], passkey_login_enabled: false } },
+        data: {
+          account: { is_open_for_signup: w.signup !== 'closed' },
+          mfa: { supported_types: ['totp', 'recovery_codes', 'webauthn'], passkey_login_enabled: false },
+        },
       },
     ]
   return [200, { status: 200, data: holding ? [] : [] }]
@@ -376,6 +381,7 @@ export function backend(w: World, visitor: Visitor, answering: Answers) {
     if (answering === 'nothing at all' && !url.pathname.endsWith('/auth/session')) return json(503, {})
     const holding = answering === 'everything'
     if (url.hostname.startsWith('auth.')) {
+      if (url.pathname.endsWith('/config') && w.signup === 'unreachable') throw new TypeError('fetch failed')
       const [status, body] = authBody(url.pathname, w, visitor, holding)
       const response = json(status, body)
       if (url.pathname.endsWith('/authenticators/totp') && w.totp === 'needs proof')

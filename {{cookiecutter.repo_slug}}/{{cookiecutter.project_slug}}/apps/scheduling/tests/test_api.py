@@ -1,6 +1,7 @@
 """Staff see beat's tasks and do to each what its declaration allows; nobody else sees them."""
 
 import pytest
+from isik.django.apps.scheduling.state import reconcile
 
 from apps.common.links import api_path
 
@@ -15,7 +16,8 @@ def _action(name, action):
 
 
 @pytest.fixture
-def staff(signed_in):
+def staff(signed_in, every_switch_on):
+    reconcile(restart=False)
     signed_in.is_staff = True
     signed_in.save(update_fields=["is_staff"])
     return signed_in

@@ -82,7 +82,7 @@ def test_the_command_runs_the_same_cleanup(application):
     assert not AccessToken.objects.filter(pk=dead.pk).exists()
 
 
-def test_the_beat_runs_it_daily():
+def test_the_beat_runs_it_daily(every_switch_on):
     entry = beat_schedule()["clear_expired_tokens"]
 
     assert entry["task"] == clear_expired_tokens.name

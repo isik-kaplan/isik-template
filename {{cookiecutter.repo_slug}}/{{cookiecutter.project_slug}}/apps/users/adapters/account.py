@@ -2,9 +2,7 @@ import posixpath
 
 from allauth.account.adapter import DefaultAccountAdapter
 from allauth.core import context as allauth_context
-{%- if cookiecutter.phone != "none" %}
 from django.conf import settings
-{%- endif %}
 from django.core.exceptions import PermissionDenied
 from django.utils import timezone, translation
 {%- if cookiecutter.phone != "none" %}
@@ -49,6 +47,10 @@ class AccountAdapter(DefaultAccountAdapter):
         # allauth returns a user its backend refused (to explain inactivity), which would bypass the policy.
         user = super().authenticate(request, **credentials)
         return user if user is None or admits(user, SiteSettings.current().login_policy) else None
+
+    def is_open_for_signup(self, request):
+        """The social adapter asks this one too, so a provider can't open what this closes."""
+        return settings.SIGNUP_OPEN
 
     def populate_username(self, request, user):
         """Never invent a handle out of the name and the address: having none is allowed."""

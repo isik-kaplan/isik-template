@@ -22,6 +22,8 @@ jest.mock('@/lib/phoneOption', () => ({
 
 const mockSignup = jest.fn()
 jest.mock('@/lib/session', () => ({ getAuthApi: () => ({ signup: (...args: unknown[]) => mockSignup(...args) }) }))
+let mockSignupOpen = true
+jest.mock('@/lib/useSignupOpen', () => ({ useSignupOpen: () => mockSignupOpen }))
 
 const mockReplace = jest.fn()
 const mockPush = jest.fn()
@@ -59,6 +61,22 @@ describe('Signup', () => {
     jest.clearAllMocks()
     mockRequirement = 'username_with_optional_full'
     mockPhone = 'none'
+  })
+
+  it('says signups are closed instead of offering the form, and leads back to login', async () => {
+    mockSignupOpen = false
+    try {
+      await render(<Signup />)
+      expect(screen.queryByTestId('signup-form')).toBeNull()
+      expect(screen.getByTestId('signup-heading').props.children).toBe('Sign up')
+      expect(screen.getByTestId('signup-closed-message').props.children).toBe(
+        "New accounts can't be made here right now."
+      )
+      expect(screen.getByTestId('login-link').props.accessibilityHint).toBe('/login')
+      expect(screen.getByText('Back to log in')).toBeTruthy()
+    } finally {
+      mockSignupOpen = true
+    }
   })
 
   it('navigates to the authenticated home on a successful signup', async () => {

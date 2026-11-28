@@ -13,17 +13,25 @@ vi.mock('next/headers', () => ({ headers: async () => new Headers({ host: 'test-
 vi.mock('@/config/public', () => ({
   CONFIG: { DOMAIN: 'test-project.test', ACCOUNTS: { NAME_REQUIREMENT: 'username_with_optional_full' } },
 }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }))
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  notFound: () => {
+    throw new Error('NEXT_NOT_FOUND')
+  },
+}))
 vi.mock('@/lib/socialProviders', () => ({
   signInProviders: () => [{ id: 'google', name: 'Google', icon: '', adminOnly: false }],
 }))
 const passwords = vi.hoisted(() => ({ signIn: true }))
 vi.mock('@/lib/passwords', () => ({ passwordsSignIn: () => passwords.signIn }))
+const signup = vi.hoisted(() => ({ open: true }))
+vi.mock('@/lib/signupOpen', () => ({ signupOpen: async () => signup.open }))
 
 describe('SignupPage', () => {
   afterEach(() => {
     document.querySelectorAll('form').forEach((form) => form.remove())
     passwords.signIn = true
+    signup.open = true
   })
 
   it('offers only the providers, and no divider, when nobody signs up with a password', async () => {
@@ -34,6 +42,12 @@ describe('SignupPage', () => {
     expect(screen.queryByRole('button', { name: 'Sign up' })).toBeNull()
     expect(screen.queryByText('Or')).toBeNull()
     expect(screen.getByRole('link', { name: 'Log in' }).getAttribute('href')).toBe('/auth/login')
+  })
+
+  it('is not there while signups are closed', async () => {
+    signup.open = false
+
+    await expect(SignupPage()).rejects.toThrow('NEXT_NOT_FOUND')
   })
 
   it('checks whether the visitor is already logged in', async () => {

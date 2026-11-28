@@ -33,6 +33,8 @@ jest.mock('@/lib/phoneOption', () => ({
     return mockBake.phone
   },
 }))
+// Asked of allauth on mount; open or closed is the example tests' to cover, not every form answer's.
+jest.mock('@/lib/useSignupOpen', () => ({ useSignupOpen: () => true }))
 
 describe('the signup screen', () => {
   it('sends the names this project asks for, the address, a number only when one was typed, and the password', async () => {
