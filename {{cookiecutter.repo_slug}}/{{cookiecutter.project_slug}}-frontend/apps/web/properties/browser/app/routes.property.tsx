@@ -7,7 +7,7 @@ import { resolveServerTree } from '../../support/serverTree'
 import { test } from '@fast-check/vitest'
 import { render } from '@testing-library/react'
 import fc from 'fast-check'
-import { beforeAll, describe, expect, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 // Applications switched off, a legal document missing or only in English, and sign-in through providers
 // only: none is drawn by the backend.
@@ -141,4 +141,26 @@ describe('every route', () => {
       }
     }
   )
+
+  // A stranger at the signup page is drawn rarely enough that a run can miss a side of either switch.
+  it.each([
+    { signup: 'open', passwords: true },
+    { signup: 'open', passwords: false },
+    { signup: 'closed', passwords: true },
+  ] as const)('shows a stranger the signup page only while it is open: $signup, passwords $passwords', async (at) => {
+    const [drawn] = fc.sample(given, { numRuns: 1, seed: 1 })
+    const signup = routes.filter((route) => route.route === 'auth/signup')
+    expect(signup).toHaveLength(1)
+    const stranger = {
+      ...drawn,
+      passwords: at.passwords,
+      visitor: 'anonymous' as const,
+      answering: 'everything' as const,
+    }
+
+    const visited = await visit(signup[0], { ...stranger, w: { ...drawn.w, signup: at.signup } })
+
+    expect(visited.stopped).toBe(at.signup === 'closed')
+    expect(visited.markup.includes('type="password"')).toBe(at.signup === 'open' && at.passwords)
+  })
 })
