@@ -25,6 +25,9 @@ test('asking to delete an account signs it out and mails the date; signing back 
   await expect(page).toHaveURL(/\/auth\/deletion-scheduled\?on=/)
   await waitForEmailCount(email, 2)
   expect((await waitForLatestEmailTo(email)).Text).toContain('Sign in before then and your account stays')
+  // The page stays put: its dead cookie is no reason to send them to sign in.
+  await expect(page).toHaveURL(/\/auth\/deletion-scheduled\?on=/)
+  await expect(page.getByText('Your account will be deleted')).toBeVisible()
 
   // Every session is over: the profile now asks them to sign in.
   await page.goto('/profile/details')
