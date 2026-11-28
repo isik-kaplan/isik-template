@@ -132,6 +132,17 @@ def test_a_proof_that_comes_back_fresh_is_recorded_and_goes_back_to_the_prove_pa
 
 
 @pytest.mark.django_db
+def test_a_provider_proof_buys_one_act_like_the_others(alice):
+    # Recorded in allauth's session records like a password or an emailed code, so the same spend ends it.
+    request = _request(alice)
+    _landing(request, _sociallogin(alice, data=proof.proving_state(), auth_time=time.time()))
+
+    proof.spend_the_proof(request, "manage_email")
+
+    assert not proof.has_proven_who_they_are(request)
+
+
+@pytest.mark.django_db
 def test_a_proof_that_comes_back_stale_is_not_recorded_and_says_so(alice):
     request = _request(alice)
     asked = proof.proving_state()
