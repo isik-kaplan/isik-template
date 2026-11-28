@@ -7,7 +7,7 @@ test('staff pause a scheduled task from the admin, and resume it', async ({ brow
   await page.getByRole('navigation', { name: 'Admin' }).getByRole('link', { name: 'Scheduled tasks' }).click()
   await expect(page).toHaveURL(`${ADMIN}/scheduled-tasks`)
   const task = page.getByRole('listitem').filter({ hasText: 'remove_unverified_accounts' })
-  await expect(task).toContainText('At 45 4 * * * (cron, UTC)')
+  await expect(task).toContainText('At 0 0 * * * (cron, UTC)')
 
   await task.getByRole('button', { name: 'Pause' }).click()
   await expect(task).toContainText('Paused')

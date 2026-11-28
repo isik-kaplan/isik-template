@@ -8,6 +8,9 @@ module.exports = {
   setupFiles: [require.resolve('./jest/nativeMocks.js'), require.resolve('./jest/passwordsSignIn.js')],
   // The property suite has its own config and coverage (jest.properties.config.js).
   testPathIgnorePatterns: ['/node_modules/', '<rootDir>/properties/'],
+  // A slow CI runner can take 5s to load a test file cold, which would kill a mutant for nothing. Kept below
+  // Stryker's 15s floor, so a mutant that hangs is still a kill rather than a timeout.
+  testTimeout: 10000,
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/$1',
   },
