@@ -17,3 +17,11 @@ export function pagedQueryFrom<Query>(
 ): Query & { page: number; page_size: number } {
   return { ...queryFrom(specs, asked), page: pageFrom(asked), page_size: LISTING_PAGE_SIZE }
 }
+
+/**
+ * What a listing says in place of its rows: none at all, or none matching a filter the address bar holds. Both
+ * come translated, since the catalog parser can't read a key held in a variable.
+ */
+export function emptyLine<Query>(specs: FilterSpec<Query>[], asked: Asked, empty: string, noMatches: string): string {
+  return Object.keys(queryFrom(specs, asked) as object).length > 0 ? noMatches : empty
+}

@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import { ApplicationStatusBadge } from '@/components/app-applications/ApplicationStatusBadge'
 import { ResourceFilters } from '@/components/app/Filters/ResourceFilters'
 import { type Asked, filtersFor } from '@/components/app/Filters/filterSpec'
-import { pagedQueryFrom } from '@/components/app/Filters/paging'
+import { emptyLine, pagedQueryFrom } from '@/components/app/Filters/paging'
 import { PageShell } from '@/components/app/PageShell'
 import { ResourcePaginator } from '@/components/app/ResourcePaginator'
 
@@ -44,7 +44,9 @@ export default async function ApplicationReviewsPage({ searchParams }: { searchP
     <PageShell title={t('auth:applicationReviewsTitle')} description={t('auth:applicationReviewsHint')}>
       <ResourceFilters specs={specs} />
       {applications.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t('auth:applicationReviewsEmpty')}</p>
+        <p className="text-sm text-muted-foreground">
+          {emptyLine(specs, asked, t('auth:applicationReviewsEmpty'), t('auth:applicationReviewsNoMatches'))}
+        </p>
       ) : (
         <ul className="divide-y divide-border">
           {applications.map((application) => (

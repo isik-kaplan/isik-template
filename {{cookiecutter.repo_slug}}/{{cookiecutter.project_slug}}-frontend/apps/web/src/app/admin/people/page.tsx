@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 
 import { ResourceFilters } from '@/components/app/Filters/ResourceFilters'
 import { type Asked, filtersFor } from '@/components/app/Filters/filterSpec'
-import { pagedQueryFrom } from '@/components/app/Filters/paging'
+import { emptyLine, pagedQueryFrom } from '@/components/app/Filters/paging'
 import { PageShell } from '@/components/app/PageShell'
 import { ResourcePaginator } from '@/components/app/ResourcePaginator'
 import { Badge } from '@/components/base/badge'
@@ -49,7 +49,9 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
     <PageShell title={t('auth:peopleTitle')}>
       <ResourceFilters specs={specs} />
       {people.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t('auth:peopleEmpty')}</p>
+        <p className="text-sm text-muted-foreground">
+          {emptyLine(specs, asked, t('auth:peopleEmpty'), t('auth:peopleNoMatches'))}
+        </p>
       ) : (
         <ul className="divide-y divide-border">
           {people.map((person) => (

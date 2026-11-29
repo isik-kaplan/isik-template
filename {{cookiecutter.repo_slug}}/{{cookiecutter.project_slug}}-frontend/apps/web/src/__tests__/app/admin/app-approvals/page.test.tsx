@@ -113,4 +113,12 @@ describe('ApplicationReviewsPage', () => {
       expect(screen.getByText('pages 0')).toBeTruthy()
     }
   )
+
+  it('says none match while a filter narrows the list', async () => {
+    oauthApplicationReviews.mockResolvedValue({ data: { total_pages: 0, results: [] } })
+
+    render(await page({ approval: 'withdrawn' }))
+
+    expect(screen.getByText('No apps match these filters.')).toBeTruthy()
+  })
 })

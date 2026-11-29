@@ -1,5 +1,5 @@
 import { ANY, type Asked, filtersFor, queryFrom } from '@/components/app/Filters/filterSpec'
-import { LISTING_PAGE_SIZE, pageFrom, pagedQueryFrom } from '@/components/app/Filters/paging'
+import { LISTING_PAGE_SIZE, emptyLine, pageFrom, pagedQueryFrom } from '@/components/app/Filters/paging'
 import { useFilterParams } from '@/components/app/Filters/useFilterParams'
 
 import { navigation } from '../../support/requests'
@@ -61,6 +61,26 @@ describe('a listing filter', () => {
       expect(pagedQueryFrom([])).toEqual({ page: 1, page_size: LISTING_PAGE_SIZE })
     }
   )
+})
+
+describe('an empty listing', () => {
+  test.prop([fc.constantFrom('true', 'false', 'yes', '', undefined), fc.constantFrom('2', undefined)], {
+    examples: [
+      ['true', undefined],
+      [undefined, '2'],
+    ],
+  })('says none match only while a filter it declares narrows it', (held, page) => {
+    const active = filtersFor<Query>().boolean({
+      name: 'is_active',
+      label: 'Active',
+      anyLabel: 'Any',
+      yes: 'Y',
+      no: 'N',
+    })
+    const narrowed = held === 'true' || held === 'false'
+
+    expect(emptyLine([active], { is_active: held, page }, 'none', 'no match')).toBe(narrowed ? 'no match' : 'none')
+  })
 })
 
 describe('the filters in the address bar', () => {

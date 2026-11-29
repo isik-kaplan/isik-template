@@ -100,4 +100,12 @@ describe('AccountHistory', () => {
     expect(screen.getByText('Nothing to show yet.')).toBeTruthy()
     expect(screen.queryByRole('navigation')).toBeNull()
   })
+
+  it('says nothing matches while a filter narrows the history', async () => {
+    userHistory.mockResolvedValue({ data: { total_pages: 0, results: [] } })
+
+    render(await AccountHistory({ userId: 'u1', asked: { action: 'update' } }))
+
+    expect(screen.getByText('Nothing matches these filters.')).toBeTruthy()
+  })
 })

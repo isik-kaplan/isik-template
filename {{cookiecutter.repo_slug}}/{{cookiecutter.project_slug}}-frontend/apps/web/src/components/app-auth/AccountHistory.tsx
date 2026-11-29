@@ -1,7 +1,7 @@
 import { ResourceFilters } from '@/components/app/Filters/ResourceFilters'
 import { filtersFor } from '@/components/app/Filters/filterSpec'
 import type { Asked } from '@/components/app/Filters/filterSpec'
-import { pagedQueryFrom } from '@/components/app/Filters/paging'
+import { emptyLine, pagedQueryFrom } from '@/components/app/Filters/paging'
 import { ResourcePaginator } from '@/components/app/ResourcePaginator'
 
 import { sUseTranslation } from '@/i18n'
@@ -44,7 +44,9 @@ export async function AccountHistory({ userId, asked }: { userId: string; asked:
       <h2 className="text-sm font-semibold">{t('auth:profileHistoryTitle')}</h2>
       <ResourceFilters specs={specs} />
       {events.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t('auth:profileHistoryEmpty')}</p>
+        <p className="text-sm text-muted-foreground">
+          {emptyLine(specs, asked, t('auth:profileHistoryEmpty'), t('auth:profileHistoryNoMatches'))}
+        </p>
       ) : (
         <ul className="divide-y divide-border text-sm">
           {events.map((event) => {

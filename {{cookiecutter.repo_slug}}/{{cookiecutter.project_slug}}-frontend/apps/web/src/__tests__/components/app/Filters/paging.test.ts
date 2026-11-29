@@ -1,5 +1,5 @@
 import { filtersFor } from '@/components/app/Filters/filterSpec'
-import { LISTING_PAGE_SIZE, pageFrom, pagedQueryFrom } from '@/components/app/Filters/paging'
+import { LISTING_PAGE_SIZE, emptyLine, pageFrom, pagedQueryFrom } from '@/components/app/Filters/paging'
 
 import { test } from '@fast-check/vitest'
 import fc from 'fast-check'
@@ -41,5 +41,27 @@ describe('pagedQueryFrom', () => {
       page_size: LISTING_PAGE_SIZE,
     })
     expect(pagedQueryFrom(specs)).toEqual({ page: 1, page_size: LISTING_PAGE_SIZE })
+  })
+})
+
+describe('emptyLine', () => {
+  const specs = [
+    filtersFor<{ is_staff?: boolean }>().boolean({
+      name: 'is_staff',
+      label: 'Staff',
+      anyLabel: 'All',
+      yes: 'Staff',
+      no: 'Not staff',
+    }),
+  ]
+
+  it.each([
+    [{}, 'none'],
+    [{ page: '3' }, 'none'],
+    [{ is_staff: 'maybe' }, 'none'],
+    [{ elsewhere: 'true' }, 'none'],
+    [{ is_staff: 'false' }, 'no match'],
+  ])('says there are none unless a declared filter narrows the listing: %j', (asked, said) => {
+    expect(emptyLine(specs, asked, 'none', 'no match')).toBe(said)
   })
 })

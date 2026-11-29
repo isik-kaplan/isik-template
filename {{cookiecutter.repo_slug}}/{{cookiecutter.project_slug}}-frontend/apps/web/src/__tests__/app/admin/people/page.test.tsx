@@ -126,4 +126,12 @@ describe('PeoplePage', () => {
       expect(screen.getByText('pages 0')).toBeTruthy()
     }
   )
+
+  it('says nobody matches while a filter narrows the list', async () => {
+    users.mockResolvedValue({ data: { total_pages: 0, results: [] } })
+
+    render(await page({ is_staff: 'true' }))
+
+    expect(screen.getByText('Nobody matches these filters.')).toBeTruthy()
+  })
 })
