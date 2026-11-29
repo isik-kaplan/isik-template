@@ -168,6 +168,9 @@ minutes; `docker compose down -v` resets everything. Handed a command
 `docker compose run --rm frontend-test` runs the web and API-client suites inside the frontend
 Dockerfile's own `tester` stage instead of on whatever node your machine has - the way CI runs them.
 
+The frontend is built and tested on Node {{ cookiecutter.node_version }}, which `.nvmrc` names for `nvm use`; npm
+refuses to install on any other major rather than warning.
+
 Translation keys are typed from the English catalogs (`apps/web/src/i18n/i18next.d.ts`), so a
 mistyped or missing key fails `npm run lint`, not the page - write keys out in full rather than
 assembling them from a variable, which the type checker cannot follow.

@@ -589,3 +589,16 @@ def test_every_project_gives_staff_their_controls_over_scheduled_tasks(cookies, 
     assert (web / "components/app-admin/ScheduledTaskActions.tsx").exists()
     assert (root / "e2e/playwright/tests/admin").exists()
     assert "scheduling" in (root / slug / slug / "settings.py").read_text()
+
+
+def test_a_shell_on_another_node_is_refused_the_install_not_warned(cookies):
+    """On another major, the web suite once collected a tenth of its tests and blamed a random file."""
+    result = cookies.bake(extra_context=load_context("default"))
+    assert result.exit_code == 0
+    frontend = result.project_path / f"{result.context['project_slug']}-frontend"
+    node = result.context["node_version"]
+
+    assert (result.project_path / ".nvmrc").read_text().strip() == node
+    assert json.loads((frontend / "package.json").read_text())["engines"] == {"node": f"{node}.x"}
+    assert "engine-strict=true" in (frontend / ".npmrc").read_text().splitlines()
+    assert f"FROM node:{node}-alpine" in (frontend / "apps/web/Dockerfile").read_text()
