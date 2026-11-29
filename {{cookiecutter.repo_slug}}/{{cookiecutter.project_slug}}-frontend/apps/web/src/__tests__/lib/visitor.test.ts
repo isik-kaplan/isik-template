@@ -1,6 +1,6 @@
-import { visitorFetch } from '@/lib/visitor'
+import { BACKEND_TIMEOUT_MS, visitorFetch } from '@/lib/visitor'
 
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const config = vi.hoisted(() => ({ FRONTEND_KEY: 'the-key' }))
 vi.mock('@/config/server', () => ({ serverConfig: () => config }))
@@ -28,14 +28,18 @@ describe('visitorFetch', () => {
     expect(sent().get('Cookie')).toBe('sessionid=abc')
   })
 
-  it('is the plain fetch without a key to prove it with', () => {
+  it('names nobody without a key to prove it with', async () => {
     config.FRONTEND_KEY = ''
 
-    expect(visitorFetch(new Headers({ 'x-client-ip': '203.0.113.7' }), baseFetch)).toBe(baseFetch)
+    await visitorFetch(new Headers({ 'x-client-ip': '203.0.113.7' }), baseFetch)('http://api.test.test/')
+
+    expect([...sent().keys()]).toEqual([])
   })
 
-  it('is the plain fetch when nginx named nobody', () => {
-    expect(visitorFetch(new Headers(), baseFetch)).toBe(baseFetch)
+  it('names nobody when nginx named nobody', async () => {
+    await visitorFetch(new Headers(), baseFetch)('http://api.test.test/', { headers: { Cookie: 'sessionid=abc' } })
+
+    expect([...sent().keys()]).toEqual(['cookie'])
   })
 
   it("is the platform's own fetch unless given one", async () => {
@@ -56,5 +60,42 @@ describe('visitorFetch', () => {
 
     expect(later).toHaveBeenCalledOnce()
     vi.unstubAllGlobals()
+  })
+
+  describe('on a backend that never answers', () => {
+    let deadline: AbortController
+
+    beforeEach(() => {
+      deadline = new AbortController()
+      vi.spyOn(AbortSignal, 'timeout').mockReturnValue(deadline.signal)
+    })
+
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    function sentSignal() {
+      return baseFetch.mock.lastCall?.[1]?.signal
+    }
+
+    it.each([
+      ['with', new Headers({ 'x-client-ip': '203.0.113.7' })],
+      ['without', new Headers()],
+    ])('gives up once the deadline passes, %s a visitor to name', async (_, requestHeaders) => {
+      await visitorFetch(requestHeaders, baseFetch)('http://api.test.test/')
+
+      expect(AbortSignal.timeout).toHaveBeenCalledWith(BACKEND_TIMEOUT_MS)
+      expect(sentSignal()?.aborted).toBe(false)
+      deadline.abort()
+      expect(sentSignal()?.aborted).toBe(true)
+    })
+
+    it("leaves a caller's own signal to decide when it stops", async () => {
+      const caller = new AbortController()
+
+      await visitorFetch(new Headers(), baseFetch)('http://api.test.test/', { signal: caller.signal })
+
+      expect(sentSignal()).toBe(caller.signal)
+    })
   })
 })

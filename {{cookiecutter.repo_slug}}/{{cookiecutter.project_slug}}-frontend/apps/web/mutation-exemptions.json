@@ -1557,6 +1557,16 @@
       ]
     }
   ],
+  "src/lib/visitor.ts": [
+    {
+      "mutator": "OptionalChaining",
+      "fingerprint": "21f8f4d86cee",
+      "reason": [
+        "equivalent mutant. timeBound always hands this an init of its own, so init is never undefined here",
+        "and init.headers reads the same as init?.headers."
+      ]
+    }
+  ],
   "src/components/app-auth/ConnectionsList.tsx": [
     {
       "mutator": "ArrayDeclaration",
