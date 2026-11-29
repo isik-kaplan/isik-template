@@ -232,6 +232,9 @@ SOCIALACCOUNT_AUTO_SIGNUP = False
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
 ACCOUNT_EMAIL_NOTIFICATIONS = True
 ACCOUNT_REAUTHENTICATION_METHODS = reauthentication_methods(SOCIAL_LOGIN_ONLY)
+# Off in allauth, which leaves its own email and first-password acts unasked; providers follow it. The account
+# adapter answers from our single-use proof, which also counts what a provider or an emailed code proved.
+ACCOUNT_REAUTHENTICATION_REQUIRED = True
 {%- if cookiecutter.phone != "none" %}
 # allauth spends its 1/m on every request to the phone page: its GET, and the change the reauthentication
 # gate turns back, so the change after the proof was refused. Each change still costs a fresh proof.

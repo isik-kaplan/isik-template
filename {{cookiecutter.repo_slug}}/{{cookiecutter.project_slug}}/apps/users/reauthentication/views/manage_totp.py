@@ -1,6 +1,5 @@
 from allauth.headless.mfa.views import ManageTOTPView as _ManageTOTPView
 
-from apps.common.logging import REAUTHENTICATION_DEMANDED, log
 from apps.users.reauthentication.gate import ProvesWhoTheyAre
 from apps.users.reauthentication.proof import has_proven_who_they_are
 
@@ -13,6 +12,6 @@ class ManageTOTPView(ProvesWhoTheyAre, _ManageTOTPView):
         response = super().get(request, *args, **kwargs)
         # 404 is allauth's "not on yet, here is a secret".
         if response.status_code == 404 and not has_proven_who_they_are(request):
-            log(REAUTHENTICATION_DEMANDED, user=str(request.user.pk), act=self.act_of(request))
+            self.demand_a_proof()
             return self.refusal()
         return response

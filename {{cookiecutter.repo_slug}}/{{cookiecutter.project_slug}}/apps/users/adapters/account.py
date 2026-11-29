@@ -25,6 +25,7 @@ from apps.users.login_policy import admits
 from apps.users.models import User
 {%- endif %}
 from apps.users.models.site_settings import SiteSettings
+from apps.users.reauthentication.proof import has_proven_who_they_are
 from apps.users.tasks.account_mail import send_account_mail
 from apps.users.terms import TERMS_VERSION
 
@@ -51,6 +52,10 @@ class AccountAdapter(DefaultAccountAdapter):
     def is_open_for_signup(self, request):
         """The social adapter asks this one too, so a provider can't open what this closes."""
         return settings.SIGNUP_OPEN
+
+    def is_reauthentication_required(self, *, app, **kwargs):
+        """Our proof answers allauth's own check, which counts no provider's proof and so would turn it away."""
+        return super().is_reauthentication_required(app=app) and not has_proven_who_they_are(allauth_context.request)
 
     def populate_username(self, request, user):
         """Never invent a handle out of the name and the address: having none is allowed."""

@@ -16,6 +16,7 @@ from apps.users.tests.conftest import SIGNS_IN, signup_names
 {%- else %}
 from apps.users.tests.conftest import signup_names
 {%- endif %}
+from conftest import give_authentication_records
 
 
 AUTH_HOST = f"auth.{settings.PARENT_HOST}"
@@ -123,11 +124,15 @@ def test_changing_a_password_is_audited(client, alice, logged, audited):
 
 
 @pytest.mark.django_db
-def test_setting_a_first_password_is_the_same_audited_event(client, alice, audited, monkeypatch):
-    monkeypatch.setattr("apps.users.reauthentication.gate.has_proven_who_they_are", lambda request: True)
+def test_setting_a_first_password_is_the_same_audited_event(client, alice, audited):
     alice.set_unusable_password()
     alice.save()
     client.force_login(alice)
+    session = client.session
+    # No password to type, so a provider round trip's record proves it.
+    proof = {"method": "socialaccount", "at": time.time(), "reauthenticated": True, "provider": "openid_connect"}
+    give_authentication_records(session, alice, [proof])
+    session.save()
 
     response = headless(client, "post", "account/password/change", {"new_password": "a-first-one-1"})
 

@@ -22,6 +22,7 @@ from apps.users.models.user import User
 {%- if cookiecutter.phone == "required" %}
 from apps.users.tests.conftest import SIGNS_IN
 {%- endif %}
+from conftest import give_authentication_records
 
 
 AUTH_HOST = f"auth.{settings.PARENT_HOST}"
@@ -221,3 +222,19 @@ def test_the_frontend_origin_is_cors_allowed_over_https_too(client):
 
     assert response["Access-Control-Allow-Origin"] == origin
     assert f"https://{AUTH_HOST}" in settings.CSRF_TRUSTED_ORIGINS
+
+
+@pytest.mark.django_db
+def test_a_provider_proof_turns_on_totp_where_allauths_own_check_would_count_only_a_password(client):
+    user = User.objects.create_user(username="alice", email="alice@example.test", password=None{{ ", **SIGNS_IN" if cookiecutter.phone == "required" }})
+    user.emailaddress_set.create(email=user.email, primary=True, verified=True)
+    client.force_login(user)
+    session = client.session
+    proof = {"method": "socialaccount", "at": time.time(), "reauthenticated": True, "provider": "openid_connect"}
+    give_authentication_records(session, user, [proof])
+    session.save()
+    secret = client.get(TOTP_PATH, HTTP_HOST=AUTH_HOST).json()["meta"]["secret"]
+
+    response = _post(client, TOTP_PATH, {"code": _current_code(secret)})
+
+    assert response.status_code == 200

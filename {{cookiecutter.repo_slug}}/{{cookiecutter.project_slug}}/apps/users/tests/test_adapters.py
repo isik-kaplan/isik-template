@@ -1,3 +1,4 @@
+import time
 from datetime import datetime
 from datetime import timezone as dt_timezone
 from types import SimpleNamespace
@@ -6,6 +7,7 @@ from unittest.mock import patch
 import pytest
 from allauth.core.context import request_context
 from django.contrib.auth import get_user_model
+from django.contrib.sessions.backends.db import SessionStore
 from django.core import mail
 from django.test import RequestFactory
 from django.utils import translation
@@ -13,6 +15,7 @@ from django.utils import translation
 from apps.notifications.models import Notice
 from apps.users.adapters.account import AccountAdapter
 from apps.users.adapters.social_account import SocialAccountAdapter
+from conftest import give_authentication_records
 
 
 @pytest.mark.django_db
@@ -130,3 +133,26 @@ def test_populate_user_gives_the_unsaved_user_a_real_timestamp_not_the_db_defaul
     assert result is user
     assert user.created_at == fixed_now
     assert user.updated_at == fixed_now
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("required", "proven", "asked"), [(False, False, False), (True, False, True), (True, True, False)]
+)
+def test_allauths_own_check_asks_only_until_a_required_proof_is_given(settings, alice, required, proven, asked):
+    settings.ACCOUNT_REAUTHENTICATION_REQUIRED = required
+    request = RequestFactory().get("/")
+    request.user, request.session = alice, SessionStore()
+    # A provider's proof, which allauth's own reading would never count.
+    proof = {"method": "socialaccount", "at": time.time(), "reauthenticated": True, "provider": "openid_connect"}
+    give_authentication_records(request.session, alice, [proof] if proven else [])
+
+    with request_context(request):
+        assert AccountAdapter(request).is_reauthentication_required(app="allauth.account") is asked
+
+
+def test_outside_any_request_allauths_own_check_still_asks_for_a_proof(settings):
+    # A task or a shell has no request in allauth's context, which reads as no proof rather than an error.
+    settings.ACCOUNT_REAUTHENTICATION_REQUIRED = True
+
+    assert AccountAdapter().is_reauthentication_required(app="allauth.account") is True
