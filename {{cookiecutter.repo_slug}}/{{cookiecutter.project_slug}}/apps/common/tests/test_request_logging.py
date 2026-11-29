@@ -12,7 +12,6 @@ from allauth.account.adapter import get_adapter
 from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
-from django.http import HttpResponse
 from django.test import RequestFactory
 
 from apps.common.logging.redaction import (
@@ -382,13 +381,11 @@ class TestSentryKeepsTheSameRule:
 
 
 @pytest.mark.django_db
-def test_the_id_is_left_to_nginx_to_hand_back():
+def test_the_id_is_left_to_nginx_to_hand_back(client):
     """nginx adds it to every response, and its add_header appends: a second setter here sends it twice."""
-    middleware = RequestLogMiddleware(get_response=lambda _: HttpResponse(status=500))
+    response = client.get("/v0/browser/config", HTTP_HOST=f"auth.{settings.PARENT_HOST}")
 
-    with pghistory.context(request_id="01JB4F"):
-        response = middleware(RequestFactory().get("/x/"))
-
+    assert response.status_code == 200  # served by the whole stack, not refused before the middleware
     assert "X-Request-ID" not in response
 
 
