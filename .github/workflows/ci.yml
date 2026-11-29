@@ -16,7 +16,7 @@ jobs:
       # For test_lockfiles.py's package-lock.json; nothing else here installs.
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "24"
       - run: uv sync
       - run: >-
           uv run pytest tests/test_bake_structure.py tests/test_pre_gen_validate.py tests/test_lockfiles.py

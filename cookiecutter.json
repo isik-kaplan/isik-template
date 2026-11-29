@@ -12,7 +12,7 @@
   "languages": "en",
   "license": ["MIT", "Apache-2.0", "BSD-3-Clause", "GPL-3.0", "Unlicense", "Proprietary"],
   "python_version": "3.14",
-  "node_version": "22",
+  "node_version": "24",
   "include_mobile": false,
   "social_login_only": false,
   "account_deletion": ["erase", "anonymize"],
