@@ -59,7 +59,7 @@ def case_only_sites(tree=DEFAULT_TREE):
         if "mutants" in relative.parts:
             continue
         try:
-            module = ast.parse(path.read_text())
+            module = ast.parse(path.read_text(), filename=str(path))
         except (OSError, SyntaxError):
             continue
         dotted = str(relative).removesuffix(".py").replace("/", ".").removesuffix(".__init__")

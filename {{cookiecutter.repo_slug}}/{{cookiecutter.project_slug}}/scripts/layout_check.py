@@ -124,7 +124,7 @@ def _complaint(path, relative):
     kind = kind_of(path)
     if kind is None:
         return
-    tree = ast.parse(path.read_text(encoding="utf-8"))
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     found = members_of(tree, KINDS[kind], path.stem)
     if len(found) > 1:
         yield relative, "folder" if path.stem == kind else "file", found

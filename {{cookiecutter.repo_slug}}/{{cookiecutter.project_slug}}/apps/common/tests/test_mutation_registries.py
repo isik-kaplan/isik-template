@@ -38,7 +38,7 @@ def test_a_verified_by_names_a_test_that_exists(name, node_id):
     assert module.is_file(), f"{name} names {path}, which is not a file"
     defined = {
         node.name
-        for node in ast.walk(ast.parse(module.read_text()))
+        for node in ast.walk(ast.parse(module.read_text(), filename=str(module)))
         if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef) and node.name.startswith("test")
     }
     assert test in defined, f"{name} names {test}, which {path} does not define"
