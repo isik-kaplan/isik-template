@@ -260,7 +260,9 @@ def test_an_invalid_redirect_is_left_for_allauth_to_refuse(client, signed_in, pr
         HTTP_HOST=f"auth.{settings.PARENT_HOST}",
     )
 
-    assert "reauthentication_required" not in response.get("Location", "")
+    assert response.status_code == 302
+    assert "error=" in response["Location"]  # allauth's own refusal, not a missing route or token
+    assert "reauthentication_required" not in response["Location"]
 
 
 @pytest.mark.parametrize(("process", "is_an_act"), [("connect", True), ("login", False)])

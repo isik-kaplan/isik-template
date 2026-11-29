@@ -209,7 +209,7 @@ def test_an_app_that_cannot_be_turned_on_says_why_rather_than_asking_for_a_proof
 
     response = client.get(TOTP_PATH, HTTP_HOST=AUTH_HOST)
 
-    assert response.status_code not in (401, 404)
+    assert response.status_code == 409  # allauth's own refusal, which a proof could not lift
     assert "X-Reauthentication-Required" not in response
 
 
