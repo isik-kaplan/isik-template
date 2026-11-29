@@ -104,7 +104,7 @@ export function MfaChallengeForm({ types, redirectTo, purpose = 'login' }: MfaCh
 
   return (
     <div className="flex flex-col gap-4">
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-4">
         {useRecoveryCode ? (
           <div className="flex flex-col gap-2">
             <p className="text-sm text-muted-foreground">{t('auth:twoFactorRecoveryHint')}</p>

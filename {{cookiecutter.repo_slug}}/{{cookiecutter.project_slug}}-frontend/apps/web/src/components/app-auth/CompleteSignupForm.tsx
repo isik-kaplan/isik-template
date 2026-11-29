@@ -78,7 +78,7 @@ export function CompleteSignupForm({ email, suggestedUsername = '' }: CompleteSi
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-4">
       <p className="text-muted-foreground text-sm">{t('auth:completeSignupBody', { email })}</p>
       <NameFields shown={shown} values={formState} errors={formErrors} onChange={handleFormStateEvent} />
       <PhoneField value={formState.phone} error={formErrors?.phone?.[0]} onChange={handleFormStateEvent('phone')} />

@@ -81,7 +81,7 @@ export function RegisterApplicationForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <Label htmlFor="application_name">{t('auth:registerApplicationNameLabel')}</Label>
         <Input

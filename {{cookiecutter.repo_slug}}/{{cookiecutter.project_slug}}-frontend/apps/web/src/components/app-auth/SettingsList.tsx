@@ -176,7 +176,7 @@ export function SettingsList({
       change(setting, parsed(setting, draft))
     }
     return (
-      <form onSubmit={save} className="flex items-center gap-2">
+      <form method="post" onSubmit={save} className="flex items-center gap-2">
         <Input
           id={`setting_${setting.name}`}
           className="w-32"

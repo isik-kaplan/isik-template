@@ -138,7 +138,7 @@ export function WebhookEndpoints({ endpoints, kinds }: { endpoints: Endpoint[]; 
         </div>
       )}
 
-      <form onSubmit={register} className="flex flex-col gap-4">
+      <form method="post" onSubmit={register} className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
           <Label htmlFor="webhook_url">{t('auth:webhooksUrlLabel')}</Label>
           <Input

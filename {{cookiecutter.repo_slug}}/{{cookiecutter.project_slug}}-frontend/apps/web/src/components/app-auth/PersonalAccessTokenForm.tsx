@@ -73,7 +73,7 @@ export function PersonalAccessTokenForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <Label htmlFor="token_name">{t('auth:profileTokensNameLabel')}</Label>
         <Input

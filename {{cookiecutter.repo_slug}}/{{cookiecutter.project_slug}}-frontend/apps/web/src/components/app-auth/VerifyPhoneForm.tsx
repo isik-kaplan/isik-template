@@ -72,7 +72,7 @@ export function VerifyPhoneForm({ redirectTo }: { redirectTo: string }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <form onSubmit={verify} className="flex flex-col gap-4">
+      <form method="post" onSubmit={verify} className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
           <Label htmlFor="code">{t('auth:verifyPhoneCodeLabel')}</Label>
           <Input
@@ -93,7 +93,7 @@ export function VerifyPhoneForm({ redirectTo }: { redirectTo: string }) {
         {t('auth:verifyPhoneResend')}
       </Button>
       {changing ? (
-        <form onSubmit={change} className="flex items-start gap-2">
+        <form method="post" onSubmit={change} className="flex items-start gap-2">
           <Input
             name="phone"
             type="tel"

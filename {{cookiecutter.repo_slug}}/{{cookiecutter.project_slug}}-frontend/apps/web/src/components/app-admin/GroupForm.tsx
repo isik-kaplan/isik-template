@@ -88,7 +88,7 @@ export function GroupForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <Label htmlFor="group_name">{t('auth:groupNameLabel')}</Label>
         <Input id="group_name" name="name" value={name} onChange={(event) => setName(event.target.value)} />

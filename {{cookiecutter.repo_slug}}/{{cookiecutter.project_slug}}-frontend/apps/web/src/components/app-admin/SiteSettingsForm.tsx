@@ -65,7 +65,7 @@ export function SiteSettingsForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-4">
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-sm font-medium">{t('auth:settingsPolicyLegend')}</legend>
         {LADDER.map((rung) => (

@@ -50,7 +50,7 @@ export function ProfileNameForm({ user, onSaved }: { user: ProfileUser; onSaved:
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-4">
       <NameFields shown={shown} values={formState} errors={formErrors} onChange={handleFormStateEvent} />
       {formErrors?.non_field_errors && <p className="text-sm text-destructive">{formErrors.non_field_errors[0]}</p>}
       <ConflictNotice conflict={conflict} takeTheirs={takeTheirs} keepMine={keepMine} disabled={isSubmitting} />

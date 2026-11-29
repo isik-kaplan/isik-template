@@ -108,7 +108,7 @@ export function EmailsList({ initialEmails }: EmailsListProps) {
           )
         })}
       </ul>
-      <form onSubmit={handleAddEmail} className="flex items-start gap-2">
+      <form method="post" onSubmit={handleAddEmail} className="flex items-start gap-2">
         <Input
           type="email"
           placeholder={t('auth:emailLabel')}

@@ -91,7 +91,7 @@ export function LoginForm({ redirectTo = '/' }: { redirectTo?: string }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <Label htmlFor="login">{label}</Label>
         <Input

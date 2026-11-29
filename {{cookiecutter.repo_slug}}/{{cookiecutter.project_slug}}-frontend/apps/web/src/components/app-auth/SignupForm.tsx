@@ -71,7 +71,7 @@ export function SignupForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-4">
       <NameFields shown={shown} values={formState} errors={formErrors} onChange={handleFormStateEvent} />
       <div className="flex flex-col gap-2">
         <Label htmlFor="email">{t('auth:signupEmailLabel')}</Label>

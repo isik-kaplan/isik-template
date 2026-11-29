@@ -110,7 +110,7 @@ export function TotpSetup({ active, secret, totpUrl, proveHref, blockedReason }:
         </div>
       )}
       {!isActive && !blockedReason && !proveHref && (
-        <form onSubmit={activate} className="flex flex-col gap-4">
+        <form method="post" onSubmit={activate} className="flex flex-col gap-4">
           <p className="text-sm text-muted-foreground">{t('auth:totpSetupHint')}</p>
           <div className="flex flex-col items-center gap-3 border border-border p-4">
             {qr && (

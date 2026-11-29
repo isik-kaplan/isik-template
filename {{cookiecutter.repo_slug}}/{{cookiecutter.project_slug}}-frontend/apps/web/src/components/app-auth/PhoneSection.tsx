@@ -64,7 +64,7 @@ export function PhoneSection({ initialPhone }: { initialPhone: PhoneNumber | nul
         <p className="text-muted-foreground text-sm">{t('auth:profilePhoneNone')}</p>
       )}
       {sentTo ? (
-        <form onSubmit={verify} className="flex flex-col gap-2">
+        <form method="post" onSubmit={verify} className="flex flex-col gap-2">
           <p className="text-sm">{t('auth:profilePhoneCodeSent', { phone: sentTo })}</p>
           <div className="flex items-start gap-2">
             <Input
@@ -81,7 +81,7 @@ export function PhoneSection({ initialPhone }: { initialPhone: PhoneNumber | nul
           </div>
         </form>
       ) : (
-        <form onSubmit={change} className="flex items-start gap-2">
+        <form method="post" onSubmit={change} className="flex items-start gap-2">
           <Input
             name="phone"
             type="tel"

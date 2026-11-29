@@ -69,7 +69,7 @@ export function ProveByCodeForm({ recipients, next }: { recipients: Recipient[];
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-4">
       <p className="text-muted-foreground text-sm">{t('auth:proveCodeSent', { to: sentTo })}</p>
       <div className="flex flex-col gap-2">
         <Label htmlFor="code">{t('auth:proveCodeLabel')}</Label>
