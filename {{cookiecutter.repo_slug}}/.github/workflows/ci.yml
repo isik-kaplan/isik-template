@@ -454,8 +454,10 @@ jobs:
       - name: Build the full stack
         working-directory: e2e
         run: docker compose build
+      # Its own budget, so a stack that never comes up fails here and the log dump below still runs.
       - name: Start the full stack
         working-directory: e2e
+        timeout-minutes: 10
         run: docker compose up -d
       - name: Run the auth e2e suite
         working-directory: e2e
@@ -468,11 +470,24 @@ jobs:
           docker compose up -d --wait tls-proxy dns
           docker compose run --rm -e E2E_BASE_URL=https://{{ cookiecutter.domain }} playwright \
             npx playwright test auth/social-login.spec.ts --reporter=list
-      # `up`/`run` report only "unhealthy"; the reason is in the service's log.
+      # `up`/`run` report only "unhealthy"; the reason is in the service's log. Kept as files too, since GitHub
+      # can refuse to serve the log of a job that died starting the stack.
       - if: failure()
         name: Show service logs (only reached if a step above failed)
         working-directory: e2e
-        run: docker compose logs --no-color
+        run: |
+          docker compose ps --all | tee stack-state.txt
+          docker compose logs --no-color > service-logs.txt
+          tail -400 service-logs.txt
+      - if: failure()
+        name: Keep the service logs where a lost job log cannot take them
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-service-logs
+          path: |
+            e2e/service-logs.txt
+            e2e/stack-state.txt
+          retention-days: 7
       - if: always()
         name: Upload Playwright report
         uses: actions/upload-artifact@v4
