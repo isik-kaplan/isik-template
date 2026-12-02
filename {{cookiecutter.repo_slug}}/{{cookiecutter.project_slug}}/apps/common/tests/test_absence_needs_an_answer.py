@@ -1,7 +1,7 @@
 """A test that asks for a response and asserts only what it lacks passes on a refusal or a missing route too.
 
-So each such test must read the answer first: its status, its JSON, its URL, its data, one of its headers,
-or hand it to a helper that does.
+So each such test must read the answer first: its status, its JSON, its URL, its data, a header only a real
+answer carries, or hand it to a helper that does.
 """
 
 import ast
@@ -14,6 +14,15 @@ ROOT = Path(__file__).resolve().parents[3]
 SUITES = ("apps/*/tests/*.py", "properties/**/*.py", "*/tests/*.py")
 VERBS = {"get", "post", "put", "patch", "delete", "head", "options", "generic"}
 READS = {"status_code", "json", "url", "data"}
+# Content-Type, Vary and the CORS headers come on a 404 too, so only these show the view itself answered.
+ANSWER_HEADERS = {
+    "location",
+    "x-accel-redirect",
+    "x-storage-url",
+    "etag",
+    "content-disposition",
+    "x-reauthentication-required",
+}
 
 
 def _is_request(node):
@@ -53,8 +62,11 @@ def _reads(node, parents):
     parent = parents.get(node)
     if isinstance(parent, ast.Attribute):
         return parent.attr in READS
-    if isinstance(parent, ast.Subscript):
-        return True
+    if isinstance(parent, ast.Subscript) and parent.value is node:
+        key = parent.slice
+        if isinstance(key, ast.Constant) and isinstance(key.value, str):
+            return key.value.lower() in ANSWER_HEADERS
+        return _reads(parent, parents)  # `responses[0]` is read only if what it picks out is
     return isinstance(parent, ast.Call) and node in parent.args
 
 
@@ -113,6 +125,17 @@ def test_x():
     response = middleware(RequestFactory().get("/x/"))
     assert "X-Request-ID" not in response
 """,
+    "a header a refusal carries too": """
+def test_x(client):
+    response = client.get("/x/")
+    assert response["Content-Type"] == "application/json"
+    assert "secret" not in response
+""",
+    "one of several answers left unread": """
+def test_x(client):
+    responses = [client.get("/x/")]
+    assert "secret" not in responses[0]
+""",
     "a fixture's answer with nothing in it": """
 def test_x(call):
     sent = call("delete", "destroy")
@@ -137,6 +160,12 @@ def test_x(client):
     response = client.post("/x/")
     assert "error=" in response["Location"]
     assert "reauthentication_required" not in response["Location"]
+""",
+    "one of several answers read": """
+def test_x(client):
+    responses = [client.get("/x/")]
+    assert responses[0].status_code == 200
+    assert "secret" not in responses[0]
 """,
     "a helper that checks the refusal": """
 def test_x(headless):
