@@ -11,9 +11,7 @@ import { describe, expect, vi } from 'vitest'
 
 type Me = Parameters<typeof maySeePeople>[0]
 // Absent from a project generated without webhooks, where nobody manages any.
-const mayManageWebhooks = ((access as Record<string, unknown>).mayManageWebhooks ?? (() => false)) as (
-  me: Me
-) => boolean
+const maySeeWebhooks = ((access as Record<string, unknown>).maySeeWebhooks ?? (() => false)) as (me: Me) => boolean
 
 const config = vi.hoisted(() => ({
   DOMAIN: 'test-project.test',
@@ -76,7 +74,7 @@ describe('the command palette', () => {
     expect(hrefs.includes('/applications')).toBe(applicationsAreOn())
     expect(hrefs.includes('/admin/people')).toBe(maySeePeople(me as never))
     expect(hrefs.includes('/admin/app-approvals')).toBe(mayReviewApplications(me as never))
-    expect(hrefs.includes('/webhooks')).toBe(mayManageWebhooks(me as never))
+    expect(hrefs.includes('/webhooks')).toBe(maySeeWebhooks(me as never))
     expect(destinationsFor(undefined, t).map((destination) => destination.href)).not.toContain('/admin/people')
   })
 
@@ -95,7 +93,7 @@ describe('the command palette', () => {
         expect(keys.includes('users')).toBe(maySeePeople(me))
         expect(keys.includes('applications')).toBe(applicationsAreOn())
         expect(keys.includes('applicationReviews')).toBe(mayReviewApplications(me))
-        expect(keys.includes('webhooks')).toBe(mayManageWebhooks(me))
+        expect(keys.includes('webhooks')).toBe(maySeeWebhooks(me))
         expect(keys).toContain('notifications')
 
         for (const resource of resources) {

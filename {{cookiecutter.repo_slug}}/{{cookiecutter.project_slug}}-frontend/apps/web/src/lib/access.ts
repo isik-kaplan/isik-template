@@ -19,14 +19,24 @@ export function mayReviewApplications(me: Me): boolean {
   return me.is_superuser && applicationsAreOn()
 }
 
-/** Staff and superusers - the backend's IsStaff, which guards the site settings. */
+/** Holders of `users:manage:site_settings` - the backend's MayManageSiteSettings, for a change. */
 export function mayChangeSiteSettings(me: Me): boolean {
-  return me.is_staff || me.is_superuser
+  return me.is_superuser || me.permissions.includes('users:manage:site_settings')
 }
 
-/** Staff and superusers - the backend's IsStaff, which guards the scheduled tasks. */
+/** Staff keep the read they had without the permission to change anything. */
+export function maySeeSiteSettings(me: Me): boolean {
+  return me.is_staff || mayChangeSiteSettings(me)
+}
+
+/** Holders of `scheduling:manage:scheduled_task` - the backend's MayManageScheduledTasks, for an act. */
 export function mayRunScheduledTasks(me: Me): boolean {
-  return me.is_staff || me.is_superuser
+  return me.is_superuser || me.permissions.includes('scheduling:manage:scheduled_task')
+}
+
+/** Staff see the tasks without the permission to act on them. */
+export function maySeeScheduledTasks(me: Me): boolean {
+  return me.is_staff || mayRunScheduledTasks(me)
 }
 
 /** Changing a group is a grant to everybody in it - the backend's may_grant. */
@@ -36,18 +46,27 @@ export function mayChangeGroups(me: Me): boolean {
 
 /** Whoever has any part of the admin to see. */
 export function mayEnterAdmin(me: Me): boolean {
-  return maySeePeople(me) || mayReviewApplications(me) || mayChangeSiteSettings(me)
+  return maySeePeople(me) || mayReviewApplications(me) || maySeeSiteSettings(me) || maySeeScheduledTasks(me)
 }
 {%- if cookiecutter.webhooks == "staff" %}
 
-/** Staff: the endpoints are the deployment's, and receive everybody's notices - the backend's MayManageEndpoints. */
-export function mayManageWebhooks(me: Me): boolean {
-  return me.is_staff
+/** Holders of `notifications:manage:webhook_endpoint` - the backend's MayManageEndpoints, for a change. */
+export function mayChangeWebhooks(me: Me): boolean {
+  return me.is_superuser || me.permissions.includes('notifications:manage:webhook_endpoint')
+}
+
+/** Staff see the deployment's endpoints, which receive everybody's notices, without the permission to change them. */
+export function maySeeWebhooks(me: Me): boolean {
+  return me.is_staff || mayChangeWebhooks(me)
 }
 {%- elif cookiecutter.webhooks == "users" %}
 
 /** Anybody signed in: each person's endpoints receive only their own notices. */
-export function mayManageWebhooks(_me: Me): boolean {
+export function mayChangeWebhooks(_me: Me): boolean {
+  return true
+}
+
+export function maySeeWebhooks(_me: Me): boolean {
   return true
 }
 {%- endif %}

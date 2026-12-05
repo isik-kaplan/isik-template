@@ -380,7 +380,7 @@ change it, and every inbox item carries its sentence, so a client needs no text 
 Fan-out, the reaper (retries due, stranded deliveries) and pruning run from `scheduler`'s beat
 (isik declares them; `apps/scheduling/declarations.py` changes any).
 {% if cookiecutter.webhooks != "none" %}
-**Webhooks** ({% if cookiecutter.webhooks == "staff" %}the deployment's, registered by staff{% else %}each user's own, sent only that user's notices{% endif %}): `/v0/notifications/endpoints/`.
+**Webhooks** ({% if cookiecutter.webhooks == "staff" %}the deployment's, seen by staff and registered by holders of `notifications:manage:webhook_endpoint`{% else %}each user's own, sent only that user's notices{% endif %}): `/v0/notifications/endpoints/`.
 Registering or editing one asks somebody to prove it is them, and its secret is shown once. Each delivery
 is signed in `X-{{ cookiecutter.project_slug.replace("_", "-") }}-Signature` - the slug, not the display
 name, since receivers verify by it - and carries an `Idempotency-Key`. An endpoint resolving to a private,
@@ -418,14 +418,18 @@ superuser holds them all; anybody else holds what was granted. Granting follows 
 `users:grant:rights` grant anything at all. Groups (`apps.users.models.Group`, the project's own rather than
 `auth.Group`) give everybody in them their permissions; putting somebody in one is a grant of what it gives.
 
+Being staff is a rank for reading, not for changing: staff see the site settings, the scheduled tasks{% if cookiecutter.webhooks == "staff" %} and the
+webhook endpoints{% endif %}, and a change takes `users:manage:site_settings`, `scheduling:manage:scheduled_task`{% if cookiecutter.webhooks == "staff" %} or
+`notifications:manage:webhook_endpoint`{% endif %}. None of these can be handed to a token.
+
 ## The admin
 
 `admin.{{ cookiecutter.domain }}` is the web app too, not Django's admin, which is not installed: the proxy
 (`apps/web/src/proxy.ts`) serves `src/app/admin/` there and sends any other path back to the app, whose
 `/admin/...` addresses lead the other way. It shows each visitor the parts they may use: **People** (everybody's
 account, for staff and holders of `users:manage:user`, who may also deactivate somebody, change what they may do and
-put them in groups), **Groups**, **App approvals** (superusers, while the OAuth provider is on) and **Site settings**
-(staff). Signing in there is the app's own page, which with `SOCIAL_LOGIN__ONLY` still takes a superuser's password.
+put them in groups), **Groups**, **App approvals** (superusers, while the OAuth provider is on), **Site settings** and
+**Scheduled tasks** (staff read them; changing them takes their permission). Signing in there is the app's own page, which with `SOCIAL_LOGIN__ONLY` still takes a superuser's password.
 
 ## Legal pages and cookies
 

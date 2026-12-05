@@ -146,7 +146,7 @@ describe('the home page', () => {
       expect(await open(HomePage, {}, backend({ ...w, me }, visitor, 'everything') as unknown as typeof fetch)).toBe(
         'shown'
       )
-      // Staff read everybody and change the settings; a superuser does both whatever the applications.
+      // Staff read everybody and the settings; a superuser does both whatever the applications.
       expect(screen.queryByRole('link', { name: 'Admin' }) !== null).toBe(
         visitor === 'staff' || visitor === 'superuser'
       )

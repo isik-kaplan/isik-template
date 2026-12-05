@@ -2,24 +2,33 @@ from unittest.mock import patch
 
 import pytest
 from allauth.usersessions.models import UserSession
+from django.contrib.auth.models import Permission as PermissionRow
 from django.contrib.sessions.backends.db import SessionStore
 from django.contrib.sessions.models import Session
 
 from apps.common.links import api_path
 from apps.users.models.site_settings import SiteSettings
 from apps.users.models.user import User
+from apps.users.permissions import Permission
 from conftest import versioned
 
 
 URL = api_path("users:site-settings-current")
 LoginPolicy = SiteSettings.LoginPolicy
 MAIL = "apps.users.api.serializers.site_settings.tell_the_people_a_rung_signed_out.delay"
+REFUSED = "Only staff may see this, and changing it takes its own permission."
+
+
+def _may_change(user):
+    user.user_permissions.add(PermissionRow.objects.get(codename=Permission.USERS_MANAGE_SITE_SETTINGS))
 
 
 @pytest.fixture
 def staff(signed_in, headless):
+    """Staff who may change the settings, and proved it just now."""
     signed_in.is_staff = True
     signed_in.save()
+    _may_change(signed_in)
     headless.prove()
     return signed_in
 
@@ -65,7 +74,33 @@ def test_somebody_not_staff_reads_nothing(client, signed_in):
     response = client.get(URL)
 
     assert response.status_code == 403
-    assert response.json()["detail"] == "Only staff may do this."
+    assert response.json()["detail"] == REFUSED
+
+
+@pytest.mark.django_db
+def test_staff_without_the_permission_read_them_but_change_nothing(client, signed_in, headless):
+    signed_in.is_staff = True
+    signed_in.save()
+    headless.prove()
+
+    assert client.get(URL).status_code == 200
+    response = _patch(client, {"login_policy": LoginPolicy.STAFF})
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == REFUSED
+    assert SiteSettings.current().login_policy == LoginPolicy.EVERYONE
+
+
+@pytest.mark.django_db
+def test_the_permission_reads_and_changes_them_without_being_staff(client, signed_in, headless):
+    _may_change(signed_in)
+    headless.prove()
+
+    assert client.get(URL).status_code == 200
+    response = _patch(client, {"login_policy": LoginPolicy.STAFF})
+
+    assert response.status_code == 200
+    assert SiteSettings.current().login_policy == LoginPolicy.STAFF
 
 
 @pytest.mark.django_db
@@ -162,6 +197,7 @@ def test_saving_without_naming_the_rung_keeps_it_and_signs_nobody_out(client, st
 def test_changing_the_settings_needs_a_proof(client, signed_in):
     signed_in.is_staff = True
     signed_in.save()
+    _may_change(signed_in)
 
     response = _patch(client, {"login_policy": LoginPolicy.STAFF})
 

@@ -1,6 +1,6 @@
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
 
-import { mayChangeSiteSettings, mayReviewApplications, mayRunScheduledTasks, maySeePeople } from './access'
+import { mayReviewApplications, maySeePeople, maySeeScheduledTasks, maySeeSiteSettings } from './access'
 
 type Me = ApiType<'User'>
 
@@ -24,7 +24,7 @@ export function adminSections(me: Me): AdminSection[] {
         ]
       : []),
     ...(mayReviewApplications(me) ? [{ href: '/app-approvals', labelKey: 'auth:adminApplications' as const }] : []),
-    ...(mayChangeSiteSettings(me) ? [{ href: '/settings', labelKey: 'auth:adminSettings' as const }] : []),
-    ...(mayRunScheduledTasks(me) ? [{ href: '/scheduled-tasks', labelKey: 'auth:adminScheduledTasks' as const }] : []),
+    ...(maySeeSiteSettings(me) ? [{ href: '/settings', labelKey: 'auth:adminSettings' as const }] : []),
+    ...(maySeeScheduledTasks(me) ? [{ href: '/scheduled-tasks', labelKey: 'auth:adminScheduledTasks' as const }] : []),
   ]
 }

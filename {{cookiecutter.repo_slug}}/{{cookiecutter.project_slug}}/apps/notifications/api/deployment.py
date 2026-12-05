@@ -4,7 +4,7 @@ from apps.notifications.api.permissions.may_manage_endpoints import MayManageEnd
 
 
 class DeploymentEndpoints:
-    """The deployment's endpoints have no owner, so every one is staff's to see."""
+    """The deployment's endpoints have no owner: staff see every one, holders of the permission change them."""
 
     permission_classes = [MayManageEndpoints]
 

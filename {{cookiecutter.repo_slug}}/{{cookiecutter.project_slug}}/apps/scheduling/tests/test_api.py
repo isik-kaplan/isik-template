@@ -1,9 +1,11 @@
-"""Staff see beat's tasks and do to each what its declaration allows; nobody else sees them."""
+"""Staff see beat's tasks; holders of the permission do to each what its declaration allows; nobody else sees them."""
 
 import pytest
+from django.contrib.auth.models import Permission as PermissionRow
 from isik.django.apps.scheduling.state import reconcile
 
 from apps.common.links import api_path
+from apps.users.permissions import Permission
 
 from {{ cookiecutter.project_slug }}.celery import app
 
@@ -15,12 +17,24 @@ def _action(name, action):
     return api_path(f"scheduling:scheduled-tasks-{action}", name)
 
 
+def _may_manage(user):
+    user.user_permissions.add(PermissionRow.objects.get(codename=Permission.SCHEDULING_MANAGE_SCHEDULED_TASK))
+
+
 @pytest.fixture
-def staff(signed_in, every_switch_on):
+def looking(signed_in, every_switch_on):
+    """Staff with no permission: they see the tasks and nothing more."""
     reconcile(restart=False)
     signed_in.is_staff = True
     signed_in.save(update_fields=["is_staff"])
     return signed_in
+
+
+@pytest.fixture
+def staff(looking):
+    """Staff who may act on the tasks."""
+    _may_manage(looking)
+    return looking
 
 
 @pytest.mark.django_db
@@ -35,6 +49,25 @@ def test_staff_see_every_task_with_what_they_may_do_to_it(client, staff):
 @pytest.mark.django_db
 def test_somebody_who_is_not_staff_sees_none_of_them(client, signed_in):
     assert client.get(TASKS).status_code == 403
+
+
+@pytest.mark.django_db
+def test_staff_without_the_permission_see_the_tasks_but_act_on_none(client, looking):
+    assert client.get(TASKS).status_code == 200
+    response = client.post(_action("remove_unverified_accounts", "pause"))
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Only staff may see this, and changing it takes its own permission."
+
+
+@pytest.mark.django_db
+def test_the_permission_acts_on_them_without_being_staff(client, signed_in, every_switch_on):
+    reconcile(restart=False)
+    _may_manage(signed_in)
+
+    response = client.post(_action("remove_unverified_accounts", "pause"))
+
+    assert (response.status_code, response.json()["effective"]["paused"]) == (200, True)
 
 
 @pytest.mark.django_db

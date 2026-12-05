@@ -21,16 +21,19 @@ type Policy = ApiType<'SiteSettingsLoginPolicy'>
 
 const LADDER: Policy[] = ['everyone', 'staff', 'superusers']
 
-/** Who may sign in. Raising it signs out everybody it no longer admits; only a superuser may choose the top rung. */
+/** Who may sign in. Raising it signs out everybody it no longer admits; only a superuser may choose the top rung.
+ * Without `mayChange` it is shown, not offered: staff read the settings without the permission to change them. */
 export function SiteSettingsForm({
   settings,
   etag,
   isSuperuser,
+  mayChange,
 }: {
   settings: ApiType<'SiteSettings'>
   // The read's ETag header: the version this form was opened on.
   etag: string | null
   isSuperuser: boolean
+  mayChange: boolean
 }) {
   const { t } = useClientTranslation(['auth'])
   const router = useRouter()
@@ -75,7 +78,7 @@ export function SiteSettingsForm({
               name="login_policy"
               value={rung}
               checked={policy === rung}
-              disabled={rung === 'superusers' && !isSuperuser}
+              disabled={!mayChange || (rung === 'superusers' && !isSuperuser)}
               onChange={() => setPolicy(rung)}
             />
             {labels[rung]}
@@ -83,16 +86,25 @@ export function SiteSettingsForm({
         ))}
         <p className="text-sm text-muted-foreground">{t('auth:settingsPolicyHint')}</p>
       </fieldset>
-      <label className="flex items-start gap-2 text-sm">
-        <input type="checkbox" className="mt-1" checked={mail} onChange={(event) => setMail(event.target.checked)} />
-        <span className="flex flex-col">
-          <span>{t('auth:settingsMailLabel')}</span>
-          <span className="text-muted-foreground">{t('auth:settingsMailHint')}</span>
-        </span>
-      </label>
-      <Button type="submit" className="self-start" disabled={isSubmitting}>
-        {t('auth:settingsSave')}
-      </Button>
+      {mayChange && (
+        <>
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={mail}
+              onChange={(event) => setMail(event.target.checked)}
+            />
+            <span className="flex flex-col">
+              <span>{t('auth:settingsMailLabel')}</span>
+              <span className="text-muted-foreground">{t('auth:settingsMailHint')}</span>
+            </span>
+          </label>
+          <Button type="submit" className="self-start" disabled={isSubmitting}>
+            {t('auth:settingsSave')}
+          </Button>
+        </>
+      )}
     </form>
   )
 }

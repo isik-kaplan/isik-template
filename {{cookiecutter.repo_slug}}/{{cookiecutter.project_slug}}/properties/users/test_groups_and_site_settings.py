@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 import pytest
 from allauth.usersessions.models import UserSession
+from django.contrib.auth.models import Permission as PermissionRow
 from django.contrib.sessions.backends.db import SessionStore
 from django.db import transaction
 from hypothesis import given
@@ -18,7 +19,7 @@ from apps.users.login_policy import admits
 from apps.users.models.group import Group
 from apps.users.models.site_settings import SiteSettings
 from apps.users.models.user import User
-from apps.users.permissions import VOCABULARY
+from apps.users.permissions import VOCABULARY, Permission
 from conftest import give_authentication_records, versioned
 
 
@@ -74,8 +75,9 @@ def _a_session_of(user):
 
 @pytest.fixture
 def proved(client, db):
-    """A signed-in staff member who proved it just now; each example sets whether they are a superuser."""
+    """A signed-in staff member who may change the settings and proved it just now; each example sets superuser."""
     person = User.objects.create_user(email="actor@example.test", is_staff=True)
+    person.user_permissions.add(PermissionRow.objects.get(codename=Permission.USERS_MANAGE_SITE_SETTINGS))
     client.force_login(person)
     session = client.session
     give_authentication_records(session, person, [{"method": "password", "at": time.time(), "reauthenticated": True}])

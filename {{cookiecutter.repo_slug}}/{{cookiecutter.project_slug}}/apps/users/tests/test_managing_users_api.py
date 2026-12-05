@@ -225,11 +225,31 @@ def test_every_permission_there_is_to_grant_is_listed_with_what_it_does(client, 
     response = client.get(api_path("users:users-permissions"))
 
     assert response.json() == [
+{%- if cookiecutter.webhooks == "staff" %}
+        {
+            "name": "notifications:manage:webhook_endpoint",
+            "label": "Register, change and retry the deployment's webhook endpoints",
+            "delegatable": False,
+            "requires": [],
+        },
+{%- endif %}
+        {
+            "name": "scheduling:manage:scheduled_task",
+            "label": "Pause, resume and run the scheduled tasks",
+            "delegatable": False,
+            "requires": [],
+        },
         {
             "name": GRANT,
             "label": "Change what other people may do",
             "delegatable": True,
             "requires": [MANAGE],
+        },
+        {
+            "name": "users:manage:site_settings",
+            "label": "Change who may sign in",
+            "delegatable": False,
+            "requires": [],
         },
         {
             "name": MANAGE,

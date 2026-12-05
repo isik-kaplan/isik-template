@@ -77,6 +77,29 @@ class Permission:
         requires=("users:manage:user",),
     )
 
+    # Raising who may sign in signs everybody else out. Non-delegatable: an application could lock the site.
+    USERS_MANAGE_SITE_SETTINGS = Declaration(
+        "users:manage:site_settings",
+        label="Change who may sign in",
+        delegatable=False,
+    )
+
+    # Running a task now reaches everybody's data at once. Non-delegatable, like the settings.
+    SCHEDULING_MANAGE_SCHEDULED_TASK = Declaration(
+        "scheduling:manage:scheduled_task",
+        label="Pause, resume and run the scheduled tasks",
+        delegatable=False,
+    )
+{%- if cookiecutter.webhooks == "staff" %}
+
+    # Every notice the deployment sends goes where these point. Non-delegatable: an application could take them all.
+    NOTIFICATIONS_MANAGE_WEBHOOK_ENDPOINT = Declaration(
+        "notifications:manage:webhook_endpoint",
+        label="Register, change and retry the deployment's webhook endpoints",
+        delegatable=False,
+    )
+{%- endif %}
+
     @classmethod
     def declared(cls):
         return tuple(value for value in vars(cls).values() if isinstance(value, Declaration))

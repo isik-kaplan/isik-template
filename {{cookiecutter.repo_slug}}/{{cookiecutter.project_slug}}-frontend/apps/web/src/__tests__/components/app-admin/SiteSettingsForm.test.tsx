@@ -36,7 +36,7 @@ describe('SiteSettingsForm', () => {
 
   it('starts on the rung saved, holding the top one back from somebody below superuser', () => {
     const staff = { ...SETTINGS, login_policy: 'staff' as const }
-    render(<SiteSettingsForm settings={staff} etag={ETAG} isSuperuser={false} />)
+    render(<SiteSettingsForm settings={staff} etag={ETAG} isSuperuser={false} mayChange />)
 
     expect(rung('Staff and superusers').checked).toBe(true)
     expect(rung('Superusers only').disabled).toBe(true)
@@ -46,9 +46,18 @@ describe('SiteSettingsForm', () => {
     expect(screen.getByText(/^Leave this off during a breach/)).toBeTruthy()
   })
 
+  it('shows staff without the permission the rung saved, with nothing to change or save', () => {
+    render(<SiteSettingsForm settings={SETTINGS} etag={ETAG} isSuperuser={false} mayChange={false} />)
+
+    expect(rung('Everyone').checked).toBe(true)
+    expect([rung('Everyone').disabled, rung('Staff and superusers').disabled]).toEqual([true, true])
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
+  })
+
   it('reads settings whose answer left the rung unsaid as letting everyone in', () => {
     const unsaid = { ...SETTINGS, login_policy: undefined }
-    render(<SiteSettingsForm settings={unsaid} etag={ETAG} isSuperuser />)
+    render(<SiteSettingsForm settings={unsaid} etag={ETAG} isSuperuser mayChange />)
 
     expect(rung('Everyone').checked).toBe(true)
     expect(rung('Superusers only').disabled).toBe(false)
@@ -56,7 +65,7 @@ describe('SiteSettingsForm', () => {
 
   it('raises the ladder against the version it opened on, saying how many it signed out', async () => {
     const sent = answering(200, { ...SETTINGS, login_policy: 'superusers', signed_out: 2 })
-    render(<SiteSettingsForm settings={SETTINGS} etag={ETAG} isSuperuser />)
+    render(<SiteSettingsForm settings={SETTINGS} etag={ETAG} isSuperuser mayChange />)
 
     await userEvent.click(rung('Superusers only'))
     await userEvent.click(screen.getByRole('checkbox', { name: /Email the people this signs out/ }))
@@ -73,7 +82,7 @@ describe('SiteSettingsForm', () => {
 
   it('counts nobody signed out where the answer did not say', async () => {
     answering(200, SETTINGS)
-    render(<SiteSettingsForm settings={SETTINGS} etag={ETAG} isSuperuser />)
+    render(<SiteSettingsForm settings={SETTINGS} etag={ETAG} isSuperuser mayChange />)
 
     await userEvent.click(rung('Staff and superusers'))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -83,7 +92,7 @@ describe('SiteSettingsForm', () => {
 
   it('reads the page again when somebody else changed them since it loaded', async () => {
     answering(412, { detail: 'Changed.', code: 'precondition_failed', current: SETTINGS })
-    render(<SiteSettingsForm settings={SETTINGS} etag={ETAG} isSuperuser />)
+    render(<SiteSettingsForm settings={SETTINGS} etag={ETAG} isSuperuser mayChange />)
 
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
@@ -93,7 +102,7 @@ describe('SiteSettingsForm', () => {
 
   it('says so in its own words when saving fails with nothing to show', async () => {
     globalThis.fetch = vi.fn(async () => new Response(null, { status: 500 }))
-    render(<SiteSettingsForm settings={SETTINGS} etag={ETAG} isSuperuser />)
+    render(<SiteSettingsForm settings={SETTINGS} etag={ETAG} isSuperuser mayChange />)
 
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 

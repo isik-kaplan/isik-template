@@ -4,15 +4,16 @@ import { ScheduledTaskActions } from '@/components/app-admin/ScheduledTaskAction
 import { PageShell } from '@/components/app/PageShell'
 
 import { sUseTranslation } from '@/i18n'
-import { mayRunScheduledTasks } from '@/lib/access'
+import { mayRunScheduledTasks, maySeeScheduledTasks } from '@/lib/access'
 import { scheduleLabel } from '@/lib/scheduledTasks'
 import { serverApi } from '@/lib/serverApi'
 
-/** What the scheduler runs and when, for staff to pause, resume or run now as each task allows. */
+/** What the scheduler runs and when: staff see it, holders of the permission pause, resume or run each as allowed. */
 export default async function ScheduledTasksPage() {
   const api = await serverApi()
   const { data: me } = await api.me()
-  if (!me || !mayRunScheduledTasks(me)) notFound()
+  if (!me || !maySeeScheduledTasks(me)) notFound()
+  const mayRun = mayRunScheduledTasks(me)
   const { t, i18n } = await sUseTranslation(['auth'])
   const { data } = await api.scheduledTasks()
   const tasks = data?.results ?? []
@@ -37,7 +38,7 @@ export default async function ScheduledTasksPage() {
                     : t('auth:scheduledTasksNeverRun')}
                 </span>
               </div>
-              <ScheduledTaskActions task={task} />
+              {mayRun && <ScheduledTaskActions task={task} />}
             </li>
           ))}
         </ul>

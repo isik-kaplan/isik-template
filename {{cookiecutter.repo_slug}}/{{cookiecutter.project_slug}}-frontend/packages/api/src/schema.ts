@@ -801,7 +801,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The scheduled tasks, and what staff may do to each: pause, resume, run now, as its declaration allows. */
+        /** @description Staff see the tasks; holders of `scheduling:manage:scheduled_task` act as each declaration allows. */
         get: operations["scheduled_tasks_list"];
         put?: never;
         post?: never;
@@ -958,7 +958,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The site-wide settings, one row, for staff. */
+        /** @description The site-wide settings, one row: staff read them, holders of `users:manage:site_settings` change them. */
         get: operations["site_settings_retrieve"];
         put?: never;
         post?: never;
@@ -2465,7 +2465,7 @@ export interface components {
             readonly requires: string[];
         };
         /** @enum {string} */
-        Permissions: "users:grant:rights" | "users:manage:user";
+        Permissions: {% if cookiecutter.webhooks == "staff" %}"notifications:manage:webhook_endpoint" | {% endif %}"scheduling:manage:scheduled_task" | "users:grant:rights" | "users:manage:site_settings" | "users:manage:user";
         /** @description A token somebody made for themselves; the secret appears only in the answer to making it. */
         PersonalAccessToken: {
             /**

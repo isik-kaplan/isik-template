@@ -1,11 +1,8 @@
-from django.utils.translation import gettext_lazy as _
-from isik.django.drf.permissions import SignedInPermission
+from apps.users.api.permissions.staff_read_holders_change import StaffReadHoldersChange
+from apps.users.permissions import Permission
 
 
-class MayManageEndpoints(SignedInPermission):
-    """Staff: an endpoint receives the whole deployment's notices."""
+class MayManageEndpoints(StaffReadHoldersChange):
+    """An endpoint receives the whole deployment's notices, so pointing one takes more than being staff."""
 
-    message = _("Only staff manage webhook endpoints.")
-
-    def allows(self, user, request, view):
-        return user.is_staff
+    permission = Permission.NOTIFICATIONS_MANAGE_WEBHOOK_ENDPOINT

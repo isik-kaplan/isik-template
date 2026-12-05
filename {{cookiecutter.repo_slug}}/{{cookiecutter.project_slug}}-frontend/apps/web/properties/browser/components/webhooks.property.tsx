@@ -66,7 +66,7 @@ const situation = kinds.chain((offered) =>
 describe('the webhook endpoints', () => {
   test.prop([kinds])('say so when there are none', (offered) => {
     freshDom()
-    render(<WebhookEndpoints endpoints={[]} kinds={offered} />)
+    render(<WebhookEndpoints endpoints={[]} kinds={offered} mayChange />)
     expect(screen.getByText('No endpoints yet.')).toBeTruthy()
   })
 
@@ -81,7 +81,7 @@ describe('the webhook endpoints', () => {
           works ? json(act === 'Delete' ? 204 : 200, { ...target, secret: 'whsec_new' }) : json(503, {})
         )
         vi.stubGlobal('fetch', sent)
-        render(<WebhookEndpoints endpoints={endpoints} kinds={offered} />)
+        render(<WebhookEndpoints endpoints={endpoints} kinds={offered} mayChange />)
         const item = within(screen.getAllByRole('listitem')[row % endpoints.length])
         const running = target.is_active ? 'Active' : 'Paused'
         const standing = target.parked_at ? `Parked after ${target.consecutive_failures} failure` : running
@@ -145,7 +145,7 @@ describe('the webhook endpoints', () => {
           works ? json(201, { id: 'new', url, secret: 'whsec_first' }) : json(400, { url: ['Unreachable.'] })
         )
         vi.stubGlobal('fetch', sent)
-        render(<WebhookEndpoints endpoints={[]} kinds={offered} />)
+        render(<WebhookEndpoints endpoints={[]} kinds={offered} mayChange />)
         fireEvent.change(screen.getByLabelText('URL'), { target: { value: url } })
         if (choosing) fireEvent.click(screen.getAllByRole('checkbox')[0])
         fireEvent.click(screen.getByRole('button', { name: 'Add endpoint' }))

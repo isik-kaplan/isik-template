@@ -40,8 +40,16 @@ function standingOf(endpoint: Endpoint, t: Translate) {
   return { variant: 'secondary' as const, label: t('auth:webhooksPaused') }
 }
 
-/** The webhook endpoints, a way to register one, and what can be done to each. */
-export function WebhookEndpoints({ endpoints, kinds }: { endpoints: Endpoint[]; kinds: Kind[] }) {
+/** The webhook endpoints, and for whoever `mayChange` them a way to register one and what can be done to each. */
+export function WebhookEndpoints({
+  endpoints,
+  kinds,
+  mayChange,
+}: {
+  endpoints: Endpoint[]
+  kinds: Kind[]
+  mayChange: boolean
+}) {
   const { t } = useClientTranslation(['auth'])
   const router = useRouter()
   const [issued, setIssued] = useState<Issued | null>(null)
@@ -138,30 +146,32 @@ export function WebhookEndpoints({ endpoints, kinds }: { endpoints: Endpoint[]; 
         </div>
       )}
 
-      <form method="post" onSubmit={register} className="flex flex-col gap-4">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="webhook_url">{t('auth:webhooksUrlLabel')}</Label>
-          <Input
-            id="webhook_url"
-            name="url"
-            inputMode="url"
-            placeholder="https://example.com/webhooks"
-            value={formState.url}
-            onChange={handleFormStateEvent('url')}
-            errorText={formErrors?.url?.[0]}
+      {mayChange && (
+        <form method="post" onSubmit={register} className="flex flex-col gap-4">
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="webhook_url">{t('auth:webhooksUrlLabel')}</Label>
+            <Input
+              id="webhook_url"
+              name="url"
+              inputMode="url"
+              placeholder="https://example.com/webhooks"
+              value={formState.url}
+              onChange={handleFormStateEvent('url')}
+              errorText={formErrors?.url?.[0]}
+            />
+          </div>
+          <ScopeChecklist
+            legend={t('auth:webhooksKindsLabel')}
+            scopes={choices}
+            value={formState.kinds}
+            onChange={handleFormStateValue('kinds')}
           />
-        </div>
-        <ScopeChecklist
-          legend={t('auth:webhooksKindsLabel')}
-          scopes={choices}
-          value={formState.kinds}
-          onChange={handleFormStateValue('kinds')}
-        />
-        {formErrors?.kinds && <p className="text-sm text-destructive">{formErrors.kinds[0]}</p>}
-        <Button type="submit" className="self-start" disabled={isSubmitting}>
-          {t('auth:webhooksRegister')}
-        </Button>
-      </form>
+          {formErrors?.kinds && <p className="text-sm text-destructive">{formErrors.kinds[0]}</p>}
+          <Button type="submit" className="self-start" disabled={isSubmitting}>
+            {t('auth:webhooksRegister')}
+          </Button>
+        </form>
+      )}
 
       {endpoints.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t('auth:webhooksEmpty')}</p>
@@ -178,73 +188,75 @@ export function WebhookEndpoints({ endpoints, kinds }: { endpoints: Endpoint[]; 
                 <p className="text-sm text-muted-foreground">
                   {endpoint.kinds?.map(({ kind }) => labelOf(kind)).join(', ')}
                 </p>
-                <div className="flex flex-wrap gap-2">
-                  {endpoint.parked_at && (
+                {mayChange && (
+                  <div className="flex flex-wrap gap-2">
+                    {endpoint.parked_at && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={isActing}
+                        onClick={() =>
+                          change(
+                            () => api().unparkNotificationEndpoint(endpoint.id, headers(unparking, endpoint.id)),
+                            unparking,
+                            t('auth:webhooksActionError')
+                          )
+                        }
+                      >
+                        {t('auth:webhooksUnpark')}
+                      </Button>
+                    )}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={isActing}
+                      onClick={() => {
+                        const body = { is_active: !endpoint.is_active }
+                        change(
+                          () =>
+                            api().updateNotificationEndpoint(
+                              endpoint.id,
+                              body,
+                              headers(toggling, { id: endpoint.id, ...body })
+                            ),
+                          toggling,
+                          t('auth:webhooksActionError')
+                        )
+                      }}
+                    >
+                      {endpoint.is_active ? t('auth:webhooksPause') : t('auth:webhooksResume')}
+                    </Button>
                     <Button
                       variant="outline"
                       size="sm"
                       disabled={isActing}
                       onClick={() =>
                         change(
-                          () => api().unparkNotificationEndpoint(endpoint.id, headers(unparking, endpoint.id)),
-                          unparking,
-                          t('auth:webhooksActionError')
+                          () => api().rotateNotificationEndpointSecret(endpoint.id, headers(rotating, endpoint.id)),
+                          rotating,
+                          t('auth:webhooksActionError'),
+                          (rotated) => setIssued({ id: endpoint.id, secret: rotated.secret, rotated: true })
                         )
                       }
                     >
-                      {t('auth:webhooksUnpark')}
+                      {t('auth:webhooksRotate')}
                     </Button>
-                  )}
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={isActing}
-                    onClick={() => {
-                      const body = { is_active: !endpoint.is_active }
-                      change(
-                        () =>
-                          api().updateNotificationEndpoint(
-                            endpoint.id,
-                            body,
-                            headers(toggling, { id: endpoint.id, ...body })
-                          ),
-                        toggling,
-                        t('auth:webhooksActionError')
-                      )
-                    }}
-                  >
-                    {endpoint.is_active ? t('auth:webhooksPause') : t('auth:webhooksResume')}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={isActing}
-                    onClick={() =>
-                      change(
-                        () => api().rotateNotificationEndpointSecret(endpoint.id, headers(rotating, endpoint.id)),
-                        rotating,
-                        t('auth:webhooksActionError'),
-                        (rotated) => setIssued({ id: endpoint.id, secret: rotated.secret, rotated: true })
-                      )
-                    }
-                  >
-                    {t('auth:webhooksRotate')}
-                  </Button>
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    disabled={isActing}
-                    onClick={() =>
-                      change(
-                        () => api().deleteNotificationEndpoint(endpoint.id, headers(deleting, endpoint.id)),
-                        deleting,
-                        t('auth:webhooksDeleteError')
-                      )
-                    }
-                  >
-                    {t('auth:webhooksDelete')}
-                  </Button>
-                </div>
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      disabled={isActing}
+                      onClick={() =>
+                        change(
+                          () => api().deleteNotificationEndpoint(endpoint.id, headers(deleting, endpoint.id)),
+                          deleting,
+                          t('auth:webhooksDeleteError')
+                        )
+                      }
+                    >
+                      {t('auth:webhooksDelete')}
+                    </Button>
+                  </div>
+                )}
               </li>
             )
           })}

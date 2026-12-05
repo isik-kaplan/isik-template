@@ -2,19 +2,19 @@ from rest_framework.response import Response
 
 from apps.common.api.reauthentication import ProvesWhoTheyAre
 from apps.common.api.viewsets import BaseModelViewSet
-from apps.users.api.permissions.is_staff import IsStaff
+from apps.users.api.permissions.may_manage_site_settings import MayManageSiteSettings
 from apps.users.api.serializers.site_settings import SiteSettingsSerializer
 from apps.users.models.site_settings import SiteSettings
 
 
 # Routed by hand (users/api/urls.py): a router would add a list and a detail route for a row with no choice of id.
 class SiteSettingsViewSet(ProvesWhoTheyAre, BaseModelViewSet):
-    """The site-wide settings, one row, for staff."""
+    """The site-wide settings, one row: staff read them, holders of `users:manage:site_settings` change them."""
 
     model = SiteSettings
     endpoint = "site-settings"
     serializer_class = SiteSettingsSerializer
-    permission_classes = [IsStaff]
+    permission_classes = [MayManageSiteSettings]
     http_method_names = ["get", "patch", "head", "options"]
     reauthentication_acts = {"update_current": None}
     precondition_read_actions = ("current",)

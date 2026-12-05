@@ -70,7 +70,7 @@ describe('WebhookEndpoints', () => {
   })
 
   it('says when there are none, and offers every kind by its label, or its name without one', () => {
-    render(<WebhookEndpoints endpoints={[]} kinds={KINDS} />)
+    render(<WebhookEndpoints endpoints={[]} kinds={KINDS} mayChange />)
 
     expect(screen.getByText('No endpoints yet.')).toBeTruthy()
     expect(screen.getByRole('group', { name: 'What it is sent' })).toBeTruthy()
@@ -81,7 +81,7 @@ describe('WebhookEndpoints', () => {
 
   it('offers only the kinds that go out by webhook', () => {
     const inboxOnly = { kind: 'settings_forced', label: 'Settings forced', channels: { webhook: { policy: 'never' } } }
-    render(<WebhookEndpoints endpoints={[]} kinds={[...KINDS, inboxOnly] as unknown as Kind[]} />)
+    render(<WebhookEndpoints endpoints={[]} kinds={[...KINDS, inboxOnly] as unknown as Kind[]} mayChange />)
 
     expect(screen.getByRole('checkbox', { name: /Changes to an account/ })).toBeTruthy()
     expect(screen.queryByRole('checkbox', { name: /Settings forced/ })).toBeNull()
@@ -90,6 +90,7 @@ describe('WebhookEndpoints', () => {
   it('shows each endpoint with what it is sent, by label where there is one', () => {
     render(
       <WebhookEndpoints
+        mayChange
         endpoints={[endpoint({ kinds: [{ kind: 'account_changed' }, { kind: 'retired_kind' }] })]}
         kinds={KINDS}
       />
@@ -102,15 +103,25 @@ describe('WebhookEndpoints', () => {
     expect(within(row()).queryByRole('button', { name: 'Send again' })).toBeNull()
   })
 
+  it('shows the endpoints with nothing to do to them, nor a way to add one, to whoever may not change them', () => {
+    render(
+      <WebhookEndpoints endpoints={[endpoint({ parked_at: '2001-01-02T03:04:05Z' })]} kinds={KINDS} mayChange={false} />
+    )
+
+    expect(within(row()).getByText('https://a.test/hook')).toBeTruthy()
+    expect(screen.queryAllByRole('button')).toEqual([])
+    expect(screen.queryByLabelText('URL')).toBeNull()
+  })
+
   it('shows an endpoint that names no kinds with none listed', () => {
     const { kinds: _, ...bare } = endpoint()
-    render(<WebhookEndpoints endpoints={[bare as Endpoint]} kinds={KINDS} />)
+    render(<WebhookEndpoints endpoints={[bare as Endpoint]} kinds={KINDS} mayChange />)
 
     expect(row().querySelector('p')?.textContent).toBe('')
   })
 
   it('says an endpoint is paused, and offers to resume it', () => {
-    render(<WebhookEndpoints endpoints={[endpoint({ is_active: false })]} kinds={KINDS} />)
+    render(<WebhookEndpoints endpoints={[endpoint({ is_active: false })]} kinds={KINDS} mayChange />)
 
     expect(within(row()).getByText('Paused')).toBeTruthy()
     expect(within(row()).getByRole('button', { name: 'Resume' })).toBeTruthy()
@@ -119,6 +130,7 @@ describe('WebhookEndpoints', () => {
   it('says a parked endpoint is parked, how many failures put it there, and offers to send again', () => {
     const { rerender } = render(
       <WebhookEndpoints
+        mayChange
         endpoints={[endpoint({ parked_at: '2001-01-02T03:04:05Z', consecutive_failures: 5 })]}
         kinds={KINDS}
       />
@@ -128,6 +140,7 @@ describe('WebhookEndpoints', () => {
 
     rerender(
       <WebhookEndpoints
+        mayChange
         endpoints={[endpoint({ parked_at: '2001-01-02T03:04:05Z', consecutive_failures: 1 })]}
         kinds={KINDS}
       />
@@ -137,7 +150,7 @@ describe('WebhookEndpoints', () => {
 
   it('asks for a full URL and at least one kind before sending anything', async () => {
     const fetchMock = answering(201)
-    render(<WebhookEndpoints endpoints={[]} kinds={KINDS} />)
+    render(<WebhookEndpoints endpoints={[]} kinds={KINDS} mayChange />)
 
     await userEvent.type(screen.getByLabelText('URL'), 'not a url')
     await userEvent.click(screen.getByRole('button', { name: 'Add endpoint' }))
@@ -148,7 +161,7 @@ describe('WebhookEndpoints', () => {
   })
 
   it('asks for a kind alone when the URL is fine', async () => {
-    render(<WebhookEndpoints endpoints={[]} kinds={KINDS} />)
+    render(<WebhookEndpoints endpoints={[]} kinds={KINDS} mayChange />)
 
     await userEvent.type(screen.getByLabelText('URL'), 'https://b.test/hook')
     await userEvent.click(screen.getByRole('button', { name: 'Add endpoint' }))
@@ -159,7 +172,7 @@ describe('WebhookEndpoints', () => {
 
   it('registers an endpoint for the kinds ticked, under a key, and shows its secret once', async () => {
     const fetchMock = answering(201, endpoint({ id: 'e9', secret: 'the-secret' }))
-    render(<WebhookEndpoints endpoints={[]} kinds={KINDS} />)
+    render(<WebhookEndpoints endpoints={[]} kinds={KINDS} mayChange />)
 
     await userEvent.type(screen.getByLabelText('URL'), 'https://b.test/hook')
     await userEvent.click(screen.getByRole('checkbox', { name: /Changes to an account/ }))
@@ -180,7 +193,7 @@ describe('WebhookEndpoints', () => {
 
   it('says so when the endpoint could not be registered, and keeps what was typed', async () => {
     answering(500)
-    render(<WebhookEndpoints endpoints={[]} kinds={KINDS} />)
+    render(<WebhookEndpoints endpoints={[]} kinds={KINDS} mayChange />)
 
     await userEvent.type(screen.getByLabelText('URL'), 'https://b.test/hook')
     await userEvent.click(screen.getByRole('checkbox', { name: /Changes to an account/ }))
@@ -206,7 +219,7 @@ describe('WebhookEndpoints', () => {
     '%s sends against whatever version is current, under a key, then reads the page again',
     async (name, shown, method, path, body) => {
       const fetchMock = answering(200, shown)
-      render(<WebhookEndpoints endpoints={[shown]} kinds={KINDS} />)
+      render(<WebhookEndpoints endpoints={[shown]} kinds={KINDS} mayChange />)
 
       await userEvent.click(within(row()).getByRole('button', { name }))
 
@@ -226,7 +239,7 @@ describe('WebhookEndpoints', () => {
     ['Delete', endpoint(), 'Could not delete the endpoint.'],
   ])('says so when %s fails, and reads nothing again', async (name, shown, message) => {
     answering(500)
-    render(<WebhookEndpoints endpoints={[shown]} kinds={KINDS} />)
+    render(<WebhookEndpoints endpoints={[shown]} kinds={KINDS} mayChange />)
 
     await userEvent.click(within(row()).getByRole('button', { name }))
 
@@ -241,7 +254,7 @@ describe('WebhookEndpoints', () => {
       .mockResolvedValueOnce(jsonResponse(200, endpoint()))
       .mockResolvedValueOnce(jsonResponse(200, endpoint()))
     globalThis.fetch = fetchMock as never
-    render(<WebhookEndpoints endpoints={[endpoint()]} kinds={KINDS} />)
+    render(<WebhookEndpoints endpoints={[endpoint()]} kinds={KINDS} mayChange />)
 
     await userEvent.click(within(row()).getByRole('button', { name: 'Pause' }))
     await userEvent.click(within(row()).getByRole('button', { name: 'Pause' }))
@@ -258,7 +271,11 @@ describe('WebhookEndpoints', () => {
       .mockResolvedValueOnce(jsonResponse(200, endpoint()))
     globalThis.fetch = fetchMock as never
     render(
-      <WebhookEndpoints endpoints={[endpoint(), endpoint({ id: 'e2', url: 'https://c.test/hook' })]} kinds={KINDS} />
+      <WebhookEndpoints
+        endpoints={[endpoint(), endpoint({ id: 'e2', url: 'https://c.test/hook' })]}
+        kinds={KINDS}
+        mayChange
+      />
     )
     const [first, second] = screen.getAllByRole('listitem')
 
@@ -275,7 +292,7 @@ describe('WebhookEndpoints', () => {
       .mockResolvedValueOnce(jsonResponse(200, endpoint({ secret: 'new-secret' })))
       .mockResolvedValueOnce(jsonResponse(200, endpoint()))
     globalThis.fetch = fetchMock as never
-    render(<WebhookEndpoints endpoints={[endpoint()]} kinds={KINDS} />)
+    render(<WebhookEndpoints endpoints={[endpoint()]} kinds={KINDS} mayChange />)
 
     await userEvent.click(within(row()).getByRole('button', { name: 'New secret' }))
 
@@ -303,7 +320,7 @@ describe('WebhookEndpoints', () => {
       .mockResolvedValueOnce(jsonResponse(200, endpoint({ secret: 'new-secret' })))
       .mockResolvedValueOnce(jsonResponse(500, {}))
     globalThis.fetch = fetchMock as never
-    render(<WebhookEndpoints endpoints={[endpoint()]} kinds={KINDS} />)
+    render(<WebhookEndpoints endpoints={[endpoint()]} kinds={KINDS} mayChange />)
 
     await userEvent.click(within(row()).getByRole('button', { name: 'New secret' }))
     await userEvent.click(screen.getByRole('button', { name: 'Stop signing with the old secret' }))
@@ -314,7 +331,7 @@ describe('WebhookEndpoints', () => {
 
   it('holds every action while one is in flight', async () => {
     globalThis.fetch = vi.fn(() => new Promise<Response>(() => {})) as never
-    render(<WebhookEndpoints endpoints={[endpoint({ parked_at: '2001-01-02T03:04:05Z' })]} kinds={KINDS} />)
+    render(<WebhookEndpoints endpoints={[endpoint({ parked_at: '2001-01-02T03:04:05Z' })]} kinds={KINDS} mayChange />)
 
     await userEvent.click(within(row()).getByRole('button', { name: 'Pause' }))
 
@@ -326,7 +343,7 @@ describe('WebhookEndpoints', () => {
 
   it('holds the register button while a registration is in flight', async () => {
     globalThis.fetch = vi.fn(() => new Promise<Response>(() => {})) as never
-    render(<WebhookEndpoints endpoints={[endpoint()]} kinds={KINDS} />)
+    render(<WebhookEndpoints endpoints={[endpoint()]} kinds={KINDS} mayChange />)
 
     await userEvent.type(screen.getByLabelText('URL'), 'https://b.test/hook')
     await userEvent.click(screen.getByRole('checkbox', { name: /Changes to an account/ }))

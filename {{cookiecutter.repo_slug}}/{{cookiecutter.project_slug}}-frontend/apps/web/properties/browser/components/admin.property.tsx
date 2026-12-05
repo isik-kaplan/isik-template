@@ -114,7 +114,7 @@ describe('the site settings', () => {
         freshDom()
         const sent = answering(status, { login_policy: chosen, signed_out: signedOut, created_at: '', updated_at: '' })
         const settings = { login_policy: saved, signed_out: null, created_at: '', updated_at: '' }
-        render(<SiteSettingsForm settings={settings as never} etag='"2"' isSuperuser={superuser} />)
+        render(<SiteSettingsForm settings={settings as never} etag='"2"' isSuperuser={superuser} mayChange />)
         const labels: Record<string, string> = {
           everyone: 'Everyone',
           staff: 'Staff and superusers',

@@ -2,13 +2,18 @@ import {
   applicationsAreOn,
   mayChangeGroups,
   mayChangeSiteSettings,
-  mayEnterAdmin,
 {%- if cookiecutter.webhooks != "none" %}
-  mayManageWebhooks,
+  mayChangeWebhooks,
 {%- endif %}
+  mayEnterAdmin,
   mayReviewApplications,
   mayRunScheduledTasks,
   maySeePeople,
+  maySeeScheduledTasks,
+  maySeeSiteSettings,
+{%- if cookiecutter.webhooks != "none" %}
+  maySeeWebhooks,
+{%- endif %}
 } from '@/lib/access'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -44,16 +49,22 @@ describe('access', () => {
     expect(maySeePeople(me())).toBe(false)
   })
 
-  it('has staff and superusers change the site settings', () => {
-    expect(mayChangeSiteSettings(me({ is_staff: true }))).toBe(true)
+  it('has superusers and holders of users:manage:site_settings change the site settings, and staff only see them', () => {
     expect(mayChangeSiteSettings(me({ is_superuser: true }))).toBe(true)
-    expect(mayChangeSiteSettings(me({ permissions: ['users:manage:user'] }))).toBe(false)
+    expect(mayChangeSiteSettings(me({ permissions: ['users:manage:site_settings'] }))).toBe(true)
+    expect(mayChangeSiteSettings(me({ is_staff: true }))).toBe(false)
+    expect(maySeeSiteSettings(me({ is_staff: true }))).toBe(true)
+    expect(maySeeSiteSettings(me({ permissions: ['users:manage:site_settings'] }))).toBe(true)
+    expect(maySeeSiteSettings(me({ permissions: ['users:manage:user'] }))).toBe(false)
   })
 
-  it("has staff and superusers run the scheduled tasks, as the backend's IsStaff does", () => {
-    expect(mayRunScheduledTasks(me({ is_staff: true }))).toBe(true)
+  it('has superusers and holders of scheduling:manage:scheduled_task run the tasks, and staff only see them', () => {
     expect(mayRunScheduledTasks(me({ is_superuser: true }))).toBe(true)
-    expect(mayRunScheduledTasks(me({ permissions: ['users:manage:user'] }))).toBe(false)
+    expect(mayRunScheduledTasks(me({ permissions: ['scheduling:manage:scheduled_task'] }))).toBe(true)
+    expect(mayRunScheduledTasks(me({ is_staff: true }))).toBe(false)
+    expect(maySeeScheduledTasks(me({ is_staff: true }))).toBe(true)
+    expect(maySeeScheduledTasks(me({ permissions: ['scheduling:manage:scheduled_task'] }))).toBe(true)
+    expect(maySeeScheduledTasks(me({ permissions: ['users:manage:user'] }))).toBe(false)
   })
 
   it('has whoever may grant change the groups: superusers, and staff holding users:grant:rights', () => {
@@ -65,6 +76,8 @@ describe('access', () => {
 
   it('lets into the admin whoever has a part of it to see', () => {
     expect(mayEnterAdmin(me({ permissions: ['users:manage:user'] }))).toBe(true)
+    expect(mayEnterAdmin(me({ permissions: ['users:manage:site_settings'] }))).toBe(true)
+    expect(mayEnterAdmin(me({ permissions: ['scheduling:manage:scheduled_task'] }))).toBe(true)
     expect(mayEnterAdmin(me({ is_superuser: true }))).toBe(true)
     expect(mayEnterAdmin(me())).toBe(false)
   })
@@ -77,15 +90,22 @@ describe('access', () => {
   })
 {%- if cookiecutter.webhooks == "staff" %}
 
-  it("has staff alone manage the webhooks, which are the whole deployment's", () => {
-    expect(mayManageWebhooks(me({ is_staff: true }))).toBe(true)
-    expect(mayManageWebhooks(me({ is_superuser: true }))).toBe(false)
-    expect(mayManageWebhooks(me())).toBe(false)
+  it("has superusers and holders of the permission change the webhooks, which are the whole deployment's", () => {
+    expect(mayChangeWebhooks(me({ is_superuser: true }))).toBe(true)
+    expect(mayChangeWebhooks(me({ permissions: ['notifications:manage:webhook_endpoint'] }))).toBe(true)
+    expect(mayChangeWebhooks(me({ is_staff: true }))).toBe(false)
+  })
+
+  it('has staff see the webhooks without changing them', () => {
+    expect(maySeeWebhooks(me({ is_staff: true }))).toBe(true)
+    expect(maySeeWebhooks(me({ permissions: ['notifications:manage:webhook_endpoint'] }))).toBe(true)
+    expect(maySeeWebhooks(me({ permissions: ['users:manage:user'] }))).toBe(false)
   })
 {%- elif cookiecutter.webhooks == "users" %}
 
-  it('has everybody manage their own webhooks', () => {
-    expect(mayManageWebhooks(me())).toBe(true)
+  it('has everybody see and change their own webhooks', () => {
+    expect(maySeeWebhooks(me())).toBe(true)
+    expect(mayChangeWebhooks(me())).toBe(true)
   })
 {%- endif %}
 })

@@ -83,7 +83,7 @@ describe('HomePage', () => {
       ['Your profile', '/profile'],
       ['Your apps', '/applications'],
       ['Admin', '/admin'],
-{%- if cookiecutter.webhooks == "users" %}
+{%- if cookiecutter.webhooks != "none" %}
       ['Webhooks', '/webhooks'],
 {%- endif %}
     ])

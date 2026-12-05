@@ -2,7 +2,7 @@ import type { Translate } from '@/i18n/config'
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
 
-import { applicationsAreOn, {% if cookiecutter.webhooks != "none" %}mayManageWebhooks, {% endif %}mayReviewApplications, maySeePeople } from './access'
+import { applicationsAreOn, mayReviewApplications, maySeePeople{% if cookiecutter.webhooks != "none" %}, maySeeWebhooks{% endif %} } from './access'
 import { createApi } from './apiClients'
 import { apiOrigin } from './apiOrigin'
 import { personLabel } from './names'
@@ -43,7 +43,7 @@ export function destinationsFor(me: Me | undefined, t: Translate): Destination[]
       ? [{ href: '/admin/app-approvals', label: t('auth:homeApplicationReviewsLink') }]
       : []),
 {%- if cookiecutter.webhooks != "none" %}
-    ...(me && mayManageWebhooks(me) ? [{ href: '/webhooks', label: t('auth:homeWebhooksLink') }] : []),
+    ...(me && maySeeWebhooks(me) ? [{ href: '/webhooks', label: t('auth:homeWebhooksLink') }] : []),
 {%- endif %}
   ]
 }
@@ -114,7 +114,7 @@ export function searchableResources(me: Me, t: Translate): SearchableResource[] 
     },
   })
 {%- if cookiecutter.webhooks != "none" %}
-  if (mayManageWebhooks(me)) {
+  if (maySeeWebhooks(me)) {
     resources.push({
       key: 'webhooks',
       label: t('auth:homeWebhooksLink'),

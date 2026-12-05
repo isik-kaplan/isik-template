@@ -4,7 +4,7 @@ import { LogoutButton } from '@/components/app-auth/LogoutButton'
 import { Button } from '@/components/base/button'
 
 import { sUseTranslation } from '@/i18n'
-import { applicationsAreOn, mayEnterAdmin{% if cookiecutter.webhooks != "none" %}, mayManageWebhooks{% endif %} } from '@/lib/access'
+import { applicationsAreOn, mayEnterAdmin{% if cookiecutter.webhooks != "none" %}, maySeeWebhooks{% endif %} } from '@/lib/access'
 import { getSession } from '@/lib/getSession'
 import { serverApi } from '@/lib/serverApi'
 import { signupOpen } from '@/lib/signupOpen'
@@ -40,7 +40,7 @@ export default async function HomePage() {
               </Button>
             )}
 {%- if cookiecutter.webhooks != "none" %}
-            {me && mayManageWebhooks(me) && (
+            {me && maySeeWebhooks(me) && (
               <Button variant="outline" render={<Link href="/webhooks" />}>
                 {t('auth:homeWebhooksLink')}
               </Button>

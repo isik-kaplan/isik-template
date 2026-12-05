@@ -26,10 +26,18 @@ vi.mock('@/components/app/PageShell', () => ({
   ),
 }))
 vi.mock('@/components/app-webhooks/WebhookEndpoints', () => ({
-  WebhookEndpoints: ({ endpoints, kinds }: { endpoints: { url: string }[]; kinds: { kind: string }[] }) => (
+  WebhookEndpoints: ({
+    endpoints,
+    kinds,
+    mayChange,
+  }: {
+    endpoints: { url: string }[]
+    kinds: { kind: string }[]
+    mayChange: boolean
+  }) => (
     <p>
       endpoints {endpoints.length}:{endpoints.map((endpoint) => endpoint.url).join(',')} kinds {kinds.length}:
-      {kinds.map((kind) => kind.kind).join(',')}
+      {kinds.map((kind) => kind.kind).join(',')} {mayChange ? 'changing' : 'reading'}
     </p>
   ),
 }))
@@ -38,7 +46,7 @@ const notificationEndpoints = vi.fn()
 const notificationKinds = vi.fn()
 vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ me, notificationEndpoints, notificationKinds }) }))
 
-function asked(fields: { is_staff?: boolean } = {}) {
+function asked(fields: { is_staff?: boolean; permissions?: string[] } = {}) {
   me.mockResolvedValue({ data: { is_staff: false, is_superuser: false, permissions: [], ...fields } })
 }
 
@@ -50,24 +58,24 @@ describe('WebhooksPage', () => {
   })
 
   it('lists the endpoints and the kinds they may be sent, under a title that says what they are', async () => {
-    asked({ is_staff: true })
+    asked({ is_staff: true, permissions: ['notifications:manage:webhook_endpoint'] })
 
     render(await WebhooksPage())
 
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Webhooks')
     expect(screen.getByText("Addresses notifications are POSTed to, signed with each one's secret.")).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Back to home' }).getAttribute('href')).toBe('/')
-    expect(screen.getByText('endpoints 1:https://a.test/hook kinds 1:account_changed')).toBeTruthy()
+    expect(screen.getByText('endpoints 1:https://a.test/hook kinds 1:account_changed changing')).toBeTruthy()
   })
 
   it('lists nothing when the backend answered with nothing', async () => {
-    asked({ is_staff: true })
+    asked({ is_staff: true, permissions: ['notifications:manage:webhook_endpoint'] })
     notificationEndpoints.mockResolvedValue({ data: undefined })
     notificationKinds.mockResolvedValue({ data: undefined })
 
     render(await WebhooksPage())
 
-    expect(screen.getByText('endpoints 0: kinds 0:')).toBeTruthy()
+    expect(screen.getByText('endpoints 0: kinds 0: changing')).toBeTruthy()
   })
 
   it('is not found for somebody the backend could not name', async () => {
@@ -84,6 +92,14 @@ describe('WebhooksPage', () => {
     await expect(WebhooksPage()).rejects.toThrow('NEXT_NOT_FOUND')
     expect(notificationEndpoints).not.toHaveBeenCalled()
   })
+
+  it('shows staff without the permission the endpoints, to read only', async () => {
+    asked({ is_staff: true })
+
+    render(await WebhooksPage())
+
+    expect(screen.getByText('endpoints 1:https://a.test/hook kinds 1:account_changed reading')).toBeTruthy()
+  })
 {%- else %}
 
   it("is anybody's, for their own endpoints", async () => {
@@ -91,7 +107,7 @@ describe('WebhooksPage', () => {
 
     render(await WebhooksPage())
 
-    expect(screen.getByText('endpoints 1:https://a.test/hook kinds 1:account_changed')).toBeTruthy()
+    expect(screen.getByText('endpoints 1:https://a.test/hook kinds 1:account_changed changing')).toBeTruthy()
   })
 {%- endif %}
 })

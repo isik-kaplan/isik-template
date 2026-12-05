@@ -17,7 +17,7 @@ const me = vi.fn()
 const scheduledTasks = vi.fn()
 vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ me, scheduledTasks }) }))
 
-const STAFF = { data: { is_staff: true, is_superuser: false, permissions: [] } }
+const STAFF = { data: { is_staff: true, is_superuser: false, permissions: ['scheduling:manage:scheduled_task'] } }
 const task = (name: string, effective: object, lastRunAt: string | null = null) => ({
   name,
   effective: { every: null, crontab: null, paused: false, ...effective },
@@ -49,6 +49,16 @@ describe('ScheduledTasksPage', () => {
     expect(screen.getByText('At 30 4 * * * (cron, UTC) · Last run Nov 25, 2026, 4:30 AM UTC')).toBeTruthy()
     expect(screen.getByText('Every hour · Paused · Not run yet')).toBeTruthy()
     expect(screen.getByText('actions for isik.features.sweep')).toBeTruthy()
+  })
+
+  it('shows staff without the permission the tasks, and nothing to do to them', async () => {
+    me.mockResolvedValue({ data: { is_staff: true, is_superuser: false, permissions: [] } })
+    scheduledTasks.mockResolvedValue({ data: { results: [task('clear_expired_tokens', { crontab: '30 4 * * *' })] } })
+
+    render(await ScheduledTasksPage())
+
+    expect(screen.getByText('clear_expired_tokens')).toBeTruthy()
+    expect(screen.queryByText('actions for clear_expired_tokens')).toBeNull()
   })
 
   it.each([

@@ -1,6 +1,9 @@
 """Webhook endpoints: who may register them, what they're sent, and that our own network is out of reach."""
 
 import pytest
+{%- if cookiecutter.webhooks == "staff" %}
+from django.contrib.auth.models import Permission as PermissionRow
+{%- endif %}
 {%- if cookiecutter.webhooks == "users" %}
 from isik.django.apps.features.operations import force_setting, grant
 {%- endif %}
@@ -12,6 +15,9 @@ from apps.features.declarations import STAFF, WEBHOOKS
 {% endif -%}
 from apps.notifications.models import Delivery, Endpoint, EndpointKind, NoticeKindPolicy
 from apps.users.models.user import User
+{%- if cookiecutter.webhooks == "staff" %}
+from apps.users.permissions import Permission
+{%- endif %}
 from apps.users.personal_access_tokens import make_token
 from conftest import deliver_waiting_notices
 
@@ -43,11 +49,22 @@ def test_an_endpoint_on_our_own_network_is_refused_without_saying_where_it_led(a
 {%- if cookiecutter.webhooks == "staff" %}
 
 
+def _may_manage(user):
+    user.user_permissions.add(PermissionRow.objects.get(codename=Permission.NOTIFICATIONS_MANAGE_WEBHOOK_ENDPOINT))
+
+
 @pytest.fixture
-def staff(client, signed_in, headless):
+def looking(client, signed_in, headless):
+    """Staff with no permission: they see the endpoints and change none."""
     User.objects.filter(pk=signed_in.pk).update(is_staff=True)
     headless.prove()
     return signed_in
+
+
+@pytest.fixture
+def staff(looking):
+    _may_manage(looking)
+    return looking
 
 
 @pytest.mark.django_db
@@ -74,6 +91,28 @@ def test_staff_see_every_endpoint_and_are_shown_a_new_ones_secret_once(client, s
     assert made.json()["secret"]
     assert len(client.get(ENDPOINTS).json()["results"]) == 2
     assert client.get(api_path("notifications:endpoints-detail", made.json()["id"])).json()["secret"] is None
+
+
+@pytest.mark.django_db
+def test_staff_without_the_permission_see_the_endpoints_but_register_none(client, looking):
+    _endpoint("https://hooks.example.test/")
+
+    assert len(client.get(ENDPOINTS).json()["results"]) == 1
+    response = client.post(ENDPOINTS, {"url": "https://x.example.test/"}, content_type="application/json")
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Only staff may see this, and changing it takes its own permission."
+    assert Endpoint.objects.count() == 1
+
+
+@pytest.mark.django_db
+def test_the_permission_registers_one_without_being_staff(client, signed_in, headless):
+    _may_manage(signed_in)
+    headless.prove()
+
+    made = client.post(ENDPOINTS, {"url": "https://new.example.test/"}, content_type="application/json")
+
+    assert made.status_code == 201, made.content
 {%- endif %}
 {%- if cookiecutter.webhooks == "users" %}
 

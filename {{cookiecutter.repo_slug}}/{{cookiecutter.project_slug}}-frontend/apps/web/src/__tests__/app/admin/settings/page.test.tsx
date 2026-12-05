@@ -15,13 +15,15 @@ vi.mock('@/components/app-admin/SiteSettingsForm', () => ({
     settings,
     etag,
     isSuperuser,
+    mayChange,
   }: {
     settings: { login_policy: string }
     etag: string
     isSuperuser: boolean
+    mayChange: boolean
   }) => (
     <p>
-      {settings.login_policy} at {etag}, {isSuperuser ? 'superuser' : 'staff'}
+      {settings.login_policy} at {etag}, {isSuperuser ? 'superuser' : 'staff'}, {mayChange ? 'changing' : 'reading'}
     </p>
   ),
 }))
@@ -38,11 +40,21 @@ describe('SiteSettingsPage', () => {
     siteSettings.mockResolvedValue(answered({ login_policy: 'staff' }))
   })
 
-  it('offers staff the settings as they stand, against the version read', async () => {
+  it('shows staff the settings as they stand, to read only', async () => {
     render(await SiteSettingsPage())
 
     expect(screen.getByRole('heading').textContent).toBe('Site settings')
-    expect(screen.getByText('staff at "2", staff')).toBeTruthy()
+    expect(screen.getByText('staff at "2", staff, reading')).toBeTruthy()
+  })
+
+  it('offers them for a change, against the version read, to whoever holds the permission', async () => {
+    me.mockResolvedValue({
+      data: { is_staff: false, is_superuser: false, permissions: ['users:manage:site_settings'] },
+    })
+
+    render(await SiteSettingsPage())
+
+    expect(screen.getByText('staff at "2", staff, changing')).toBeTruthy()
   })
 
   it.each([
