@@ -32,7 +32,10 @@ export default defineConfig({
     testTimeout: 120_000,
     hookTimeout: 45_000,
     setupFiles: ['./properties/setup.ts'],
-    env: { {{ cookiecutter.config_prefix }}__DOMAIN: 'test-project.test', {{ cookiecutter.config_prefix }}__OAUTH_PROVIDER__MODE: 'approval' },
+    env: {
+      {{ cookiecutter.config_prefix }}__DOMAIN: 'test-project.test',
+      {{ cookiecutter.config_prefix }}__OAUTH_PROVIDER__MODE: 'approval',
+    },
     // Externalized, @isikk/core's own "next/server" import would bypass vi.mock().
     server: { deps: { inline: ['@isikk/core'] } },
     coverage: {
