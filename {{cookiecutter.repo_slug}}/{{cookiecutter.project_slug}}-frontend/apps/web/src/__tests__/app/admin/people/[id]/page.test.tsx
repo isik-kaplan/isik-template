@@ -52,7 +52,11 @@ const permissions = vi.fn()
 const groups = vi.fn()
 vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ me, user, permissions, groups }) }))
 
-const BOB = { id: 'u2', username: 'bob', email: 'bob@x.test', terms_version: 'abc123', terms_accepted_at: '2026-01-02' }
+const AGREED = [
+  { document: 'terms-of-service', number: 2, language: 'en', accepted_at: '2026-01-02T00:00:00Z' },
+  { document: 'retired-document', number: 1, language: 'tr', accepted_at: '2025-01-02T00:00:00Z' },
+]
+const BOB = { id: 'u2', username: 'bob', email: 'bob@x.test', acceptances: AGREED }
 const page = (id = 'u2') => PersonPage({ params: Promise.resolve({ id }) })
 
 describe('PersonPage', () => {
@@ -93,19 +97,22 @@ describe('PersonPage', () => {
     expect(screen.getByText('manage bob with [] in []')).toBeTruthy()
   })
 
-  it('shows which terms they accepted, and when', async () => {
+  it('shows each document they agreed to, by its title where the web app still has one', async () => {
     render(await page())
 
-    expect(screen.getByText('Terms accepted').nextElementSibling?.textContent).toBe('abc123')
-    expect(screen.getByText('Accepted at').nextElementSibling?.textContent).toBe('2026-01-02')
+    const agreed = screen.getByText('Agreed to').nextElementSibling!
+    expect(Array.from(agreed.querySelectorAll('li')).map((item) => item.textContent)).toEqual([
+      'Terms of Service, version 2 (en), at 2026-01-02T00:00:00Z',
+      'retired-document, version 1 (tr), at 2025-01-02T00:00:00Z',
+    ])
   })
 
-  it('says so where they accepted none', async () => {
-    user.mockResolvedValue({ data: { ...BOB, terms_version: '', terms_accepted_at: null } })
+  it('says so where they agreed to none', async () => {
+    user.mockResolvedValue({ data: { ...BOB, acceptances: [] } })
 
     render(await page())
 
-    expect(screen.getAllByText('None')).toHaveLength(2)
+    expect(screen.getByText('Agreed to').nextElementSibling?.textContent).toBe('None')
   })
 
   it('only shows it to staff who may read but not manage', async () => {

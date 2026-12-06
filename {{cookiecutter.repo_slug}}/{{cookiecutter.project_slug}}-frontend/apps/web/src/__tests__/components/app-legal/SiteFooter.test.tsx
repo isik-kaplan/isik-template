@@ -25,9 +25,22 @@ describe('SiteFooter', () => {
     expect(link.getAttribute('href')).toBe('/legal/privacy-policy#cookies')
   })
 
+  it('is left out when the bake chose no documents', async () => {
+    vi.resetModules()
+    vi.doMock('@/legal/documents.json', () => ({ default: { documents: [] } }))
+    const { SiteFooter: Footer } = await import('@/components/app-legal/SiteFooter')
+
+    const { container } = render(<Footer />)
+
+    expect(container.innerHTML).toBe('')
+    vi.doUnmock('@/legal/documents.json')
+  })
+
   it('leaves the cookie line out when no document carries the disclosure to link to', async () => {
     vi.resetModules()
-    vi.doMock('@/legal/documents.json', () => ({ default: { documents: [{ slug: 'terms-of-service' }] } }))
+    vi.doMock('@/legal/documents.json', () => ({
+      default: { documents: [{ slug: 'terms-of-service', path: '/legal/terms-of-service' }] },
+    }))
     const { SiteFooter: Footer } = await import('@/components/app-legal/SiteFooter')
 
     render(<Footer />)

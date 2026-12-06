@@ -4,7 +4,7 @@ from allauth.account.adapter import DefaultAccountAdapter
 from allauth.core import context as allauth_context
 from django.conf import settings
 from django.core.exceptions import PermissionDenied
-from django.utils import timezone, translation
+from django.utils import translation
 {%- if cookiecutter.phone != "none" %}
 from django.utils.translation import gettext
 {%- endif %}
@@ -19,6 +19,7 @@ from apps.common.language import saved_language
 {%- if cookiecutter.phone != "none" %}
 from apps.common.logging import SMS_FAILED, log
 {%- endif %}
+from apps.legal.acceptances import accept_once_saved
 from apps.notifications.kinds import ACCOUNT_CHANGED
 from apps.users.login_policy import admits
 {%- if cookiecutter.phone != "none" %}
@@ -27,7 +28,6 @@ from apps.users.models import User
 from apps.users.models.site_settings import SiteSettings
 from apps.users.reauthentication.proof import has_proven_who_they_are
 from apps.users.tasks.account_mail import send_account_mail
-from apps.users.terms import TERMS_VERSION
 
 
 class AccountAdapter(DefaultAccountAdapter):
@@ -61,14 +61,9 @@ class AccountAdapter(DefaultAccountAdapter):
         """Never invent a handle out of the name and the address: having none is allowed."""
 
     def save_user(self, request, user, form, commit=True):
-        self.accept_terms(user)
-        return super().save_user(request, user, form, commit=commit)
-
-    def accept_terms(self, user):
-        """Shared with the social adapter so every signup records the same terms."""
-        if TERMS_VERSION:
-            user.terms_version = TERMS_VERSION
-            user.terms_accepted_at = timezone.now()
+        user = super().save_user(request, user, form, commit=commit)
+        accept_once_saved(user)
+        return user
 
     # send_mail() gets no request; allauth's request ContextVar is the only way to reach it.
     def send_mail(self, template_prefix, email, context):

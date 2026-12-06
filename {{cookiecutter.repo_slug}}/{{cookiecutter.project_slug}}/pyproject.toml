@@ -7,7 +7,7 @@ dependencies = [
     # Below 6.1 until mail settings move to its MAILERS.
     "django>=6.0,<6.1",
     "psycopg[binary]>=3.2.0",
-    "isik[django,drf,sentry,celery,notifications,push{{ ",sms" if cookiecutter.phone != "none" }},scheduling]>={{ cookiecutter.isik_version }}",
+    "isik[django,drf,sentry,celery,notifications,push{{ ",sms" if cookiecutter.phone != "none" }},scheduling,richtext]>={{ cookiecutter.isik_version }}",
     "pyuwsgi>=2.0.28",
     "python-dotenv>=1.0.0",
     "drf-spectacular>=0.27.0",
@@ -26,6 +26,8 @@ dependencies = [
     "celery>=5.5.0",
     "django-celery-results>=2.6.0",
     "django-storages[s3]>=1.14.0",
+    # DRF's ImageField reads an uploaded image, so a document takes only one that really is one.
+    "pillow>=11.0.0",
     "redis>=8.1.0",
 ]
 

@@ -429,15 +429,20 @@ webhook endpoints{% endif %}, and a change takes `users:manage:site_settings`, `
 `/admin/...` addresses lead the other way. It shows each visitor the parts they may use: **People** (everybody's
 account, for staff and holders of `users:manage:user`, who may also deactivate somebody, change what they may do and
 put them in groups), **Groups**, **App approvals** (superusers, while the OAuth provider is on), **Site settings** and
-**Scheduled tasks** (staff read them; changing them takes their permission). Signing in there is the app's own page, which with `SOCIAL_LOGIN__ONLY` still takes a superuser's password.
+**Scheduled tasks** and **Legal documents** (staff read them; changing them takes their permission). Signing in there is the app's own page, which with `SOCIAL_LOGIN__ONLY` still takes a superuser's password.
 
 ## Legal pages and cookies
 
-`/legal/<slug>` renders each document `apps/web/src/legal/documents.json` names from
-`apps/web/src/legal/<language>/<slug>.md`, falling back to English, and says a document has not been added yet while
-its file is missing. The footer links every document; signup (password or social, web and mobile) says continuing
-means agreeing to them, and the account adapter records `User.terms_version` and `terms_accepted_at`. The template
-ships no legal text - [SETUP.md](SETUP.md) covers writing or generating it.
+The bake asks which legal documents signup agrees to and where each lives on the domain, and writes them to
+`apps/web/src/legal/documents.json`. Their text lives in the database (isik's documents app, owned here as
+`apps.legal`): numbered versions per document, a draft until published and frozen after, one rich text per language in
+the Tiptap editor's own JSON, checked against the schema `apps/web/scripts/tiptap-schema.ts` writes from the editor's
+extensions. Staff read them in the admin's **Legal documents**; `legal:manage:document` drafts, publishes (optionally
+ahead of an "in force from" date) and deletes drafts. Each document's page shows the version in force, falling back
+to English, offers every published version as a Markdown or plain-text download, and says a document has not been
+added yet while nothing is published. The footer links every document; signup (password or social, web and mobile)
+says continuing means agreeing to them, and records an `Acceptance` of each version in force, in the language read.
+The template ships no legal text - [SETUP.md](SETUP.md) covers writing or generating it.
 
 There is no cookie banner because nothing needs one: the session and CSRF cookies are strictly necessary, and the
 theme, kept in local storage, is a choice the visitor made. Both kinds need disclosing, not consent, so the footer

@@ -84,6 +84,9 @@ INSTALLED_APPS = [
     "allauth.headless",
     "oauth2_provider",
     "isik.django.apps.scheduling",
+    # isik's mechanisms again; the tables are apps.common's and apps.legal's.
+    "isik.django.apps.attachments",
+    "isik.django.apps.documents",
     "django_celery_results",
     "apps.common.apps.CommonConfig",
     "apps.core.apps.CoreConfig",
@@ -92,6 +95,7 @@ INSTALLED_APPS = [
     "apps.notifications.apps.NotificationsConfig",
     "apps.features.apps.FeaturesConfig",
     "apps.scheduling.apps.SchedulingConfig",
+    "apps.legal.apps.LegalConfig",
 ]
 
 MIDDLEWARE = [
@@ -481,6 +485,15 @@ ISIK = {
         # The web app watches for this header to sign a tab out once the backend has dropped a dead session cookie.
         "SESSIONS": {"DEAD_SESSION_HEADER": "X-Session-Cleared"},
         "IDEMPOTENCY": {"CLAIM_MODEL": "common.IdempotencyClaim"},
+        # Written by the web app's scripts/tiptap-schema.ts from the editor's own extensions; a pre-commit hook and CI
+        # fail when the two disagree.
+        "RICHTEXT": {"SCHEMA_PATH": str(BASE_DIR / "richtext" / "tiptap-schema.json")},
+        "ATTACHMENTS": {"ATTACHMENT_MODEL": "common.Attachment", "USE_MODEL": "common.AttachmentUse"},
+        "DOCUMENTS": {
+            "DOCUMENT_MODEL": "legal.LegalDocument",
+            "VERSION_MODEL": "legal.LegalDocumentVersion",
+            "TEXT_MODEL": "legal.LegalDocumentText",
+        },
 {%- if cookiecutter.phone != "none" %}
         # SMS__BACKEND overrides DEBUG's choice, as EMAIL__BACKEND does; a test run makes it isik's outbox.
         "SMS": {

@@ -2,6 +2,9 @@ import { cleanup } from '@testing-library/react'
 import fc from 'fast-check'
 import { afterEach, beforeEach, vi } from 'vitest'
 
+// Whatever documents the bake chose; a test of fewer, none or a moved one mocks @/legal/documents.json itself.
+vi.mock('@/legal/documents.json', async () => await import('@/__tests__/support/legalDocuments.json'))
+
 // 25 runs for a developer and for CI alike: a number that differs between the two is one nobody can
 // reason about, and a counterexample found only in a deeper run is one the gate never had.
 fc.configureGlobal({ numRuns: 25 })

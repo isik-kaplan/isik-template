@@ -9,6 +9,7 @@ from django.test import RequestFactory
 from hypothesis import given
 from hypothesis import strategies as st
 
+from apps.legal.tests.conftest import published
 from apps.notifications.kinds import ACCOUNT_CHANGED
 from apps.notifications.models import Notice
 from apps.users.adapters.account import AccountAdapter
@@ -35,11 +36,12 @@ def test_a_request_with_no_address_at_all_is_refused(junk):
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("terms_version", ["", "terms-v1"])
+@pytest.mark.parametrize("in_force", [False, True])
 @given(email=EMAILS, password=st.text(min_size=8, max_size=20))
-def test_a_signup_records_the_terms_exactly_when_some_were_published(monkeypatch, terms_version, email, password):
-    monkeypatch.setattr("apps.users.adapters.account.TERMS_VERSION", terms_version)
+def test_a_signup_agrees_exactly_when_something_is_in_force(in_force, email, password):
     with transaction.atomic():
+        if in_force:
+            published()
         form = SimpleNamespace(cleaned_data={"email": email, "password1": password})
 
         user = AccountAdapter().save_user(RequestFactory().get("/"), User(), form)
@@ -48,8 +50,7 @@ def test_a_signup_records_the_terms_exactly_when_some_were_published(monkeypatch
         assert user.email == email
         assert user.check_password(password)
         assert user.username is None
-        assert user.terms_version == terms_version
-        assert (user.terms_accepted_at is not None) == bool(terms_version)
+        assert user.acceptances.count() == int(in_force)
         transaction.set_rollback(True)
 
 

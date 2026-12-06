@@ -8,6 +8,10 @@
   "missingTitle": "This document hasn't been added yet",
   "missingBody": "Its text will appear here once it has been published.",
   "fallbackNotice": "This document isn't available in your language yet, so it is shown in English.",
+  "versionLine": "Version {{number}}, in force since {{date}}.",
+  "downloadsLabel": "Download this version",
+  "downloadMarkdown": "Markdown",
+  "downloadText": "Plain text",
 
   "consentNotice": "By continuing, you agree to the {{documents}}.",
   "opensInNewTab": "(opens in a new tab)",

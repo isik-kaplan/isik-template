@@ -1,5 +1,7 @@
 import ReviewPage from '@/app/admin/app-approvals/[id]/page'
 import ReviewsPage from '@/app/admin/app-approvals/page'
+import DocumentVersionPage from '@/app/admin/documents/[id]/page'
+import DocumentsPage from '@/app/admin/documents/page'
 import GroupPage from '@/app/admin/groups/[id]/page'
 import NewGroupPage from '@/app/admin/groups/new/page'
 import GroupsPage from '@/app/admin/groups/page'
@@ -53,12 +55,29 @@ vi.mock('@/lib/passwords', async (actual) => {
 })
 // The document in a language other than the reader's, even where the project speaks one only.
 const otherThan = vi.hoisted(() => (language: string) => (language === 'en' ? 'xx' : 'en'))
-vi.mock('@/lib/readLegalDocument', () => ({
-  readLegalDocument: async (_slug: string, language: string) =>
-    project.legal === 'unwritten'
-      ? null
-      : { content: '# Terms', language: project.legal === 'in another language' ? otherThan(language) : language },
-}))
+// The version in force as the API answers it, the rest of the API as the drawn backend does.
+vi.mock('@/lib/serverApi', async (actual) => {
+  const real = await actual<typeof import('@/lib/serverApi')>()
+  return {
+    serverApi: async () => {
+      const api = await real.serverApi()
+      api.currentLegalDocument = (async (key: string, language = 'en') => ({
+        data:
+          project.legal === 'unwritten'
+            ? undefined
+            : {
+                key,
+                number: 1,
+                effective_at: null,
+                published_at: '2026-01-01T00:00:00Z',
+                language: project.legal === 'in another language' ? otherThan(language) : language,
+                markdown: '# Terms',
+              },
+      })) as unknown as typeof api.currentLegalDocument
+      return api
+    },
+  }
+})
 
 // Read in English, so a page's words can be looked for; the legal property draws the language itself.
 // The webhooks page, where this project has one.
@@ -231,8 +250,50 @@ describe('a legal document', () => {
       expect(screen.queryByRole('article') !== null || document.querySelector('article') !== null).toBe(
         legal !== 'unwritten'
       )
-      // Looked for by place, not words: a language still untranslated has the notice empty.
-      expect(document.querySelector('p.text-center') !== null).toBe(legal === 'in another language')
+      // Looked for by place, not words: a language still untranslated has the notices empty. A written one says
+      // which version it is, and one in another language says that too.
+      expect(document.querySelectorAll('p.text-center')).toHaveLength(
+        { unwritten: 0, translated: 1, 'in another language': 2 }[legal]
+      )
+    }
+  )
+})
+
+describe('the legal documents in the admin', () => {
+  test.prop([answered])(
+    'list every version staff may read, and open one of a document the web app lists',
+    async (w) => {
+      const staff = backend(w, 'staff', 'everything') as unknown as typeof fetch
+      expect(await open(DocumentsPage, {}, staff)).toBe('shown')
+      // The drawn backend answers the same versions for each document.
+      for (const version of w.legalVersions)
+        expect(screen.getAllByText(`Version ${version.number}`).length).toBeGreaterThanOrEqual(2)
+
+      for (const version of w.legalVersions.slice(0, 1)) {
+        const listed = ['terms-of-service', 'privacy-policy'].includes(version.document)
+        expect(await open(DocumentVersionPage, { params: Promise.resolve({ id: version.id }) }, staff)).toBe(
+          listed ? 'shown' : 'not found'
+        )
+      }
+      // A read that carries no list of versions is a document with none yet.
+      expect(await open(DocumentsPage, {}, backend(w, 'staff', 'no collections') as unknown as typeof fetch)).toBe(
+        'shown'
+      )
+      expect(screen.getAllByText('No versions yet.')).toHaveLength(2)
+      // A superuser may write them too, a draft included: a draft is started from the version published, else empty.
+      const superuser = backend(w, 'superuser', 'everything') as unknown as typeof fetch
+      expect(await open(DocumentsPage, {}, superuser)).toBe('shown')
+      expect(screen.getAllByRole('button', { name: 'New draft' })).toHaveLength(2)
+      for (const version of w.legalVersions.slice(0, 1))
+        if (['terms-of-service', 'privacy-policy'].includes(version.document)) {
+          expect(await open(DocumentVersionPage, { params: Promise.resolve({ id: version.id }) }, superuser)).toBe(
+            'shown'
+          )
+          expect(screen.queryAllByRole('button', { name: 'Publish' })).toHaveLength(version.status === 'draft' ? 1 : 0)
+        }
+      expect(await open(DocumentsPage, {}, backend(w, 'member', 'everything') as unknown as typeof fetch)).toBe(
+        'not found'
+      )
     }
   )
 })
@@ -517,13 +578,19 @@ describe('the admin', () => {
       expect(await open(NewGroupPage, {}, staff(w))).toBe('shown')
       // With what there is to give unread: a group of nothing, still.
       expect(await open(NewGroupPage, {}, without(staff(w), /users\/permissions/))).toBe('shown')
-      // A person who accepted terms, and one who had none to accept.
-      for (const terms of [{ terms_version: 'abc123', terms_accepted_at: '2026-01-02' }, {}]) {
-        const person = { ...w.me, id: '00000000-0000-1000-8000-000000000009', ...terms }
+      // A person who agreed to a document, and one who had none to agree to.
+      const agreed = {
+        document: 'terms-of-service',
+        number: 1,
+        language: 'en' as const,
+        accepted_at: '2026-01-02T00:00:00Z',
+      }
+      for (const acceptances of [[agreed], []]) {
+        const person = { ...w.me, id: '00000000-0000-1000-8000-000000000009', acceptances }
         expect(
           await open(PersonPage, { params: Promise.resolve({ id: person.id }) }, staff({ ...w, people: [person] }))
         ).toBe('shown')
-        expect(screen.queryAllByText('None')).toHaveLength('terms_version' in terms ? 0 : 2)
+        expect(screen.queryAllByText('None')).toHaveLength(acceptances.length ? 0 : 1)
       }
       expect(await open(SiteSettingsPage, {}, staff(w))).toBe('shown')
       expect(screen.getByRole('radio', { name: 'Superusers only' })).toBeTruthy()

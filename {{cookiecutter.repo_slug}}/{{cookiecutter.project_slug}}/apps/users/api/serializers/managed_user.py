@@ -4,6 +4,7 @@ from isik.django.drf.serializers.registry import SerializerRegistryExemption
 from rest_framework import serializers
 
 from apps.common.api.serializers import BaseModelSerializer
+from apps.legal.api.serializers.acceptance import AcceptanceSerializer
 from apps.users.granting import refuse_a_grant_beyond_the_giver, refuse_a_grant_that_can_never_apply
 from apps.users.models.group import Group
 from apps.users.models.group_permission import GroupPermission
@@ -24,6 +25,7 @@ class ManagedUserSerializer(BaseModelSerializer):
         required=False,
         help_text="What they were granted, as permission names - not what that implies.",
     )
+    acceptances = AcceptanceSerializer(many=True, read_only=True, help_text="The legal documents they agreed to.")
     groups = serializers.PrimaryKeyRelatedField(
         many=True,
         queryset=Group.objects.all(),
@@ -45,8 +47,7 @@ class ManagedUserSerializer(BaseModelSerializer):
             "permissions",
             "groups",
             "last_login",
-            "terms_version",
-            "terms_accepted_at",
+            "acceptances",
             "created_at",
             "updated_at",
         ]
@@ -56,8 +57,6 @@ class ManagedUserSerializer(BaseModelSerializer):
             "first_name",
             "last_name",
             "last_login",
-            "terms_version",
-            "terms_accepted_at",
         ]
         extra_kwargs = {
             "is_active": {"help_text": "Whether they may sign in at all."},

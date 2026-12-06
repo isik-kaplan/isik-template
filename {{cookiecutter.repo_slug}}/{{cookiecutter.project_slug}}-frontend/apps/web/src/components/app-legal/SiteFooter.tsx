@@ -11,6 +11,7 @@ export function SiteFooter() {
   const { t } = useClientTranslation(['legal'])
   const titles = legalTitles(t)
   const disclosing = LEGAL_DOCUMENTS.find((document) => document.disclosesStorage)
+  if (LEGAL_DOCUMENTS.length === 0) return null
 
   return (
     <footer className="text-muted-foreground flex flex-col items-center gap-2 border-t border-border px-6 py-4 text-center text-xs">

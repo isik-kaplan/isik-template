@@ -19,7 +19,8 @@ cd "$(dirname "$0")/.."
 GENERATOR_REPOSITORY=https://github.com/nisrulz/app-privacy-policy-generator
 GENERATOR_COMMIT=2848bb8493efddd44a62aa8d80a387e8dfc8df6d
 HOSTED=https://app-privacy-policy-generator.nisrulz.com/
-OUT={{ cookiecutter.project_slug }}-frontend/apps/web/src/legal/en
+# Drafts to read into the admin, not files the site serves.
+OUT=legal-drafts
 FILES=(privacy-policy terms-of-service)
 
 manual() {
@@ -94,11 +95,11 @@ for slug, markdown in documents.items():
     print(f"wrote {out / f'{slug}.md'}")
 PY
 
-python3 scripts/pre-commit/legal_version.py || true
-
 cat <<DONE
 
 Drafted by app-privacy-policy-generator ($GENERATOR_REPOSITORY). Read both documents, fill in anything the
 generator left as a placeholder, and have them reviewed by someone qualified before launch: a generated policy
-describes a generic app, not this one. The privacy policy page adds this site's cookie disclosure on its own.
+describes a generic app, not this one. Then paste each into a draft's Markdown box at
+https://admin.{{ cookiecutter.domain }}/documents and publish it. The privacy policy page adds this site's cookie
+disclosure on its own.
 DONE

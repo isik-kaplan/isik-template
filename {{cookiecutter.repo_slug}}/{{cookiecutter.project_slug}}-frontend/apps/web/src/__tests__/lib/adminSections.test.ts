@@ -17,7 +17,18 @@ describe('adminSections', () => {
       '/app-approvals',
       '/settings',
       '/scheduled-tasks',
+      '/documents',
     ])
+  })
+
+  it('lists the legal documents for whoever may write them, and for nobody when the bake chose none', async () => {
+    expect(hrefs(me({ permissions: ['legal:manage:document'] }))).toEqual(['/documents'])
+
+    vi.resetModules()
+    vi.doMock('@/legal/documents.json', () => ({ default: { documents: [] } }))
+    const { adminSections: sections } = await import('@/lib/adminSections')
+    expect(sections(me({ is_staff: true })).map((section) => section.href)).not.toContain('/documents')
+    vi.doUnmock('@/legal/documents.json')
   })
 
   it('lists the people and groups alone for whoever only manages people', () => {

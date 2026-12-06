@@ -37,6 +37,7 @@ describe('AdminLayout', () => {
       ['App approvals', '/app-approvals'],
       ['Site settings', '/settings'],
       ['Scheduled tasks', '/scheduled-tasks'],
+      ['Legal documents', '/documents'],
       ['Back to the app', 'http://example.test'],
     ])
     expect(screen.getByText('content')).toBeTruthy()

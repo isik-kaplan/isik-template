@@ -5,7 +5,11 @@ module.exports = {
   testEnvironment: require.resolve('./jest/StopAtFirstKillEnvironment.js'),
   testSequencer: require.resolve('./jest/NarrowestFirstSequencer.js'),
   // Added to jest-expo's own setup files, not in place of them.
-  setupFiles: [require.resolve('./jest/nativeMocks.js'), require.resolve('./jest/passwordsSignIn.js')],
+  setupFiles: [
+    require.resolve('./jest/nativeMocks.js'),
+    require.resolve('./jest/passwordsSignIn.js'),
+    require.resolve('./jest/legalDocuments.js'),
+  ],
   // The property suite has its own config and coverage (jest.properties.config.js).
   testPathIgnorePatterns: ['/node_modules/', '<rootDir>/properties/'],
   // A slow CI runner can take 5s to load a test file cold, which would kill a mutant for nothing. Kept below

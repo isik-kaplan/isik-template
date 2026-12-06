@@ -39,6 +39,16 @@ export function maySeeScheduledTasks(me: Me): boolean {
   return me.is_staff || mayRunScheduledTasks(me)
 }
 
+/** Holders of `legal:manage:document` - the backend's MayManageDocuments, for a change. */
+export function mayManageDocuments(me: Me): boolean {
+  return me.is_superuser || me.permissions.includes('legal:manage:document')
+}
+
+/** Staff read every version, drafts included, without the permission to change one. */
+export function maySeeDocuments(me: Me): boolean {
+  return me.is_staff || mayManageDocuments(me)
+}
+
 /** Changing a group is a grant to everybody in it - the backend's may_grant. */
 export function mayChangeGroups(me: Me): boolean {
   return me.is_superuser || (me.is_staff && me.permissions.includes('users:grant:rights'))
@@ -46,7 +56,13 @@ export function mayChangeGroups(me: Me): boolean {
 
 /** Whoever has any part of the admin to see. */
 export function mayEnterAdmin(me: Me): boolean {
-  return maySeePeople(me) || mayReviewApplications(me) || maySeeSiteSettings(me) || maySeeScheduledTasks(me)
+  return (
+    maySeePeople(me) ||
+    mayReviewApplications(me) ||
+    maySeeSiteSettings(me) ||
+    maySeeScheduledTasks(me) ||
+    maySeeDocuments(me)
+  )
 }
 {%- if cookiecutter.webhooks == "staff" %}
 

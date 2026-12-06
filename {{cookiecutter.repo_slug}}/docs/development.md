@@ -58,9 +58,9 @@ is and how to run it; [SETUP.md](../SETUP.md) what to do before launch.
 - **No column repeats what the history log records.** A tracked model gets no `*_at`/`*_by` field for a
   fact its event table already holds - a second source of truth that can disagree with the first. The
   exceptions are a column read in a hot-path `WHERE` (keep a status field, take the timestamp from
-  history), one that is a live authorization input rather than an audit record, and `User.terms_version` /
-  `terms_accepted_at`: a later terms change asks whoever accepted an older version to accept again, which makes
-  them an input to that rather than a record of it.
+  history), and one that is a live authorization input rather than an audit record. A legal document's
+  `Acceptance` is a row of its own rather than history: a later version asks whoever agreed to an older one again,
+  which makes it an input to that rather than a record of it.
 - **The permission catalog is protected in the database**: `auth_permission` refuses a delete or an
   identity change, and `django_content_type` a delete. Retire one on purpose inside `pgtrigger.ignore(...)`.
 

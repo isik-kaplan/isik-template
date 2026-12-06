@@ -127,3 +127,29 @@ describe('the brand icon', () => {
     for (const icon of offered) expect(icon.src).toBe(`/icon/${icon.sizes?.split('x')[0]}`)
   })
 })
+
+describe('a legal document the bake moved', () => {
+  test.prop([segment, fc.constantFrom('terms-of-service', 'privacy-policy'), fc.boolean()])(
+    'is served at its own path, to anyone, as its page under /legal',
+    async (moved, slug, onAdmin) => {
+      // The bake refuses a path the app already serves.
+      fc.pre(
+        !/^(legal|admin|auth|monitoring|too-many-requests|people|groups|app-approvals|settings|scheduled-tasks|documents)$/.test(
+          moved
+        )
+      )
+      vi.resetModules()
+      vi.doMock('@/legal/documents.json', () => ({ default: { documents: [{ slug, path: `/${moved}` }] } }))
+      const { proxy: movedProxy } = await import('@/proxy')
+      const host = onAdmin ? 'admin.test-project.test' : 'test-project.test'
+
+      const response = await movedProxy(
+        new NextRequest(new URL(`/${moved}`, `https://${host}`), { headers: { host, 'x-forwarded-proto': 'https' } })
+      )
+
+      expect(response.headers.get('location')).toBeNull()
+      expect(new URL(response.headers.get('x-middleware-rewrite')!).pathname).toBe(`/legal/${slug}`)
+      vi.doUnmock('@/legal/documents.json')
+    }
+  )
+})

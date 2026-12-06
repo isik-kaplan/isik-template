@@ -222,3 +222,26 @@ verified_by = "apps/common/tests/test_library_assumptions.py::test_a_length_is_f
 reason = """Rebuilds a resolver with None instead of its default_kwargs. allauth's headless resolvers carry
 none, and URLResolver stores None as {}, so the rebuilt resolver is the same either way."""
 verified_by = "apps/common/tests/test_library_assumptions.py::test_allauths_headless_resolvers_carry_no_default_kwargs"
+
+["apps.legal.api.viewsets.current_legal_document.xǁCurrentLegalDocumentViewSetǁdownload__mutmut__3bee847eb113"]
+reason = """Spells the header "content-disposition" instead of "Content-Disposition". Django's
+HttpResponse.headers is case-insensitive on write and on read, and so is nginx, which passes it on, so
+every spelling sets the same header and no test can observe which one was written."""
+verified_by = "apps/common/tests/test_library_assumptions.py::test_a_response_header_is_case_insensitive"
+
+["apps.legal.api.viewsets.current_legal_document.xǁCurrentLegalDocumentViewSetǁdownload__mutmut__d53c539c29bd"]
+reason = """Spells the header "CONTENT-DISPOSITION" instead of "Content-Disposition". Django's
+HttpResponse.headers is case-insensitive on write and on read, and so is nginx, which passes it on, so
+every spelling sets the same header and no test can observe which one was written."""
+verified_by = "apps/common/tests/test_library_assumptions.py::test_a_response_header_is_case_insensitive"
+
+["apps.legal.api.viewsets.attachment.xǁAttachmentViewSetǁ_may_read_drafts__mutmut__50e7da4dd1ee"]
+reason = """Passes None instead of the view to MayManageDocuments().has_permission(request, view).
+StaffReadHoldersChange.allows() decides from the user and the request's method alone and never reads
+the view, so the answer is the same for any view or none."""
+
+["apps.legal.api.viewsets.attachment.xǁAttachmentViewSetǁ_published__mutmut__e7b06d8aa4db"]
+reason = """Drops the holder_type filter from the uses that make an image public. LegalDocumentText is
+the only model whose rich text shows attachments today, so every use's holder is one and the filter
+narrows nothing; it stays so an image another model's text shows isn't made public by a legal text's id
+that happens to match. The day a second holder exists, a test of it kills this mutant."""

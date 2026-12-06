@@ -13,6 +13,7 @@ const LIST = '\u0000'
 export function LegalConsentNotice() {
   const { t } = useClientTranslation(['legal'])
   const language = useLanguage()
+  if (LEGAL_DOCUMENTS.length === 0) return null
   const titles = legalTitles(t)
   const [before, after] = t('legal:consentNotice', { documents: LIST }).split(LIST)
   // A conjunction ("A, B and C") is ListFormat's default.

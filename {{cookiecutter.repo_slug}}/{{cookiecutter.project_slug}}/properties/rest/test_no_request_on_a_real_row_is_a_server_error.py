@@ -21,6 +21,8 @@ from isik.django.apps.notifications.choices import DeliveryState
 from oauth2_provider.models import get_access_token_model, get_device_grant_model
 
 from apps.common.links import api_path
+from apps.common.models.attachment import Attachment
+from apps.legal.tests.conftest import published
 {%- if cookiecutter.webhooks != "none" %}
 from apps.notifications.models import Delivery, Device, Endpoint, EndpointKind, NoticeKindPolicy
 {%- else %}
@@ -42,8 +44,13 @@ AccessToken = get_access_token_model()
 DeviceGrant = get_device_grant_model()
 SUBSCRIPTIONS = api_path("notifications:subscriptions-list")
 USER_CODE = "BCDFGHJK"
+ATTACHMENT_ID = "01900000-0000-7000-8000-00000000a771"
 # A collection with no list to read an id off.
-UNLISTED = {"/v0/device-authorizations/": USER_CODE}
+UNLISTED = {
+    "/v0/device-authorizations/": USER_CODE,
+    "/v0/legal-documents/": "terms-of-service",
+    "/v0/attachments/": ATTACHMENT_ID,
+}
 ROUTES = sorted({(method, path) for method in METHODS for path in detail_operations("api", method)})
 
 SCALARS = (
@@ -56,7 +63,8 @@ SCALARS = (
 # The names the API's own fields go by, so a body reaches validation rather than being ignored whole.
 FIELD_NAMES = (
     "name url is_active is_staff scopes requested_scopes approved_scopes redirect_uris description revoke value "
-    "kinds first_name last_name username language email".split()
+    "kinds first_name last_name username language email note effective_at document from_version version body "
+    "markdown".split()
 )
 FIELDS = st.sampled_from(FIELD_NAMES)
 BODIES = st.dictionaries(FIELDS | st.text(min_size=1, max_size=12), SCALARS, max_size=5)
@@ -92,6 +100,16 @@ def caller(client, settings, db):
         scope="openid",
         expires=timezone.now() + timedelta(minutes=5),
     )
+    # A published version, a draft after it, and an image a published text shows.
+    Attachment.objects.create(
+        pk=ATTACHMENT_ID, file="attachments/a7/fuzzed.png", content_type="image/png", size=3, sha256="a7" * 32
+    )
+    version = published()
+    image = {"type": "image", "attrs": {"src": None, "attachment": ATTACHMENT_ID}}
+    draft = version.document.new_draft()
+    draft.texts.create(language="en", body={"format": "tiptap", "doc": {"type": "doc", "content": [image]}})
+    draft.publish()
+    draft.new_draft()
     client.post(SUBSCRIPTIONS, {"kind": "account_changed", "enabled": False}, content_type="application/json")
     pipeline.fan_out()
     # Not the webhook deliveries: sending one is a request to the endpoint's URL.

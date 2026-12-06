@@ -5,6 +5,7 @@ import { PageShell } from '@/components/app/PageShell'
 
 import { sUseTranslation } from '@/i18n'
 import { maySeePeople } from '@/lib/access'
+import { isLegalSlug, legalTitles } from '@/lib/legalDocuments'
 import { personLabel } from '@/lib/names'
 import { serverApi } from '@/lib/serverApi'
 
@@ -24,7 +25,8 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
     api.groups({ page_size: GROUPS_SHOWN }),
   ])
   if (!me || !person || !maySeePeople(me)) notFound()
-  const { t } = await sUseTranslation(['auth'])
+  const { t } = await sUseTranslation(['auth', 'legal'])
+  const titles = legalTitles(t)
   const etag = etagOf(response)
   const manages = me.permissions.includes('users:manage:user') && person.id !== me.id
 
@@ -37,9 +39,24 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
     >
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
         <dt className="text-muted-foreground">{t('auth:peopleTermsVersion')}</dt>
-        <dd className="font-mono break-all">{person.terms_version || t('auth:peopleTermsNone')}</dd>
-        <dt className="text-muted-foreground">{t('auth:peopleTermsAcceptedAt')}</dt>
-        <dd>{person.terms_accepted_at ?? t('auth:peopleTermsNone')}</dd>
+        <dd>
+          {person.acceptances.length === 0 ? (
+            t('auth:peopleTermsNone')
+          ) : (
+            <ul>
+              {person.acceptances.map((acceptance) => (
+                <li key={`${acceptance.document}-${acceptance.number}`}>
+                  {t('auth:peopleTermsAcceptance', {
+                    document: isLegalSlug(acceptance.document) ? titles[acceptance.document] : acceptance.document,
+                    number: acceptance.number,
+                    language: acceptance.language,
+                    when: acceptance.accepted_at,
+                  })}
+                </li>
+              ))}
+            </ul>
+          )}
+        </dd>
       </dl>
       {/* The form keyed on the version, so a refresh after somebody else's save shows theirs, not its own. */}
       {manages ? (

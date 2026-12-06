@@ -14,6 +14,7 @@ from django.test import RequestFactory
 from hypothesis import given
 from hypothesis import strategies as st
 
+from apps.legal.tests.conftest import published
 from apps.users import headless_urls
 from apps.users.adapters.social_account import SocialAccountAdapter
 from apps.users.backends import PermissionsBackend
@@ -30,11 +31,12 @@ NAMES = sorted(VOCABULARY.by_name)
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("terms_version", ["", "terms-v1"])
+@pytest.mark.parametrize("in_force", [False, True])
 @given(email=EMAILS, uid=st.text(alphabet="0123456789", min_size=1, max_size=8))
-def test_a_social_signup_is_saved_with_no_password_and_the_terms_of_the_day(monkeypatch, terms_version, email, uid):
-    monkeypatch.setattr("apps.users.adapters.account.TERMS_VERSION", terms_version)
+def test_a_social_signup_is_saved_with_no_password_and_the_terms_of_the_day(in_force, email, uid):
     with transaction.atomic():
+        if in_force:
+            published()
         request = RequestFactory().get("/")
         request.session = SessionStore()
         adapter = SocialAccountAdapter()
@@ -47,8 +49,7 @@ def test_a_social_signup_is_saved_with_no_password_and_the_terms_of_the_day(monk
 
         saved = User.objects.get(email=email)
         assert not saved.has_usable_password()
-        assert saved.terms_version == terms_version
-        assert (saved.terms_accepted_at is not None) == bool(terms_version)
+        assert saved.acceptances.count() == int(in_force)
         assert SocialAccount.objects.get(user=saved).uid == uid
         transaction.set_rollback(True)
 

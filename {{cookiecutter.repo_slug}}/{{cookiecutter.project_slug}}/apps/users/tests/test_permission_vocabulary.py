@@ -83,15 +83,18 @@ def test_the_live_vocabulary_declares_what_exists_today():
         "users:grant:rights",
         "users:manage:site_settings",
         "scheduling:manage:scheduled_task",
+        "legal:manage:document",
 {%- if cookiecutter.webhooks == "staff" %}
         "notifications:manage:webhook_endpoint",
 {%- endif %}
     }
     assert Permission.USERS_GRANT_RIGHTS.requires == ("users:manage:user",)
-    # Who may sign in, a task over everybody's data and where every notice goes stay with people, never a token.
+    # Who may sign in, a task over everybody's data, what signup agrees to and where every notice goes stay with
+    # people, never a token.
     assert [str(declaration) for declaration in Permission.declared() if not declaration.delegatable] == [
         "users:manage:site_settings",
         "scheduling:manage:scheduled_task",
+        "legal:manage:document",
 {%- if cookiecutter.webhooks == "staff" %}
         "notifications:manage:webhook_endpoint",
 {%- endif %}

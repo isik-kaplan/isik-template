@@ -23,12 +23,29 @@ vi.mock('@/lib/access', async (actual) => ({
 vi.mock('@/lib/passwords', () => ({ passwordsSignIn: () => project.passwords }))
 // The document in a language other than the reader's, even where the project speaks one only.
 const otherThan = vi.hoisted(() => (language: string) => (language === 'en' ? 'xx' : 'en'))
-vi.mock('@/lib/readLegalDocument', () => ({
-  readLegalDocument: async (_slug: string, language: string) =>
-    project.legal === 'unwritten'
-      ? null
-      : { content: '# Terms', language: project.legal === 'in another language' ? otherThan(language) : language },
-}))
+// The version in force as the API answers it, the rest of the API as the drawn backend does.
+vi.mock('@/lib/serverApi', async (actual) => {
+  const real = await actual<typeof import('@/lib/serverApi')>()
+  return {
+    serverApi: async () => {
+      const api = await real.serverApi()
+      api.currentLegalDocument = (async (key: string, language = 'en') => ({
+        data:
+          project.legal === 'unwritten'
+            ? undefined
+            : {
+                key,
+                number: 1,
+                effective_at: null,
+                published_at: '2026-01-01T00:00:00Z',
+                language: project.legal === 'in another language' ? otherThan(language) : language,
+                markdown: '# Terms',
+              },
+      })) as unknown as typeof api.currentLegalDocument
+      return api
+    },
+  }
+})
 
 // Globbed rather than listed: a route added without an entry in a list is exactly the route nothing
 // here would have said anything about.

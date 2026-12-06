@@ -5,6 +5,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -17,6 +18,16 @@ ICON = {{ cookiecutter.icon|tojson }}
 INCLUDE_MOBILE = {{ cookiecutter.include_mobile }}
 WEBHOOKS = {{ cookiecutter.webhooks|tojson }}
 PHONE = {{ cookiecutter.phone|tojson }}
+LEGAL_DOCUMENTS = {{ cookiecutter.legal_documents }}
+LEGAL_URLS = {
+    "terms_of_service_url": {{ cookiecutter.terms_of_service_url|tojson }},
+    "privacy_policy_url": {{ cookiecutter.privacy_policy_url|tojson }},
+}
+# The one place a document's path is worked out; pre_gen_project.py has already run the same function over these.
+sys.path.insert(0, str(Path({{ cookiecutter._repo_dir|tojson }}) / "hooks"))
+from _validate import legal_document_paths  # noqa: E402
+
+
 AUTHOR_NAME = {{ cookiecutter.author_name|tojson }}
 AUTHOR_EMAIL = {{ cookiecutter.author_email|tojson }}
 # "en" first, always (validated in _validate.py).
@@ -193,20 +204,29 @@ def regenerate_mobile_i18n() -> None:
     (MOBILE_LIB / "i18n.ts").write_text(content)
 
 
+def write_legal_documents() -> None:
+    """documents.json, which the pages, signup and the footer all read: the documents chosen, where each lives."""
+    paths = legal_document_paths(DOMAIN, LEGAL_DOCUMENTS, LEGAL_URLS)
+    documents = [
+        {"slug": slug, "path": path, **({"disclosesStorage": True} if slug == "privacy-policy" else {})}
+        for slug, path in paths.items()
+    ]
+    (LEGAL / "documents.json").write_text(json.dumps({"documents": documents}, indent=2) + "\n")
+
+
 def legal_checklist() -> str:
     """Legal documents still to write, read from the same definition the pages and signup render from."""
     slugs = [document["slug"] for document in json.loads((LEGAL / "documents.json").read_text())["documents"]]
-    required = "\n".join(f"  [ ] {LEGAL / 'en' / f'{slug}.md'}" for slug in slugs)
+    if not slugs:
+        return "No legal documents: signup asks no one to agree to any. Add one to src/legal/documents.json later."
+    required = "\n".join(f"  [ ] {slug}" for slug in slugs)
     lines = [
-        "Before launch, add the legal documents every signup agrees to. Until they exist, their pages say they",
-        "have not been added yet and signups record no acceptance:",
+        "Before launch, write and publish the legal documents every signup agrees to. Until one is published, its page",
+        f"says it has not been added yet and signups record no acceptance. Write them at https://admin.{DOMAIN}/documents:",
         required,
     ]
     if EXTRA_LANGUAGES:
-        translations = "\n".join(
-            f"      {LEGAL / language / f'{slug}.md'}" for language in EXTRA_LANGUAGES for slug in slugs
-        )
-        lines += ["Translations are optional - English is shown in their place until they exist:", translations]
+        lines.append(f"A text in {', '.join(EXTRA_LANGUAGES)} is optional - English is shown where one is missing.")
     lines += [
         "To draft them from this project's answers: bash scripts/generate-legal.sh (have the result reviewed).",
         "SETUP.md walks through this and everything else to do before launch.",
@@ -245,6 +265,7 @@ def generate_lock_files() -> list[str]:
 
 
 def main() -> None:
+    write_legal_documents()
     # The one source every icon is drawn from; without one, the placeholder stays.
     if ICON:
         shutil.copyfile(os.path.expanduser(ICON), f"{PROJECT_SLUG}-frontend/packages/brand/icon.png")

@@ -1,5 +1,8 @@
 import { cleanup } from '@testing-library/react'
-import { afterEach } from 'vitest'
+import { afterEach, vi } from 'vitest'
+
+// Whatever documents the bake chose; a test of fewer, none or a moved one mocks @/legal/documents.json itself.
+vi.mock('@/legal/documents.json', async () => await import('@/__tests__/support/legalDocuments.json'))
 
 // Whatever SOCIAL_LOGIN__ONLY the environment holds; a test without passwords mocks @/lib/passwords.
 process.env.{{ cookiecutter.config_prefix }}__SOCIAL_LOGIN__ONLY = 'false'

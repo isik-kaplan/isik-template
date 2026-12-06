@@ -1,0 +1,124 @@
+{
+  "nodes": {
+    "paragraph": {
+      "content": "inline*",
+      "group": "block"
+    },
+    "blockquote": {
+      "content": "block+",
+      "defining": true,
+      "group": "block"
+    },
+    "bulletList": {
+      "content": "listItem+",
+      "group": "block list"
+    },
+    "codeBlock": {
+      "attrs": {
+        "language": {
+          "default": null
+        }
+      },
+      "code": true,
+      "content": "text*",
+      "defining": true,
+      "group": "block",
+      "marks": ""
+    },
+    "doc": {
+      "content": "block+"
+    },
+    "hardBreak": {
+      "group": "inline",
+      "inline": true,
+      "linebreakReplacement": true,
+      "selectable": false
+    },
+    "heading": {
+      "attrs": {
+        "level": {
+          "default": 1
+        }
+      },
+      "content": "inline*",
+      "defining": true,
+      "group": "block"
+    },
+    "horizontalRule": {
+      "group": "block"
+    },
+    "listItem": {
+      "content": "paragraph block*",
+      "defining": true
+    },
+    "orderedList": {
+      "attrs": {
+        "start": {
+          "default": 1
+        },
+        "type": {
+          "default": null
+        }
+      },
+      "content": "listItem+",
+      "group": "block list"
+    },
+    "text": {
+      "group": "inline"
+    },
+    "image": {
+      "attrs": {
+        "alt": {
+          "default": null
+        },
+        "attachment": {
+          "default": null
+        },
+        "height": {
+          "default": null
+        },
+        "src": {
+          "default": null
+        },
+        "title": {
+          "default": null
+        },
+        "width": {
+          "default": null
+        }
+      },
+      "draggable": true,
+      "group": "block",
+      "inline": false
+    }
+  },
+  "marks": {
+    "link": {
+      "attrs": {
+        "class": {
+          "default": null
+        },
+        "href": {
+          "default": null
+        },
+        "rel": {
+          "default": "noopener noreferrer nofollow"
+        },
+        "target": {
+          "default": "_blank"
+        },
+        "title": {
+          "default": null
+        }
+      },
+      "inclusive": true
+    },
+    "bold": {},
+    "code": {
+      "code": true,
+      "excludes": "_"
+    },
+    "italic": {}
+  },
+  "topNode": "doc"
+}

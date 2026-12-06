@@ -31,6 +31,16 @@ const person = fc.record({
   permissions: fc.subarray(['users:view:user', 'users:manage:user', 'oauth:review:application']),
   language: fc.constantFrom(...languages),
   last_login: fc.option(when, { nil: null }),
+  // The documents agreed to, a slug the web app titles or one it no longer lists.
+  acceptances: fc.array(
+    fc.record({
+      document: fc.constantFrom('terms-of-service', 'privacy-policy', 'retired-document'),
+      number: fc.integer({ min: 1, max: 99 }),
+      language: fc.constantFrom(...languages),
+      accepted_at: when,
+    }),
+    { maxLength: 3 }
+  ),
   created_at: when,
   updated_at: when,
 })
@@ -227,6 +237,44 @@ const scheduledTask = fc.record({
   last_run_at: fc.option(when, { nil: null }),
 })
 
+const paragraph = fc.record({
+  type: fc.constant('paragraph'),
+  content: fc.array(fc.record({ type: fc.constant('text'), text: fc.stringMatching(/^[a-z]{1,8}$/) }), {
+    maxLength: 2,
+  }),
+})
+// A legal document's version, a slug the web app lists or one it no longer does, each text with its document.
+const legalVersion = fc.record({
+  id: fc.uuid(),
+  document: fc.constantFrom('terms-of-service', 'privacy-policy', 'retired-document'),
+  number: fc.integer({ min: 1, max: 99 }),
+  note: fc.oneof(fc.constant(''), text),
+  status: fc.constantFrom('draft', 'published'),
+  effective_at: fc.option(when, { nil: null }),
+  // None as often as some: a draft just started holds no text.
+  texts: fc.oneof(
+    fc.constant([]),
+    fc.uniqueArray(fc.record({ id: fc.uuid(), language: fc.constantFrom(...languages) }), {
+      selector: (one) => one.language,
+      minLength: 1,
+      maxLength: languages.length,
+    })
+  ),
+  created_at: when,
+  updated_at: when,
+})
+const legalText = fc.record({
+  id: fc.uuid(),
+  version: fc.uuid(),
+  language: fc.constantFrom(...languages),
+  body: fc.record({
+    format: fc.constant('tiptap'),
+    doc: fc.record({ type: fc.constant('doc'), content: fc.array(paragraph, { minLength: 1, maxLength: 2 }) }),
+  }),
+  created_at: when,
+  updated_at: when,
+})
+
 /** One backend's whole state, drawn per example: every read answers from it. */
 export const world = fc.record({
   me: person,
@@ -242,6 +290,8 @@ export const world = fc.record({
   authorized: rows(authorizedApplication),
   history: rows(historyEvent),
   groups: rows(group),
+  legalVersions: rows(legalVersion),
+  legalText,
   siteSettings,
   scheduledTasks: fc.uniqueArray(scheduledTask, { selector: (task) => task.name, maxLength: 3 }),
   // The code a device showed, or none the backend knows.
@@ -316,6 +366,9 @@ function apiBody(path: string, w: World, visitor: Visitor, holding: boolean): un
     [/^\/v0\/groups\/$/, () => page(w.groups, holding)],
     [/^\/v0\/site-settings\/$/, () => w.siteSettings],
     [/^\/v0\/scheduled-tasks\/$/, () => page(w.scheduledTasks, holding)],
+    [/^\/v0\/legal-document-versions\/[^/]+\/$/, () => w.legalVersions[0] ?? fc.sample(legalVersion, 1)[0]],
+    [/^\/v0\/legal-document-versions\/$/, () => page(w.legalVersions, holding)],
+    [/^\/v0\/legal-document-texts\/[^/]+\/$/, () => w.legalText],
   ]
   const found = routes.findIndex(([pattern]) => pattern.test(path))
   if (found >= 0 && w.down.includes(found)) return DOWN

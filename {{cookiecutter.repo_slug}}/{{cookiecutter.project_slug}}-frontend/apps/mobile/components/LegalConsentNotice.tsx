@@ -13,6 +13,7 @@ const LIST = '\u0000'
 export function LegalConsentNotice() {
   const { t } = useTranslation()
   const theme = useTheme()
+  if (LEGAL_SLUGS.length === 0) return null
   const titles = legalTitles(t)
   const [before, after] = t('legalConsentNotice', { documents: LIST }).split(LIST)
 

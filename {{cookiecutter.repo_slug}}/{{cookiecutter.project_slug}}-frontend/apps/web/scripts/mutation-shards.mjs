@@ -205,8 +205,10 @@ export const SHARDS = {
     'src/components/app-auth/TotpSetup.tsx',
     'src/lib/useFactorSubmit.ts',
   ],
-  // The legal pages, the links to them and the cookie disclosure.
+  // The legal pages, the links to them, the cookie disclosure, and writing them in the admin.
   legal: [
+    'src/app/admin/documents/[id]/page.tsx',
+    'src/app/admin/documents/page.tsx',
     'src/app/legal/[doc]/page.tsx',
     'src/app/legal/layout.tsx',
     'src/app/legal/page.tsx',
@@ -214,8 +216,10 @@ export const SHARDS = {
     'src/components/app-legal/LegalTabsList.tsx',
     'src/components/app-legal/SiteFooter.tsx',
     'src/components/app-legal/StorageDisclosure.tsx',
+    'src/components/app-admin/LegalVersionEditor.tsx',
+    'src/components/app-admin/NewDraftButton.tsx',
+    'src/lib/attachmentUrls.ts',
     'src/lib/legalDocuments.ts',
-    'src/lib/readLegalDocument.ts',
     'src/lib/storageDisclosure.ts',
   ],
   // The app shell and shared components.
@@ -234,6 +238,8 @@ export const SHARDS = {
     'src/components/app/ConflictNotice.tsx',
     'src/components/app/EditMode.tsx',
     'src/components/app/Editor.tsx',
+    'src/components/app/RichTextEditor.tsx',
+    'src/lib/richTextExtensions.ts',
     'src/components/app/Filters/FilterBar.tsx',
     'src/components/app/Filters/ResourceFilters.tsx',
     'src/components/app/Filters/SelectFilter.tsx',

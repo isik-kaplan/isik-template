@@ -1,38 +1,42 @@
 import { expect, test } from '@playwright/test'
 
 import { ADMIN, signInToAdmin, signUpAndVerify } from '../helpers'
-import { DOCUMENTS, englishText, firstLine } from '../legal'
+import { DOCUMENTS, publishDocument } from '../legal'
 
 
 test('every legal document is one footer click away, and shows its text or says it is missing', async ({ page }) => {
-  for (const { slug } of DOCUMENTS) {
+  for (const { path } of DOCUMENTS) {
     await page.goto('/')
-    const link = page.getByRole('navigation', { name: 'Legal' }).locator(`a[href="/legal/${slug}"]`)
+    const link = page.getByRole('navigation', { name: 'Legal' }).locator(`a[href="${path}"]`)
     const title = (await link.textContent()) ?? ''
     await link.click()
 
-    await expect(page).toHaveURL(`/legal/${slug}`)
+    await expect(page).toHaveURL(path)
     await expect(page.getByRole('tab', { name: title })).toHaveAttribute('aria-selected', 'true')
     await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeAttached()
-    const text = englishText(slug)
-    if (text) {
-      await expect(page.getByRole('article').getByText(firstLine(text), { exact: true }).first()).toBeVisible()
-    } else {
-      await expect(page.getByText("This document hasn't been added yet")).toBeVisible()
-    }
+    // Another test may have published one already; either way the page answers.
+    await expect(page.getByRole('article').or(page.getByText("This document hasn't been added yet"))).toBeVisible()
   }
 })
 
 test("the footer's cookie line leads to the disclosure on the document that carries it", async ({ page }) => {
   const disclosing = DOCUMENTS.find((document) => document.disclosesStorage)
-  expect(disclosing, 'documents.json names the document that carries the disclosure').toBeTruthy()
+  test.skip(!disclosing, 'the bake chose no document that carries the disclosure')
 
   await page.goto('/auth/login')
   await page.getByRole('contentinfo').getByRole('link', { name: 'Cookies and storage' }).click()
 
-  await expect(page).toHaveURL(`/legal/${disclosing!.slug}#cookies`)
+  await expect(page).toHaveURL(`${disclosing!.path}#cookies`)
   await expect(page.getByRole('region', { name: 'Cookies and storage' })).toBeVisible()
   await expect(page.getByRole('rowheader', { name: 'sessionid' })).toBeVisible()
+})
+
+test('with no documents there is no legal footer, and /legal itself is a 404', async ({ page }) => {
+  test.skip(DOCUMENTS.length > 0, 'the bake chose documents')
+
+  await page.goto('/auth/login')
+  await expect(page.getByRole('navigation', { name: 'Legal' })).toHaveCount(0)
+  expect((await page.goto('/legal'))?.status()).toBe(404)
 })
 
 test('a slug no document has is a 404', async ({ page }) => {
@@ -42,12 +46,29 @@ test('a slug no document has is a 404', async ({ page }) => {
   await expect(page.getByText('Page not found')).toBeVisible()
 })
 
-test('signing up records which version of the documents the new account agreed to', async ({ page, browser }) => {
+test('a version published in the admin is what the page shows, and downloads as Markdown', async ({ page, browser }) => {
+  test.skip(DOCUMENTS.length === 0, 'the bake chose no documents')
+  const [{ slug, path }] = DOCUMENTS
+  const title = `Published ${Date.now()}`
+  await publishDocument(browser, slug, title)
+
+  await page.goto(path)
+  await expect(page.getByRole('article').getByRole('heading', { name: title })).toBeVisible()
+  await expect(page.getByText(/^Version \d+, in force since /)).toBeVisible()
+  const href = await page.getByRole('link', { name: 'Markdown' }).getAttribute('href')
+  const download = await page.request.get(href!)
+  expect(download.status()).toBe(200)
+  expect(await download.text()).toContain(`# ${title}`)
+})
+
+test('signing up records which version of each document the new account agreed to', async ({ page, browser }) => {
+  test.skip(DOCUMENTS.length === 0, 'the bake chose no documents')
+  await publishDocument(browser, DOCUMENTS[0].slug, `Agreed ${Date.now()}`)
   const username = `terms-${Date.now()}`
   await page.goto('/auth/signup')
   const notice = page.getByText(/By continuing, you agree to the/)
-  for (const { slug } of DOCUMENTS) {
-    await expect(notice.locator(`a[href="/legal/${slug}"]`)).toBeVisible()
+  for (const { path } of DOCUMENTS) {
+    await expect(notice.locator(`a[href="${path}"]`)).toBeVisible()
   }
   await signUpAndVerify(page, username, `${username}@example.test`, 'correct-horse-battery-staple')
 
@@ -56,15 +77,7 @@ test('signing up records which version of the documents the new account agreed t
   const found = await admin.request.get(`http://api.{{ cookiecutter.domain }}/v0/users/?search=${username}`)
   const [{ id }] = (await found.json()).results
   await admin.goto(`${ADMIN}/people/${id}`)
-  const version = admin.getByText('Terms accepted').locator('xpath=following-sibling::dd[1]')
-  const acceptedAt = admin.getByText('Accepted at').locator('xpath=following-sibling::dd[1]')
-  if (DOCUMENTS.some(({ slug }) => englishText(slug))) {
-    await expect(version).toHaveText(/^[0-9a-f]{12}$/)
-    await expect(acceptedAt).not.toHaveText('None')
-  } else {
-    // Nothing was published, so there was nothing to agree to.
-    await expect(version).toHaveText('None')
-    await expect(acceptedAt).toHaveText('None')
-  }
+  const agreed = admin.getByText('Agreed to').locator('xpath=following-sibling::dd[1]')
+  await expect(agreed).toContainText(/version \d+ \(en\)/)
   await admin.context().close()
 })

@@ -90,6 +90,13 @@ class Permission:
         label="Pause, resume and run the scheduled tasks",
         delegatable=False,
     )
+
+    # What every signup agrees to. Non-delegatable: an application could rewrite the terms.
+    LEGAL_MANAGE_DOCUMENT = Declaration(
+        "legal:manage:document",
+        label="Draft, publish and delete versions of the legal documents",
+        delegatable=False,
+    )
 {%- if cookiecutter.webhooks == "staff" %}
 
     # Every notice the deployment sends goes where these point. Non-delegatable: an application could take them all.

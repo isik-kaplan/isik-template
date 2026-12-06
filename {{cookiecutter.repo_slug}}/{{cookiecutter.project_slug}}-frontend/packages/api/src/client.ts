@@ -239,6 +239,92 @@ export class Api {
     })
   }
 
+  async currentLegalDocument(key: string, language?: string) {
+    return this.client.GET('/v0/legal-documents/{key}/', { params: { path: { key }, query: { language } } })
+  }
+
+  async legalDocumentVersion(id: string) {
+    return this.client.GET('/v0/legal-document-versions/{id}/', { params: { path: { id } } })
+  }
+
+  async legalDocumentText(id: string) {
+    return this.client.GET('/v0/legal-document-texts/{id}/', { params: { path: { id } } })
+  }
+
+  async legalDocumentVersions(document: string) {
+    return this.client.GET('/v0/legal-document-versions/', { params: { query: { document } } })
+  }
+
+  async createLegalDocumentVersion(
+    data: paths['/v0/legal-document-versions/']['post']['requestBody']['content']['application/json'],
+    idempotencyKey: IdempotencyKey
+  ) {
+    return this.client.POST('/v0/legal-document-versions/', {
+      body: data,
+      params: { header: { 'Idempotency-Key': idempotencyKey } },
+    })
+  }
+
+  async updateLegalDocumentVersion(
+    id: string,
+    data: NonNullable<
+      paths['/v0/legal-document-versions/{id}/']['patch']['requestBody']
+    >['content']['application/json'],
+    headers: VersionedKeyedHeaders
+  ) {
+    return this.client.PATCH('/v0/legal-document-versions/{id}/', {
+      params: { path: { id }, header: versionedKeyed(headers) },
+      body: data,
+    })
+  }
+
+  async deleteLegalDocumentVersion(id: string, headers: VersionedKeyedHeaders) {
+    return this.client.DELETE('/v0/legal-document-versions/{id}/', {
+      params: { path: { id }, header: versionedKeyed(headers) },
+    })
+  }
+
+  async publishLegalDocumentVersion(id: string, headers: VersionedKeyedHeaders) {
+    return this.client.POST('/v0/legal-document-versions/{id}/publish/', {
+      params: { path: { id }, header: versionedKeyed(headers) },
+    })
+  }
+
+  async legalDocumentTexts(version: string) {
+    return this.client.GET('/v0/legal-document-texts/', { params: { query: { version } } })
+  }
+
+  async createLegalDocumentText(
+    data: paths['/v0/legal-document-texts/']['post']['requestBody']['content']['application/json'],
+    idempotencyKey: IdempotencyKey
+  ) {
+    return this.client.POST('/v0/legal-document-texts/', {
+      body: data,
+      params: { header: { 'Idempotency-Key': idempotencyKey } },
+    })
+  }
+
+  async updateLegalDocumentText(
+    id: string,
+    data: NonNullable<paths['/v0/legal-document-texts/{id}/']['patch']['requestBody']>['content']['application/json'],
+    headers: VersionedKeyedHeaders
+  ) {
+    return this.client.PATCH('/v0/legal-document-texts/{id}/', {
+      params: { path: { id }, header: versionedKeyed(headers) },
+      body: data,
+    })
+  }
+
+  // No Idempotency-Key: the same bytes are stored once, so sending them again answers the same attachment.
+  async uploadAttachment(file: File) {
+    const body = new FormData()
+    body.append('file', file)
+    return this.client.POST('/v0/attachments/', {
+      // openapi-fetch sends a FormData body as it is, with the browser's own boundary.
+      body: body as unknown as paths['/v0/attachments/']['post']['requestBody']['content']['multipart/form-data'],
+    })
+  }
+
   async authorizedApplications() {
     return this.client.GET('/v0/authorized-applications/')
   }

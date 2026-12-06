@@ -5,6 +5,8 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
 from apps.common.links import api_path
+from apps.legal.models.acceptance import Acceptance
+from apps.legal.tests.conftest import published
 from apps.users.models.group import Group
 from apps.users.models.user import User
 from apps.users.permissions import Permission
@@ -225,6 +227,12 @@ def test_every_permission_there_is_to_grant_is_listed_with_what_it_does(client, 
     response = client.get(api_path("users:users-permissions"))
 
     assert response.json() == [
+        {
+            "name": "legal:manage:document",
+            "label": "Draft, publish and delete versions of the legal documents",
+            "delegatable": False,
+            "requires": [],
+        },
 {%- if cookiecutter.webhooks == "staff" %}
         {
             "name": "notifications:manage:webhook_endpoint",
@@ -371,10 +379,20 @@ def test_taking_somebody_out_of_a_group_is_not_a_grant(client, manager, bob):
 
 
 @pytest.mark.django_db
-def test_an_account_is_shown_with_the_terms_it_accepted(client, manager, bob):
+def test_an_account_is_shown_with_the_documents_it_agreed_to(client, manager, bob):
+    text = published().texts.get()
+    acceptance = Acceptance.objects.create(user=bob, text=text)
+
     body = client.get(_detail(bob)).json()
 
-    assert (body["terms_version"], body["terms_accepted_at"]) == (bob.terms_version, bob.terms_accepted_at)
+    assert body["acceptances"] == [
+        {
+            "document": "terms-of-service",
+            "number": 1,
+            "language": "en",
+            "accepted_at": acceptance.accepted_at.isoformat().replace("+00:00", "Z"),
+        }
+    ]
 
 
 @pytest.mark.django_db

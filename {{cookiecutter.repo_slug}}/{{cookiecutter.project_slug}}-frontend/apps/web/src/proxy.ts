@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server'
 
 import { isAdminHost, siblingOrigin } from './lib/hosts'
+import { LEGAL_DOCUMENTS } from './lib/legalDocuments'
 import { requestOrigin } from './lib/requestOrigin'
 import { SENTRY_TUNNEL_PATH } from './lib/sentryTunnel'
 import { PATH_HEADER, TOO_MANY_REQUESTS_PATH } from './lib/tooManyRequests'
@@ -8,10 +9,11 @@ import { DEFAULT_EXEMPT_PATTERNS, chainProxies, stripEmptyQueryParams } from '@i
 
 // An optimistic cookie check; requireSession() enforces. The name is hardcoded: no Django response yet.
 const SESSION_COOKIE_NAME = 'sessionid'
-// Signing in, the documents signup links to, the page that says to wait, and the browser's error reports: served on
-// both hosts as they are.
+// Signing in, the documents signup links to, wherever they live, the page that says to wait, and the browser's error
+// reports: served on both hosts as they are. A document's path is letters, digits, dashes and slashes only.
 const SHARED = [
   /^\/(auth|legal)(\/|$)/,
+  ...LEGAL_DOCUMENTS.map(({ path }) => new RegExp(`^${path}$`)),
   new RegExp(`^${TOO_MANY_REQUESTS_PATH}$`),
   new RegExp(`^${SENTRY_TUNNEL_PATH}$`),
 ]
@@ -20,7 +22,7 @@ const ADMIN_PUBLIC_PATHS = [...DEFAULT_EXEMPT_PATTERNS, ...SHARED]
 // The admin's pages, which admin.<domain> serves at its root and the bare domain not at all. Named apart from the
 // app's own, so a link from either host's shared chrome reaches the right one.
 const ADMIN_SEGMENT = '/admin'
-const ADMIN_PAGES = /^\/(people|groups|app-approvals|settings|scheduled-tasks)?(\/|$)/
+const ADMIN_PAGES = /^\/(people|groups|app-approvals|settings|scheduled-tasks|documents)?(\/|$)/
 
 // The Host header nginx passes on: behind it, the URL Next builds names its own listening address instead.
 const onAdminHost = (request: NextRequest) => isAdminHost(request.headers.get('host') ?? request.nextUrl.host)
@@ -58,6 +60,15 @@ function adminPage(request: NextRequest): URL | undefined {
   return url
 }
 
+/** The legal page a document's own path, when it isn't /legal/<slug>, stands for. */
+function legalPage(request: NextRequest): URL | undefined {
+  const document = LEGAL_DOCUMENTS.find(({ path }) => path === request.nextUrl.pathname)
+  if (!document || document.path === `/legal/${document.slug}`) return
+  const url = request.nextUrl.clone()
+  url.pathname = `/legal/${document.slug}`
+  return url
+}
+
 const guard = chainProxies(stripEmptyQueryParams, sendTheAdminToItsHost, sendTheAppToItsHost, redirectAnonymousToAuth)
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
@@ -66,7 +77,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   // Which page this is, for a Server Component to offer again (lib/tooManyRequests.ts).
   const headers = new Headers(request.headers)
   headers.set(PATH_HEADER, request.nextUrl.pathname + request.nextUrl.search)
-  const page = adminPage(request)
+  const page = adminPage(request) ?? legalPage(request)
   return page ? NextResponse.rewrite(page, { request: { headers } }) : NextResponse.next({ request: { headers } })
 }
 

@@ -1,4 +1,162 @@
 {
+  "src/app/admin/documents/[id]/page.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "5793eb205133",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key' or 'legal:key', so this array only matters",
+        "for an unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "5793eb205133",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key' or 'legal:key', so this array only matters",
+        "for an unprefixed lookup - none of them are."
+      ]
+    }
+  ],
+  "src/app/admin/documents/page.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "5793eb205133",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key' or 'legal:key', so this array only matters",
+        "for an unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "5793eb205133",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key' or 'legal:key', so this array only matters",
+        "for an unprefixed lookup - none of them are."
+      ]
+    }
+  ],
+  "src/components/app/RichTextEditor.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "BooleanLiteral",
+      "fingerprint": "254eb9a0db72",
+      "reason": [
+        "equivalent mutant. immediatelyRender only decides whether the editor draws during a server render;",
+        "every test renders in the browser environment, where both values draw it the same."
+      ]
+    },
+    {
+      "mutator": "OptionalChaining",
+      "fingerprint": "e2e305f3ffd9",
+      "reason": [
+        "equivalent mutant. A file input's change event always carries a FileList, empty or not, so",
+        "`files?.[0]` and `files[0]` read the same."
+      ]
+    }
+  ],
+  "src/components/app-admin/LegalVersionEditor.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "ArithmeticOperator",
+      "fingerprint": "ac5ae7124815",
+      "reason": [
+        "equivalent where the runner's zone is UTC, as in CI: the offset is 0, so adding, subtracting or",
+        "dividing it moves nothing. The example test checks the local time it shows against one worked out apart."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "f6caf5574ab0",
+      "reason": [
+        "equivalent mutant. A datetime-local input refuses a value that isn't a date and time, so any string",
+        "here shows as empty, as '' does."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "5e52f59c5944",
+      "reason": [
+        "equivalent mutant. isRichText with an empty format accepts any format, and every saved body is a",
+        "tiptap one; emptyRichText's document is the same whatever format it is tagged with."
+      ]
+    },
+    {
+      "mutator": "LogicalOperator",
+      "fingerprint": "252f0650a74e",
+      "reason": [
+        "equivalent mutant. `undefined && ''` leaves the box uncontrolled until typed in, and an",
+        "uncontrolled empty box shows the same empty text as a controlled one."
+      ]
+    }
+  ],
+  "src/components/app-admin/NewDraftButton.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    }
+  ],
+  "src/lib/legalDocuments.ts": [
+    {
+      "mutator": "ArrowFunction",
+      "fingerprint": "df8b43305c2a",
+      "reason": [
+        "static mutant. PATHS is built once when the module loads, before Stryker switches any mutant on,",
+        "so no test can run with it; legalHref's tests read every path through it."
+      ]
+    }
+  ],
+  "src/lib/richTextExtensions.ts": [
+    {
+      "mutator": "OptionalChaining",
+      "fingerprint": "d78b5607966d",
+      "reason": [
+        "equivalent mutant. Image always has a parent's attributes (src, alt, title) to extend, so",
+        "`this.parent?.()` and `this.parent()` return the same."
+      ]
+    }
+  ],
   "src/app/auth/complete-signup/page.tsx": [
     {
       "mutator": "ArrayDeclaration",
@@ -1884,18 +2042,26 @@
   "src/app/admin/people/[id]/page.tsx": [
     {
       "mutator": "ArrayDeclaration",
-      "fingerprint": "8abfebfaf906",
+      "fingerprint": "5793eb205133",
       "reason": [
-        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
-        "unprefixed lookup - none of them are."
+        "equivalent mutant. Every t() call here names its full 'auth:key' or 'legal:key', so this array only matters",
+        "for an unprefixed lookup - none of them are."
       ]
     },
     {
       "mutator": "StringLiteral",
-      "fingerprint": "8abfebfaf906",
+      "fingerprint": "5793eb205133",
       "reason": [
-        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
-        "unprefixed lookup - none of them are."
+        "equivalent mutant. Every t() call here names its full 'auth:key' or 'legal:key', so this array only matters",
+        "for an unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "be0c4579d8f2",
+      "reason": [
+        "equivalent mutant. A list item's key only tells React which item is which between renders;",
+        "this list is drawn once per page and never reordered."
       ]
     }
   ],

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { login, signUpAndVerify } from '../helpers'
-import { STORAGE_ITEMS } from '../legal'
+import { DOCUMENTS, STORAGE_ITEMS } from '../legal'
 
 const DOMAIN = '{{ cookiecutter.domain }}'
 
@@ -13,7 +13,8 @@ test('everything a signed-in visit stores in the browser is in the disclosure li
   await login(page, username, password)
   await expect(page).toHaveURL('/')
 
-  for (const path of ['/profile/details', '/profile/emails', '/profile/sessions', '/legal/privacy-policy']) {
+  const legal = DOCUMENTS.map(({ path }) => path)
+  for (const path of ['/profile/details', '/profile/emails', '/profile/sessions', ...legal]) {
     await page.goto(path)
   }
   await page.goto('/profile/details')

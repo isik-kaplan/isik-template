@@ -49,13 +49,13 @@ repos:
         language: python
         files: \.(py|ts|tsx|js|jsx|mjs|cjs)$
 
-      # TERMS_VERSION is what a signup records, so it must not lag the documents.
-      - id: legal-version
-        name: legal-version
-        entry: python scripts/pre-commit/legal_version.py
-        language: python
+      # The backend checks every saved document against this schema, so it must not lag the editor.
+      - id: richtext-schema
+        name: richtext-schema
+        entry: scripts/pre-commit/richtext_schema.sh
+        language: script
         pass_filenames: false
-        files: ^({{ cookiecutter.project_slug }}-frontend/apps/web/src/legal/|{{ cookiecutter.project_slug }}/apps/users/terms\.py$)
+        files: ^({{ cookiecutter.project_slug }}-frontend/apps/web/src/lib/richTextExtensions\.ts|{{ cookiecutter.project_slug }}-frontend/package-lock\.json|{{ cookiecutter.project_slug }}/richtext/)
 
       - id: lint-frontend
         name: lint-frontend

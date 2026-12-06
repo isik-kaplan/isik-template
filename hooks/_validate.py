@@ -223,6 +223,64 @@ def validate_requested_languages(requested_languages: list[str]) -> None:
         )
 
 
+# Each legal document's URL answer, by the slug its page and translations go by.
+LEGAL_DOCUMENT_ANSWERS = {"terms_of_service_url": "terms-of-service", "privacy_policy_url": "privacy-policy"}
+LEGAL_PATH_PATTERN = r"(/[a-z0-9]+(-[a-z0-9]+)*)+"
+# The web app's own top-level paths, and what Next and nginx answer themselves: a document there would hide a page.
+# Next's own _next needs no entry: the pattern above has no underscore.
+RESERVED_PATH_SEGMENTS = {
+    # The admin's pages, which admin.<domain> serves at its root, where a document is served as well.
+    "app-approvals",
+    "documents",
+    "groups",
+    "people",
+    "scheduled-tasks",
+    "settings",
+    "admin",
+    "api",
+    "apple-icon",
+    "applications",
+    "auth",
+    "device",
+    "health",
+    "icon",
+    "monitoring",
+    "profile",
+    "too-many-requests",
+    "webhooks",
+}
+
+
+def legal_document_paths(domain: str, legal_documents: bool, urls: dict[str, str]) -> dict[str, str]:
+    """Each chosen document's path on the domain, by slug, in the order asked; raises on an answer that can't be one."""
+    if not isinstance(legal_documents, bool):
+        raise AnswersInvalid(f"'legal_documents' ({legal_documents!r}) must be true or false.")
+    chosen = {field: url.strip() for field, url in urls.items() if url.strip()}
+    if not legal_documents:
+        if chosen:
+            raise AnswersInvalid(f"'{next(iter(chosen))}' is set, but 'legal_documents' is no; leave it empty.")
+        return {}
+    if not chosen:
+        raise AnswersInvalid("'legal_documents' is yes, so give at least one document's URL.")
+    origin = f"https://{domain.strip().lower()}"
+    paths = {}
+    for field, url in chosen.items():
+        slug = LEGAL_DOCUMENT_ANSWERS[field]
+        path = url[len(origin) :]
+        if not url.lower().startswith(origin) or not re.fullmatch(LEGAL_PATH_PATTERN, path):
+            raise AnswersInvalid(
+                f"'{field}' ({url!r}) must be a page on {origin}, its path in lowercase letters, digits and"
+                f" dashes, e.g. {origin}/legal/{slug}."
+            )
+        first = path.split("/")[1]
+        if first in RESERVED_PATH_SEGMENTS or (first == "legal" and path != f"/legal/{slug}"):
+            raise AnswersInvalid(f"'{field}' ({url!r}) is a path the app already serves; pick another.")
+        if path in paths.values():
+            raise AnswersInvalid(f"'{field}' ({url!r}) is another document's URL too; give each its own.")
+        paths[slug] = path
+    return paths
+
+
 def validate_answers(
     *,
     project_name: str,
@@ -234,6 +292,9 @@ def validate_answers(
     domain: str,
     languages: str = "en",
     icon: str = "",
+    legal_documents: bool = False,
+    terms_of_service_url: str = "",
+    privacy_policy_url: str = "",
 ) -> None:
     validate_required_fields(
         project_name=project_name,
@@ -250,3 +311,8 @@ def validate_answers(
     validate_domain(domain)
     validate_requested_languages(parse_requested_languages(languages))
     validate_icon(icon)
+    legal_document_paths(
+        domain,
+        legal_documents,
+        {"terms_of_service_url": terms_of_service_url, "privacy_policy_url": privacy_policy_url},
+    )

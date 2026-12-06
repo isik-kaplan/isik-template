@@ -1,10 +1,14 @@
+import re
 import struct
+from pathlib import Path
 
 import pytest
 
 from hooks._validate import (
     KNOWN_LANGUAGES,
+    RESERVED_PATH_SEGMENTS,
     AnswersInvalid,
+    legal_document_paths,
     parse_requested_languages,
     validate_answers,
     validate_domain,
@@ -299,3 +303,118 @@ def test_rejects_an_icon_smaller_than_512(tmp_path):
 def test_validate_answers_checks_the_icon_too(tmp_path):
     with pytest.raises(AnswersInvalid, match="must be square"):
         validate_answers(**valid_answers(icon=str(_png(tmp_path, 1024, 512))))
+
+
+TERMS = "terms_of_service_url"
+PRIVACY = "privacy_policy_url"
+
+
+def _paths(legal_documents=True, domain="example.test", **urls):
+    return legal_document_paths(domain, legal_documents, {TERMS: "", PRIVACY: "", **urls})
+
+
+def test_legal_documents_default_to_their_pages_under_legal():
+    terms, privacy = "https://example.test/legal/terms-of-service", "https://example.test/legal/privacy-policy"
+
+    assert _paths(**{TERMS: terms, PRIVACY: privacy}) == {
+        "terms-of-service": "/legal/terms-of-service",
+        "privacy-policy": "/legal/privacy-policy",
+    }
+
+
+def test_a_legal_document_may_live_anywhere_on_the_domain_the_app_leaves_free():
+    assert _paths(**{TERMS: " https://Example.test/terms/current "}) == {"terms-of-service": "/terms/current"}
+
+
+def test_no_legal_documents_means_none_at_all():
+    assert _paths(legal_documents=False) == {}
+
+
+def test_an_empty_url_leaves_that_document_out():
+    assert _paths(**{PRIVACY: "https://example.test/privacy"}) == {"privacy-policy": "/privacy"}
+
+
+def test_rejects_a_url_given_when_there_are_to_be_no_legal_documents():
+    with pytest.raises(AnswersInvalid, match="'privacy_policy_url' is set, but 'legal_documents' is no"):
+        _paths(legal_documents=False, **{PRIVACY: "https://example.test/privacy"})
+
+
+def test_rejects_legal_documents_with_no_url_for_any():
+    with pytest.raises(AnswersInvalid, match=r"^'legal_documents' is yes, so give at least one document's URL\.$"):
+        _paths(**{TERMS: "  "})
+
+
+@pytest.mark.parametrize("value", ["yes", 1, None])
+def test_rejects_a_legal_documents_answer_that_is_not_a_boolean(value):
+    with pytest.raises(AnswersInvalid, match="must be true or false"):
+        _paths(legal_documents=value, **{TERMS: "https://example.test/terms"})
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://example.test/terms",
+        "https://example-test/terms",
+        "https://other.test/terms",
+        "https://example.test.evil.test/terms",
+        "https://admin.example.test/terms",
+        "https://example.test",
+        "https://example.test/",
+        "https://example.test/terms/",
+        "https://example.test/Terms",
+        "https://example.test/terms?v=1",
+        "https://example.test/terms#top",
+        "https://example.test//terms",
+        "https://example.test/-terms",
+        "https://example.test/terms-",
+        "https://example.test/terms--of",
+        "https://example.test/terms_of",
+    ],
+)
+def test_rejects_a_url_that_is_not_a_plain_page_on_the_domain(url):
+    with pytest.raises(
+        AnswersInvalid,
+        match=r"must be a page on https://example\.test, .* e\.g\. https://example\.test/legal/terms-of-service\.",
+    ):
+        _paths(**{TERMS: url})
+
+
+@pytest.mark.parametrize("segment", sorted(RESERVED_PATH_SEGMENTS))
+def test_rejects_a_url_under_a_path_the_app_serves(segment):
+    with pytest.raises(AnswersInvalid, match="is a path the app already serves"):
+        _paths(**{TERMS: f"https://example.test/{segment}/terms"})
+
+
+def test_rejects_a_url_under_legal_that_is_another_documents_page():
+    with pytest.raises(AnswersInvalid, match="is a path the app already serves"):
+        _paths(**{TERMS: "https://example.test/legal/privacy-policy"})
+
+
+def test_rejects_two_documents_at_one_url():
+    with pytest.raises(AnswersInvalid, match="'privacy_policy_url' .* is another document's URL too"):
+        _paths(**{TERMS: "https://example.test/legal-texts", PRIVACY: "https://example.test/legal-texts"})
+
+
+def test_validate_answers_checks_the_legal_documents_too():
+    with pytest.raises(AnswersInvalid, match="give at least one document's URL"):
+        validate_answers(**valid_answers(), legal_documents=True)
+
+    validate_answers(**valid_answers(), legal_documents=True, privacy_policy_url="https://example.test/privacy")
+    validate_answers(**valid_answers(), legal_documents=True, terms_of_service_url="https://example.test/terms")
+
+
+def test_reserved_paths_name_every_page_of_the_web_app_but_its_legal_ones():
+    relative = "{{cookiecutter.repo_slug}}/{{cookiecutter.project_slug}}-frontend/apps/web/src/app"
+    # Up from here, since mutmut runs these from a copy under mutants/ that holds no template.
+    app = next(parent / relative for parent in Path(__file__).resolve().parents if (parent / relative).is_dir())
+    pages = {path.name for path in app.iterdir() if path.is_dir()} - {"legal"}
+
+    assert pages <= RESERVED_PATH_SEGMENTS
+
+
+def test_reserved_paths_name_every_page_the_admin_host_serves_at_its_root():
+    relative = "{{cookiecutter.repo_slug}}/{{cookiecutter.project_slug}}-frontend/apps/web/src/proxy.ts"
+    proxy = next(parent / relative for parent in Path(__file__).resolve().parents if (parent / relative).is_file())
+    pages = re.search(r"const ADMIN_PAGES = /\^\\/\(([a-z|-]+)\)", proxy.read_text()).group(1).split("|")
+
+    assert set(pages) <= RESERVED_PATH_SEGMENTS

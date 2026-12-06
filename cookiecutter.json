@@ -29,8 +29,11 @@
     "full_with_optional_username",
     "username_only"
   ],
-  "isik_version": "0.63.0",
-  "isikk_core_version": "0.28.1",
+  "legal_documents": true,
+  "terms_of_service_url": "{% if cookiecutter.legal_documents %}https://{{ cookiecutter.domain }}/legal/terms-of-service{% endif %}",
+  "privacy_policy_url": "{% if cookiecutter.legal_documents %}https://{{ cookiecutter.domain }}/legal/privacy-policy{% endif %}",
+  "isik_version": "0.64.0",
+  "isikk_core_version": "0.29.0",
   "_copy_without_render": [
     "*/e2e/authentik-blueprints/*",
     "*/packages/brand/icon.png"
@@ -75,6 +78,9 @@
       "staff": "Endpoints staff register for the whole deployment",
       "users": "Endpoints each user registers for their own notifications"
     },
+    "legal_documents": "Legal documents that signing up agrees to? None are bundled: you write their text after baking",
+    "terms_of_service_url": "Where the Terms of Service live on your domain (empty for none)",
+    "privacy_policy_url": "Where the Privacy Policy lives on your domain, with the cookie disclosure (empty for none)",
     "name_requirement": {
       "__prompt__": "What a signup asks people to be called",
       "username_with_optional_full": "A handle; first and last name optional",

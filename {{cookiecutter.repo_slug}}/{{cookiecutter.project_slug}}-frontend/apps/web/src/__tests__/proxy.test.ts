@@ -107,6 +107,31 @@ describe('proxy', () => {
     expect(response.headers.get('location')).toContain('/auth/login')
   })
 
+  it('serves a document the bake moved at its own path, to anyone, on either host', async () => {
+    vi.resetModules()
+    vi.doMock('@/legal/documents.json', () => ({
+      default: { documents: [{ slug: 'terms-of-service', path: '/terms/current' }] },
+    }))
+    const { proxy: moved } = await import('@/proxy')
+
+    for (const request of [requestFor('/terms/current'), onAdmin('/terms/current')]) {
+      const response = await moved(request)
+
+      expect(response.headers.get('location')).toBeNull()
+      expect(new URL(response.headers.get('x-middleware-rewrite') ?? '').pathname).toBe('/legal/terms-of-service')
+    }
+    expect((await moved(requestFor('/terms/current/more'))).headers.get('location')).toContain('/auth/login')
+    // Only the document's own path: any other page is left as it is.
+    expect((await moved(requestFor('/profile', { cookie: SIGNED_IN }))).headers.get('x-middleware-rewrite')).toBeNull()
+    vi.doUnmock('@/legal/documents.json')
+  })
+
+  it('leaves a document at its default path as it is, with nothing rewritten', async () => {
+    const response = await proxy(requestFor('/legal/terms-of-service'))
+
+    expect(response.headers.get('x-middleware-rewrite')).toBeNull()
+  })
+
   it("lets an anonymous visitor fetch the files a crawler or browser asks for, which Next's matcher lets in", async () => {
     for (const path of ['/robots.txt', '/.well-known/security.txt']) {
       expect((await proxy(requestFor(path))).headers.get('location')).toBeNull()

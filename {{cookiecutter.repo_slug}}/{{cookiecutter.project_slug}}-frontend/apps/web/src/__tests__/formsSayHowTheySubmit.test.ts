@@ -35,7 +35,8 @@ describe('every form', () => {
       return openingTags(code).map((tag) => ({ path, tag }))
     })
 
-    expect(forms.length).toBeGreaterThan(20)
+    // A floor that still holds in the smallest bake, so a glob that stopped finding forms fails.
+    expect(forms.length).toBeGreaterThan(15)
     expect(forms.filter(({ tag }) => !/\bmethod=/.test(tag)).map(({ path }) => path)).toEqual([])
   })
 })
