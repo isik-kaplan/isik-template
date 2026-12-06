@@ -29,7 +29,7 @@ vi.mock('@/lib/serverApi', async (actual) => {
   return {
     serverApi: async () => {
       const api = await real.serverApi()
-      api.currentLegalDocument = (async (key: string, language = 'en') => ({
+      api.currentDocument = (async (key: string, language = 'en') => ({
         data:
           project.legal === 'unwritten'
             ? undefined
@@ -41,7 +41,7 @@ vi.mock('@/lib/serverApi', async (actual) => {
                 language: project.legal === 'in another language' ? otherThan(language) : language,
                 markdown: '# Terms',
               },
-      })) as unknown as typeof api.currentLegalDocument
+      })) as unknown as typeof api.currentDocument
       return api
     },
   }

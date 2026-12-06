@@ -14,7 +14,7 @@ from django.test import RequestFactory
 from hypothesis import given
 from hypothesis import strategies as st
 
-from apps.legal.tests.conftest import published
+from apps.documents.tests.conftest import published
 from apps.users import headless_urls
 from apps.users.adapters.social_account import SocialAccountAdapter
 from apps.users.backends import PermissionsBackend

@@ -168,7 +168,7 @@ each lives, from the bake's answers. It is the one list the pages, the footer, t
 change after, so what somebody agreed to stays what they read. Start a draft (from a copy of the last published version,
 if there is one), write its text in the editor for each language, or paste Markdown into the box under it, then publish.
 An optional "in force from" date publishes a version ahead of when it applies. Writing them takes the
-`legal:manage:document` permission; staff can read every version. Until a version is published, a document's page says
+`documents:manage:legal` permission; staff can read every version. Until a version is published, a document's page says
 it has not been added yet rather than failing.
 {%- if extra_languages %}
 A visitor whose language has no text sees the English one, with a note saying so.

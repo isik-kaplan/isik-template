@@ -22,7 +22,7 @@ from oauth2_provider.models import get_access_token_model, get_device_grant_mode
 
 from apps.common.links import api_path
 from apps.common.models.attachment import Attachment
-from apps.legal.tests.conftest import published
+from apps.documents.tests.conftest import published
 {%- if cookiecutter.webhooks != "none" %}
 from apps.notifications.models import Delivery, Device, Endpoint, EndpointKind, NoticeKindPolicy
 {%- else %}
@@ -48,7 +48,7 @@ ATTACHMENT_ID = "01900000-0000-7000-8000-00000000a771"
 # A collection with no list to read an id off.
 UNLISTED = {
     "/v0/device-authorizations/": USER_CODE,
-    "/v0/legal-documents/": "terms-of-service",
+    "/v0/documents/": "terms-of-service",
     "/v0/attachments/": ATTACHMENT_ID,
 }
 ROUTES = sorted({(method, path) for method in METHODS for path in detail_operations("api", method)})

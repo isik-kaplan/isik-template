@@ -69,12 +69,12 @@ describe('access', () => {
     expect(maySeeScheduledTasks(me({ permissions: ['users:manage:user'] }))).toBe(false)
   })
 
-  it('has superusers and holders of legal:manage:document write the documents, and staff read them', () => {
+  it('has superusers and holders of documents:manage:legal write the documents, and staff read them', () => {
     expect(mayManageDocuments(me({ is_superuser: true }))).toBe(true)
-    expect(mayManageDocuments(me({ permissions: ['legal:manage:document'] }))).toBe(true)
+    expect(mayManageDocuments(me({ permissions: ['documents:manage:legal'] }))).toBe(true)
     expect(mayManageDocuments(me({ is_staff: true }))).toBe(false)
     expect(maySeeDocuments(me({ is_staff: true }))).toBe(true)
-    expect(maySeeDocuments(me({ permissions: ['legal:manage:document'] }))).toBe(true)
+    expect(maySeeDocuments(me({ permissions: ['documents:manage:legal'] }))).toBe(true)
     expect(maySeeDocuments(me({ permissions: ['users:manage:user'] }))).toBe(false)
   })
 
@@ -89,7 +89,7 @@ describe('access', () => {
     expect(mayEnterAdmin(me({ permissions: ['users:manage:user'] }))).toBe(true)
     expect(mayEnterAdmin(me({ permissions: ['users:manage:site_settings'] }))).toBe(true)
     expect(mayEnterAdmin(me({ permissions: ['scheduling:manage:scheduled_task'] }))).toBe(true)
-    expect(mayEnterAdmin(me({ permissions: ['legal:manage:document'] }))).toBe(true)
+    expect(mayEnterAdmin(me({ permissions: ['documents:manage:legal'] }))).toBe(true)
     expect(mayEnterAdmin(me({ is_superuser: true }))).toBe(true)
     expect(mayEnterAdmin(me())).toBe(false)
   })

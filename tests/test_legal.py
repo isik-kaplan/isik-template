@@ -96,7 +96,7 @@ def test_setup_md_is_linked_from_the_readme_and_covers_every_first_step(cookies,
     assert "bash scripts/setup.sh" in setup
     if result.context["legal_documents"]:
         assert f"https://admin.{result.context['domain']}/documents" in setup
-        assert "legal:manage:document" in setup
+        assert "documents:manage:legal" in setup
     else:
         assert "told to have no legal documents" in setup
     assert f"{slug}-frontend/apps/web/src/legal/documents.json" in setup

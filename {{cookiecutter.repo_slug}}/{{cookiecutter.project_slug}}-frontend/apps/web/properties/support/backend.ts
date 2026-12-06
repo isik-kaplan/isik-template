@@ -366,9 +366,9 @@ function apiBody(path: string, w: World, visitor: Visitor, holding: boolean): un
     [/^\/v0\/groups\/$/, () => page(w.groups, holding)],
     [/^\/v0\/site-settings\/$/, () => w.siteSettings],
     [/^\/v0\/scheduled-tasks\/$/, () => page(w.scheduledTasks, holding)],
-    [/^\/v0\/legal-document-versions\/[^/]+\/$/, () => w.legalVersions[0] ?? fc.sample(legalVersion, 1)[0]],
-    [/^\/v0\/legal-document-versions\/$/, () => page(w.legalVersions, holding)],
-    [/^\/v0\/legal-document-texts\/[^/]+\/$/, () => w.legalText],
+    [/^\/v0\/document-versions\/[^/]+\/$/, () => w.legalVersions[0] ?? fc.sample(legalVersion, 1)[0]],
+    [/^\/v0\/document-versions\/$/, () => page(w.legalVersions, holding)],
+    [/^\/v0\/document-texts\/[^/]+\/$/, () => w.legalText],
   ]
   const found = routes.findIndex(([pattern]) => pattern.test(path))
   if (found >= 0 && w.down.includes(found)) return DOWN

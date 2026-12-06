@@ -9,7 +9,7 @@ from django.test import RequestFactory
 from hypothesis import given
 from hypothesis import strategies as st
 
-from apps.legal.tests.conftest import published
+from apps.documents.tests.conftest import published
 from apps.notifications.kinds import ACCOUNT_CHANGED
 from apps.notifications.models import Notice
 from apps.users.adapters.account import AccountAdapter

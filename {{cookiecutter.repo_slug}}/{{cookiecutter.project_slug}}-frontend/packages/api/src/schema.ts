@@ -123,6 +123,146 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v0/document-texts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Each version's text per language. Staff read; `documents:manage:legal` writes a draft's. */
+        get: operations["document_texts_list"];
+        put?: never;
+        /** @description Each version's text per language. Staff read; `documents:manage:legal` writes a draft's. */
+        post: operations["document_texts_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/document-texts/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Each version's text per language. Staff read; `documents:manage:legal` writes a draft's. */
+        get: operations["document_texts_retrieve"];
+        put?: never;
+        post?: never;
+        /** @description Each version's text per language. Staff read; `documents:manage:legal` writes a draft's. */
+        delete: operations["document_texts_destroy"];
+        options?: never;
+        head?: never;
+        /** @description Each version's text per language. Staff read; `documents:manage:legal` writes a draft's. */
+        patch: operations["document_texts_partial_update"];
+        trace?: never;
+    };
+    "/v0/document-versions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Every version of the legal documents, drafts included. Staff read; `documents:manage:legal` drafts,
+         *     publishes and deletes drafts.
+         */
+        get: operations["document_versions_list"];
+        put?: never;
+        /**
+         * @description Every version of the legal documents, drafts included. Staff read; `documents:manage:legal` drafts,
+         *     publishes and deletes drafts.
+         */
+        post: operations["document_versions_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/document-versions/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Every version of the legal documents, drafts included. Staff read; `documents:manage:legal` drafts,
+         *     publishes and deletes drafts.
+         */
+        get: operations["document_versions_retrieve"];
+        put?: never;
+        post?: never;
+        /**
+         * @description Every version of the legal documents, drafts included. Staff read; `documents:manage:legal` drafts,
+         *     publishes and deletes drafts.
+         */
+        delete: operations["document_versions_destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * @description Every version of the legal documents, drafts included. Staff read; `documents:manage:legal` drafts,
+         *     publishes and deletes drafts.
+         */
+        patch: operations["document_versions_partial_update"];
+        trace?: never;
+    };
+    "/v0/document-versions/{id}/publish/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Publishes the draft: frozen from then on, and in force from its effective date. */
+        post: operations["document_versions_publish_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/documents/{key}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The legal documents as anyone reads them: the version in force, and every published one to download. */
+        get: operations["documents_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/documents/{key}/versions/{number}/download/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A published version as a file, so what somebody agreed to can be kept. */
+        get: operations["documents_versions_download_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v0/features/": {
         parameters: {
             query?: never;
@@ -175,146 +315,6 @@ export interface paths {
         head?: never;
         /** @description Named sets of permissions. Read by whoever reads every account, changed by whoever may grant. */
         patch: operations["groups_partial_update"];
-        trace?: never;
-    };
-    "/v0/legal-document-texts/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Each version's text per language. Staff read; `legal:manage:document` writes a draft's. */
-        get: operations["legal_document_texts_list"];
-        put?: never;
-        /** @description Each version's text per language. Staff read; `legal:manage:document` writes a draft's. */
-        post: operations["legal_document_texts_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v0/legal-document-texts/{id}/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Each version's text per language. Staff read; `legal:manage:document` writes a draft's. */
-        get: operations["legal_document_texts_retrieve"];
-        put?: never;
-        post?: never;
-        /** @description Each version's text per language. Staff read; `legal:manage:document` writes a draft's. */
-        delete: operations["legal_document_texts_destroy"];
-        options?: never;
-        head?: never;
-        /** @description Each version's text per language. Staff read; `legal:manage:document` writes a draft's. */
-        patch: operations["legal_document_texts_partial_update"];
-        trace?: never;
-    };
-    "/v0/legal-document-versions/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * @description Every version of the legal documents, drafts included. Staff read; `legal:manage:document` drafts,
-         *     publishes and deletes drafts.
-         */
-        get: operations["legal_document_versions_list"];
-        put?: never;
-        /**
-         * @description Every version of the legal documents, drafts included. Staff read; `legal:manage:document` drafts,
-         *     publishes and deletes drafts.
-         */
-        post: operations["legal_document_versions_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v0/legal-document-versions/{id}/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * @description Every version of the legal documents, drafts included. Staff read; `legal:manage:document` drafts,
-         *     publishes and deletes drafts.
-         */
-        get: operations["legal_document_versions_retrieve"];
-        put?: never;
-        post?: never;
-        /**
-         * @description Every version of the legal documents, drafts included. Staff read; `legal:manage:document` drafts,
-         *     publishes and deletes drafts.
-         */
-        delete: operations["legal_document_versions_destroy"];
-        options?: never;
-        head?: never;
-        /**
-         * @description Every version of the legal documents, drafts included. Staff read; `legal:manage:document` drafts,
-         *     publishes and deletes drafts.
-         */
-        patch: operations["legal_document_versions_partial_update"];
-        trace?: never;
-    };
-    "/v0/legal-document-versions/{id}/publish/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Publishes the draft: frozen from then on, and in force from its effective date. */
-        post: operations["legal_document_versions_publish_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v0/legal-documents/{key}/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description The legal documents as anyone reads them: the version in force, and every published one to download. */
-        get: operations["legal_documents_retrieve"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v0/legal-documents/{key}/versions/{number}/download/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description A published version as a file, so what somebody agreed to can be kept. */
-        get: operations["legal_documents_versions_download_retrieve"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
 {%- if cookiecutter.webhooks != "none" %}
@@ -1593,7 +1593,7 @@ export interface components {
             choices: components["schemas"]["Choice"][];
         };
         /** @description The version of a document in force, in the language asked for or the nearest one it has. */
-        CurrentLegalDocument: {
+        CurrentDocument: {
             /** @description The document's slug. */
             key: string;
             /** @description Which version is in force. */
@@ -1805,6 +1805,115 @@ export interface components {
             environment?: components["schemas"]["DeviceEnvironment"];
             /** @description The app's bundle identifier, where it isn't the project's one. */
             app_id?: string;
+        };
+        /** @description One draft version's text in one language: the editor's document, or Markdown read into one. */
+        DocumentText: {
+            /**
+             * Format: uuid
+             * @description The row's identifier, assigned when it's created.
+             */
+            readonly id: string;
+            /**
+             * Format: uuid
+             * @description The draft version it's the text of.
+             */
+            version: string;
+            language: components["schemas"]["DocumentTextLanguage"];
+            /** @description The editor's document, tagged with its format. */
+            body?: unknown;
+            /**
+             * Format: date-time
+             * @description When the row was created, by the database's clock. Never changes.
+             */
+            readonly created_at: string;
+            /**
+             * Format: date-time
+             * @description When the row last changed, by the database's clock.
+             */
+            readonly updated_at: string;
+        };
+        /** @enum {string} */
+        DocumentTextLanguage: {{ cookiecutter.languages.split(',') | map('trim') | map('tojson') | join(' | ') }};
+        /** @description A 412's body: the object as it is now, in `current`. */
+        DocumentTextPreconditionFailed: {
+            detail: string;
+            /** @description Always precondition_failed. */
+            code: string;
+            current: components["schemas"]["DocumentText"];
+        };
+        /** @description One draft version's text in one language: the editor's document, or Markdown read into one. */
+        DocumentTextRequest: {
+            /**
+             * Format: uuid
+             * @description The draft version it's the text of.
+             */
+            version: string;
+            language: components["schemas"]["DocumentTextLanguage"];
+            /** @description The editor's document, tagged with its format. */
+            body?: unknown;
+            /** @description Markdown to read into the body, instead of giving the body itself. */
+            markdown?: string;
+        };
+        /** @description A numbered version of a legal document: a draft until it's published, frozen from then on. */
+        DocumentVersion: {
+            /**
+             * Format: uuid
+             * @description The row's identifier, assigned when it's created.
+             */
+            readonly id: string;
+            /** @description The document's slug: terms-of-service. */
+            document: string;
+            /** @description Which version of its document it is. */
+            readonly number: number;
+            /** @description What changed in it. */
+            note?: string;
+            /** @description Whether it's a draft or published. */
+            readonly status: components["schemas"]["DocumentVersionStatus"];
+            /**
+             * Format: date-time
+             * @description When it comes into force; empty for as soon as it's published.
+             */
+            effective_at?: string | null;
+            readonly texts: components["schemas"]["DocumentVersionText"][];
+            /**
+             * Format: date-time
+             * @description When the row was created, by the database's clock. Never changes.
+             */
+            readonly created_at: string;
+            /**
+             * Format: date-time
+             * @description When the row last changed, by the database's clock.
+             */
+            readonly updated_at: string;
+        };
+        /** @description A 412's body: the object as it is now, in `current`. */
+        DocumentVersionPreconditionFailed: {
+            detail: string;
+            /** @description Always precondition_failed. */
+            code: string;
+            current: components["schemas"]["DocumentVersion"];
+        };
+        /** @description A numbered version of a legal document: a draft until it's published, frozen from then on. */
+        DocumentVersionRequest: {
+            /** @description The document's slug: terms-of-service. */
+            document: string;
+            /** @description What changed in it. */
+            note?: string;
+            /**
+             * Format: date-time
+             * @description When it comes into force; empty for as soon as it's published.
+             */
+            effective_at?: string | null;
+            /** @description Starts the draft from a copy of this version's texts, by its number; unset, it starts empty. */
+            from_version?: number;
+        };
+        /** @enum {string} */
+        DocumentVersionStatus: "draft" | "published";
+        /** @description Which languages a version has a text in. */
+        DocumentVersionText: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly language: string;
         };
         /** @description A setting holding a duration value, or None. */
         DurationOrNullSetting: {
@@ -2166,115 +2275,6 @@ export interface components {
             minimum: number | null;
             maximum: number | null;
         };
-        /** @description One draft version's text in one language: the editor's document, or Markdown read into one. */
-        LegalDocumentText: {
-            /**
-             * Format: uuid
-             * @description The row's identifier, assigned when it's created.
-             */
-            readonly id: string;
-            /**
-             * Format: uuid
-             * @description The draft version it's the text of.
-             */
-            version: string;
-            language: components["schemas"]["LegalDocumentTextLanguage"];
-            /** @description What it says. */
-            body?: unknown;
-            /**
-             * Format: date-time
-             * @description When the row was created, by the database's clock. Never changes.
-             */
-            readonly created_at: string;
-            /**
-             * Format: date-time
-             * @description When the row last changed, by the database's clock.
-             */
-            readonly updated_at: string;
-        };
-        /** @enum {string} */
-        LegalDocumentTextLanguage: {{ cookiecutter.languages.split(',') | map('trim') | map('tojson') | join(' | ') }};
-        /** @description A 412's body: the object as it is now, in `current`. */
-        LegalDocumentTextPreconditionFailed: {
-            detail: string;
-            /** @description Always precondition_failed. */
-            code: string;
-            current: components["schemas"]["LegalDocumentText"];
-        };
-        /** @description One draft version's text in one language: the editor's document, or Markdown read into one. */
-        LegalDocumentTextRequest: {
-            /**
-             * Format: uuid
-             * @description The draft version it's the text of.
-             */
-            version: string;
-            language: components["schemas"]["LegalDocumentTextLanguage"];
-            /** @description What it says. */
-            body?: unknown;
-            /** @description Markdown to read into the body, instead of giving the body itself. */
-            markdown?: string;
-        };
-        /** @description A numbered version of a legal document: a draft until it's published, frozen from then on. */
-        LegalDocumentVersion: {
-            /**
-             * Format: uuid
-             * @description The row's identifier, assigned when it's created.
-             */
-            readonly id: string;
-            /** @description The document's slug: terms-of-service. */
-            document: string;
-            /** @description Which version of its document it is. */
-            readonly number: number;
-            /** @description What changed in it. */
-            note?: string;
-            /** @description Whether it's a draft or published. */
-            readonly status: components["schemas"]["LegalDocumentVersionStatus"];
-            /**
-             * Format: date-time
-             * @description When it comes into force; empty for as soon as it's published.
-             */
-            effective_at?: string | null;
-            readonly texts: components["schemas"]["LegalDocumentVersionText"][];
-            /**
-             * Format: date-time
-             * @description When the row was created, by the database's clock. Never changes.
-             */
-            readonly created_at: string;
-            /**
-             * Format: date-time
-             * @description When the row last changed, by the database's clock.
-             */
-            readonly updated_at: string;
-        };
-        /** @description A 412's body: the object as it is now, in `current`. */
-        LegalDocumentVersionPreconditionFailed: {
-            detail: string;
-            /** @description Always precondition_failed. */
-            code: string;
-            current: components["schemas"]["LegalDocumentVersion"];
-        };
-        /** @description A numbered version of a legal document: a draft until it's published, frozen from then on. */
-        LegalDocumentVersionRequest: {
-            /** @description The document's slug: terms-of-service. */
-            document: string;
-            /** @description What changed in it. */
-            note?: string;
-            /**
-             * Format: date-time
-             * @description When it comes into force; empty for as soon as it's published.
-             */
-            effective_at?: string | null;
-            /** @description Starts the draft from a copy of this version's texts, by its number; unset, it starts empty. */
-            from_version?: number;
-        };
-        /** @enum {string} */
-        LegalDocumentVersionStatus: "draft" | "published";
-        /** @description Which languages a version has a text in. */
-        LegalDocumentVersionText: {
-            /** Format: uuid */
-            readonly id: string;
-            readonly language: string;
-        };
         /** @description Somebody's account as an account manager sees it: identity read-only, access editable. */
         ManagedUser: {
             /**
@@ -2414,8 +2414,44 @@ export interface components {
              */
             total_pages: number;
             results: components["schemas"]["Device"][];
-{%- if cookiecutter.webhooks != "none" %}
         };
+        PaginatedDocumentTextList: {
+            /**
+             * @description Total number of items available.
+             * @example 1102
+             */
+            count: number;
+            /**
+             * @description Number of results to return per page.
+             * @example 100
+             */
+            page_size: number;
+            /**
+             * @description Total number of pages.
+             * @example 17
+             */
+            total_pages: number;
+            results: components["schemas"]["DocumentText"][];
+        };
+        PaginatedDocumentVersionList: {
+            /**
+             * @description Total number of items available.
+             * @example 1102
+             */
+            count: number;
+            /**
+             * @description Number of results to return per page.
+             * @example 100
+             */
+            page_size: number;
+            /**
+             * @description Total number of pages.
+             * @example 17
+             */
+            total_pages: number;
+            results: components["schemas"]["DocumentVersion"][];
+        };
+{%- if cookiecutter.webhooks != "none" %}
         PaginatedEndpointList: {
             /**
              * @description Total number of items available.
@@ -2433,8 +2469,8 @@ export interface components {
              */
             total_pages: number;
             results: components["schemas"]["Endpoint"][];
-{%- endif %}
         };
+{%- endif %}
         PaginatedGroupList: {
             /**
              * @description Total number of items available.
@@ -2470,42 +2506,6 @@ export interface components {
              */
             total_pages: number;
             results: components["schemas"]["InboxItem"][];
-        };
-        PaginatedLegalDocumentTextList: {
-            /**
-             * @description Total number of items available.
-             * @example 1102
-             */
-            count: number;
-            /**
-             * @description Number of results to return per page.
-             * @example 100
-             */
-            page_size: number;
-            /**
-             * @description Total number of pages.
-             * @example 17
-             */
-            total_pages: number;
-            results: components["schemas"]["LegalDocumentText"][];
-        };
-        PaginatedLegalDocumentVersionList: {
-            /**
-             * @description Total number of items available.
-             * @example 1102
-             */
-            count: number;
-            /**
-             * @description Number of results to return per page.
-             * @example 100
-             */
-            page_size: number;
-            /**
-             * @description Total number of pages.
-             * @example 17
-             */
-            total_pages: number;
-            results: components["schemas"]["LegalDocumentVersion"][];
         };
         PaginatedManagedUserList: {
             /**
@@ -2696,6 +2696,33 @@ export interface components {
             /** Format: decimal */
             value?: string;
         };
+        /** @description One draft version's text in one language: the editor's document, or Markdown read into one. */
+        PatchedDocumentTextRequest: {
+            /**
+             * Format: uuid
+             * @description The draft version it's the text of.
+             */
+            version?: string;
+            language?: components["schemas"]["DocumentTextLanguage"];
+            /** @description The editor's document, tagged with its format. */
+            body?: unknown;
+            /** @description Markdown to read into the body, instead of giving the body itself. */
+            markdown?: string;
+        };
+        /** @description A numbered version of a legal document: a draft until it's published, frozen from then on. */
+        PatchedDocumentVersionRequest: {
+            /** @description The document's slug: terms-of-service. */
+            document?: string;
+            /** @description What changed in it. */
+            note?: string;
+            /**
+             * Format: date-time
+             * @description When it comes into force; empty for as soon as it's published.
+             */
+            effective_at?: string | null;
+            /** @description Starts the draft from a copy of this version's texts, by its number; unset, it starts empty. */
+            from_version?: number;
+        };
         /** @description What a PATCH names, whatever the setting's type - each type's own serializer adds its typed value. */
         PatchedDurationOrNullSettingValueRequest: {
             /**
@@ -2770,33 +2797,6 @@ export interface components {
              */
             type: "int";
             value?: number;
-        };
-        /** @description One draft version's text in one language: the editor's document, or Markdown read into one. */
-        PatchedLegalDocumentTextRequest: {
-            /**
-             * Format: uuid
-             * @description The draft version it's the text of.
-             */
-            version?: string;
-            language?: components["schemas"]["LegalDocumentTextLanguage"];
-            /** @description What it says. */
-            body?: unknown;
-            /** @description Markdown to read into the body, instead of giving the body itself. */
-            markdown?: string;
-        };
-        /** @description A numbered version of a legal document: a draft until it's published, frozen from then on. */
-        PatchedLegalDocumentVersionRequest: {
-            /** @description The document's slug: terms-of-service. */
-            document?: string;
-            /** @description What changed in it. */
-            note?: string;
-            /**
-             * Format: date-time
-             * @description When it comes into force; empty for as soon as it's published.
-             */
-            effective_at?: string | null;
-            /** @description Starts the draft from a copy of this version's texts, by its number; unset, it starts empty. */
-            from_version?: number;
         };
         /** @description Somebody's account as an account manager sees it: identity read-only, access editable. */
         PatchedManagedUserRequest: {
@@ -2880,7 +2880,7 @@ export interface components {
             readonly requires: string[];
         };
         /** @enum {string} */
-        Permissions: "legal:manage:document" | {% if cookiecutter.webhooks == "staff" %}"notifications:manage:webhook_endpoint" | {% endif %}"scheduling:manage:scheduled_task" | "users:grant:rights" | "users:manage:site_settings" | "users:manage:user";
+        Permissions: "documents:manage:legal" | {% if cookiecutter.webhooks == "staff" %}"notifications:manage:webhook_endpoint" | {% endif %}"scheduling:manage:scheduled_task" | "users:grant:rights" | "users:manage:site_settings" | "users:manage:user";
         /** @description A token somebody made for themselves; the secret appears only in the answer to making it. */
         PersonalAccessToken: {
             /**
@@ -3498,6 +3498,651 @@ export interface operations {
             };
         };
     };
+    document_texts_list: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                language?: string;
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+                /** @description The row's identifier, assigned when it's created. */
+                version?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedDocumentTextList"];
+                };
+            };
+        };
+    };
+    document_texts_create: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentTextRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["DocumentTextRequest"];
+                "multipart/form-data": components["schemas"]["DocumentTextRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentText"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
+    document_texts_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header?: {
+                /** @description The ETag of the version already held - a 304 with no body if it's still current. */
+                "If-None-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentText"];
+                };
+            };
+            /** @description The version If-None-Match named is still current. */
+            304: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    document_texts_destroy: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+                /** @description The ETag of the version this request was made against, or * for whatever is current. */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            412: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentTextPreconditionFailed"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreconditionRequired"];
+                };
+            };
+        };
+    };
+    document_texts_partial_update: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+                /** @description The ETag of the version this request was made against, or * for whatever is current. */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedDocumentTextRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedDocumentTextRequest"];
+                "multipart/form-data": components["schemas"]["PatchedDocumentTextRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentText"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            412: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentTextPreconditionFailed"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreconditionRequired"];
+                };
+            };
+        };
+    };
+    document_versions_list: {
+        parameters: {
+            query?: {
+                /** @description Only this document's, by its slug. */
+                document?: string;
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+                /** @description Whether it's a draft or published. */
+                status?: "draft" | "published";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedDocumentVersionList"];
+                };
+            };
+        };
+    };
+    document_versions_create: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentVersionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["DocumentVersionRequest"];
+                "multipart/form-data": components["schemas"]["DocumentVersionRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentVersion"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
+    document_versions_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header?: {
+                /** @description The ETag of the version already held - a 304 with no body if it's still current. */
+                "If-None-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentVersion"];
+                };
+            };
+            /** @description The version If-None-Match named is still current. */
+            304: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    document_versions_destroy: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+                /** @description The ETag of the version this request was made against, or * for whatever is current. */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            412: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentVersionPreconditionFailed"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreconditionRequired"];
+                };
+            };
+        };
+    };
+    document_versions_partial_update: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+                /** @description The ETag of the version this request was made against, or * for whatever is current. */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedDocumentVersionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedDocumentVersionRequest"];
+                "multipart/form-data": components["schemas"]["PatchedDocumentVersionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentVersion"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            412: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentVersionPreconditionFailed"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreconditionRequired"];
+                };
+            };
+        };
+    };
+    document_versions_publish_create: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+                /** @description The ETag of the version this request was made against, or * for whatever is current. */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentVersion"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            412: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentVersionPreconditionFailed"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreconditionRequired"];
+                };
+            };
+        };
+    };
+    documents_retrieve: {
+        parameters: {
+            query?: {
+                /** @description The language wanted; unset, the request's. */
+                language?: string;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrentDocument"];
+                };
+            };
+        };
+    };
+    documents_versions_download_retrieve: {
+        parameters: {
+            query?: {
+                /** @description md (the default), txt, or the editor's json. */
+                as?: "json" | "md" | "txt";
+                /** @description The language wanted; unset, the request's. */
+                language?: string;
+            };
+            header?: never;
+            path: {
+                key: string;
+                number: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
     features_list: {
         parameters: {
             query?: {
@@ -3778,651 +4423,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PreconditionRequired"];
-                };
-            };
-        };
-    };
-    legal_document_texts_list: {
-        parameters: {
-            query?: {
-                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
-                exclude?: string[];
-                language?: string;
-                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
-                only?: string[];
-                /** @description Which field to use when ordering the results. */
-                ordering?: string;
-                /** @description A page number within the paginated result set. */
-                page?: number;
-                /** @description Number of results to return per page. */
-                page_size?: number;
-                /** @description A search term. */
-                search?: string;
-                /** @description The row's identifier, assigned when it's created. */
-                version?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaginatedLegalDocumentTextList"];
-                };
-            };
-        };
-    };
-    legal_document_texts_create: {
-        parameters: {
-            query?: {
-                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
-                exclude?: string[];
-                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
-                only?: string[];
-            };
-            header: {
-                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
-                "Idempotency-Key": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LegalDocumentTextRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["LegalDocumentTextRequest"];
-                "multipart/form-data": components["schemas"]["LegalDocumentTextRequest"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
-                    ETag?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LegalDocumentText"];
-                };
-            };
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
-                };
-            };
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IdempotencyKeyReused"];
-                };
-            };
-        };
-    };
-    legal_document_texts_retrieve: {
-        parameters: {
-            query?: {
-                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
-                exclude?: string[];
-                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
-                only?: string[];
-            };
-            header?: {
-                /** @description The ETag of the version already held - a 304 with no body if it's still current. */
-                "If-None-Match"?: string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
-                    ETag?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LegalDocumentText"];
-                };
-            };
-            /** @description The version If-None-Match named is still current. */
-            304: {
-                headers: {
-                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
-                    ETag?: string;
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    legal_document_texts_destroy: {
-        parameters: {
-            query?: {
-                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
-                exclude?: string[];
-                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
-                only?: string[];
-            };
-            header: {
-                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
-                "Idempotency-Key": string;
-                /** @description The ETag of the version this request was made against, or * for whatever is current. */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No response body */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
-                };
-            };
-            412: {
-                headers: {
-                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
-                    ETag?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LegalDocumentTextPreconditionFailed"];
-                };
-            };
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IdempotencyKeyReused"];
-                };
-            };
-            428: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PreconditionRequired"];
-                };
-            };
-        };
-    };
-    legal_document_texts_partial_update: {
-        parameters: {
-            query?: {
-                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
-                exclude?: string[];
-                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
-                only?: string[];
-            };
-            header: {
-                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
-                "Idempotency-Key": string;
-                /** @description The ETag of the version this request was made against, or * for whatever is current. */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["PatchedLegalDocumentTextRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["PatchedLegalDocumentTextRequest"];
-                "multipart/form-data": components["schemas"]["PatchedLegalDocumentTextRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
-                    ETag?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LegalDocumentText"];
-                };
-            };
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
-                };
-            };
-            412: {
-                headers: {
-                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
-                    ETag?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LegalDocumentTextPreconditionFailed"];
-                };
-            };
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IdempotencyKeyReused"];
-                };
-            };
-            428: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PreconditionRequired"];
-                };
-            };
-        };
-    };
-    legal_document_versions_list: {
-        parameters: {
-            query?: {
-                /** @description Only this document's, by its slug. */
-                document?: string;
-                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
-                exclude?: string[];
-                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
-                only?: string[];
-                /** @description Which field to use when ordering the results. */
-                ordering?: string;
-                /** @description A page number within the paginated result set. */
-                page?: number;
-                /** @description Number of results to return per page. */
-                page_size?: number;
-                /** @description A search term. */
-                search?: string;
-                /** @description Whether it's a draft or published. */
-                status?: "draft" | "published";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaginatedLegalDocumentVersionList"];
-                };
-            };
-        };
-    };
-    legal_document_versions_create: {
-        parameters: {
-            query?: {
-                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
-                exclude?: string[];
-                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
-                only?: string[];
-            };
-            header: {
-                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
-                "Idempotency-Key": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LegalDocumentVersionRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["LegalDocumentVersionRequest"];
-                "multipart/form-data": components["schemas"]["LegalDocumentVersionRequest"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
-                    ETag?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LegalDocumentVersion"];
-                };
-            };
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
-                };
-            };
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IdempotencyKeyReused"];
-                };
-            };
-        };
-    };
-    legal_document_versions_retrieve: {
-        parameters: {
-            query?: {
-                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
-                exclude?: string[];
-                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
-                only?: string[];
-            };
-            header?: {
-                /** @description The ETag of the version already held - a 304 with no body if it's still current. */
-                "If-None-Match"?: string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
-                    ETag?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LegalDocumentVersion"];
-                };
-            };
-            /** @description The version If-None-Match named is still current. */
-            304: {
-                headers: {
-                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
-                    ETag?: string;
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    legal_document_versions_destroy: {
-        parameters: {
-            query?: {
-                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
-                exclude?: string[];
-                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
-                only?: string[];
-            };
-            header: {
-                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
-                "Idempotency-Key": string;
-                /** @description The ETag of the version this request was made against, or * for whatever is current. */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No response body */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
-                };
-            };
-            412: {
-                headers: {
-                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
-                    ETag?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LegalDocumentVersionPreconditionFailed"];
-                };
-            };
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IdempotencyKeyReused"];
-                };
-            };
-            428: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PreconditionRequired"];
-                };
-            };
-        };
-    };
-    legal_document_versions_partial_update: {
-        parameters: {
-            query?: {
-                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
-                exclude?: string[];
-                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
-                only?: string[];
-            };
-            header: {
-                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
-                "Idempotency-Key": string;
-                /** @description The ETag of the version this request was made against, or * for whatever is current. */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["PatchedLegalDocumentVersionRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["PatchedLegalDocumentVersionRequest"];
-                "multipart/form-data": components["schemas"]["PatchedLegalDocumentVersionRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
-                    ETag?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LegalDocumentVersion"];
-                };
-            };
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
-                };
-            };
-            412: {
-                headers: {
-                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
-                    ETag?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LegalDocumentVersionPreconditionFailed"];
-                };
-            };
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IdempotencyKeyReused"];
-                };
-            };
-            428: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PreconditionRequired"];
-                };
-            };
-        };
-    };
-    legal_document_versions_publish_create: {
-        parameters: {
-            query?: {
-                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
-                exclude?: string[];
-                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
-                only?: string[];
-            };
-            header: {
-                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
-                "Idempotency-Key": string;
-                /** @description The ETag of the version this request was made against, or * for whatever is current. */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
-                    ETag?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LegalDocumentVersion"];
-                };
-            };
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
-                };
-            };
-            412: {
-                headers: {
-                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
-                    ETag?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LegalDocumentVersionPreconditionFailed"];
-                };
-            };
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IdempotencyKeyReused"];
-                };
-            };
-            428: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PreconditionRequired"];
-                };
-            };
-        };
-    };
-    legal_documents_retrieve: {
-        parameters: {
-            query?: {
-                /** @description The language wanted; unset, the request's. */
-                language?: string;
-            };
-            header?: never;
-            path: {
-                key: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CurrentLegalDocument"];
-                };
-            };
-        };
-    };
-    legal_documents_versions_download_retrieve: {
-        parameters: {
-            query?: {
-                /** @description md (the default), txt, or the editor's json. */
-                as?: "json" | "md" | "txt";
-                /** @description The language wanted; unset, the request's. */
-                language?: string;
-            };
-            header?: never;
-            path: {
-                key: string;
-                number: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": string;
                 };
             };
         };

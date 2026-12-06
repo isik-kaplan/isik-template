@@ -5,7 +5,7 @@ from django.conf import settings
 from django.shortcuts import redirect
 from isik.django.apps.common.db.orm import with_python_defaults
 
-from apps.legal.acceptances import accept_once_saved
+from apps.documents.acceptances import accept_once_saved
 from apps.users.login_policy import admits_signing_in
 from apps.users.reauthentication.proof import is_proving, proof_outcome_url, record_a_fresh_assertion, with_query
 

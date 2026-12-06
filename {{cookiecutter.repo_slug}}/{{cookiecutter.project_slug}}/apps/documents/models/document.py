@@ -1,0 +1,33 @@
+from django.db import models
+from django.db.models import Q
+from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
+from isik.django.apps.documents import bases
+
+
+class Document(bases.AbstractDocument):
+    """A document edited in the admin and read by anyone. Its kind decides who writes it and what it is for."""
+
+    class Kind(models.TextChoices):
+        # What signing up agrees to, keyed by its slug in web/src/legal/documents.json; writing one takes
+        # documents:manage:legal. A kind added later gets a permission of its own.
+        LEGAL = "legal", _("Legal")
+
+    kind = models.CharField(
+        max_length=20,
+        choices=Kind.choices,
+        default=Kind.LEGAL,
+        help_text=_("What the document is for: legal ones are what signing up agrees to."),
+        db_comment="What the document is for; legal ones are what a signup agrees to.",
+        verbose_name=_("kind"),
+    )
+
+    class Meta(bases.AbstractDocument.Meta):
+        db_table = "documents_document"
+        verbose_name = _("document")
+        verbose_name_plural = _("documents")
+
+    def current_version(self):
+        """The published version numbered highest of those already in force: one may be published ahead of its date."""
+        in_force = Q(effective_at__isnull=True) | Q(effective_at__lte=timezone.now())
+        return self.published_versions().filter(in_force).order_by("-number").first()

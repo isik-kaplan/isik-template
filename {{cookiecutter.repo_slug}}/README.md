@@ -435,9 +435,9 @@ put them in groups), **Groups**, **App approvals** (superusers, while the OAuth 
 
 The bake asks which legal documents signup agrees to and where each lives on the domain, and writes them to
 `apps/web/src/legal/documents.json`. Their text lives in the database (isik's documents app, owned here as
-`apps.legal`): numbered versions per document, a draft until published and frozen after, one rich text per language in
+`apps.documents`): numbered versions per document, a draft until published and frozen after, one rich text per language in
 the Tiptap editor's own JSON, checked against the schema `apps/web/scripts/tiptap-schema.ts` writes from the editor's
-extensions. Staff read them in the admin's **Legal documents**; `legal:manage:document` drafts, publishes (optionally
+extensions. Staff read them in the admin's **Legal documents**; `documents:manage:legal` drafts, publishes (optionally
 ahead of an "in force from" date) and deletes drafts. Each document's page shows the version in force, falling back
 to English, offers every published version as a Markdown or plain-text download, and says a document has not been
 added yet while nothing is published. The footer links every document; signup (password or social, web and mobile)

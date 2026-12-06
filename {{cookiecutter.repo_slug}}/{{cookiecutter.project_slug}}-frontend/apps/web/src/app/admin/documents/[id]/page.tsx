@@ -17,13 +17,13 @@ export default async function DocumentVersionPage({ params }: { params: Promise<
   const api = await serverApi()
   const { data: me } = await api.me()
   if (!me || !maySeeDocuments(me)) notFound()
-  const response = await api.legalDocumentVersion(id)
+  const response = await api.documentVersion(id)
   const version = response.data
   if (!version || !isLegalSlug(version.document)) notFound()
   // Each with its own ETag, so a save is refused when somebody else saved since.
   const texts = await Promise.all(
     version.texts.map(async ({ id: textId }) => {
-      const read = await api.legalDocumentText(textId)
+      const read = await api.documentText(textId)
       return { text: read.data!, etag: etagOf(read.response) }
     })
   )

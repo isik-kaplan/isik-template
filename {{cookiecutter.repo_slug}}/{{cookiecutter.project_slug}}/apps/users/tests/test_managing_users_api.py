@@ -5,8 +5,8 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
 from apps.common.links import api_path
-from apps.legal.models.acceptance import Acceptance
-from apps.legal.tests.conftest import published
+from apps.documents.models.acceptance import Acceptance
+from apps.documents.tests.conftest import published
 from apps.users.models.group import Group
 from apps.users.models.user import User
 from apps.users.permissions import Permission
@@ -228,7 +228,7 @@ def test_every_permission_there_is_to_grant_is_listed_with_what_it_does(client, 
 
     assert response.json() == [
         {
-            "name": "legal:manage:document",
+            "name": "documents:manage:legal",
             "label": "Draft, publish and delete versions of the legal documents",
             "delegatable": False,
             "requires": [],

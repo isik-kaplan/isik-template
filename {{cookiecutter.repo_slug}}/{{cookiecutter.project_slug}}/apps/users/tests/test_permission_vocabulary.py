@@ -83,7 +83,7 @@ def test_the_live_vocabulary_declares_what_exists_today():
         "users:grant:rights",
         "users:manage:site_settings",
         "scheduling:manage:scheduled_task",
-        "legal:manage:document",
+        "documents:manage:legal",
 {%- if cookiecutter.webhooks == "staff" %}
         "notifications:manage:webhook_endpoint",
 {%- endif %}
@@ -94,7 +94,7 @@ def test_the_live_vocabulary_declares_what_exists_today():
     assert [str(declaration) for declaration in Permission.declared() if not declaration.delegatable] == [
         "users:manage:site_settings",
         "scheduling:manage:scheduled_task",
-        "legal:manage:document",
+        "documents:manage:legal",
 {%- if cookiecutter.webhooks == "staff" %}
         "notifications:manage:webhook_endpoint",
 {%- endif %}

@@ -19,7 +19,7 @@ from apps.common.language import saved_language
 {%- if cookiecutter.phone != "none" %}
 from apps.common.logging import SMS_FAILED, log
 {%- endif %}
-from apps.legal.acceptances import accept_once_saved
+from apps.documents.acceptances import accept_once_saved
 from apps.notifications.kinds import ACCOUNT_CHANGED
 from apps.users.login_policy import admits
 {%- if cookiecutter.phone != "none" %}

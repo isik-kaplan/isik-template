@@ -84,7 +84,7 @@ INSTALLED_APPS = [
     "allauth.headless",
     "oauth2_provider",
     "isik.django.apps.scheduling",
-    # isik's mechanisms again; the tables are apps.common's and apps.legal's.
+    # isik's mechanisms again; the tables are apps.common's and apps.documents'.
     "isik.django.apps.attachments",
     "isik.django.apps.documents",
     "django_celery_results",
@@ -95,7 +95,7 @@ INSTALLED_APPS = [
     "apps.notifications.apps.NotificationsConfig",
     "apps.features.apps.FeaturesConfig",
     "apps.scheduling.apps.SchedulingConfig",
-    "apps.legal.apps.LegalConfig",
+    "apps.documents.apps.DocumentsConfig",
 ]
 
 MIDDLEWARE = [
@@ -490,9 +490,9 @@ ISIK = {
         "RICHTEXT": {"SCHEMA_PATH": str(BASE_DIR / "richtext" / "tiptap-schema.json")},
         "ATTACHMENTS": {"ATTACHMENT_MODEL": "common.Attachment", "USE_MODEL": "common.AttachmentUse"},
         "DOCUMENTS": {
-            "DOCUMENT_MODEL": "legal.LegalDocument",
-            "VERSION_MODEL": "legal.LegalDocumentVersion",
-            "TEXT_MODEL": "legal.LegalDocumentText",
+            "DOCUMENT_MODEL": "documents.Document",
+            "VERSION_MODEL": "documents.DocumentVersion",
+            "TEXT_MODEL": "documents.DocumentText",
         },
 {%- if cookiecutter.phone != "none" %}
         # SMS__BACKEND overrides DEBUG's choice, as EMAIL__BACKEND does; a test run makes it isik's outbox.

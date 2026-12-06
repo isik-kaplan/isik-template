@@ -21,8 +21,8 @@ import { useIdempotencyKey } from '@isikk/core/hooks'
 import { emptyRichText, isRichText } from '@isikk/core/richtext'
 import type { JSONContent } from '@tiptap/core'
 
-type Version = ApiType<'LegalDocumentVersion'>
-type Text = ApiType<'LegalDocumentText'>
+type Version = ApiType<'DocumentVersion'>
+type Text = ApiType<'DocumentText'>
 
 /** A datetime-local input's value, in the browser's zone, for an ISO instant. */
 function localInput(iso: string | null | undefined): string {
@@ -83,13 +83,12 @@ export function LegalVersionEditor({
     const existing = byLanguage[language]
     if (existing) {
       await submit(
-        (headers) =>
-          api().updateLegalDocumentText(existing.text.id, changes, { ...headers, ...saving.headerFor(changes) }),
+        (headers) => api().updateDocumentText(existing.text.id, changes, { ...headers, ...saving.headerFor(changes) }),
         { ...settled, etag: existing.etag, onSuccess: refreshed(saving) }
       )
     } else {
       const created = { version: version.id, language: language as Text['language'], ...changes }
-      await submit(() => api().createLegalDocumentText(created, saving.keyFor(created)), {
+      await submit(() => api().createDocumentText(created, saving.keyFor(created)), {
         ...settled,
         onSuccess: refreshed(saving),
       })
@@ -99,7 +98,7 @@ export function LegalVersionEditor({
   async function saveVersion() {
     const changes = { note, effective_at: effectiveAt ? new Date(effectiveAt).toISOString() : null }
     await submit(
-      (headers) => api().updateLegalDocumentVersion(version.id, changes, { ...headers, ...saving.headerFor(changes) }),
+      (headers) => api().updateDocumentVersion(version.id, changes, { ...headers, ...saving.headerFor(changes) }),
       { ...settled, etag, onSuccess: refreshed(saving) }
     )
   }
@@ -180,8 +179,7 @@ export function LegalVersionEditor({
             disabled={isSubmitting || texts.length === 0}
             onClick={() =>
               submit(
-                (headers) =>
-                  api().publishLegalDocumentVersion(version.id, { ...headers, ...publishing.headerFor(null) }),
+                (headers) => api().publishDocumentVersion(version.id, { ...headers, ...publishing.headerFor(null) }),
                 {
                   success: t('auth:documentsPublished'),
                   failure: t('auth:documentsPublishError'),
@@ -199,7 +197,7 @@ export function LegalVersionEditor({
             disabled={isSubmitting}
             onClick={() =>
               submit(
-                (headers) => api().deleteLegalDocumentVersion(version.id, { ...headers, ...deleting.headerFor(null) }),
+                (headers) => api().deleteDocumentVersion(version.id, { ...headers, ...deleting.headerFor(null) }),
                 {
                   success: t('auth:documentsDeleted'),
                   failure: t('auth:documentsDeleteError'),

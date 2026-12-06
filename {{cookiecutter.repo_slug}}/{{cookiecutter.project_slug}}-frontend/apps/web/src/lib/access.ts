@@ -39,9 +39,9 @@ export function maySeeScheduledTasks(me: Me): boolean {
   return me.is_staff || mayRunScheduledTasks(me)
 }
 
-/** Holders of `legal:manage:document` - the backend's MayManageDocuments, for a change. */
+/** Holders of `documents:manage:legal` - the backend's MayManageDocuments, for a change. */
 export function mayManageDocuments(me: Me): boolean {
-  return me.is_superuser || me.permissions.includes('legal:manage:document')
+  return me.is_superuser || me.permissions.includes('documents:manage:legal')
 }
 
 /** Staff read every version, drafts included, without the permission to change one. */

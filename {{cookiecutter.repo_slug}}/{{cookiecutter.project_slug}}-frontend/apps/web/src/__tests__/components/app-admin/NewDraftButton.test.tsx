@@ -31,7 +31,7 @@ describe('NewDraftButton', () => {
     await userEvent.click(screen.getByRole('button', { name: 'New draft' }))
 
     const request = fetchMock.mock.calls[0][0]
-    expect([request.method, new URL(request.url).pathname]).toEqual(['POST', '/v0/legal-document-versions/'])
+    expect([request.method, new URL(request.url).pathname]).toEqual(['POST', '/v0/document-versions/'])
     expect(await request.json()).toEqual(body)
     expect(request.headers.get('Idempotency-Key')).toBeTruthy()
     expect(toast.success).toHaveBeenCalledWith('Draft started.')

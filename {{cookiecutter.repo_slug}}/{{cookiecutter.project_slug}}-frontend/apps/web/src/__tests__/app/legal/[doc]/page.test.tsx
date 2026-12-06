@@ -1,4 +1,4 @@
-import LegalDocumentPage, { generateMetadata } from '@/app/legal/[doc]/page'
+import DocumentPage, { generateMetadata } from '@/app/legal/[doc]/page'
 import { LEGAL_DOCUMENTS } from '@/lib/legalDocuments'
 
 import { render, screen } from '@testing-library/react'
@@ -7,8 +7,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('@/config/public', () => ({ CONFIG: { DOMAIN: 'example.test' } }))
 const getLanguage = vi.fn()
 vi.mock('@/lib/getSession', () => ({ getLanguage: () => getLanguage() }))
-const currentLegalDocument = vi.fn()
-vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ currentLegalDocument }) }))
+const currentDocument = vi.fn()
+vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ currentDocument }) }))
 vi.mock('next/headers', () => ({
   headers: async () => new Headers({ host: 'example.test', 'x-forwarded-proto': 'https' }),
 }))
@@ -34,22 +34,22 @@ const current = (fields: object = {}) => ({
   },
 })
 
-const pageFor = async (doc: string) => render(await LegalDocumentPage({ params: Promise.resolve({ doc }) }))
+const pageFor = async (doc: string) => render(await DocumentPage({ params: Promise.resolve({ doc }) }))
 
-describe('LegalDocumentPage', () => {
+describe('DocumentPage', () => {
   beforeEach(() => {
     getLanguage.mockResolvedValue('en')
-    currentLegalDocument.mockReset()
+    currentDocument.mockReset()
   })
 
   it.each(LEGAL_DOCUMENTS.map(({ slug }) => slug))(
     'renders the version of %s in force, under its title',
     async (slug) => {
-      currentLegalDocument.mockResolvedValue(current({ key: slug }))
+      currentDocument.mockResolvedValue(current({ key: slug }))
 
       await pageFor(slug)
 
-      expect(currentLegalDocument).toHaveBeenCalledWith(slug, 'en')
+      expect(currentDocument).toHaveBeenCalledWith(slug, 'en')
       expect(screen.getByRole('heading', { level: 1, name: TITLES[slug] })).toBeTruthy()
       expect(screen.getByRole('heading', { name: 'Heading' })).toBeTruthy()
       expect(screen.getByText('text').tagName).toBe('EM')
@@ -60,18 +60,18 @@ describe('LegalDocumentPage', () => {
   )
 
   it('says which version it is and since when, from its date or else from when it was published', async () => {
-    currentLegalDocument.mockResolvedValue(current())
+    currentDocument.mockResolvedValue(current())
     const { unmount } = await pageFor('terms-of-service')
     expect(screen.getByText('Version 3, in force since March 1, 2026.')).toBeTruthy()
     unmount()
 
-    currentLegalDocument.mockResolvedValue(current({ effective_at: '2026-04-02T12:00:00Z' }))
+    currentDocument.mockResolvedValue(current({ effective_at: '2026-04-02T12:00:00Z' }))
     await pageFor('terms-of-service')
     expect(screen.getByText('Version 3, in force since April 2, 2026.')).toBeTruthy()
   })
 
   it('offers the version as Markdown and as plain text, in the language shown', async () => {
-    currentLegalDocument.mockResolvedValue(current())
+    currentDocument.mockResolvedValue(current())
 
     await pageFor('terms-of-service')
 
@@ -79,13 +79,13 @@ describe('LegalDocumentPage', () => {
     expect(
       Array.from(downloads.querySelectorAll('a')).map((link) => [link.textContent, link.getAttribute('href')])
     ).toEqual([
-      ['Markdown', `${API}/v0/legal-documents/terms-of-service/versions/3/download/?language=en&as=md`],
-      ['Plain text', `${API}/v0/legal-documents/terms-of-service/versions/3/download/?language=en&as=txt`],
+      ['Markdown', `${API}/v0/documents/terms-of-service/versions/3/download/?language=en&as=md`],
+      ['Plain text', `${API}/v0/documents/terms-of-service/versions/3/download/?language=en&as=txt`],
     ])
   })
 
   it("shows an attachment's image from the API, and leaves other links as they are", async () => {
-    currentLegalDocument.mockResolvedValue(
+    currentDocument.mockResolvedValue(
       current({ markdown: '![logo](attachment:abc)\n\n[home](https://example.test/) [bad](javascript:alert(1))' })
     )
 
@@ -97,7 +97,7 @@ describe('LegalDocumentPage', () => {
   })
 
   it('says a document has not been added yet, rather than failing, while nothing is published', async () => {
-    currentLegalDocument.mockResolvedValue({ data: undefined })
+    currentDocument.mockResolvedValue({ data: undefined })
 
     await pageFor('terms-of-service')
 
@@ -110,24 +110,24 @@ describe('LegalDocumentPage', () => {
 
   it("says so, and marks the text's own language, when it falls back to another", async () => {
     getLanguage.mockResolvedValue('xx')
-    currentLegalDocument.mockResolvedValue(current())
+    currentDocument.mockResolvedValue(current())
 
     await pageFor('privacy-policy')
 
-    expect(currentLegalDocument).toHaveBeenCalledWith('privacy-policy', 'xx')
+    expect(currentDocument).toHaveBeenCalledWith('privacy-policy', 'xx')
     expect(screen.getByText(/isn't available in your language yet/)).toBeTruthy()
     expect(screen.getByRole('article').getAttribute('lang')).toBe('en')
   })
 
   it('is a 404 for a slug the definition does not name, without asking the API', async () => {
     for (const doc of ['unknown', 'constructor', '..%2Fsecrets', 'terms-of-service.md']) {
-      await expect(LegalDocumentPage({ params: Promise.resolve({ doc }) })).rejects.toThrow('NOT_FOUND')
+      await expect(DocumentPage({ params: Promise.resolve({ doc }) })).rejects.toThrow('NOT_FOUND')
     }
-    expect(currentLegalDocument).not.toHaveBeenCalled()
+    expect(currentDocument).not.toHaveBeenCalled()
   })
 
   it('adds the cookies and storage disclosure to the document that carries it, and only there', async () => {
-    currentLegalDocument.mockResolvedValue({ data: undefined })
+    currentDocument.mockResolvedValue({ data: undefined })
 
     const { unmount } = await pageFor('privacy-policy')
     expect(screen.getByRole('heading', { name: 'Cookies and storage' })).toBeTruthy()

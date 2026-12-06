@@ -21,7 +21,7 @@ export default async function DocumentsPage() {
   const documents = await Promise.all(
     LEGAL_DOCUMENTS.map(async ({ slug }) => ({
       slug,
-      versions: (await api.legalDocumentVersions(slug)).data?.results ?? [],
+      versions: (await api.documentVersions(slug)).data?.results ?? [],
     }))
   )
 

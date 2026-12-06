@@ -92,8 +92,8 @@ class Permission:
     )
 
     # What every signup agrees to. Non-delegatable: an application could rewrite the terms.
-    LEGAL_MANAGE_DOCUMENT = Declaration(
-        "legal:manage:document",
+    DOCUMENTS_MANAGE_LEGAL = Declaration(
+        "documents:manage:legal",
         label="Draft, publish and delete versions of the legal documents",
         delegatable=False,
     )

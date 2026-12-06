@@ -22,7 +22,7 @@ describe('adminSections', () => {
   })
 
   it('lists the legal documents for whoever may write them, and for nobody when the bake chose none', async () => {
-    expect(hrefs(me({ permissions: ['legal:manage:document'] }))).toEqual(['/documents'])
+    expect(hrefs(me({ permissions: ['documents:manage:legal'] }))).toEqual(['/documents'])
 
     vi.resetModules()
     vi.doMock('@/legal/documents.json', () => ({ default: { documents: [] } }))

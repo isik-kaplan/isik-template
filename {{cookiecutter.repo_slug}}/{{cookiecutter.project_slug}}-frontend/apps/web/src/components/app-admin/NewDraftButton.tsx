@@ -25,7 +25,7 @@ export function NewDraftButton({ document, fromVersion }: { document: string; fr
       size="sm"
       disabled={isSubmitting}
       onClick={() =>
-        submit(() => createApi(apiOrigin()).createLegalDocumentVersion(draft, starting.keyFor(draft)), {
+        submit(() => createApi(apiOrigin()).createDocumentVersion(draft, starting.keyFor(draft)), {
           success: t('auth:documentsCreated'),
           failure: t('auth:documentsCreateError'),
           leavesOnSuccess: true,

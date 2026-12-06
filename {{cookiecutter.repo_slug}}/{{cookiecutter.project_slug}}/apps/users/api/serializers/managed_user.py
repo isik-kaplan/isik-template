@@ -4,7 +4,7 @@ from isik.django.drf.serializers.registry import SerializerRegistryExemption
 from rest_framework import serializers
 
 from apps.common.api.serializers import BaseModelSerializer
-from apps.legal.api.serializers.acceptance import AcceptanceSerializer
+from apps.documents.api.serializers.acceptance import AcceptanceSerializer
 from apps.users.granting import refuse_a_grant_beyond_the_giver, refuse_a_grant_that_can_never_apply
 from apps.users.models.group import Group
 from apps.users.models.group_permission import GroupPermission

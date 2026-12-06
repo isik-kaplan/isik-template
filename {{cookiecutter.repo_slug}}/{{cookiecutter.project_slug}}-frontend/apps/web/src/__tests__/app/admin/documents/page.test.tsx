@@ -18,10 +18,10 @@ vi.mock('@/components/app-admin/NewDraftButton', () => ({
   ),
 }))
 const me = vi.fn()
-const legalDocumentVersions = vi.fn()
-vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ me, legalDocumentVersions }) }))
+const documentVersions = vi.fn()
+vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ me, documentVersions }) }))
 
-const WRITER = { data: { is_staff: true, is_superuser: false, permissions: ['legal:manage:document'] } }
+const WRITER = { data: { is_staff: true, is_superuser: false, permissions: ['documents:manage:legal'] } }
 const version = (number: number, status: string, languages: string[]) => ({
   id: `v${number}`,
   number,
@@ -33,7 +33,7 @@ describe('DocumentsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     me.mockResolvedValue(WRITER)
-    legalDocumentVersions.mockImplementation(async (document: string) => ({
+    documentVersions.mockImplementation(async (document: string) => ({
       data: {
         results:
           document === 'terms-of-service' ? [version(2, 'draft', []), version(1, 'published', ['en', 'tr'])] : [],
@@ -73,7 +73,7 @@ describe('DocumentsPage', () => {
   })
 
   it('reads a document whose versions could not be read as having none', async () => {
-    legalDocumentVersions.mockResolvedValue({ data: undefined })
+    documentVersions.mockResolvedValue({ data: undefined })
 
     render(await DocumentsPage())
 

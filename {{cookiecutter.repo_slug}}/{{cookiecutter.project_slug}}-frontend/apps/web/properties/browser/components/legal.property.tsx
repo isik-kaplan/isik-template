@@ -145,11 +145,11 @@ describe("a legal document's version", () => {
         const path = new URL(request.url).pathname
         const existing = texts.find(({ text }) => text.language === first)
         const where = {
-          'save text': existing ? `/v0/legal-document-texts/${existing.text.id}/` : '/v0/legal-document-texts/',
-          'read markdown': existing ? `/v0/legal-document-texts/${existing.text.id}/` : '/v0/legal-document-texts/',
-          'save version': '/v0/legal-document-versions/v1/',
-          publish: '/v0/legal-document-versions/v1/publish/',
-          delete: '/v0/legal-document-versions/v1/',
+          'save text': existing ? `/v0/document-texts/${existing.text.id}/` : '/v0/document-texts/',
+          'read markdown': existing ? `/v0/document-texts/${existing.text.id}/` : '/v0/document-texts/',
+          'save version': '/v0/document-versions/v1/',
+          publish: '/v0/document-versions/v1/publish/',
+          delete: '/v0/document-versions/v1/',
         }[act]
         expect(path).toBe(where)
         expect(request.headers.get('Idempotency-Key')).toBeTruthy()

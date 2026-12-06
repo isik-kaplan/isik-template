@@ -110,7 +110,7 @@ describe('LegalVersionEditor', () => {
 
     expect(await sent(fetchMock)).toEqual({
       method: 'PATCH',
-      path: '/v0/legal-document-texts/t1/',
+      path: '/v0/document-texts/t1/',
       ifMatch: '"t1-1"',
       body: JSON.stringify({ body: { format: 'tiptap', doc: { type: 'doc', content: [] } } }),
     })
@@ -125,7 +125,7 @@ describe('LegalVersionEditor', () => {
     await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[2])
 
     const request = await sent(fetchMock)
-    expect([request.method, request.path]).toEqual(['POST', '/v0/legal-document-texts/'])
+    expect([request.method, request.path]).toEqual(['POST', '/v0/document-texts/'])
     expect(JSON.parse(request.body!)).toEqual({
       version: 'v1',
       language: 'tr',
@@ -155,11 +155,7 @@ describe('LegalVersionEditor', () => {
     await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
 
     const request = await sent(fetchMock)
-    expect([request.method, request.path, request.ifMatch]).toEqual([
-      'PATCH',
-      '/v0/legal-document-versions/v1/',
-      '"v1-1"',
-    ])
+    expect([request.method, request.path, request.ifMatch]).toEqual(['PATCH', '/v0/document-versions/v1/', '"v1-1"'])
     expect(JSON.parse(request.body!)).toEqual({
       note: 'Shorter',
       effective_at: new Date('2026-05-01T09:30').toISOString(),
@@ -191,7 +187,7 @@ describe('LegalVersionEditor', () => {
     const request = await sent(fetchMock)
     expect([request.method, request.path, request.ifMatch]).toEqual([
       'POST',
-      '/v0/legal-document-versions/v1/publish/',
+      '/v0/document-versions/v1/publish/',
       '"v1-1"',
     ])
     expect(toast.success).toHaveBeenCalledWith('Published.')
@@ -275,11 +271,7 @@ describe('LegalVersionEditor', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Delete draft' }))
 
     const request = await sent(fetchMock)
-    expect([request.method, request.path, request.ifMatch]).toEqual([
-      'DELETE',
-      '/v0/legal-document-versions/v1/',
-      '"v1-1"',
-    ])
+    expect([request.method, request.path, request.ifMatch]).toEqual(['DELETE', '/v0/document-versions/v1/', '"v1-1"'])
     expect(push).toHaveBeenCalledWith('/documents')
   })
 

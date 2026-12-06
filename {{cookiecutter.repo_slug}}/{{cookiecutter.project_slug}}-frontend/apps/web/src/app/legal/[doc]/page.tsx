@@ -23,13 +23,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: legalTitles(t)[doc] }
 }
 
-export default async function LegalDocumentPage({ params }: Props) {
+export default async function DocumentPage({ params }: Props) {
   const { doc } = await params
   if (!isLegalSlug(doc)) notFound()
   const { t } = await sUseTranslation(['legal'])
   const language = await getLanguage()
   // A 404 is a document with nothing published yet, which the page says rather than hides.
-  const { data: current } = await (await serverApi()).currentLegalDocument(doc, language)
+  const { data: current } = await (await serverApi()).currentDocument(doc, language)
   const api = siblingOrigin(requestOrigin(await headers()), 'api')
   const disclosesStorage = LEGAL_DOCUMENTS.some(({ slug, disclosesStorage }) => slug === doc && disclosesStorage)
 
@@ -58,7 +58,7 @@ export default async function LegalDocumentPage({ params }: Props) {
               <a
                 key={kind}
                 className="text-primary underline underline-offset-4"
-                href={`${api}/v0/legal-documents/${doc}/versions/${current.number}/download/?language=${current.language}&as=${kind}`}
+                href={`${api}/v0/documents/${doc}/versions/${current.number}/download/?language=${current.language}&as=${kind}`}
                 download
               >
                 {t(kind === 'md' ? 'legal:downloadMarkdown' : 'legal:downloadText')}
