@@ -21,21 +21,25 @@ function text(node: unknown): string {
 }
 
 describe('the legal consent notice', () => {
-  it('lists however many documents there are as English lists them', async () => {
+  it('lists however many documents there are as English lists them, and says nothing with none', async () => {
     await fc.assert(
-      fc.asyncProperty(
-        fc.uniqueArray(fc.stringMatching(/^[a-z]{2,6}$/), { minLength: 1, maxLength: 5 }),
-        async (slugs) => {
-          documents.slugs = slugs
-          const view = await render(<LegalConsentNotice />)
-          const titles = slugs.map((slug) => slug.toUpperCase())
-          const listed = titles.length === 1 ? titles[0] : `${titles.slice(0, -1).join(', ')} and ${titles.at(-1)}`
-          expect(text(screen.getByTestId('legal-consent-notice').toJSON())).toBe(
-            `By continuing, you agree to the ${listed}.`
-          )
+      fc.asyncProperty(fc.uniqueArray(fc.stringMatching(/^[a-z]{2,6}$/), { maxLength: 5 }), async (slugs) => {
+        documents.slugs = slugs
+        const view = await render(<LegalConsentNotice />)
+        if (slugs.length === 0) {
+          expect(screen.queryByTestId('legal-consent-notice')).toBeNull()
           await view.unmount()
+          return
         }
-      )
+        const titles = slugs.map((slug) => slug.toUpperCase())
+        const listed = titles.length === 1 ? titles[0] : `${titles.slice(0, -1).join(', ')} and ${titles.at(-1)}`
+        expect(text(screen.getByTestId('legal-consent-notice').toJSON())).toBe(
+          `By continuing, you agree to the ${listed}.`
+        )
+        await view.unmount()
+      }),
+      // A bake with no documents, pinned: an empty list is one draw in many.
+      { examples: [[[]]] }
     )
   })
 })

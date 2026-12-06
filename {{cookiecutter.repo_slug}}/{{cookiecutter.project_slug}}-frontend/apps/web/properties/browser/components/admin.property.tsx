@@ -147,34 +147,37 @@ describe('the site settings', () => {
 })
 
 describe('a scheduled task', () => {
-  test.prop([fc.subarray(['view', 'pause', 'run_now']), fc.boolean()])(
-    'offers exactly what its declaration allows, and each sends that act for that task',
-    async (may, paused) => {
-      freshDom()
-      const sent = answering(200, {})
-      const task = { name: 'clear_expired_tokens', may, effective: { paused } } as never
-      render(<ScheduledTaskActions task={task} />)
-      const offered = [
-        ...(may.includes('pause') ? [[paused ? 'Resume' : 'Pause', paused ? 'resume' : 'pause']] : []),
-        ...(may.includes('run_now') ? [['Run now', 'run']] : []),
-      ]
-      const labels = offered.map(([label]) => label)
-      expect(screen.queryAllByRole('button').map((button) => button.textContent)).toEqual(labels)
-      for (const [label, act] of offered) {
-        const button = screen.getByRole('button', { name: label }) as HTMLButtonElement
-        // Each waits out the one before: the buttons stay disabled while an act is on its way.
-        await vi.waitFor(() => expect(button.disabled).toBe(false))
-        sent.mockClear()
-        fireEvent.click(button)
-        await vi.waitFor(() => expect(sent).toHaveBeenCalled())
-        const request = calls(sent)[0][0] as Request
-        expect([request.method, new URL(request.url).pathname]).toEqual([
-          'POST',
-          `/v0/scheduled-tasks/clear_expired_tokens/${act}/`,
-        ])
-      }
+  // Both pause states pinned: a draw that never pairs `pause` with a paused task leaves Resume unreached.
+  test.prop([fc.subarray(['view', 'pause', 'run_now']), fc.boolean()], {
+    examples: [
+      [['view', 'pause', 'run_now'], true],
+      [['view', 'pause', 'run_now'], false],
+    ],
+  })('offers exactly what its declaration allows, and each sends that act for that task', async (may, paused) => {
+    freshDom()
+    const sent = answering(200, {})
+    const task = { name: 'clear_expired_tokens', may, effective: { paused } } as never
+    render(<ScheduledTaskActions task={task} />)
+    const offered = [
+      ...(may.includes('pause') ? [[paused ? 'Resume' : 'Pause', paused ? 'resume' : 'pause']] : []),
+      ...(may.includes('run_now') ? [['Run now', 'run']] : []),
+    ]
+    const labels = offered.map(([label]) => label)
+    expect(screen.queryAllByRole('button').map((button) => button.textContent)).toEqual(labels)
+    for (const [label, act] of offered) {
+      const button = screen.getByRole('button', { name: label }) as HTMLButtonElement
+      // Each waits out the one before: the buttons stay disabled while an act is on its way.
+      await vi.waitFor(() => expect(button.disabled).toBe(false))
+      sent.mockClear()
+      fireEvent.click(button)
+      await vi.waitFor(() => expect(sent).toHaveBeenCalled())
+      const request = calls(sent)[0][0] as Request
+      expect([request.method, new URL(request.url).pathname]).toEqual([
+        'POST',
+        `/v0/scheduled-tasks/clear_expired_tokens/${act}/`,
+      ])
     }
-  )
+  })
 
   // The key and what it was given, so the property sees the count as well as the unit.
   const withOptions = ((key: string, options: object) => ({ key, ...options })) as unknown as Translate

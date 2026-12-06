@@ -94,3 +94,10 @@ if (typeof window !== 'undefined' && !window.PointerEvent) {
     }
   } as unknown as typeof window.PointerEvent
 }
+
+// ProseMirror measures a selection to scroll it into view; jsdom draws nothing, so a range measures empty.
+if (typeof window !== 'undefined') {
+  Range.prototype.getClientRects ??= () =>
+    ({ length: 0, item: () => null, [Symbol.iterator]: [][Symbol.iterator] }) as unknown as DOMRectList
+  Range.prototype.getBoundingClientRect ??= () => new DOMRect()
+}
