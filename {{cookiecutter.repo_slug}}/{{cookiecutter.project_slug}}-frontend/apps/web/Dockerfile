@@ -29,7 +29,13 @@ ENV NEXT_PUBLIC_SENTRY_DSN=$NEXT_PUBLIC_SENTRY_DSN
 ARG NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE=0
 ENV NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE=$NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE
 RUN npm run build --workspace=@{{ cookiecutter.repo_slug }}/api --workspace=@{{ cookiecutter.repo_slug }}/auth-api
-RUN npm run build --workspace=web
+# Source maps go up to Sentry only when the token is given, as a secret so no layer keeps it. Org and project
+# aren't secret.
+ARG SENTRY_ORG=
+ENV SENTRY_ORG=$SENTRY_ORG
+ARG SENTRY_PROJECT=
+ENV SENTRY_PROJECT=$SENTRY_PROJECT
+RUN --mount=type=secret,id=sentry_auth_token,env=SENTRY_AUTH_TOKEN npm run build --workspace=web
 
 FROM node:{{ cookiecutter.node_version }}-alpine AS runner
 WORKDIR /repo

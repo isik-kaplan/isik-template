@@ -41,6 +41,7 @@ export const SHARDS = {
     'src/lib/reauthentication.ts',
     'src/lib/requestOrigin.ts',
     'src/lib/sentry.ts',
+    'src/lib/sentryTunnel.ts',
     'src/lib/signupOpen.ts',
     'src/lib/monkeypatches.ts',
     'src/lib/resolveLanguage.ts',

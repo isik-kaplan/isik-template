@@ -204,6 +204,10 @@ services:
         # sampled on both sides or neither.
         NEXT_PUBLIC_SENTRY_DSN: {{ '${NEXT_PUBLIC_SENTRY_DSN:-}' }}
         NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE: {{ '${' + cookiecutter.config_prefix + '__SENTRY__TRACES_SAMPLE_RATE:-0}' }}
+        SENTRY_ORG: {{ '${SENTRY_ORG:-}' }}
+        SENTRY_PROJECT: {{ '${SENTRY_PROJECT:-}' }}
+      # Empty when unset, which builds without source maps.
+      secrets: [sentry_auth_token]
     image: ${COMPOSE_PROJECT_NAME:-{{ cookiecutter.repo_slug }}}-frontend:latest
     # Named one by one: none of the backend's secrets belong in the public-facing process.
     environment:
@@ -280,6 +284,10 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+secrets:
+  sentry_auth_token:
+    environment: SENTRY_AUTH_TOKEN
+
 volumes:
   postgres_data:
   media:

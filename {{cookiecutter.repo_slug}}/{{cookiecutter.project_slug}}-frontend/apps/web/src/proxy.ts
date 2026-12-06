@@ -2,13 +2,19 @@ import { type NextRequest, NextResponse } from 'next/server'
 
 import { isAdminHost, siblingOrigin } from './lib/hosts'
 import { requestOrigin } from './lib/requestOrigin'
+import { SENTRY_TUNNEL_PATH } from './lib/sentryTunnel'
 import { PATH_HEADER, TOO_MANY_REQUESTS_PATH } from './lib/tooManyRequests'
 import { DEFAULT_EXEMPT_PATTERNS, chainProxies, stripEmptyQueryParams } from '@isikk/core/next/middleware'
 
 // An optimistic cookie check; requireSession() enforces. The name is hardcoded: no Django response yet.
 const SESSION_COOKIE_NAME = 'sessionid'
-// Signing in, the documents signup links to, and the page that says to wait: served on both hosts as they are.
-const SHARED = [/^\/(auth|legal)(\/|$)/, new RegExp(`^${TOO_MANY_REQUESTS_PATH}$`)]
+// Signing in, the documents signup links to, the page that says to wait, and the browser's error reports: served on
+// both hosts as they are.
+const SHARED = [
+  /^\/(auth|legal)(\/|$)/,
+  new RegExp(`^${TOO_MANY_REQUESTS_PATH}$`),
+  new RegExp(`^${SENTRY_TUNNEL_PATH}$`),
+]
 const PUBLIC_PATHS = [...DEFAULT_EXEMPT_PATTERNS, /^\/$/, ...SHARED]
 const ADMIN_PUBLIC_PATHS = [...DEFAULT_EXEMPT_PATTERNS, ...SHARED]
 // The admin's pages, which admin.<domain> serves at its root and the bare domain not at all. Named apart from the

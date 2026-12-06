@@ -95,6 +95,18 @@ describe('proxy', () => {
     expect(response.headers.get('location')).toContain('/auth/login')
   })
 
+  it("lets an anonymous visitor's error reports through to Sentry's tunnel", async () => {
+    const response = await proxy(requestFor('/monitoring?o=1&p=2'))
+
+    expect(response.headers.get('location')).toBeNull()
+  })
+
+  it("still guards a page whose path merely starts like Sentry's tunnel", async () => {
+    const response = await proxy(requestFor('/monitoring-and-more'))
+
+    expect(response.headers.get('location')).toContain('/auth/login')
+  })
+
   it("lets an anonymous visitor fetch the files a crawler or browser asks for, which Next's matcher lets in", async () => {
     for (const path of ['/robots.txt', '/.well-known/security.txt']) {
       expect((await proxy(requestFor(path))).headers.get('location')).toBeNull()
@@ -152,8 +164,8 @@ describe('proxy', () => {
     expect(response.headers.get('location')).toBe('https://example.test/profile/notifications?all=1')
   })
 
-  it('serves signing in, the documents and the page that says to wait on the admin host as they are', async () => {
-    for (const path of ['/auth/login', '/legal/terms-of-service', '/too-many-requests']) {
+  it("serves signing in, the documents, the page that says to wait and Sentry's tunnel on the admin host as they are", async () => {
+    for (const path of ['/auth/login', '/legal/terms-of-service', '/too-many-requests', '/monitoring']) {
       const response = await proxy(onAdmin(path))
 
       expect(response.headers.get('location')).toBeNull()
