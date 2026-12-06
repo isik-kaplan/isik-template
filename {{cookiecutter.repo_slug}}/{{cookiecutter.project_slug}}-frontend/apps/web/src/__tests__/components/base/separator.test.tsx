@@ -9,8 +9,8 @@ describe('Separator', () => {
 
     const separator = screen.getByRole('separator')
     expect(separator.getAttribute('data-orientation')).toBe('horizontal')
-    expect(separator.className).toContain('data-horizontal:h-px')
-    expect(separator.className).toContain('data-horizontal:w-full')
+    expect(separator.className).toContain('data-[orientation=horizontal]:h-px')
+    expect(separator.className).toContain('data-[orientation=horizontal]:w-full')
   })
 
   it('switches to vertical styling when given that orientation', () => {
