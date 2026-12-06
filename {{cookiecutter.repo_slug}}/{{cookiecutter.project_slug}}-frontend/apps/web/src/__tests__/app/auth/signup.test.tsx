@@ -71,8 +71,10 @@ describe('SignupPage', () => {
     render(await SignupPage())
 
     expect(screen.getByText(/By continuing, you agree to the/)).toBeTruthy()
-    expect(screen.getByRole('link', { name: /Terms of Service/ }).getAttribute('href')).toBe('/legal/terms-of-service')
-    expect(screen.getByRole('link', { name: /Privacy Policy/ }).getAttribute('href')).toBe('/legal/privacy-policy')
+    expect(screen.getByRole('link', { name: /Terms of Service/ }).getAttribute('href')).toBe(
+      '/docs/legal/terms-of-service'
+    )
+    expect(screen.getByRole('link', { name: /Privacy Policy/ }).getAttribute('href')).toBe('/docs/legal/privacy-policy')
   })
 
   it('builds the social login action and callback URL from the request origin', async () => {

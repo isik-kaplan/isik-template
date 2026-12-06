@@ -34,8 +34,8 @@ describe('LegalConsentNotice', () => {
     await fireEvent.press(screen.getByTestId('legal-link-terms-of-service'))
 
     expect(openURL.mock.calls).toEqual([
-      ['https://example.test/legal/privacy-policy'],
-      ['https://example.test/legal/terms-of-service'],
+      ['https://example.test/docs/legal/privacy-policy'],
+      ['https://example.test/docs/legal/terms-of-service'],
     ])
   })
 

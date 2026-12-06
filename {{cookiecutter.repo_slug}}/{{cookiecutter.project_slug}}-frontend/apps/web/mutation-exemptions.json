@@ -517,7 +517,7 @@
       ]
     }
   ],
-  "src/app/legal/[doc]/page.tsx": [
+  "src/app/docs/legal/[doc]/page.tsx": [
     {
       "mutator": "ArrayDeclaration",
       "fingerprint": "dbeed507b247",
@@ -535,7 +535,7 @@
       ]
     }
   ],
-  "src/app/legal/layout.tsx": [
+  "src/app/docs/legal/layout.tsx": [
     {
       "mutator": "ArrayDeclaration",
       "fingerprint": "dbeed507b247",

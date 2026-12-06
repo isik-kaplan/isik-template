@@ -5,13 +5,13 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const push = vi.fn()
-let pathname = '/legal/terms-of-service'
+let pathname = '/docs/legal/terms-of-service'
 vi.mock('next/navigation', () => ({ usePathname: () => pathname, useRouter: () => ({ push }) }))
 
 describe('LegalTabsList', () => {
   beforeEach(() => {
     push.mockClear()
-    pathname = '/legal/terms-of-service'
+    pathname = '/docs/legal/terms-of-service'
   })
 
   it('is a labelled tab strip with one tab per document, in order', () => {
@@ -23,7 +23,7 @@ describe('LegalTabsList', () => {
   })
 
   it("selects the current page's document", () => {
-    pathname = '/legal/privacy-policy'
+    pathname = '/docs/legal/privacy-policy'
     render(<LegalTabsList />)
 
     expect(screen.getByRole('tab', { name: 'Privacy Policy' }).getAttribute('aria-selected')).toBe('true')
@@ -31,7 +31,7 @@ describe('LegalTabsList', () => {
   })
 
   it('selects nothing on a path that only shares a prefix with a document', () => {
-    pathname = '/legal/privacy-policy-old'
+    pathname = '/docs/legal/privacy-policy-old'
     render(<LegalTabsList />)
 
     for (const tab of screen.getAllByRole('tab')) expect(tab.getAttribute('aria-selected')).toBe('false')
@@ -43,6 +43,6 @@ describe('LegalTabsList', () => {
 
     await user.click(screen.getByRole('tab', { name: 'Privacy Policy' }))
 
-    expect(push).toHaveBeenCalledWith('/legal/privacy-policy')
+    expect(push).toHaveBeenCalledWith('/docs/legal/privacy-policy')
   })
 })

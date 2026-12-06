@@ -5,7 +5,6 @@ import json
 import os
 import shutil
 import subprocess
-import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -18,14 +17,15 @@ ICON = {{ cookiecutter.icon|tojson }}
 INCLUDE_MOBILE = {{ cookiecutter.include_mobile }}
 WEBHOOKS = {{ cookiecutter.webhooks|tojson }}
 PHONE = {{ cookiecutter.phone|tojson }}
-LEGAL_DOCUMENTS = {{ cookiecutter.legal_documents }}
-LEGAL_URLS = {
-    "terms_of_service_url": {{ cookiecutter.terms_of_service_url|tojson }},
-    "privacy_policy_url": {{ cookiecutter.privacy_policy_url|tojson }},
+# Which legal documents signing up agrees to, by the answer that chose them, each with its title.
+LEGAL_TITLES = {"terms-of-service": "Terms of Service", "privacy-policy": "Privacy Policy"}
+LEGAL_CHOICES = {
+    "terms-and-privacy": ["terms-of-service", "privacy-policy"],
+    "terms": ["terms-of-service"],
+    "privacy": ["privacy-policy"],
+    "none": [],
 }
-# The one place a document's path is worked out; pre_gen_project.py has already run the same function over these.
-sys.path.insert(0, str(Path({{ cookiecutter._repo_dir|tojson }}) / "hooks"))
-from _validate import legal_document_paths  # noqa: E402
+LEGAL_SLUGS = LEGAL_CHOICES[{{ cookiecutter.legal_documents|tojson }}]
 
 
 AUTHOR_NAME = {{ cookiecutter.author_name|tojson }}
@@ -205,32 +205,28 @@ def regenerate_mobile_i18n() -> None:
 
 
 def write_legal_documents() -> None:
-    """documents.json, which the pages, signup and the footer all read: the documents chosen, where each lives."""
-    paths = legal_document_paths(DOMAIN, LEGAL_DOCUMENTS, LEGAL_URLS)
+    """documents.json, which the pages, signup and the footer all read. Each lives at /docs/legal/<slug>."""
     documents = [
-        {"slug": slug, "path": path, **({"disclosesStorage": True} if slug == "privacy-policy" else {})}
-        for slug, path in paths.items()
+        {"slug": slug, **({"disclosesStorage": True} if slug == "privacy-policy" else {})} for slug in LEGAL_SLUGS
     ]
     (LEGAL / "documents.json").write_text(json.dumps({"documents": documents}, indent=2) + "\n")
 
 
-def legal_checklist() -> str:
-    """Legal documents still to write, read from the same definition the pages and signup render from."""
-    slugs = [document["slug"] for document in json.loads((LEGAL / "documents.json").read_text())["documents"]]
-    if not slugs:
-        return "No legal documents: signup asks no one to agree to any. Add one to src/legal/documents.json later."
-    required = "\n".join(f"  [ ] {slug}" for slug in slugs)
-    lines = [
-        "Before launch, write and publish the legal documents every signup agrees to. Until one is published, its page",
-        f"says it has not been added yet and signups record no acceptance. Write them at https://admin.{DOMAIN}/documents:",
-        required,
-    ]
-    if EXTRA_LANGUAGES:
-        lines.append(f"A text in {', '.join(EXTRA_LANGUAGES)} is optional - English is shown where one is missing.")
-    lines += [
-        "To draft them from this project's answers: bash scripts/generate-legal.sh (have the result reviewed).",
-        "SETUP.md walks through this and everything else to do before launch.",
-    ]
+def launch_checklist() -> str:
+    """SETUP.md's own checklist, so the two can't drift, with each legal document named and where it goes."""
+    steps = [line for line in Path("SETUP.md").read_text().splitlines() if line.startswith("- [ ] [")]
+    lines = ["Before launch - SETUP.md walks through each:"]
+    for step in steps:
+        title = step[len("- [ ] [") : step.index("](")]
+        lines.append(f"  [ ] {title}{step[step.index(')') + 1 :]}")
+        if title == "Legal documents":
+            if not LEGAL_SLUGS:
+                lines[-1] += " - none: signup asks no one to agree to anything"
+            for slug in LEGAL_SLUGS:
+                lines.append(
+                    f"      [ ] {LEGAL_TITLES[slug]}: write and publish it at https://admin.{DOMAIN}/documents;"
+                    f" it is read at https://{DOMAIN}/docs/legal/{slug}"
+                )
     return "\n".join(lines)
 
 
@@ -355,7 +351,7 @@ def main() -> None:
     subprocess.run(["bash", "scripts/setup.sh"], check=True)
 
     # After setup.sh's prompts, so it is the last thing on screen.
-    print(f"\n{legal_checklist()}\n")
+    print(f"\n{launch_checklist()}\n")
 
 
 if __name__ == "__main__":

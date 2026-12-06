@@ -10,8 +10,8 @@ describe('SiteFooter', () => {
     const nav = screen.getByRole('navigation', { name: 'Legal' })
     const links = within(nav).getAllByRole('link')
     expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
-      ['Terms of Service', '/legal/terms-of-service'],
-      ['Privacy Policy', '/legal/privacy-policy'],
+      ['Terms of Service', '/docs/legal/terms-of-service'],
+      ['Privacy Policy', '/docs/legal/privacy-policy'],
     ])
   })
 
@@ -22,7 +22,7 @@ describe('SiteFooter', () => {
       'This site uses only the cookies and storage it needs to sign you in and remember your choices. Cookies'
     )
     const link = screen.getByRole('link', { name: 'Cookies and storage' })
-    expect(link.getAttribute('href')).toBe('/legal/privacy-policy#cookies')
+    expect(link.getAttribute('href')).toBe('/docs/legal/privacy-policy#cookies')
   })
 
   it('is left out when the bake chose no documents', async () => {
@@ -39,7 +39,7 @@ describe('SiteFooter', () => {
   it('leaves the cookie line out when no document carries the disclosure to link to', async () => {
     vi.resetModules()
     vi.doMock('@/legal/documents.json', () => ({
-      default: { documents: [{ slug: 'terms-of-service', path: '/legal/terms-of-service' }] },
+      default: { documents: [{ slug: 'terms-of-service' }] },
     }))
     const { SiteFooter: Footer } = await import('@/components/app-legal/SiteFooter')
 

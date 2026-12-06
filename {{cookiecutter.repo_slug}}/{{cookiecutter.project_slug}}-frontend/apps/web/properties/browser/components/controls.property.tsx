@@ -153,7 +153,7 @@ describe('the legal tabs', () => {
     async (here, pick) => {
       freshDom()
       navigation.push.mockClear()
-      navigation.pathname = here ? legalHref(here) : '/legal'
+      navigation.pathname = here ? legalHref(here) : '/docs/legal'
       render(<LegalTabsList />)
       const tabs = screen.getAllByRole('tab')
       expect(tabs.filter((tab) => tab.getAttribute('aria-selected') === 'true').length).toBe(here ? 1 : 0)

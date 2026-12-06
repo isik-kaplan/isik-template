@@ -7,8 +7,6 @@ import path from 'path'
 const nextConfig: NextConfig = {
   output: 'standalone',
   outputFileTracingRoot: path.join(__dirname, '..', '..'),
-  // Read at request time by path, which the standalone build's tracing cannot follow on its own.
-  outputFileTracingIncludes: { '/legal/[doc]': ['./src/legal/**/*.md'] },
 }
 
 // SENTRY_ORG and SENTRY_PROJECT come as build args and SENTRY_AUTH_TOKEN as a build secret. Without the token no

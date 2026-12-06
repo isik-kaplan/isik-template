@@ -1,10 +1,13 @@
-import LegalLayout from '@/app/legal/layout'
+import LegalLayout from '@/app/docs/legal/layout'
 
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/getSession', () => ({ getLanguage: async () => 'en' }))
-vi.mock('next/navigation', () => ({ usePathname: () => '/legal/privacy-policy', useRouter: () => ({ push: vi.fn() }) }))
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/docs/legal/privacy-policy',
+  useRouter: () => ({ push: vi.fn() }),
+}))
 
 describe('LegalLayout', () => {
   it('puts the document tabs above the page and a way home below it', async () => {

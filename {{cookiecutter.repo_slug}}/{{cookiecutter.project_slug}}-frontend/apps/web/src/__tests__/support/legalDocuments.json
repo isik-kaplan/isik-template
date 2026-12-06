@@ -1,12 +1,10 @@
 {
   "documents": [
     {
-      "slug": "terms-of-service",
-      "path": "/legal/terms-of-service"
+      "slug": "terms-of-service"
     },
     {
       "slug": "privacy-policy",
-      "path": "/legal/privacy-policy",
       "disclosesStorage": true
     }
   ]

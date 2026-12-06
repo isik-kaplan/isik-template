@@ -20,6 +20,6 @@ describe('legalDocuments', () => {
 
   it("points at the document's page on the web app", () => {
     process.env.EXPO_PUBLIC_AUTH_ORIGIN = 'http://auth.example.test'
-    expect(legalUrl('terms-of-service')).toBe('http://example.test/legal/terms-of-service')
+    expect(legalUrl('terms-of-service')).toBe('http://example.test/docs/legal/terms-of-service')
   })
 })

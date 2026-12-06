@@ -1,7 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server'
 
 import { isAdminHost, siblingOrigin } from './lib/hosts'
-import { LEGAL_DOCUMENTS } from './lib/legalDocuments'
 import { requestOrigin } from './lib/requestOrigin'
 import { SENTRY_TUNNEL_PATH } from './lib/sentryTunnel'
 import { PATH_HEADER, TOO_MANY_REQUESTS_PATH } from './lib/tooManyRequests'
@@ -9,11 +8,10 @@ import { DEFAULT_EXEMPT_PATTERNS, chainProxies, stripEmptyQueryParams } from '@i
 
 // An optimistic cookie check; requireSession() enforces. The name is hardcoded: no Django response yet.
 const SESSION_COOKIE_NAME = 'sessionid'
-// Signing in, the documents signup links to, wherever they live, the page that says to wait, and the browser's error
-// reports: served on both hosts as they are. A document's path is letters, digits, dashes and slashes only.
+// Signing in, the documents, the page that says to wait, and the browser's error reports: served on both hosts as they
+// are.
 const SHARED = [
-  /^\/(auth|legal)(\/|$)/,
-  ...LEGAL_DOCUMENTS.map(({ path }) => new RegExp(`^${path}$`)),
+  /^\/(auth|docs)(\/|$)/,
   new RegExp(`^${TOO_MANY_REQUESTS_PATH}$`),
   new RegExp(`^${SENTRY_TUNNEL_PATH}$`),
 ]
@@ -60,15 +58,6 @@ function adminPage(request: NextRequest): URL | undefined {
   return url
 }
 
-/** The legal page a document's own path, when it isn't /legal/<slug>, stands for. */
-function legalPage(request: NextRequest): URL | undefined {
-  const document = LEGAL_DOCUMENTS.find(({ path }) => path === request.nextUrl.pathname)
-  if (!document || document.path === `/legal/${document.slug}`) return
-  const url = request.nextUrl.clone()
-  url.pathname = `/legal/${document.slug}`
-  return url
-}
-
 const guard = chainProxies(stripEmptyQueryParams, sendTheAdminToItsHost, sendTheAppToItsHost, redirectAnonymousToAuth)
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
@@ -77,7 +66,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   // Which page this is, for a Server Component to offer again (lib/tooManyRequests.ts).
   const headers = new Headers(request.headers)
   headers.set(PATH_HEADER, request.nextUrl.pathname + request.nextUrl.search)
-  const page = adminPage(request) ?? legalPage(request)
+  const page = adminPage(request)
   return page ? NextResponse.rewrite(page, { request: { headers } }) : NextResponse.next({ request: { headers } })
 }
 

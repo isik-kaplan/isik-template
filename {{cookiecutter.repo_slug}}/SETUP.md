@@ -156,13 +156,13 @@ the profile's Tokens tab.
 
 ## 7. Legal documents
 
-{%- if cookiecutter.legal_documents %}
-The site shows each legal document at the address the bake was given, links them from every page's footer, and tells
-every signup, by password or social login, that continuing means agreeing to them. It ships no legal text: you write
-it in the admin, at `https://admin.{{ cookiecutter.domain }}/documents`.
+{%- if cookiecutter.legal_documents != "none" %}
+Each legal document is served at `https://{{ cookiecutter.domain }}/docs/legal/<slug>`. Every page's footer links them,
+and every signup, by password or social login, is told that continuing means agreeing to them. No legal text ships:
+you write it in the admin, at `https://admin.{{ cookiecutter.domain }}/documents`.
 
-**Which documents.** `{{ cookiecutter.project_slug }}-frontend/apps/web/src/legal/documents.json` lists them and where
-each lives, from the bake's answers. It is the one list the pages, the footer, the signup line and the admin read.
+**Which documents.** `{{ cookiecutter.project_slug }}-frontend/apps/web/src/legal/documents.json` lists them, from the
+bake's answer. It is the one list the pages, the footer, the signup line and the admin read.
 
 **Writing and publishing.** Each document has numbered versions. A version is a draft until it is published, and can't
 change after, so what somebody agreed to stays what they read. Start a draft (from a copy of the last published version,
@@ -178,24 +178,15 @@ Every published version can be downloaded from its page, as Markdown or plain te
 toolbar; each is stored once, and a daily task deletes the ones no document shows any more.
 
 Don't write a cookie section into the privacy policy: its page adds one generated from the site's real cookie list (see
-the next step).
-
-**Drafting them with a generator.** `bash scripts/generate-legal.sh` drafts the privacy policy and the terms of service
-as Markdown, from this project's answers, with
-[app-privacy-policy-generator](https://github.com/nisrulz/app-privacy-policy-generator), into `legal-drafts/`. That
-project is AGPL-3.0, so the script fetches a pinned copy into a temporary directory and drives its page in a headless
-browser there; none of its code enters this repository. It needs Docker, and when it cannot run it tells you how to use
-the [hosted generator](https://app-privacy-policy-generator.nisrulz.com/) by hand instead. Paste a draft into the
-admin's Markdown box. A generated policy describes a generic app, not this one: read it, fill in what it leaves generic,
-and have it reviewed by someone qualified before launch.
+the next step). Have every document reviewed by someone qualified before launch.
 
 **What a signup records.** Each new account records which version of each document was in force, in which language,
 and when: the person's page in the admin lists them. Accounts created while nothing is published record nothing, since
 there was nothing to agree to.
 {%- else %}
 The bake was told to have no legal documents, so signup asks no one to agree to anything and there are no legal pages.
-To add one later, list it in `{{ cookiecutter.project_slug }}-frontend/apps/web/src/legal/documents.json` (a slug the
-web app titles, and the path it lives at), then write and publish it in the admin, at
+To add one later, list its slug (one the web app titles) in
+`{{ cookiecutter.project_slug }}-frontend/apps/web/src/legal/documents.json`, then write and publish it in the admin, at
 `https://admin.{{ cookiecutter.domain }}/documents`.
 {%- endif %}
 

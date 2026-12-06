@@ -29,9 +29,9 @@ describe('LegalConsentNotice', () => {
     render(<LegalConsentNotice />)
 
     const terms = screen.getByRole('link', { name: /Terms of Service/ })
-    expect(terms.getAttribute('href')).toBe('/legal/terms-of-service')
+    expect(terms.getAttribute('href')).toBe('/docs/legal/terms-of-service')
     expect(terms.getAttribute('target')).toBe('_blank')
-    expect(screen.getByRole('link', { name: /Privacy Policy/ }).getAttribute('href')).toBe('/legal/privacy-policy')
+    expect(screen.getByRole('link', { name: /Privacy Policy/ }).getAttribute('href')).toBe('/docs/legal/privacy-policy')
   })
 
   it("tells a screen reader a link opens a new tab, as part of the link's name", () => {

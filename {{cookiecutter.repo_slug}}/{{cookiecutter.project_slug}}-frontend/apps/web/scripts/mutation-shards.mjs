@@ -209,9 +209,9 @@ export const SHARDS = {
   legal: [
     'src/app/admin/documents/[id]/page.tsx',
     'src/app/admin/documents/page.tsx',
-    'src/app/legal/[doc]/page.tsx',
-    'src/app/legal/layout.tsx',
-    'src/app/legal/page.tsx',
+    'src/app/docs/legal/[doc]/page.tsx',
+    'src/app/docs/legal/layout.tsx',
+    'src/app/docs/legal/page.tsx',
     'src/components/app-legal/LegalConsentNotice.tsx',
     'src/components/app-legal/LegalTabsList.tsx',
     'src/components/app-legal/SiteFooter.tsx',

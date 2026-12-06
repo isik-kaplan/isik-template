@@ -193,13 +193,13 @@ describe('a rich text document', () => {
 })
 
 describe('a project with no legal documents', () => {
-  test.prop([fc.constant(null)])('shows no consent line, no footer and no /legal', async () => {
+  test.prop([fc.constant(null)])('shows no consent line, no footer and no /docs/legal', async () => {
     freshDom()
     vi.resetModules()
     vi.doMock('@/legal/documents.json', () => ({ default: { documents: [] } }))
     const { LegalConsentNotice } = await import('@/components/app-legal/LegalConsentNotice')
     const { SiteFooter } = await import('@/components/app-legal/SiteFooter')
-    const { default: LegalIndexPage } = await import('@/app/legal/page')
+    const { default: LegalIndexPage } = await import('@/app/docs/legal/page')
 
     const { container } = render(
       <>

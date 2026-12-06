@@ -56,7 +56,7 @@ describe('CompleteSignupPage', () => {
     render(await CompleteSignupPage())
 
     expect(screen.getByText(/By continuing, you agree to the/)).toBeTruthy()
-    expect(screen.getByRole('link', { name: /Privacy Policy/ }).getAttribute('href')).toBe('/legal/privacy-policy')
+    expect(screen.getByRole('link', { name: /Privacy Policy/ }).getAttribute('href')).toBe('/docs/legal/privacy-policy')
   })
 
   it('redirects to login when there is no pending signup', async () => {

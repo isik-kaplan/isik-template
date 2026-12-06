@@ -8,5 +8,5 @@
   "storage": "disk",
   "cache": "database",
   "webhooks": "none",
-  "legal_documents": false
+  "legal_documents": "none"
 }

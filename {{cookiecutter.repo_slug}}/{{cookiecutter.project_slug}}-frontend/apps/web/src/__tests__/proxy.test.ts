@@ -48,12 +48,12 @@ describe('proxy', () => {
   })
 
   it('lets an anonymous visitor read the legal documents, which signup links to', async () => {
-    for (const path of ['/legal', '/legal/terms-of-service']) {
+    for (const path of ['/docs/legal', '/docs/legal/terms-of-service']) {
       expect((await proxy(requestFor(path))).headers.get('location')).toBeNull()
     }
   })
 
-  it('redirects a path that only starts like /legal', async () => {
+  it('redirects a path that only starts like /docs/legal', async () => {
     const response = await proxy(requestFor('/legalese'))
 
     expect(response.headers.get('location')).toBe('https://example.test/auth/login?next=%2Flegalese')
@@ -105,31 +105,6 @@ describe('proxy', () => {
     const response = await proxy(requestFor('/monitoring-and-more'))
 
     expect(response.headers.get('location')).toContain('/auth/login')
-  })
-
-  it('serves a document the bake moved at its own path, to anyone, on either host', async () => {
-    vi.resetModules()
-    vi.doMock('@/legal/documents.json', () => ({
-      default: { documents: [{ slug: 'terms-of-service', path: '/terms/current' }] },
-    }))
-    const { proxy: moved } = await import('@/proxy')
-
-    for (const request of [requestFor('/terms/current'), onAdmin('/terms/current')]) {
-      const response = await moved(request)
-
-      expect(response.headers.get('location')).toBeNull()
-      expect(new URL(response.headers.get('x-middleware-rewrite') ?? '').pathname).toBe('/legal/terms-of-service')
-    }
-    expect((await moved(requestFor('/terms/current/more'))).headers.get('location')).toContain('/auth/login')
-    // Only the document's own path: any other page is left as it is.
-    expect((await moved(requestFor('/profile', { cookie: SIGNED_IN }))).headers.get('x-middleware-rewrite')).toBeNull()
-    vi.doUnmock('@/legal/documents.json')
-  })
-
-  it('leaves a document at its default path as it is, with nothing rewritten', async () => {
-    const response = await proxy(requestFor('/legal/terms-of-service'))
-
-    expect(response.headers.get('x-middleware-rewrite')).toBeNull()
   })
 
   it("lets an anonymous visitor fetch the files a crawler or browser asks for, which Next's matcher lets in", async () => {
@@ -190,7 +165,7 @@ describe('proxy', () => {
   })
 
   it("serves signing in, the documents, the page that says to wait and Sentry's tunnel on the admin host as they are", async () => {
-    for (const path of ['/auth/login', '/legal/terms-of-service', '/too-many-requests', '/monitoring']) {
+    for (const path of ['/auth/login', '/docs/legal/terms-of-service', '/too-many-requests', '/monitoring']) {
       const response = await proxy(onAdmin(path))
 
       expect(response.headers.get('location')).toBeNull()

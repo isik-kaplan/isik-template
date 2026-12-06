@@ -15,73 +15,66 @@ def _bake(cookies, context_name, **overrides):
     return result
 
 
-def _slugs(project_path, project_slug):
-    definition = project_path / f"{project_slug}-frontend/apps/web/src/legal/documents.json"
-    return [document["slug"] for document in json.loads(definition.read_text())["documents"]]
-
-
-def test_the_bake_ends_with_every_legal_document_to_publish_and_where(cookies, capfd):
-    result = _bake(cookies, "default")
-    output = capfd.readouterr().out
-    checklist = output[output.index("Before launch, write and publish the legal documents") :]
-
-    for document in _slugs(result.project_path, result.context["project_slug"]):
-        assert f"  [ ] {document}\n" in checklist
-    assert f"https://admin.{result.context['domain']}/documents" in checklist
-    assert "A text in tr is optional" in checklist
-    assert "bash scripts/generate-legal.sh" in checklist
-    assert "SETUP.md" in checklist
-    # Nothing printed after it: it is the last thing on screen.
-    assert output.rstrip().endswith(checklist.rstrip())
-
-
 def _documents(project_path, project_slug):
     definition = project_path / f"{project_slug}-frontend/apps/web/src/legal/documents.json"
     return json.loads(definition.read_text())["documents"]
 
 
-def test_an_english_only_bake_lists_no_translations(cookies, capfd):
-    _bake(cookies, "default", languages="en")
-    output = capfd.readouterr().out
-
-    assert "is optional" not in output
-    assert "  [ ] privacy-policy\n" in output
-
-
-def test_by_default_signup_agrees_to_the_terms_and_the_privacy_policy_under_legal(cookies):
+def test_the_bake_ends_with_setup_md_s_checklist_and_each_legal_document_to_write(cookies, capfd):
     result = _bake(cookies, "default")
+    output = capfd.readouterr().out
+    checklist = output[output.index("Before launch - SETUP.md walks through each:") :]
+    setup = (result.project_path / "SETUP.md").read_text()
+    domain = result.context["domain"]
 
-    assert _documents(result.project_path, result.context["project_slug"]) == [
-        {"slug": "terms-of-service", "path": "/legal/terms-of-service"},
-        {"slug": "privacy-policy", "path": "/legal/privacy-policy", "disclosesStorage": True},
-    ]
+    steps = [line[len("- [ ] [") : line.index("](")] for line in setup.splitlines() if line.startswith("- [ ] [")]
+    assert steps
+    for step in steps:
+        assert f"  [ ] {step}" in checklist
+    for title, slug in [("Terms of Service", "terms-of-service"), ("Privacy Policy", "privacy-policy")]:
+        assert (
+            f"      [ ] {title}: write and publish it at https://admin.{domain}/documents;"
+            f" it is read at https://{domain}/docs/legal/{slug}\n"
+        ) in checklist
+    # Nothing printed after it: it is the last thing on screen.
+    assert output.rstrip().endswith(checklist.rstrip())
 
 
-def test_a_bake_with_no_legal_documents_lists_none_and_asks_for_none(cookies, capfd):
-    result = _bake(cookies, "minimal")
+@pytest.mark.parametrize(
+    ("answer", "documents"),
+    [
+        (
+            "terms-and-privacy",
+            [{"slug": "terms-of-service"}, {"slug": "privacy-policy", "disclosesStorage": True}],
+        ),
+        ("terms", [{"slug": "terms-of-service"}]),
+        ("privacy", [{"slug": "privacy-policy", "disclosesStorage": True}]),
+        ("none", []),
+    ],
+)
+def test_signup_agrees_to_the_legal_documents_the_bake_chose(cookies, answer, documents):
+    result = _bake(cookies, "default", legal_documents=answer)
+
+    assert _documents(result.project_path, result.context["project_slug"]) == documents
+
+
+def test_a_bake_with_no_legal_documents_says_so_in_its_checklist(cookies, capfd):
+    _bake(cookies, "minimal")
     output = capfd.readouterr().out
 
-    assert _documents(result.project_path, result.context["project_slug"]) == []
-    assert "Before launch, add the legal documents" not in output
-    assert output.rstrip().endswith(
-        "No legal documents: signup asks no one to agree to any. Add one to src/legal/documents.json later."
+    assert "  [ ] Legal documents - none: signup asks no one to agree to anything" in output
+    assert "/docs/legal/" not in output
+
+
+def test_no_legal_text_or_generator_ships(cookies):
+    result = _bake(cookies, "default")
+    slug = result.context["project_slug"]
+
+    assert not list((result.project_path / f"{slug}-frontend/apps/web/src/legal").glob("**/*.md"))
+    assert not (result.project_path / "scripts/generate-legal.sh").exists()
+    assert not any(
+        "app-privacy-policy-generator" in path.read_text(errors="ignore") for path in result.project_path.rglob("*.md")
     )
-
-
-def test_a_bake_keeps_only_the_documents_it_was_given_urls_for_at_their_paths(cookies):
-    result = _bake(cookies, "disk-self-tls")
-
-    assert _documents(result.project_path, result.context["project_slug"]) == [
-        {"slug": "privacy-policy", "path": "/privacy", "disclosesStorage": True},
-    ]
-
-
-def test_a_bake_refuses_a_legal_url_off_its_domain(cookies):
-    result = cookies.bake(
-        extra_context={**load_context("default"), "terms_of_service_url": "https://elsewhere.test/terms"}
-    )
-
-    assert result.exit_code != 0
 
 
 @pytest.mark.parametrize("context_name", ["default", "minimal", "self-tls"])
@@ -94,15 +87,13 @@ def test_setup_md_is_linked_from_the_readme_and_covers_every_first_step(cookies,
     for heading in ["Write `.env`", "first superuser", "DNS and TLS", "Legal documents", "Cookies and consent"]:
         assert heading in setup
     assert "bash scripts/setup.sh" in setup
-    if result.context["legal_documents"]:
+    if result.context["legal_documents"] != "none":
         assert f"https://admin.{result.context['domain']}/documents" in setup
         assert "documents:manage:legal" in setup
     else:
         assert "told to have no legal documents" in setup
     assert f"{slug}-frontend/apps/web/src/legal/documents.json" in setup
-    if result.context["legal_documents"]:
-        assert "https://github.com/nisrulz/app-privacy-policy-generator" in setup
-        assert "AGPL-3.0" in setup
+    if result.context["legal_documents"] != "none":
         assert "reviewed by someone" in setup
     assert all(len(line) <= 120 for line in setup.splitlines()), "SETUP.md keeps to the 120-column limit"
 
@@ -122,18 +113,6 @@ def test_setup_md_follows_the_answers_that_change_what_there_is_to_set_up(cookie
     for setup in (default, self_tls):
         assert "**nginx terminates it.**" in setup and "certbot" in setup
         assert "**A load balancer terminates it.**" in setup
-
-
-def test_the_legal_generator_is_an_opt_in_script_that_never_vendors_the_generator(cookies):
-    result = _bake(cookies, "default")
-    script = result.project_path / "scripts/generate-legal.sh"
-
-    assert os.access(script, os.X_OK)
-    text = script.read_text()
-    assert "GENERATOR_COMMIT=" in text
-    assert '"platforms": ["Web", "Android", "iOS"]' in text
-    # Fetched at run time into a temporary directory, never committed.
-    assert not any("app-privacy-policy-generator" in path.name for path in result.project_path.rglob("*"))
 
 
 def test_the_rich_text_schema_is_kept_by_a_pre_commit_hook_ci_runs(cookies):

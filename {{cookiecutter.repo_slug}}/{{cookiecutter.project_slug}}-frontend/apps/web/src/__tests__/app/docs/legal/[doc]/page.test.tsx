@@ -1,4 +1,4 @@
-import DocumentPage, { generateMetadata } from '@/app/legal/[doc]/page'
+import DocumentPage, { generateMetadata } from '@/app/docs/legal/[doc]/page'
 import { LEGAL_DOCUMENTS } from '@/lib/legalDocuments'
 
 import { render, screen } from '@testing-library/react'

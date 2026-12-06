@@ -10,19 +10,16 @@ export function legalTitles(t: Translate) {
 }
 
 export type LegalSlug = keyof ReturnType<typeof legalTitles>
-// path: where it lives on the domain, as the bake was told; proxy.ts serves /legal/<slug> there.
-export type Document = { slug: LegalSlug; path: string; disclosesStorage?: boolean }
+export type LegalDocument = { slug: LegalSlug; disclosesStorage?: boolean }
 
 /** Every document a visitor agrees to by signing up, in display order, from documents.json; maybe none. */
-export const LEGAL_DOCUMENTS = definition.documents as readonly Document[]
+export const LEGAL_DOCUMENTS = definition.documents as readonly LegalDocument[]
 
 export function isLegalSlug(value: string): value is LegalSlug {
   return LEGAL_DOCUMENTS.some((document) => document.slug === value)
 }
 
-const PATHS: Record<string, string> = Object.fromEntries(LEGAL_DOCUMENTS.map(({ slug, path }) => [slug, path]))
-
-/** Where a listed document lives on the domain. */
+/** Where a legal document lives on the domain. */
 export function legalHref(slug: LegalSlug): string {
-  return PATHS[slug]
+  return `/docs/legal/${slug}`
 }

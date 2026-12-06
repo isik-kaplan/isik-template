@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test'
 
 import { ADMIN, signInToAdmin, signUpAndVerify } from '../helpers'
-import { DOCUMENTS, publishDocument } from '../legal'
+import { DOCUMENTS, pathOf, publishDocument } from '../legal'
 
 
 test('every legal document is one footer click away, and shows its text or says it is missing', async ({ page }) => {
-  for (const { path } of DOCUMENTS) {
+  for (const { slug } of DOCUMENTS) {
+    const path = pathOf(slug)
     await page.goto('/')
     const link = page.getByRole('navigation', { name: 'Legal' }).locator(`a[href="${path}"]`)
     const title = (await link.textContent()) ?? ''
@@ -26,21 +27,21 @@ test("the footer's cookie line leads to the disclosure on the document that carr
   await page.goto('/auth/login')
   await page.getByRole('contentinfo').getByRole('link', { name: 'Cookies and storage' }).click()
 
-  await expect(page).toHaveURL(`${disclosing!.path}#cookies`)
+  await expect(page).toHaveURL(`${pathOf(disclosing!.slug)}#cookies`)
   await expect(page.getByRole('region', { name: 'Cookies and storage' })).toBeVisible()
   await expect(page.getByRole('rowheader', { name: 'sessionid' })).toBeVisible()
 })
 
-test('with no documents there is no legal footer, and /legal itself is a 404', async ({ page }) => {
+test('with no documents there is no legal footer, and /docs/legal itself is a 404', async ({ page }) => {
   test.skip(DOCUMENTS.length > 0, 'the bake chose documents')
 
   await page.goto('/auth/login')
   await expect(page.getByRole('navigation', { name: 'Legal' })).toHaveCount(0)
-  expect((await page.goto('/legal'))?.status()).toBe(404)
+  expect((await page.goto('/docs/legal'))?.status()).toBe(404)
 })
 
 test('a slug no document has is a 404', async ({ page }) => {
-  const response = await page.goto('/legal/no-such-document')
+  const response = await page.goto('/docs/legal/no-such-document')
 
   expect(response?.status()).toBe(404)
   await expect(page.getByText('Page not found')).toBeVisible()
@@ -48,7 +49,8 @@ test('a slug no document has is a 404', async ({ page }) => {
 
 test('a version published in the admin is what the page shows, and downloads as Markdown', async ({ page, browser }) => {
   test.skip(DOCUMENTS.length === 0, 'the bake chose no documents')
-  const [{ slug, path }] = DOCUMENTS
+  const [{ slug }] = DOCUMENTS
+  const path = pathOf(slug)
   const title = `Published ${Date.now()}`
   await publishDocument(browser, slug, title)
 
@@ -67,8 +69,8 @@ test('signing up records which version of each document the new account agreed t
   const username = `terms-${Date.now()}`
   await page.goto('/auth/signup')
   const notice = page.getByText(/By continuing, you agree to the/)
-  for (const { path } of DOCUMENTS) {
-    await expect(notice.locator(`a[href="${path}"]`)).toBeVisible()
+  for (const { slug } of DOCUMENTS) {
+    await expect(notice.locator(`a[href="${pathOf(slug)}"]`)).toBeVisible()
   }
   await signUpAndVerify(page, username, `${username}@example.test`, 'correct-horse-battery-staple')
 

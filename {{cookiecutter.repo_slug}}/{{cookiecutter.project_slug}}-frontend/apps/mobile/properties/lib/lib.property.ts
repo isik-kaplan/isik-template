@@ -107,7 +107,7 @@ describe('the origins', () => {
             process.env.EXPO_PUBLIC_API_ORIGIN = `https://api.${domain}`
             expect(webOrigin()).toBe(`https://${domain}`)
             expect(apiOrigin()).toBe(`https://api.${domain}`)
-            for (const slug of LEGAL_SLUGS) expect(legalUrl(slug)).toBe(`https://${domain}/legal/${slug}`)
+            for (const slug of LEGAL_SLUGS) expect(legalUrl(slug)).toBe(`https://${domain}/docs/legal/${slug}`)
           } else {
             delete process.env.EXPO_PUBLIC_AUTH_ORIGIN
             delete process.env.EXPO_PUBLIC_API_ORIGIN

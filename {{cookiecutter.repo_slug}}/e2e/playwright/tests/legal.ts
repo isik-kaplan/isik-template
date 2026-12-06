@@ -7,10 +7,12 @@ import { ADMIN, signInToAdmin } from './helpers'
 // The web app's legal folder, mounted read-only.
 const LEGAL = '/legal'
 
-// What the bake chose, maybe nothing, each at the path it was given.
-export const DOCUMENTS: { slug: string; path: string; disclosesStorage?: boolean }[] = JSON.parse(
+// What the bake chose, maybe nothing; each lives at /docs/legal/<slug>.
+export const DOCUMENTS: { slug: string; disclosesStorage?: boolean }[] = JSON.parse(
   readFileSync(join(LEGAL, 'documents.json'), 'utf8')
 ).documents
+
+export const pathOf = (slug: string) => `/docs/legal/${slug}`
 
 export const STORAGE_ITEMS: { name: string; kind: 'cookie' | 'localStorage' }[] = JSON.parse(
   readFileSync(join(LEGAL, 'storage.json'), 'utf8')

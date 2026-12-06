@@ -24,9 +24,6 @@ try:
         domain={{ cookiecutter.domain|tojson }},
         languages={{ cookiecutter.languages|tojson }},
         icon={{ cookiecutter.icon|tojson }},
-        legal_documents={{ cookiecutter.legal_documents }},
-        terms_of_service_url={{ cookiecutter.terms_of_service_url|tojson }},
-        privacy_policy_url={{ cookiecutter.privacy_policy_url|tojson }},
     )
 except AnswersInvalid as error:
     print(f"ERROR: {error}", file=sys.stderr)
