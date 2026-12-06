@@ -8,7 +8,7 @@ from django.contrib.auth.models import Permission as PermissionRow
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import transaction
 from django.utils import timezone
-from hypothesis import given
+from hypothesis import example, given
 from hypothesis import strategies as st
 from isik.django.apps.documents.choices import Status
 from PIL import Image
@@ -52,6 +52,8 @@ def _draft(published_first):
     return Document.objects.create(key="terms-of-service").new_draft()
 
 
+# Markdown the schema can't hold, pinned: a link definition alone is one draw in many.
+@example(given_as="markdown", markdown="[x]: https://example.test/", frozen=False)
 @given(
     given_as=st.sampled_from(["body", "markdown", "both", "neither"]),
     # Any text, and Markdown the schema can't hold: a link definition alone reads as an empty document.

@@ -13,8 +13,14 @@ export function legalTitles(t: TFunction) {
 
 export type LegalSlug = keyof ReturnType<typeof legalTitles>
 
+// A named function rather than an arrow: a mutant of this runs at import, and one that crashes the module measures
+// nothing.
+function slugOf(document: { slug: string }): string {
+  return document.slug
+}
+
 /** The documents signing up agrees to, in display order; maybe none. */
-export const LEGAL_SLUGS = definition.documents.map(({ slug }) => slug) as readonly LegalSlug[]
+export const LEGAL_SLUGS = definition.documents.map(slugOf) as readonly LegalSlug[]
 
 /** Where a legal document lives on the web app. */
 export function legalUrl(slug: LegalSlug): string {

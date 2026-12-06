@@ -2,6 +2,22 @@
   "src/app/admin/documents/[id]/page.tsx": [
     {
       "mutator": "ArrayDeclaration",
+      "fingerprint": "2c8eddc749c2",
+      "reason": [
+        "equivalent mutant. The editor's key only tells React to remount it when a save changed a version tag; with",
+        "an empty or constant key it doesn't remount, which no test can observe without a real Next refresh."
+      ]
+    },
+    {
+      "mutator": "ArrowFunction",
+      "fingerprint": "2c8eddc749c2",
+      "reason": [
+        "equivalent mutant. The editor's key only tells React to remount it when a save changed a version tag; with",
+        "an empty or constant key it doesn't remount, which no test can observe without a real Next refresh."
+      ]
+    },
+    {
+      "mutator": "ArrayDeclaration",
       "fingerprint": "5793eb205133",
       "reason": [
         "equivalent mutant. Every t() call here names its full 'auth:key' or 'legal:key', so this array only matters",
@@ -134,16 +150,6 @@
       "reason": [
         "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
         "unprefixed lookup - none of them are."
-      ]
-    }
-  ],
-  "src/lib/legalDocuments.ts": [
-    {
-      "mutator": "ArrowFunction",
-      "fingerprint": "df8b43305c2a",
-      "reason": [
-        "static mutant. PATHS is built once when the module loads, before Stryker switches any mutant on,",
-        "so no test can run with it; legalHref's tests read every path through it."
       ]
     }
   ],
@@ -2503,7 +2509,7 @@
   "src/lib/searchableResources.ts": [
     {
       "mutator": "ConditionalExpression",
-      "fingerprint": "a4ac6bd7fa20",
+      "fingerprint": "d9e9243c0453",
       "reason": [
         "equivalent mutant while every person manages their own endpoints: mayManageWebhooks answers true for",
         "anybody, so asking it changes nothing until webhooks are staff's alone."
