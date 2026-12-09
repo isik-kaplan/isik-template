@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 
+import { SettingsPanel, SettingsPanelBody } from '@/components/app/SettingsPanel'
 import { Button } from '@/components/base/button'
 
 import { useClientTranslation } from '@/i18n/client'
@@ -40,28 +41,32 @@ export function DeleteAccount({ deletion }: { deletion: ApiType<'AccountDeletion
   }
 
   return (
-    <section className="flex flex-col gap-3 border-t border-border pt-6">
-      <h2 className="text-sm font-semibold">{t('auth:profileDeleteTitle')}</h2>
-      <p className="text-sm text-muted-foreground">
-        {deletion.deletion_mode === 'anonymize' ? t('auth:profileDeleteAnonymizes') : t('auth:profileDeleteErases')}
-      </p>
-      <p className="text-sm text-muted-foreground">{t('auth:profileDeleteWhen', { count: deletion.after_days })}</p>
-      {confirming ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="destructive" disabled={asking} onClick={ask}>
-            {t('auth:profileDeleteConfirm')}
-          </Button>
-          <Button variant="outline" disabled={asking} onClick={() => setConfirming(false)}>
-            {t('auth:profileDeleteKeep')}
-          </Button>
-        </div>
-      ) : (
-        <div>
+    <SettingsPanel
+      tone="danger"
+      title={t('auth:profileDeleteTitle')}
+      footer={
+        confirming ? (
+          <>
+            <Button variant="outline" disabled={asking} onClick={() => setConfirming(false)}>
+              {t('auth:profileDeleteKeep')}
+            </Button>
+            <Button variant="destructive" disabled={asking} onClick={ask}>
+              {t('auth:profileDeleteConfirm')}
+            </Button>
+          </>
+        ) : (
           <Button variant="destructive" onClick={() => setConfirming(true)}>
             {t('auth:profileDeleteStart')}
           </Button>
-        </div>
-      )}
-    </section>
+        )
+      }
+    >
+      <SettingsPanelBody className="gap-2">
+        <p className="text-sm text-muted-foreground">
+          {deletion.deletion_mode === 'anonymize' ? t('auth:profileDeleteAnonymizes') : t('auth:profileDeleteErases')}
+        </p>
+        <p className="text-sm text-muted-foreground">{t('auth:profileDeleteWhen', { count: deletion.after_days })}</p>
+      </SettingsPanelBody>
+    </SettingsPanel>
   )
 }

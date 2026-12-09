@@ -19,7 +19,7 @@ erasure(
         "username": None,
         "first_name": "",
         "last_name": "",
-{%- if cookiecutter.phone != "none" %}
+{%- if cookiecutter.phone != "excluded" %}
         "phone": None,
         "phone_verified": False,
 {%- endif %}
@@ -29,16 +29,22 @@ erasure(
 
 for label in (
     "account.EmailAddress",
+{%- if cookiecutter.social_login != "excluded" %}
     "socialaccount.SocialAccount",
+{%- endif %}
     "mfa.Authenticator",
     "usersessions.UserSession",
-    "users.PersonalAccessToken",
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
+    "tokens.PersonalAccessToken",
+{%- endif %}
+{%- if cookiecutter.oauth_provider != "excluded" %}
     "oauth2_provider.AccessToken",
     "oauth2_provider.RefreshToken",
     "oauth2_provider.IDToken",
     "oauth2_provider.Grant",
     "oauth2_provider.DeviceGrant",
     "oauth_provider.Application",
+{%- endif %}
 {%- if cookiecutter.webhooks == "users" %}
     "notifications.Endpoint",
 {%- endif %}

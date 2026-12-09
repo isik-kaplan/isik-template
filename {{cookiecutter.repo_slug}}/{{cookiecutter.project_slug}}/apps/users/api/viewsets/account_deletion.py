@@ -2,6 +2,7 @@ from django.conf import settings
 from drf_spectacular.utils import extend_schema
 from isik.django.apps.accounts import conf, deletion
 from isik.django.apps.idempotency.drf import IdempotencyMixin, NoReplay
+from isik.django.drf.permissions import guarding
 from isik.django.drf.viewsets import PreconditionMixin
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
@@ -9,16 +10,21 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.common.api.reauthentication import ProvesWhoTheyAre
+from apps.users.api.permissions.self_deletion_on import SelfDeletionOn
 from apps.users.api.serializers.account_deletion import AccountDeletionSerializer
 from apps.users.api.serializers.deletion_scheduled import DeletionScheduledSerializer
 from apps.users.models.user import User
 
 
 class AccountDeletionViewSet(ProvesWhoTheyAre, IdempotencyMixin, PreconditionMixin, viewsets.GenericViewSet):
-    """The signed-in person deleting their own account. A superuser may too: nobody else can do it for them."""
+    """The signed-in person deleting their own account, a superuser too, while ACCOUNTS__SELF_DELETION is on."""
 
     endpoint = "account"
-    permission_classes = [IsAuthenticated]
+    # Refused before the proof is asked for, so nobody proves who they are for nothing.
+    permission_classes = [
+        IsAuthenticated,
+        guarding(SelfDeletionOn, actions=["request_deletion"], message=SelfDeletionOn.message),
+    ]
     serializer_class = AccountDeletionSerializer
     # Only drf-spectacular reads it, for the model: every action acts on the signed-in person.
     queryset = User.objects.none()
@@ -32,9 +38,13 @@ class AccountDeletionViewSet(ProvesWhoTheyAre, IdempotencyMixin, PreconditionMix
     @extend_schema(responses=AccountDeletionSerializer)
     @action(detail=False, methods=["get"])
     def deletion(self, request):
-        """What deleting the account would do, and how long there is to change one's mind."""
+        """What deleting the account would do, how long there is to change one's mind, and whether one may ask."""
         after_days = conf.setting("DELETION_AFTER").days
-        described = {"deletion_mode": settings.ACCOUNT_DELETION, "after_days": after_days}
+        described = {
+            "deletion_mode": settings.ACCOUNT_DELETION,
+            "after_days": after_days,
+            "self_deletion": settings.ACCOUNT_SELF_DELETION,
+        }
         return Response(AccountDeletionSerializer(described).data)
 
     @extend_schema(request=None, responses={status.HTTP_202_ACCEPTED: DeletionScheduledSerializer})

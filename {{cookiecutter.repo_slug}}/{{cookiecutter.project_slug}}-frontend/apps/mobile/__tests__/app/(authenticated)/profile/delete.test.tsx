@@ -22,7 +22,7 @@ function deferred<T>() {
 }
 
 async function confirming(mode: 'erase' | 'anonymize' = 'erase', afterDays = 14) {
-  mockDeletion.mockResolvedValue({ data: { deletion_mode: mode, after_days: afterDays } })
+  mockDeletion.mockResolvedValue({ data: { deletion_mode: mode, after_days: afterDays, self_deletion: true } })
   await render(<DeleteAccount />)
   await waitFor(() => expect(screen.getByTestId('delete-account')).toBeTruthy())
 }
@@ -47,6 +47,18 @@ describe('DeleteAccount', () => {
     await answer.promise
 
     expect(screen.queryByTestId('delete-account')).toBeNull()
+  })
+
+  it('offers nothing while people may not delete their own account, and says so', async () => {
+    mockDeletion.mockResolvedValue({ data: { deletion_mode: 'erase', after_days: 14, self_deletion: false } })
+    await render(<DeleteAccount />)
+    await waitFor(() => expect(screen.getByTestId('delete-account-off')).toBeTruthy())
+
+    expect(screen.getByTestId('delete-account-heading').props.children).toBe('Delete account')
+    expect(screen.getByTestId('delete-account-off').props.children).toBe(
+      "Accounts aren't deleted from here. Ask the people who run this site to delete yours."
+    )
+    expect(screen.queryByTestId('delete-account-start')).toBeNull()
   })
 
   it('says what erasing takes and when, and asks nothing until they mean it', async () => {

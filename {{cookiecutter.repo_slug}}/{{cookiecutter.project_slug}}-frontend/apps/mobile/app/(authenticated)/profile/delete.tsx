@@ -52,6 +52,15 @@ export default function DeleteAccount() {
       </Screen>
     )
 
+  // ACCOUNTS__SELF_DELETION off: a build that still links here says so rather than offering what is refused.
+  if (!deletion.self_deletion)
+    return (
+      <Screen testID="delete-account" back>
+        <Heading testID="delete-account-heading">{t('deleteAccountHeading')}</Heading>
+        <Text testID="delete-account-off">{t('deleteAccountOff')}</Text>
+      </Screen>
+    )
+
   return (
     <Screen testID="delete-account" back>
       <Heading testID="delete-account-heading">{t('deleteAccountHeading')}</Heading>

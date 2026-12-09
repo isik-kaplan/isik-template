@@ -9,8 +9,8 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 const broadcastSessionCleared = vi.fn()
 vi.mock('@/lib/sessionChannel', () => ({ broadcastSessionCleared: () => broadcastSessionCleared() }))
 
-const ERASE = { deletion_mode: 'erase' as const, after_days: 14 }
-const ANONYMIZE_TOMORROW = { deletion_mode: 'anonymize' as const, after_days: 1 }
+const ERASE = { deletion_mode: 'erase' as const, after_days: 14, self_deletion: true }
+const ANONYMIZE_TOMORROW = { deletion_mode: 'anonymize' as const, after_days: 1, self_deletion: true }
 
 function jsonResponse(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })

@@ -12,3 +12,6 @@ class AccountDeletionSerializer(serializers.Serializer):
         "so what it did stays attributed to it.",
     )
     after_days = serializers.IntegerField(help_text="How many days after asking it happens; signing in cancels it.")
+    self_deletion = serializers.BooleanField(
+        help_text="Whether people may ask for their own account to be deleted here (ACCOUNTS__SELF_DELETION)."
+    )

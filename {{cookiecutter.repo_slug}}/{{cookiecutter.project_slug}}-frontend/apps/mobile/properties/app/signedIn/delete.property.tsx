@@ -10,6 +10,7 @@ const DELETION = '/v0/users/me/deletion/'
 const deletion = fc.record({
   deletion_mode: fc.constantFrom('erase', 'anonymize'),
   after_days: fc.integer({ min: 1, max: 60 }),
+  self_deletion: fc.constant(true),
 })
 const deletesAt = fc
   .date({ min: new Date('2026-01-01T00:00:00Z'), max: new Date('2030-12-31T00:00:00Z'), noInvalidDate: true })
@@ -25,13 +26,21 @@ function answer(outcome: Outcome, at: string) {
 }
 
 describe('the delete account screen', () => {
-  it('says what the deployment does with an account and when, before offering it', async () => {
+  it('says what the deployment does with an account and when, before offering it, or that it is off', async () => {
     await fc.assert(
-      fc.asyncProperty(deletion, async (described) => {
+      fc.asyncProperty(fc.tuple(deletion, fc.boolean()), async ([offered, on]) => {
+        const described = { ...offered, self_deletion: on }
         serve(() => json(200, described))
         const view = await render(<DeleteAccount />)
 
         await waitFor(() => expect(screen.getByTestId('delete-account')).toBeTruthy())
+        // Off, the screen says so and offers nothing.
+        expect(screen.queryByTestId('delete-account-off') === null).toBe(on)
+        expect(screen.queryByTestId('delete-account-start') === null).toBe(!on)
+        if (!on) {
+          await view.unmount()
+          return
+        }
         const what = screen.getByTestId('delete-account-what').props.children as string
         expect(what.includes('nameless')).toBe(described.deletion_mode === 'anonymize')
         const when = screen.getByTestId('delete-account-when').props.children as string
@@ -39,7 +48,14 @@ describe('the delete account screen', () => {
           when.startsWith(described.after_days === 1 ? 'It happens a day' : `It happens ${described.after_days} days`)
         ).toBe(true)
         await view.unmount()
-      })
+      }),
+      // Both switches pinned, whatever the seed draws.
+      {
+        examples: [
+          [[{ deletion_mode: 'erase', after_days: 1, self_deletion: true }, false]],
+          [[{ deletion_mode: 'anonymize', after_days: 2, self_deletion: true }, true]],
+        ],
+      }
     )
   })
 

@@ -15,10 +15,14 @@ from isik.django.apps.accounts.deletion import request_deletion
 
 from apps.common.links import api_path, auth_path
 from apps.notifications.models import Notice
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
+from apps.tokens.models import PersonalAccessToken
+{%- endif %}
 from apps.users.deletion import DELETION_BACKENDS, deletion_backend
-from apps.users.models import PersonalAccessToken
 from apps.users.models.user import User
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
 from apps.users.personal_access_tokens import make_token
+{%- endif %}
 from apps.users.tests.conftest import PASSWORD
 from conftest import deliver_waiting_notices
 
@@ -62,7 +66,31 @@ def _due(user):
 def test_the_page_is_told_what_deleting_does_and_how_long_there_is_to_change_their_mind(client, signed_in):
     body = client.get(DELETION).json()
 
-    assert body == {"deletion_mode": settings.ACCOUNT_DELETION, "after_days": ACCOUNTS["DELETION_AFTER"].days}
+    assert body == {
+        "deletion_mode": settings.ACCOUNT_DELETION,
+        "after_days": ACCOUNTS["DELETION_AFTER"].days,
+        "self_deletion": True,
+    }
+
+
+@pytest.mark.django_db
+def test_switched_off_the_page_is_told_and_asking_is_refused_before_any_proof(client, signed_in, self_deletion_off):
+    assert client.get(DELETION).json()["self_deletion"] is False
+
+    response = client.post(DELETION)
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Deleting your own account is switched off here."
+    assert "X-Reauthentication-Required" not in response
+    signed_in.refresh_from_db()
+    assert signed_in.deletes_at is None
+
+
+@pytest.mark.django_db
+def test_switched_off_even_a_fresh_proof_asks_for_nothing(client, proven, self_deletion_off):
+    assert client.post(DELETION).status_code == 403
+    proven.refresh_from_db()
+    assert proven.deletes_at is None
 
 
 @pytest.mark.django_db
@@ -97,6 +125,8 @@ def test_a_superuser_may_delete_theirs_too(client, proven):
 
     assert client.post(DELETION).status_code == 202
 
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
+
 
 @pytest.mark.django_db
 def test_asking_takes_every_personal_access_token_for_good(proven):
@@ -105,6 +135,7 @@ def test_asking_takes_every_personal_access_token_for_good(proven):
     request_deletion(proven)
 
     assert not PersonalAccessToken.objects.filter(user=proven).exists()
+{%- endif %}
 
 
 @pytest.mark.django_db
@@ -171,7 +202,9 @@ def test_erasing_leaves_nothing_of_theirs(erasing, alice, audited):
 
 @pytest.mark.django_db
 def test_anonymizing_keeps_a_nameless_tombstone_that_cannot_sign_in(anonymizing, alice):
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
     make_token(user=alice, scopes=[], name="laptop")
+{%- endif %}
     _due(alice)
 
     call_command("delete_due_accounts")
