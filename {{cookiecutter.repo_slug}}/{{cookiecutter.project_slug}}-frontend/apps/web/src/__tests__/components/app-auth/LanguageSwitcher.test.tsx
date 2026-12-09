@@ -2,7 +2,8 @@ import { LanguageSwitcher } from '@/components/app-auth/LanguageSwitcher'
 
 import { LanguageProvider } from '@/lib/LanguageContext'
 
-import { fireEvent, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // A second language mocked in: the component renders nothing below two.
@@ -21,57 +22,52 @@ vi.mock('@/lib/apiOrigin', () => ({ apiOrigin: () => 'http://api.test-project.te
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
 
+function switcher() {
+  render(
+    <LanguageProvider language="en">
+      <LanguageSwitcher />
+    </LanguageProvider>
+  )
+  return screen.getByRole('combobox', { name: 'Language' })
+}
+
 describe('LanguageSwitcher', () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })
 
-  it('shows every configured language, with the current one selected', () => {
-    render(
-      <LanguageProvider language="en">
-        <LanguageSwitcher />
-      </LanguageProvider>
-    )
+  it('shows the current language by its code, and every configured one by its own name once opened', async () => {
+    const trigger = switcher()
 
-    const select = screen.getByRole('combobox', { name: 'Language' }) as HTMLSelectElement
-    expect(select.value).toBe('en')
-    expect(Array.from(select.options).map((option) => option.value)).toEqual(['en', 'tr'])
+    expect(trigger.textContent?.startsWith('en')).toBe(true)
+    // Borderless, as the icon buttons beside it in a top bar.
+    expect(trigger.className).toContain('border-0')
+    await userEvent.click(trigger)
+
     // Each option names itself in its own language - "Türkçe", not "Turkish".
-    expect(screen.getByRole('option', { name: 'Türkçe' })).toBeTruthy()
-    expect(screen.getByRole('option', { name: 'English' })).toBeTruthy()
+    const options = await screen.findAllByRole('option')
+    expect(options.map((option) => option.textContent)).toEqual(['English', 'Türkçe'])
+    expect(screen.getByRole('option', { name: 'English' }).getAttribute('aria-selected')).toBe('true')
   })
 
   it('saves the new preference and refreshes when a different language is picked', async () => {
     updateMe.mockResolvedValue({})
-    render(
-      <LanguageProvider language="en">
-        <LanguageSwitcher />
-      </LanguageProvider>
-    )
-    const select = screen.getByRole('combobox', { name: 'Language' })
+    await userEvent.click(switcher())
 
-    fireEvent.change(select, { target: { value: 'tr' } })
-    await Promise.resolve()
-    await Promise.resolve()
+    await userEvent.click(await screen.findByRole('option', { name: 'Türkçe' }))
 
+    await vi.waitFor(() => expect(refresh).toHaveBeenCalledOnce())
     expect(updateMe).toHaveBeenCalledWith(
       { language: 'tr' },
       { 'If-Match': '*', 'Idempotency-Key': expect.any(String) }
     )
     expect(changeLanguage).toHaveBeenCalledWith('tr')
-    expect(refresh).toHaveBeenCalledOnce()
   })
 
   it('does nothing when the same language is picked again', async () => {
-    render(
-      <LanguageProvider language="en">
-        <LanguageSwitcher />
-      </LanguageProvider>
-    )
-    const select = screen.getByRole('combobox', { name: 'Language' })
+    await userEvent.click(switcher())
 
-    fireEvent.change(select, { target: { value: 'en' } })
-    await Promise.resolve()
+    await userEvent.click(await screen.findByRole('option', { name: 'English' }))
 
     expect(updateMe).not.toHaveBeenCalled()
     expect(refresh).not.toHaveBeenCalled()

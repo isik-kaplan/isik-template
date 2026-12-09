@@ -26,6 +26,14 @@ describe('resolveLanguage', () => {
     expect(resolveLanguage(undefined, '')).toBe('en')
   })
 
+  it('takes a supported preference over whatever the header asks', () => {
+    expect(resolveLanguage('en', 'xx')).toBe('en')
+  })
+
+  it('takes a regional tag by its base language', () => {
+    expect(resolveLanguage(undefined, 'xx, en-GB;q=0.8')).toBe('en')
+  })
+
   it('falls back to English when nothing in the header is supported', () => {
     expect(resolveLanguage(undefined, 'xx, yy')).toBe('en')
   })

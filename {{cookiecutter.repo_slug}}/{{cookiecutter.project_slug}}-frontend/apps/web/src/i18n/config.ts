@@ -25,6 +25,8 @@ export const resources = {
 export function getConfig(ns?: Namespace[], lng: Language = 'en'): InitOptions {
   return {
     fallbackLng: 'en',
+    // A string left blank is not translated yet: English shows, or the key without English.
+    returnEmptyString: false,
     lng,
     ns: ns ?? namespaces,
     resources,
