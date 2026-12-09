@@ -1,9 +1,12 @@
 """ACCOUNTS__SIGNUP_OPEN: whether anybody new may sign up, by password or through a provider."""
 
 import pytest
+{%- if cookiecutter.social_login != "excluded" %}
 from django.test import RequestFactory
 
 from apps.users.adapters.social_account import SocialAccountAdapter
+{%- else %}
+{% endif %}
 from apps.users.models.user import User
 from apps.users.tests.conftest import PASSWORD, signup_names
 
@@ -32,9 +35,12 @@ def test_the_apps_hear_from_allauth_whether_signups_are_open(headless, settings,
 
     assert config["account"]["is_open_for_signup"] is open_
 
+{%- if cookiecutter.social_login != "excluded" %}
+
 
 @pytest.mark.parametrize("open_", [True, False])
 def test_a_provider_signs_up_nobody_new_while_signups_are_closed(settings, open_):
     settings.SIGNUP_OPEN = open_
 
     assert SocialAccountAdapter().is_open_for_signup(RequestFactory().get("/"), sociallogin=None) is open_
+{%- endif %}

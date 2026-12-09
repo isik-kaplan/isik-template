@@ -3,7 +3,7 @@ import { headers } from 'next/headers'
 import { AuthApi } from '@{{ cookiecutter.repo_slug }}/auth-api'
 
 import { siblingOrigin } from './hosts'
-import { requestOrigin } from './requestOrigin'
+import { fetchOrigin } from './requestOrigin'
 import { visitorFetch } from './visitor'
 
 /**
@@ -12,7 +12,7 @@ import { visitorFetch } from './visitor'
  */
 export async function signupOpen(): Promise<boolean> {
   const requestHeaders = await headers()
-  const authApi = new AuthApi(siblingOrigin(requestOrigin(requestHeaders), 'auth'), {
+  const authApi = new AuthApi(siblingOrigin(fetchOrigin(requestHeaders), 'auth'), {
     baseFetch: visitorFetch(requestHeaders),
   })
   const answer = await authApi.config().then(

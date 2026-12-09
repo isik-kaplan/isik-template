@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 const configMock = vi.fn()
 
 vi.mock('next/headers', () => ({ headers: async () => new Headers({ host: 'test-project.test' }) }))
-vi.mock('@/lib/requestOrigin', () => ({ requestOrigin: () => 'https://test-project.test' }))
+vi.mock('@/lib/requestOrigin', () => ({ fetchOrigin: () => 'https://test-project.test' }))
 vi.mock('@{{ cookiecutter.repo_slug }}/auth-api', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   AuthApi: vi.fn().mockImplementation(() => ({ config: configMock })),
