@@ -1,25 +1,34 @@
 from types import SimpleNamespace
+{%- if cookiecutter.social_login != "excluded" %}
 from urllib.parse import parse_qsl, urlsplit
+{%- endif %}
 
 import pytest
 from allauth.account import app_settings as account_settings
+{%- if cookiecutter.social_login != "excluded" %}
 from allauth.account.internal.flows.login import AUTHENTICATION_METHODS_SESSION_KEY
 from allauth.account.signals import authentication_step_completed
 from allauth.socialaccount.models import SocialAccount, SocialLogin
 from allauth.socialaccount.providers.github.provider import GitHubProvider
 from allauth.socialaccount.providers.google.provider import GoogleProvider
+{%- endif %}
 from django.contrib.auth.models import AnonymousUser
 from django.contrib.sessions.backends.db import SessionStore
 from django.test import RequestFactory
-
+{% if cookiecutter.social_login != "excluded" %}
 from apps.users.models.user import User
+{%- endif %}
 from apps.users.reauthentication import proof
+{%- if cookiecutter.social_login != "excluded" %}
 from apps.users.tests.conftest import OIDC_PROVIDER_ID
+{%- endif %}
 from conftest import give_authentication_records
 
 
 NOW = 1_800_000_000.5
+{%- if cookiecutter.social_login != "excluded" %}
 ASKED_AT = 1_800_000_000
+{%- endif %}
 
 
 @pytest.fixture
@@ -35,6 +44,7 @@ def _request(user, records=(), **session):
     give_authentication_records(request.session, user, records)
     request.session.update(session)
     return request
+{%- if cookiecutter.social_login != "excluded" %}
 
 
 def _sociallogin(user, extra_data=None, asked_at=ASKED_AT):
@@ -139,6 +149,7 @@ def test_a_proving_round_trip_lands_back_where_it_started_saying_how_it_went(pro
 
     assert url.path == "/auth/prove"
     assert dict(parse_qsl(url.query)) == {"next": "/profile", **query}
+{%- endif %}
 
 
 @pytest.mark.parametrize(
@@ -210,8 +221,9 @@ def test_spending_the_proof_makes_every_earlier_record_stop_counting(alice, now,
 
 
 @pytest.mark.django_db
-def test_somebody_with_a_password_proves_with_it(alice, providers):
+def test_somebody_with_a_password_proves_with_it(alice{% if cookiecutter.social_login != "excluded" %}, providers{% endif %}):
     assert proof.ways_to_prove(_request(alice)) == [{"id": "reauthenticate"}]
+{%- if cookiecutter.social_login != "excluded" %}
 
 
 @pytest.mark.django_db
@@ -246,3 +258,4 @@ def test_a_provider_proof_tells_allauth_whose_challenge_it_was(alice, now):
         authentication_step_completed.disconnect(receiver)
 
     assert seen == [(User, alice, "socialaccount")]
+{%- endif %}

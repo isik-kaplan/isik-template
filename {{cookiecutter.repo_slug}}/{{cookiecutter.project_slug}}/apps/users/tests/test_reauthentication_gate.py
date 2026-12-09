@@ -21,29 +21,46 @@ GATED = {
     # Setting a first password; changing one already demands the current one.
     "ChangePasswordView": {"POST"},
     "ManageEmailView": {"POST", "PATCH", "DELETE"},
-{%- if cookiecutter.phone != "none" %}
+{%- if cookiecutter.phone != "excluded" %}
     "ManagePhoneView": {"POST"},
 {%- endif %}
+{%- if cookiecutter.social_login != "excluded" %}
     "ManageProvidersView": {"DELETE"},
     "RedirectToProviderView": {"POST"},
     "ProviderTokenView": {"POST"},
+{%- endif %}
     "SessionsView": {"DELETE"},
     "ManageTOTPView": {"POST", "DELETE"},
     "ManageRecoveryCodesView": {"POST"},
     "ManageWebAuthnView": {"POST", "DELETE"},
+{%- if cookiecutter.oauth_provider != "excluded" %}
     "ApplicationViewSet": {"create", "partial_update", "destroy", "rotate_secret"},
     "AuthorizedApplicationViewSet": {"destroy"},
     "ReviewedApplicationViewSet": {"approve", "destroy"},
+{%- endif %}
     "UserViewSet": {"partial_update"},
+    "PeopleActivityViewSet": {"set_active"},
     # A group's permissions are a grant to everybody in it.
     "GroupViewSet": {"create", "partial_update", "destroy"},
     # Who may sign in; raising it signs people out.
     "SiteSettingsViewSet": {"update_current"},
     # Asking for the account to be deleted signs the person out everywhere.
     "AccountDeletionViewSet": {"request_deletion"},
+    # Resetting somebody's second factor leaves their sign-in to a password alone.
+    "StaffSecondFactorViewSet": {"reset"},
+    # Deleting somebody else's account is for good.
+    "StaffAccountDeletionViewSet": {"delete_account"},
+{%- if cookiecutter.impersonation != "excluded" %}
+    "ImpersonationViewSet": {"create"},
+{%- endif %}
     # A token that acts as you is as good as a password.
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
     "PersonalAccessTokenViewSet": {"create"},
-{%- if cookiecutter.webhooks != "none" %}
+    "StaffPersonalAccessTokenViewSet": {"destroy", "revoke"},
+{%- endif %}
+    "FeatureGrantViewSet": {"create", "destroy"},
+    "FeatureSettingViewSet": {"force", "release"},
+{%- if cookiecutter.webhooks != "excluded" %}
     # Where notices go, and the secret that proves they came from here.
     "EndpointViewSet": {"create", "update", "partial_update", "rotate_secret"},
 {%- endif %}

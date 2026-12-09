@@ -7,27 +7,40 @@ is single-use.
 
 import math
 import time
+{%- if cookiecutter.social_login != "excluded" %}
 from urllib.parse import urlencode, urlsplit, urlunsplit
+{%- endif %}
 
 from allauth.account import app_settings as account_settings
 from allauth.account.authentication import get_authentication_records
+{%- if cookiecutter.social_login != "excluded" %}
 from allauth.account.internal.flows.login import record_authentication
+{%- endif %}
 from allauth.account.internal.flows.reauthentication import get_reauthentication_flows
+{%- if cookiecutter.social_login != "excluded" %}
 from allauth.socialaccount.models import SocialAccount
 from django.conf import settings
 
 from apps.common.logging import REAUTHENTICATION_PROVED, REAUTHENTICATION_SPENT, log
+{%- else %}
+
+from apps.common.logging import REAUTHENTICATION_SPENT, log
+{%- endif %}
 
 
 # On the session: a proof belongs to the sign-in that earned it.
 SPENT_AT_SESSION_KEY = "reauthentication_spent_at"
+
+{%- if cookiecutter.social_login != "excluded" %}
 
 # Stashed provider state, bound to the session, so nobody outside it can write it.
 PROVING_KEY = "proving_who_they_are"
 ASKED_AT_KEY = "asked_at"
 
 PROVIDER_FLOW = "provider_reauthenticate"
+{%- endif %}
 SET_PASSWORD_BY_EMAIL_FLOW = "set_password_by_email"
+{%- if cookiecutter.social_login != "excluded" %}
 
 PROVED_PARAM = "proved"
 ERROR_PARAM = "error"
@@ -89,6 +102,8 @@ def with_query(url, params):
     query = "&".join(part for part in (parts.query, urlencode(params)) if part)
     return urlunsplit(parts._replace(query=query))
 
+{%- endif %}
+
 
 def is_a_challenge(record):
     # A login's record is never marked, whatever was typed for it.
@@ -116,17 +131,27 @@ def spend_the_proof(request, act):
 
 
 def ways_to_prove(request):
+{%- if cookiecutter.social_login == "excluded" %}
+    """In allauth's flow vocabulary. Without a password, setting one by email is offered, so nobody is
+    left with no way through."""
+{%- else %}
     """In allauth's flow vocabulary. Without a password, setting one by email is offered, so nobody is
     left with no way through; with SOCIAL_LOGIN_ONLY allauth's code by email is that way instead."""
+{%- endif %}
     user = request.user
     flows = get_reauthentication_flows(user)
+{%- if cookiecutter.social_login != "excluded" %}
     providers = []
-    for account in SocialAccount.objects.filter(user=user):
+    # Off, no provider app is installed for an account linked earlier to answer for it.
+    for account in SocialAccount.objects.filter(user=user) if settings.SOCIAL_LOGIN_ENABLED else []:
         provider = account.get_provider()
         if can_prove_with(provider):
             providers.append({"id": account.provider, "name": provider.name})
     if providers:
         flows.append({"id": PROVIDER_FLOW, "providers": providers})
     if not (settings.SOCIAL_LOGIN_ONLY or user.has_usable_password()):
+{%- else %}
+    if not user.has_usable_password():
+{%- endif %}
         flows.append({"id": SET_PASSWORD_BY_EMAIL_FLOW, "email": user.email})
     return flows

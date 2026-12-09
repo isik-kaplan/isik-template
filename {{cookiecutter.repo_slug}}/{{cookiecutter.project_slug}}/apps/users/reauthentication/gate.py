@@ -1,8 +1,11 @@
 """The server-side re-authentication gate: anybody holding a session can skip a frontend prompt."""
 
-from allauth.headless.base.response import ReauthenticationResponse
+from allauth.headless.base.response import {% if cookiecutter.impersonation != "excluded" %}APIResponse, {% endif %}ReauthenticationResponse
 
 from apps.common.logging import REAUTHENTICATION_DEMANDED, log
+{%- if cookiecutter.impersonation != "excluded" %}
+from apps.users.impersonation import REFUSED_CODE, REFUSED_MESSAGE, impersonator_pk
+{%- endif %}
 from apps.users.reauthentication.proof import has_proven_who_they_are, spend_the_proof
 
 
@@ -27,6 +30,14 @@ class ProvesWhoTheyAre:
 
     def refuse_unproven(self):
         """None, or the refusal."""
+{%- if cookiecutter.impersonation != "excluded" %}
+        # Every change these views make, act or not: support may not change somebody's password, addresses or
+        # second factors, even where the person themselves would be asked for nothing more.
+        if impersonator_pk(self.request) is not None:
+            return APIResponse(
+                self.request, status=403, errors=[{"code": REFUSED_CODE, "message": str(REFUSED_MESSAGE)}]
+            )
+{%- endif %}
         if not self.is_an_act():
             return None
         if not has_proven_who_they_are(self.request):

@@ -1,7 +1,9 @@
 from allauth.headless.account import views as account
 from allauth.headless.base.views import ConfigView
 from allauth.headless.mfa import views as mfa
+{%- if cookiecutter.social_login != "excluded" %}
 from allauth.headless.socialaccount.views import ProviderSignupView
+{%- endif %}
 from allauth.headless.spec import views as spec
 from allauth.headless.tokens.views import RefreshTokenView
 
@@ -18,7 +20,9 @@ NOT_AN_ACT = {
     account.LoginView: SIGNS_IN,
     account.ConfirmLoginCodeView: SIGNS_IN,
     account.SignupView: SIGNS_IN,
+{%- if cookiecutter.social_login != "excluded" %}
     ProviderSignupView: SIGNS_IN,
+{%- endif %}
     mfa.AuthenticateView: SIGNS_IN,
     mfa.AuthenticateWebAuthnView: SIGNS_IN,
     account.ReauthenticateView: PROVES,

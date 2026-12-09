@@ -1,3 +1,54 @@
+{% if cookiecutter.social_login == "excluded" -%}
+'use client'
+
+import { useClientTranslation } from '@/i18n/client'
+
+import type { components } from '@{{ cookiecutter.repo_slug }}/api'
+
+import { MfaChallengeForm } from './MfaChallengeForm'
+import { ProveByCodeForm } from './ProveByCodeForm'
+import { ProvePasswordForm } from './ProvePasswordForm'
+import { ProveSetPasswordByEmail } from './ProveSetPasswordByEmail'
+
+type Flow = components['schemas']['ReauthenticationFlow']
+
+export type ProveContentProps = {
+  flows: Flow[]
+  // Already narrowed to a path on this site by the page.
+  next: string
+}
+
+/** Every way the signed-in person can prove it is them, in the order the backend lists them. */
+export function ProveContent({ flows, next }: ProveContentProps) {
+  const { t } = useClientTranslation(['auth'])
+
+  function renderFlow(flow: Flow) {
+    switch (flow.id) {
+      case 'reauthenticate':
+        return <ProvePasswordForm key={flow.id} next={next} />
+      case 'reauthenticate_by_code':
+        return <ProveByCodeForm key={flow.id} recipients={flow.recipients ?? []} next={next} />
+      case 'mfa_reauthenticate':
+        return <MfaChallengeForm key={flow.id} purpose="prove" types={flow.types ?? []} redirectTo={next} />
+      case 'set_password_by_email':
+        return <ProveSetPasswordByEmail key={flow.id} email={flow.email!} />
+      // allauth adds flows of its own as apps are installed; one this page cannot offer yet is left out.
+      default:
+        return null
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      {flows.length === 0 ? (
+        <p className="text-muted-foreground text-sm">{t('auth:proveNoWay')}</p>
+      ) : (
+        flows.map(renderFlow)
+      )}
+    </div>
+  )
+}
+{%- else -%}
 'use client'
 
 import { useClientTranslation } from '@/i18n/client'
@@ -67,3 +118,4 @@ export function ProveContent({ flows, next, error, providerAction, callbackUrl }
     </div>
   )
 }
+{%- endif %}

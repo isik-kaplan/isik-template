@@ -192,6 +192,8 @@ describe('Prove', () => {
   })
 })
 
+{%- if cookiecutter.social_login != "excluded" %}
+
 describe('Prove without passwords', () => {
   beforeEach(() => {
     jest.clearAllMocks()
@@ -326,3 +328,4 @@ describe('Prove without passwords', () => {
     )
   })
 })
+{%- endif %}

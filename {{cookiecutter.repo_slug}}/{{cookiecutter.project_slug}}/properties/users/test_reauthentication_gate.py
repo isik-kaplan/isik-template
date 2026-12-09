@@ -1,14 +1,18 @@
 import json
 import time
+{%- if cookiecutter.social_login != "excluded" %}
 from urllib.parse import parse_qs, urlsplit
+{%- endif %}
 
 import pytest
 from allauth.account.models import EmailAddress
+{%- if cookiecutter.social_login != "excluded" %}
 from allauth.socialaccount.models import SocialAccount
 from allauth.socialaccount.providers import registry
 from allauth.socialaccount.providers.github.provider import GitHubProvider
 from allauth.socialaccount.providers.openid_connect.provider import OpenIDConnectProvider
 from allauth.socialaccount.providers.openid_connect.views import OpenIDConnectOAuth2Adapter
+{%- endif %}
 from allauth.usersessions.models import UserSession
 from django.conf import settings
 from django.core.cache import cache
@@ -21,18 +25,22 @@ from apps.users.models.user import User
 from apps.users.reauthentication.gate import REAUTHENTICATION_REQUIRED_HEADER
 from conftest import give_authentication_records
 
-
+{% if cookiecutter.social_login != "excluded" %}
 OIDC = "test-idp"
 AUTHORIZATION_ENDPOINT = "https://idp.example.test/authorize"
+{%- endif %}
 AUTH_HOST = f"auth.{settings.PARENT_HOST}"
 PASSWORD = "correct-horse-battery-staple"
+{%- if cookiecutter.social_login != "excluded" %}
 CALLBACK = f"http://{settings.PARENT_HOST}/profile/connections"
+{%- endif %}
 
 # Never the signed-in person's own address or number.
 EMAILS = st.text(alphabet="bcdfghjk", min_size=1, max_size=10).map(lambda local: f"{local}@example.test")
 PHONES = st.integers(min_value=1000, max_value=9999).map(lambda n: f"+1415555{n}")
 # Past every password validator, so the gate is what answers.
 PASSWORDS = st.text(alphabet="abcdefghijklmnopqrstuvwxyz0123456789-", max_size=12).map(lambda s: f"Zq7-{s}-wren")
+{%- if cookiecutter.social_login != "excluded" %}
 
 
 @pytest.fixture
@@ -50,6 +58,7 @@ def providers(settings, monkeypatch):
     config = {"authorization_endpoint": AUTHORIZATION_ENDPOINT, "token_endpoint": "https://idp.example.test/token"}
     monkeypatch.setattr(OpenIDConnectOAuth2Adapter, "openid_config", property(lambda self: config))
     monkeypatch.setattr(OpenIDConnectOAuth2Adapter, "get_callback_url", lambda self, request, app: "https://cb.test/")
+{%- endif %}
 
 
 def _csrf(client):
@@ -76,7 +85,7 @@ def set_first_password(client, user, drawn):
     return _call(client, "POST", "account:change_password", {"new_password": drawn["password"]})
 
 
-{% if cookiecutter.phone != "none" -%}
+{% if cookiecutter.phone != "excluded" -%}
 def change_phone(client, user, drawn):
     return _call(client, "POST", "account:manage_phone", {"phone": drawn["phone"]})
 
@@ -86,18 +95,20 @@ def change_phone(client, user, drawn):
     UserSession.objects.create(user=user, session_key=client.session.session_key, ip="127.0.0.1")
     other = UserSession.objects.create(user=user, session_key=f"other-{drawn['phone']}", ip="127.0.0.1")
     return _call(client, "DELETE", "usersessions:sessions", {"sessions": [other.pk]})
+{%- if cookiecutter.social_login != "excluded" %}
 
 
 def disconnect_provider(client, user, drawn):
     SocialAccount.objects.create(user=user, provider=GitHubProvider.id, uid=drawn["phone"])
     return _call(client, "DELETE", "socialaccount:manage_providers", {"provider": "github", "account": drawn["phone"]})
+{%- endif %}
 
 
-ACTS = [add_email, set_first_password, {% if cookiecutter.phone != "none" %}change_phone, {% endif %}end_another_session, disconnect_provider]
+ACTS = [add_email, set_first_password, {% if cookiecutter.phone != "excluded" %}change_phone, {% endif %}end_another_session{% if cookiecutter.social_login != "excluded" %}, disconnect_provider{% endif %}]
 
 
 def _sign_in(client, proven, password=PASSWORD):
-{%- if cookiecutter.phone != "none" %}
+{%- if cookiecutter.phone != "excluded" %}
     user = User.objects.create_user(
         email="alice@example.test", password=password, phone="+14155550100", phone_verified=True
     )
@@ -120,7 +131,9 @@ def _events(logged, name):
 
 
 @pytest.mark.django_db
+{%- if cookiecutter.social_login != "excluded" %}
 @pytest.mark.usefixtures("providers")
+{%- endif %}
 @pytest.mark.parametrize("act", ACTS, ids=lambda act: act.__name__)
 @pytest.mark.parametrize("proven", [False, True], ids=["unproven", "proven"])
 @given(email=EMAILS, phone=PHONES, password=PASSWORDS)
@@ -144,6 +157,7 @@ def test_an_act_goes_through_only_with_a_proof_and_spends_it(client, logged, act
             assert response[REAUTHENTICATION_REQUIRED_HEADER] == "1"
             assert (len(demanded), len(spent)) == (1, 0)
         transaction.set_rollback(True)
+{%- if cookiecutter.social_login != "excluded" %}
 
 
 @pytest.mark.django_db
@@ -173,6 +187,7 @@ def test_connecting_a_provider_unproven_goes_back_with_allauths_error(client, lo
             assert f"{location.scheme}://{location.netloc}{location.path}" == f"{CALLBACK}{path}"
             assert parse_qs(location.query) == {"error": ["reauthentication_required"], "error_process": ["connect"]}
         transaction.set_rollback(True)
+{%- endif %}
 
 
 @pytest.mark.django_db

@@ -9,30 +9,38 @@ from apps.users import headless_urls
 from apps.users.reauthentication.gate import ProvesWhoTheyAre
 from apps.users.reauthentication.views.change_password import ChangePasswordView
 from apps.users.reauthentication.views.manage_email import ManageEmailView
-{%- if cookiecutter.phone != "none" %}
+{%- if cookiecutter.phone != "excluded" %}
 from apps.users.reauthentication.views.manage_phone import ManagePhoneView
 {%- endif %}
+{%- if cookiecutter.social_login != "excluded" %}
 from apps.users.reauthentication.views.manage_providers import ManageProvidersView
+{%- endif %}
 from apps.users.reauthentication.views.manage_recovery_codes import ManageRecoveryCodesView
 from apps.users.reauthentication.views.manage_totp import ManageTOTPView
 from apps.users.reauthentication.views.manage_webauthn import ManageWebAuthnView
+{%- if cookiecutter.social_login != "excluded" %}
 from apps.users.reauthentication.views.provider_token import ProviderTokenView
 from apps.users.reauthentication.views.redirect_to_provider import RedirectToProviderView
+{%- endif %}
 from apps.users.reauthentication.views.sessions import SessionsView
 
 
 GATED_VIEWS = (
     ChangePasswordView,
     ManageEmailView,
-{%- if cookiecutter.phone != "none" %}
+{%- if cookiecutter.phone != "excluded" %}
     ManagePhoneView,
 {%- endif %}
+{%- if cookiecutter.social_login != "excluded" %}
     ManageProvidersView,
+{%- endif %}
     ManageRecoveryCodesView,
     ManageTOTPView,
     ManageWebAuthnView,
+{%- if cookiecutter.social_login != "excluded" %}
     ProviderTokenView,
     RedirectToProviderView,
+{%- endif %}
     SessionsView,
 )
 
@@ -54,7 +62,17 @@ def gated_headless_urlpatterns():
     for route, callback in walk(headless_urls.urlpatterns):
         if callback.view_class in replacing:
             view = replacing[callback.view_class].as_api_view(**callback.view_initkwargs)
+{%- if cookiecutter.social_login != "excluded" %}
             if vars(callback).get("needs_passwords"):
                 view = headless_urls.with_passwords_only(view)
+{%- endif %}
+{%- if cookiecutter.phone != "excluded" %}
+            if vars(callback).get("needs_phones"):
+                view = headless_urls.while_phones_are_on(view)
+{%- endif %}
+{%- if cookiecutter.social_login != "excluded" %}
+            if vars(callback).get("needs_social_login"):
+                view = headless_urls.while_social_login_is_on(view)
+{%- endif %}
             patterns.append(path(route, view))
     return patterns

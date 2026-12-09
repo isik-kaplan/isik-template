@@ -1,12 +1,16 @@
 import json
 import time
+{%- if cookiecutter.social_login != "excluded" %}
 from types import SimpleNamespace
 from urllib.parse import parse_qs, urlsplit
+{%- endif %}
 
 import pytest
 from allauth.account.models import EmailAddress
+{%- if cookiecutter.social_login != "excluded" %}
 from allauth.headless.socialaccount.views import RedirectToProviderView as _RedirectToProviderView
 from allauth.socialaccount.models import SocialAccount
+{%- endif %}
 from allauth.usersessions.models import UserSession
 from django.conf import settings
 from django.contrib.sessions.backends.db import SessionStore
@@ -17,9 +21,13 @@ from apps.common.links import auth_path
 from apps.users.models.user import User
 from apps.users.reauthentication.gate import REAUTHENTICATION_REQUIRED_HEADER, ProvesWhoTheyAre
 from apps.users.reauthentication.proof import SPENT_AT_SESSION_KEY
+{%- if cookiecutter.social_login != "excluded" %}
 from apps.users.reauthentication.views.provider_token import ProviderTokenView
 from apps.users.reauthentication.views.redirect_to_provider import RedirectToProviderView
 from apps.users.tests.conftest import AUTHORIZATION_ENDPOINT, OIDC_PROVIDER_ID, PASSWORD, Headless
+{%- else %}
+from apps.users.tests.conftest import PASSWORD, Headless
+{%- endif %}
 from conftest import give_authentication_records
 
 
@@ -71,6 +79,7 @@ def test_spending_a_proof_is_written_down_against_the_act_it_bought(headless, si
 
     assert _acts(logged, "reauthentication.spent") == [(str(signed_in.pk), "ManageEmailView.POST")]
     assert _acts(logged, "reauthentication.demanded") == []
+{%- if cookiecutter.social_login != "excluded" %}
 
 
 @pytest.mark.django_db
@@ -78,6 +87,7 @@ def test_a_refusal_shaped_by_its_view_is_still_written_down(client, signed_in, p
     _redirect_to_provider(client, "connect")
 
     assert _acts(logged, "reauthentication.demanded") == [(str(signed_in.pk), "RedirectToProviderView.POST")]
+{%- endif %}
 
 
 @pytest.mark.django_db
@@ -161,6 +171,7 @@ def test_setting_a_first_password_is_an_act_and_spends_the_proof(headless, clien
     assert accepted.status_code == 200
     # Spent even though, with a password now, it no longer looks like an act.
     assert _refused(_add_email(headless))
+{%- if cookiecutter.social_login != "excluded" %}
 
 
 @pytest.mark.django_db
@@ -171,6 +182,7 @@ def test_disconnecting_a_provider_is_an_act(headless, signed_in):
 
     assert _refused(response)
     assert SocialAccount.objects.filter(user=signed_in).exists()
+{%- endif %}
 
 
 def _sessions_of(client, user, *others):
@@ -205,6 +217,7 @@ def test_ending_another_session_is_an_act(headless, client, signed_in):
     assert _refused(refused)
     assert accepted.status_code == 200
     assert not UserSession.objects.filter(pk=other.pk).exists()
+{%- if cookiecutter.social_login != "excluded" %}
 
 
 def _redirect_to_provider(client, process):
@@ -272,6 +285,7 @@ def test_a_token_is_an_act_only_when_it_connects(process, is_an_act):
     view.input = SimpleNamespace(cleaned_data={"process": process})
 
     assert view.is_an_act() is is_an_act
+{%- endif %}
 
 
 @pytest.mark.django_db
@@ -360,6 +374,7 @@ def test_the_gate_hands_allauth_the_whole_request_it_was_given():
     view.dispatch(request, "positional", key="keyword")
 
     assert view.handed == (request, ("positional",), {"key": "keyword"})
+{%- if cookiecutter.social_login != "excluded" %}
 
 
 def test_the_redirect_gate_hands_allauth_the_whole_request_it_was_given(monkeypatch):
@@ -373,3 +388,4 @@ def test_the_redirect_gate_hands_allauth_the_whole_request_it_was_given(monkeypa
 
     assert view.handle(request, "positional", key="keyword") == "answered"
     assert seen == [((request, "positional"), {"key": "keyword"})]
+{%- endif %}

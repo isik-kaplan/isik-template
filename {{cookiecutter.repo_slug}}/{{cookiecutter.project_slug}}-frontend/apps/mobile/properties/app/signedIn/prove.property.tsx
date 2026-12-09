@@ -74,6 +74,7 @@ describe('the prove-it-is-you screen', () => {
       })
     )
   })
+{%- if cookiecutter.social_login != "excluded" %}
 
   // One property per answer, so each is met in every run: a refused send never reaches the code.
   it.each<['sent', 'proved' | Refused] | [Refused, 'proved']>([
@@ -142,6 +143,7 @@ describe('the prove-it-is-you screen', () => {
       }
     }
   )
+{%- endif %}
 
   it('waits for the session, and offers nothing once the screen has gone', async () => {
     await fc.assert(
