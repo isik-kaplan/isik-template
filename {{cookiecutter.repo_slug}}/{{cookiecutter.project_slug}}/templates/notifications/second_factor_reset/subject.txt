@@ -1,0 +1,3 @@
+{% raw -%}
+{% load i18n %}{% blocktrans %}Your two-factor authentication was reset{% endblocktrans %}
+{%- endraw %}

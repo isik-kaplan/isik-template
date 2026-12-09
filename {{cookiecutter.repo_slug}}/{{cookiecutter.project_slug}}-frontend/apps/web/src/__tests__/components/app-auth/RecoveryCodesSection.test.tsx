@@ -50,6 +50,20 @@ describe('RecoveryCodesSection', () => {
     expect(refresh).toHaveBeenCalled()
   })
 
+  it('generates a fresh set on the way back from proving it is them', async () => {
+    globalThis.fetch = vi.fn(async () =>
+      jsonResponse(200, { status: 200, data: { type: 'recovery_codes', unused_codes: ['cccc'] } })
+    )
+    const pending = { token: 'g', name: 'recovery-codes:regenerate', path: '/profile/two-factor', at: Date.now() }
+    sessionStorage.setItem('pending-act', JSON.stringify(pending))
+    window.history.replaceState(null, '', '/profile/two-factor?resume=g')
+
+    render(<RecoveryCodesSection unused={1} total={10} />)
+
+    expect(await screen.findByText('cccc')).toBeTruthy()
+    window.history.replaceState(null, '', '/')
+  })
+
   it('shows nothing new and leaves the page alone when generating fails', async () => {
     globalThis.fetch = vi.fn(async () => jsonResponse(500, {}))
     const user = userEvent.setup()

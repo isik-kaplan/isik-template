@@ -12,3 +12,7 @@ class MFAAdapter(DefaultMFAAdapter):
 
     def can_delete_authenticator(self, authenticator):
         return keeps_a_second_factor(authenticator.user, [authenticator])
+
+    def is_mfa_enabled(self, user, types=None):
+        # With MFA__ENABLED off nobody is asked for a factor, though the ones they set up are kept.
+        return settings.MFA_ENABLED and super().is_mfa_enabled(user, types=types)

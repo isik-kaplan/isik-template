@@ -1,0 +1,10 @@
+{% raw -%}
+{% extends "account/email/base/base.txt" %}
+{% load i18n %}
+
+{% block content %}
+        {% blocktrans %}Staff reset two-factor authentication on your {{ site_name }} account: its authenticator apps, passkeys and recovery codes were removed.{% endblocktrans %}
+
+        {% blocktrans %}Sign in with your password, then set two-factor authentication up again from your profile. If you didn't ask for this, change your password.{% endblocktrans %}
+{% endblock content %}
+{%- endraw %}

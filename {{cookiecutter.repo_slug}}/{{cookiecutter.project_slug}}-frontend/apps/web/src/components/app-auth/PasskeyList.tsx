@@ -4,10 +4,13 @@ import { useRouter } from 'next/navigation'
 
 import { useState } from 'react'
 
+import { SettingsPanel, SettingsPanelBody, SettingsRows } from '@/components/app/SettingsPanel'
+import { Badge } from '@/components/base/badge'
 import { Button } from '@/components/base/button'
 
 import { useClientTranslation } from '@/i18n/client'
 import { authOrigin } from '@/lib/authOrigin'
+import { useResumableAct } from '@/lib/pendingAct'
 import { useFactorSubmit } from '@/lib/useFactorSubmit'
 
 import { AuthApi } from '@{{ cookiecutter.repo_slug }}/auth-api'
@@ -67,7 +70,7 @@ export function PasskeyList({ passkeys }: PasskeyListProps) {
     setIsEnrolling(false)
   }
 
-  async function remove(id: number) {
+  const remove = useResumableAct('passkeys:remove', async (id: number) => {
     setRemovingId(id)
     await submit(() => new AuthApi(authOrigin()).removeWebauthn([id]), {
       success: t('auth:passkeyRemoved'),
@@ -75,21 +78,34 @@ export function PasskeyList({ passkeys }: PasskeyListProps) {
       onSuccess: () => router.refresh(),
     })
     setRemovingId(null)
-  }
+  })
 
   return (
-    <section className="flex flex-col gap-4 border-t border-border pt-6" aria-labelledby="passkeys-heading">
-      <h2 id="passkeys-heading" className="font-medium">
-        {t('auth:passkeyTitle')}
-      </h2>
-      <p className="text-sm text-muted-foreground">{t('auth:passkeyHint')}</p>
-
-      {recoveryCodes && <RecoveryCodesReveal codes={recoveryCodes} />}
-
+    <SettingsPanel
+      title={t('auth:passkeyTitle')}
+      description={t('auth:passkeyHint')}
+      actions={
+        <>
+          <Badge variant={passkeys.length > 0 ? 'secondary' : 'outline'}>
+            {passkeys.length > 0 ? t('auth:twoFactorOnBadge') : t('auth:twoFactorOffBadge')}
+          </Badge>
+          {usable && (
+            <Button onClick={enroll} disabled={isEnrolling} variant="outline" size="sm">
+              {t('auth:passkeyEnrollAction')}
+            </Button>
+          )}
+        </>
+      }
+    >
+      {recoveryCodes && (
+        <SettingsPanelBody className="border-b border-border">
+          <RecoveryCodesReveal codes={recoveryCodes} />
+        </SettingsPanelBody>
+      )}
       {passkeys.length > 0 && (
-        <ul className="divide-y divide-border">
+        <SettingsRows>
           {passkeys.map((passkey) => (
-            <li key={passkey.id} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0">
+            <li key={passkey.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-4">
               <div className="flex min-w-0 flex-col">
                 <span className="truncate font-medium">{passkey.name}</span>
                 <span className="text-sm text-muted-foreground">
@@ -107,18 +123,20 @@ export function PasskeyList({ passkeys }: PasskeyListProps) {
               </Button>
             </li>
           ))}
-        </ul>
+        </SettingsRows>
       )}
-
-      {usable ? (
-        <Button onClick={enroll} disabled={isEnrolling} className="self-start" variant="outline" size="sm">
-          {t('auth:passkeyEnrollAction')}
-        </Button>
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          {inASecureContext() ? t('auth:passkeyBrowserUnsupported') : t('auth:passkeyInsecureOrigin')}
-        </p>
+      {passkeys.length === 0 && usable && (
+        <SettingsPanelBody>
+          <p className="text-sm text-muted-foreground">{t('auth:passkeyNone')}</p>
+        </SettingsPanelBody>
       )}
-    </section>
+      {!usable && (
+        <SettingsPanelBody className={passkeys.length > 0 ? 'border-t border-border' : undefined}>
+          <p className="text-sm text-muted-foreground">
+            {inASecureContext() ? t('auth:passkeyBrowserUnsupported') : t('auth:passkeyInsecureOrigin')}
+          </p>
+        </SettingsPanelBody>
+      )}
+    </SettingsPanel>
   )
 }

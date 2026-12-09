@@ -313,4 +313,20 @@ describe('TotpSetup', () => {
 
     expect(await screen.findByRole('button', { name: 'Turn on' })).toHaveProperty('disabled', true)
   })
+
+  it('badges an active app on and draws nothing beneath its heading', () => {
+    render(<TotpSetup active blockedReason="Verify your email first." />)
+
+    expect(screen.getByText('On').getAttribute('data-variant')).toBe('secondary')
+    expect(screen.getByRole('region', { name: 'Authenticator app' }).children).toHaveLength(1)
+  })
+
+  it('badges an inactive app off, says what the app is for, and draws no reason when none is given', () => {
+    render(<TotpSetup active={false} secret="A" />)
+
+    expect(screen.getByText('Off').getAttribute('data-variant')).toBe('outline')
+    expect(screen.getByText('Codes from an authenticator app on your phone.')).toBeTruthy()
+    const paragraphs = screen.getByRole('region', { name: 'Authenticator app' }).querySelectorAll('p')
+    expect(Array.from(paragraphs).filter((paragraph) => paragraph.textContent === '')).toEqual([])
+  })
 })

@@ -1,0 +1,10 @@
+{% raw -%}
+{% extends "account/email/base/base.txt" %}
+{% load i18n %}
+
+{% block content %}
+        {% if notice.variant == "day" %}{% blocktrans with date=data.date %}From tomorrow, {{ date }}, your {{ site_name }} account will need two-factor authentication to sign in and keep using it.{% endblocktrans %}{% elif notice.variant == "week" %}{% blocktrans with date=data.date %}In a week, from {{ date }}, your {{ site_name }} account will need two-factor authentication to sign in and keep using it.{% endblocktrans %}{% else %}{% blocktrans with date=data.date %}From {{ date }}, your {{ site_name }} account will need two-factor authentication to sign in and keep using it.{% endblocktrans %}{% endif %}
+
+        {% blocktrans %}Set up an authenticator app or a passkey from your profile before then, and nothing changes for you.{% endblocktrans %}
+{% endblock content %}
+{%- endraw %}

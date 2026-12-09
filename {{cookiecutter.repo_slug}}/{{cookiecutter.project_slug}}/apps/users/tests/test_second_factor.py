@@ -1,4 +1,4 @@
-"""While somebody keeps two-factor sign-in on, their last second factor stays - whichever kind it is."""
+"""While somebody must have a second factor, their last one stays - whichever kind it is."""
 
 import pytest
 from allauth.mfa.adapter import get_adapter
@@ -56,3 +56,14 @@ def test_naming_no_passkey_is_refused_as_input_rather_than_failing(alice):
     set_setting(alice, "two_factor_required", True)
 
     assert KeepingDeleteWebAuthnInput({}, user=alice).is_valid() is False
+
+
+@pytest.mark.django_db
+def test_whoever_the_rule_requires_keeps_their_last_factor_once_it_applies(settings, alice):
+    settings.MFA_REQUIRED = "everyone"
+    settings.MFA_REQUIRED_FROM = "2999-01-01"
+    totp = _factor(alice, Authenticator.Type.TOTP)
+
+    assert get_adapter().can_delete_authenticator(totp) is True
+    settings.MFA_REQUIRED_FROM = ""
+    assert get_adapter().can_delete_authenticator(totp) is False

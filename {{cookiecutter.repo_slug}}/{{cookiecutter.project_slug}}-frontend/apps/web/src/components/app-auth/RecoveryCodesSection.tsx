@@ -4,10 +4,12 @@ import { useRouter } from 'next/navigation'
 
 import { useState } from 'react'
 
+import { SettingsPanel, SettingsPanelBody } from '@/components/app/SettingsPanel'
 import { Button } from '@/components/base/button'
 
 import { useClientTranslation } from '@/i18n/client'
 import { authOrigin } from '@/lib/authOrigin'
+import { useResumableAct } from '@/lib/pendingAct'
 import { useFactorSubmit } from '@/lib/useFactorSubmit'
 
 import { AuthApi } from '@{{ cookiecutter.repo_slug }}/auth-api'
@@ -26,7 +28,7 @@ export function RecoveryCodesSection({ unused, total }: RecoveryCodesSectionProp
   const [codes, setCodes] = useState<string[]>()
   const { isSubmitting, submit } = useFactorSubmit()
 
-  async function regenerate() {
+  const regenerate = useResumableAct('recovery-codes:regenerate', async () => {
     const regenerated = await submit(() => new AuthApi(authOrigin()).regenerateRecoveryCodes(), {
       success: t('auth:recoveryCodesRegenerated'),
       failure: t('auth:recoveryCodesRegenerateError'),
@@ -34,18 +36,23 @@ export function RecoveryCodesSection({ unused, total }: RecoveryCodesSectionProp
     if (!regenerated) return
     setCodes(regenerated.data.unused_codes)
     router.refresh()
-  }
+  })
 
   return (
-    <section className="flex flex-col gap-4 border-t border-border pt-6" aria-labelledby="recovery-codes-heading">
-      <h2 id="recovery-codes-heading" className="font-medium">
-        {t('auth:recoveryCodesSectionTitle')}
-      </h2>
-      <p className="text-sm text-muted-foreground">{t('auth:recoveryCodesRemaining', { unused, total })}</p>
-      {codes && <RecoveryCodesReveal codes={codes} />}
-      <Button variant="outline" size="sm" className="self-start" onClick={regenerate} disabled={isSubmitting}>
-        {t('auth:recoveryCodesRegenerateAction')}
-      </Button>
-    </section>
+    <SettingsPanel
+      title={t('auth:recoveryCodesSectionTitle')}
+      description={t('auth:recoveryCodesRemaining', { unused, total })}
+      actions={
+        <Button variant="outline" size="sm" onClick={() => regenerate(undefined)} disabled={isSubmitting}>
+          {t('auth:recoveryCodesRegenerateAction')}
+        </Button>
+      }
+    >
+      {codes && (
+        <SettingsPanelBody>
+          <RecoveryCodesReveal codes={codes} />
+        </SettingsPanelBody>
+      )}
+    </SettingsPanel>
   )
 }

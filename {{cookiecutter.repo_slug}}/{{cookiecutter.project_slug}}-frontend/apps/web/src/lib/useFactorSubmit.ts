@@ -2,7 +2,7 @@
 
 import { needsReauthentication } from '@{{ cookiecutter.repo_slug }}/auth-api'
 
-import { provePath } from './reauthentication'
+import { proveHere } from './pendingAct'
 import { useAuthAPISubmit } from './submit'
 import type { APIResult, APISubmitOptions, SubmitOutcome } from '@isikk/core/hooks'
 import { toast } from 'sonner'
@@ -31,7 +31,7 @@ export function useFactorSubmit() {
       // Asked for a proof is a detour rather than a failure: no complaint, just the way to give one.
       onRefusal: ({ error }) => {
         if (!needsReauthentication(error)) return false
-        window.location.href = provePath(`${window.location.pathname}${window.location.search}`)
+        window.location.href = proveHere()
         return true
       },
       onSuccess,

@@ -20,8 +20,20 @@ vi.mock('next/headers', () => ({
     return new Headers(init)
   },
 }))
-vi.mock('@/config/public', () => ({ CONFIG: { DOMAIN: 'test-project.test' } }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }))
+const CONFIG = vi.hoisted(() => ({ DOMAIN: 'test-project.test', MFA: { ENABLED: true } }))
+vi.mock('@/config/public', () => ({ CONFIG }))
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  notFound: () => {
+    throw new Error('NEXT_NOT_FOUND')
+  },
+}))
+vi.mock('@/lib/getSession', () => ({ getLanguage: async () => 'en' }))
+const me = vi.fn()
+vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ me }) }))
+const factor = (fields: object) => ({
+  data: { second_factor: { required: true, required_from: null, reason: 'policy', has: false, ...fields } },
+})
 vi.mock('qrcode', () => ({ default: { toDataURL: vi.fn(async () => 'data:qr') } }))
 
 const NOT_SET_UP = { data: undefined, error: { status: 404, meta: { secret: 'JBSWY3DP', totp_url: 'otpauth://x' } } }
@@ -29,7 +41,59 @@ const NOT_SET_UP = { data: undefined, error: { status: 404, meta: { secret: 'JBS
 describe('ProfileTwoFactorPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    CONFIG.MFA.ENABLED = true
     authenticators.mockResolvedValue({ data: { status: 200, data: [] } })
+    me.mockResolvedValue(factor({ required: false, reason: null }))
+  })
+
+  it('is not found while MFA is off', async () => {
+    CONFIG.MFA.ENABLED = false
+
+    await expect(ProfileTwoFactorPage()).rejects.toThrow('NEXT_NOT_FOUND')
+    expect(totpStatus).not.toHaveBeenCalled()
+  })
+
+  it('says nothing of a requirement where there is none, or nobody can say', async () => {
+    totpStatus.mockResolvedValue(NOT_SET_UP)
+
+    render(await ProfileTwoFactorPage())
+    expect(screen.queryByRole('status')).toBeNull()
+
+    me.mockResolvedValue({ data: undefined })
+    render(await ProfileTwoFactorPage())
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it.each([
+    [{ reason: 'policy' }, 'This site requires two-factor authentication for your account.'],
+    [{ reason: 'setting' }, 'Two-factor authentication is required for your account.'],
+    [
+      { reason: 'policy', required_from: '2027-01-15' },
+      'This site will require two-factor authentication for your account from January 15, 2027.',
+    ],
+    [
+      { reason: 'setting', required_from: '2027-01-15' },
+      'Two-factor authentication will be required for your account from January 15, 2027.',
+    ],
+  ])('says when it is required and why: %o', async (fields, said) => {
+    totpStatus.mockResolvedValue(NOT_SET_UP)
+    me.mockResolvedValue(factor({ ...fields, has: true }))
+
+    render(await ProfileTwoFactorPage())
+
+    expect(screen.getByRole('status').textContent).toBe(said)
+  })
+
+  it('asks whoever the site turns away to set one up, and only them', async () => {
+    totpStatus.mockResolvedValue(NOT_SET_UP)
+    me.mockResolvedValue(factor({}))
+
+    render(await ProfileTwoFactorPage())
+    expect(screen.getByText('Set up an authenticator app or a passkey to keep using the site.')).toBeTruthy()
+
+    me.mockResolvedValue(factor({ required_from: '2027-01-15' }))
+    render(await ProfileTwoFactorPage())
+    expect(screen.getAllByText('Set up an authenticator app or a passkey to keep using the site.')).toHaveLength(1)
   })
 
   it('builds the AuthApi client from the request origin, forwarding the cookie', async () => {
@@ -81,7 +145,8 @@ describe('ProfileTwoFactorPage', () => {
 
     render(await ProfileTwoFactorPage())
 
-    expect(screen.getByText('On')).toBeTruthy()
+    // The authenticator app and the passkeys both say they are on.
+    expect(screen.getAllByText('On')).toHaveLength(2)
     expect(screen.getByText('9 of 10 codes left.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Remove Laptop' })).toBeTruthy()
     expect(screen.getAllByRole('listitem')).toHaveLength(1)

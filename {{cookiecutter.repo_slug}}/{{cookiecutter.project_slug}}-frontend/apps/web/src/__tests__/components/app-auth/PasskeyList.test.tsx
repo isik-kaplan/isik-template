@@ -78,6 +78,7 @@ describe('PasskeyList', () => {
     const rows = screen.getAllByRole('listitem')
     expect(rows.map((row) => row.querySelector('.font-medium')?.textContent)).toEqual(['Laptop', 'Phone'])
     expect(rows[0].textContent).toContain(`Added ${new Date(1700000000 * 1000).toLocaleDateString()}`)
+    expect(screen.queryByText('No passkeys yet.')).toBeNull()
   })
 
   it('draws no list at all with no passkeys yet', () => {
@@ -270,5 +271,48 @@ describe('PasskeyList', () => {
 
     expect(refresh).toHaveBeenCalled()
     expect(screen.queryByRole('region', { name: 'Your recovery codes' })).toBeNull()
+  })
+
+  it('badges itself on with a passkey, divides the unsupported note from the list, and says none only when empty', () => {
+    delete (window as { PublicKeyCredential?: unknown }).PublicKeyCredential
+    Object.defineProperty(window, 'isSecureContext', { value: true, configurable: true })
+    render(<PasskeyList passkeys={[LAPTOP]} />)
+
+    const badge = screen.getByText('On')
+    expect(badge.getAttribute('data-variant')).toBe('secondary')
+    expect(badge.className).toContain('bg-secondary')
+    expect(screen.queryByText('No passkeys yet.')).toBeNull()
+    expect(screen.getByText("This browser can't use passkeys.").parentElement!.className).toContain('border-t')
+  })
+
+  it('badges itself off with no passkeys and leaves the unsupported note undivided', () => {
+    delete (window as { PublicKeyCredential?: unknown }).PublicKeyCredential
+    Object.defineProperty(window, 'isSecureContext', { value: true, configurable: true })
+    render(<PasskeyList passkeys={[]} />)
+
+    const badge = screen.getByText('Off')
+    expect(badge.getAttribute('data-variant')).toBe('outline')
+    expect(badge.className).toContain('border-border')
+    expect(screen.queryByText('No passkeys yet.')).toBeNull()
+    expect(screen.getByText("This browser can't use passkeys.").parentElement!.className).not.toContain('border-t')
+  })
+
+  it('says there are no passkeys yet where the browser can add one', () => {
+    render(<PasskeyList passkeys={[]} />)
+
+    expect(screen.getByText('No passkeys yet.')).toBeTruthy()
+  })
+
+  it('removes, on the way back from proving it is them, exactly the passkey the person asked for', async () => {
+    serve(on('DELETE', WEBAUTHN, 200, { status: 200 }))
+    const pending = { token: 't', name: 'passkeys:remove', args: 7, path: '/profile/two-factor', at: Date.now() }
+    sessionStorage.setItem('pending-act', JSON.stringify(pending))
+    window.history.replaceState(null, '', '/profile/two-factor?resume=t')
+
+    render(<PasskeyList passkeys={[LAPTOP]} />)
+
+    await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith('Passkey removed.'))
+    expect(await requests()[0].json()).toEqual({ authenticators: [7] })
+    window.history.replaceState(null, '', '/')
   })
 })

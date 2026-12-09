@@ -119,12 +119,13 @@ test('somebody with an authenticator app can prove it is them with its code inst
 
   await page.goto('/profile/two-factor')
   await page.getByRole('button', { name: 'Generate new codes' }).click()
-  await expect(page).toHaveURL('/auth/prove?next=%2Fprofile%2Ftwo-factor')
+  // The act rides along as a resume token, so the address only starts as the page's own.
+  await expect(page).toHaveURL(/\/auth\/prove\?next=%2Fprofile%2Ftwo-factor/)
   await expect(page.getByLabel('Password', { exact: true })).toBeVisible()
 
   await typeCode(page, await freshTotpCode(secret, spent))
   await page.getByRole('button', { name: 'Verify' }).click()
-  await expect(page).toHaveURL('/profile/two-factor')
-  await page.getByRole('button', { name: 'Generate new codes' }).click()
+  // Back from the proof, the asked-for act finishes by itself.
   await expect(page.getByText('New recovery codes generated. The old ones no longer work.')).toBeVisible()
+  await expect(page).toHaveURL(/\/profile\/two-factor/)
 })
