@@ -304,9 +304,17 @@ def test_validate_answers_checks_the_icon_too(tmp_path):
 
 @pytest.mark.parametrize("social_login", ["off", "excluded"])
 def test_refuses_signing_in_through_providers_alone_without_social_login_on(social_login):
-    refusal = f"'social_login_only' needs social login on: with 'social_login' {social_login}"
-    with pytest.raises(AnswersInvalid, match=refusal):
+    with pytest.raises(AnswersInvalid) as refused:
         validate_answers(**valid_answers(social_login=social_login, social_login_only=True))
+    assert str(refused.value) == (
+        f"'social_login_only' needs social login on: with 'social_login' {social_login} nobody could sign in. "
+        "Answer social_login_only false, or social_login on."
+    )
+
+
+def test_social_login_is_on_and_not_the_only_way_unless_answered():
+    validate_answers(**valid_answers(social_login_only=True))
+    validate_answers(**valid_answers(social_login="off"))
 
 
 @pytest.mark.parametrize(
