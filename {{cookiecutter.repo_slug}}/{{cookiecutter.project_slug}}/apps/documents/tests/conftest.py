@@ -17,10 +17,10 @@ def tiptap(text):
     return {"format": "tiptap", "doc": {"type": "doc", "content": [paragraph]}}
 
 
-def published(key="terms-of-service", text="The terms.", language="en", **version_fields):
+def published(key="terms-of-service", text="The terms.", language="en", label=None, **version_fields):
     """A document with one published version holding one text."""
     document, _ = Document.objects.get_or_create(key=key)
-    version = document.new_draft()
+    version = document.new_draft(label=label)
     for name, value in version_fields.items():
         setattr(version, name, value)
     version.save()

@@ -2,6 +2,8 @@ import LegalIndexPage from '@/app/docs/legal/page'
 
 import { describe, expect, it, vi } from 'vitest'
 
+vi.mock('@/config/public', () => ({ CONFIG: { LEGAL_DOCUMENTS: { ENABLED: true } } }))
+
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NOT_FOUND')

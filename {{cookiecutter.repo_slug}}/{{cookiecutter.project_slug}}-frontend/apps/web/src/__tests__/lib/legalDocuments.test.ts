@@ -1,11 +1,21 @@
 import definition from '@/legal/documents.json'
-import { LEGAL_DOCUMENTS, isLegalSlug, legalHref, legalTitles } from '@/lib/legalDocuments'
+import {
+  LEGAL_DOCUMENTS,
+  isLegalSlug,
+  legalDocuments,
+  legalDocumentsAreOn,
+  legalHref,
+  legalTitles,
+} from '@/lib/legalDocuments'
 
 import { echoKeys } from '../support/translate'
 import fc from 'fast-check'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+const CONFIG = vi.hoisted(() => ({ LEGAL_DOCUMENTS: { ENABLED: true } }))
+vi.mock('@/config/public', () => ({ CONFIG }))
 
 describe('legalTitles', () => {
   it('titles exactly the documents the definition names, so neither can gain one the other lacks', () => {
@@ -61,5 +71,23 @@ describe('the baked documents.json', () => {
 
     for (const slug of slugs) expect(slug in legalTitles(echoKeys)).toBe(true)
     expect(new Set(slugs).size).toBe(slugs.length)
+  })
+})
+
+describe('legalDocuments', () => {
+  afterEach(() => {
+    CONFIG.LEGAL_DOCUMENTS.ENABLED = true
+  })
+
+  it('is every document chosen while they are on, and none while LEGAL_DOCUMENTS__ENABLED is off', () => {
+    expect(legalDocumentsAreOn()).toBe(true)
+    expect(legalDocuments()).toBe(LEGAL_DOCUMENTS)
+
+    CONFIG.LEGAL_DOCUMENTS.ENABLED = false
+
+    expect(legalDocumentsAreOn()).toBe(false)
+    expect(legalDocuments()).toEqual([])
+    // What was chosen stays: it names an acceptance recorded while they were on.
+    expect(LEGAL_DOCUMENTS).toEqual(definition.documents)
   })
 })

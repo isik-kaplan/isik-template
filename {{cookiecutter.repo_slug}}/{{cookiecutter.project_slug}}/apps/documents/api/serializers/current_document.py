@@ -5,7 +5,10 @@ class CurrentDocumentSerializer(serializers.Serializer):
     """The version of a document in force, in the language asked for or the nearest one it has."""
 
     key = serializers.SlugField(help_text="The document's slug.")
-    number = serializers.IntegerField(help_text="Which version is in force.")
+    label = serializers.CharField(help_text="Which version is in force: 3, or 2.1.0.")
+    requires_reacceptance = serializers.BooleanField(
+        help_text="Whether people who agreed to an earlier version agree to it again."
+    )
     effective_at = serializers.DateTimeField(
         allow_null=True, help_text="When it came into force; null if on publishing."
     )

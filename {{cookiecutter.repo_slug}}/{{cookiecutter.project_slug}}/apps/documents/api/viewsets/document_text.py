@@ -3,12 +3,13 @@ from isik.django.apps.documents.choices import Status
 from rest_framework.exceptions import ValidationError
 
 from apps.common.api.viewsets import BaseModelViewSet
+from apps.documents.api.legal_switch import WhileLegalDocumentsAreOn
 from apps.documents.api.permissions.may_manage_documents import MayManageDocuments
 from apps.documents.api.serializers.document_text import DocumentTextSerializer
 from apps.documents.models.document_text import DocumentText
 
 
-class DocumentTextViewSet(BaseModelViewSet):
+class DocumentTextViewSet(WhileLegalDocumentsAreOn, BaseModelViewSet):
     """Each version's text per language. Staff read; `documents:manage:legal` writes a draft's."""
 
     model = DocumentText

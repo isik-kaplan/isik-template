@@ -13,11 +13,9 @@ from hypothesis import strategies as st
 from isik.django.apps.documents.choices import Status
 from PIL import Image
 
+from apps.common.libraries import {% if cookiecutter.legal_documents != "none" %}LEGAL{% else %}SHARED{% endif %} as MAIN
 from apps.common.links import api_path
-from apps.common.models.attachment import Attachment
-from apps.documents import tasks
 from apps.documents.acceptances import accept_documents_in_force
-from apps.documents.api.serializers import attachment as attachment_serializer
 from apps.documents.models.document import Document
 from apps.documents.tests.conftest import published, tiptap
 from apps.users.models.user import User
@@ -40,7 +38,9 @@ def _image(format):
 @pytest.fixture
 def writer(client, db):
     person = User.objects.create_user(email="writer@example.test", username="writer", is_staff=True)
-    person.user_permissions.add(PermissionRow.objects.get(codename=Permission.DOCUMENTS_MANAGE_LEGAL))
+    # The images a text shows are uploaded under the attachments' own permission.
+    for permission in (Permission.DOCUMENTS_MANAGE_LEGAL, Permission.ATTACHMENTS_MANAGE_ATTACHMENT):
+        person.user_permissions.add(PermissionRow.objects.get(codename=permission))
     client.force_login(person)
     return client
 
@@ -54,6 +54,10 @@ def _draft(published_first):
 
 # Markdown the schema can't hold, pinned: a link definition alone is one draw in many.
 @example(given_as="markdown", markdown="[x]: https://example.test/", frozen=False)
+# Both at once on a draft, pinned: the only draw that reaches the refusal past the frozen check.
+@example(given_as="both", markdown="# Terms", frozen=False)
+# Neither on a draft, pinned: the refusal for a text with nothing in it.
+@example(given_as="neither", markdown="", frozen=False)
 @given(
     given_as=st.sampled_from(["body", "markdown", "both", "neither"]),
     # Any text, and Markdown the schema can't hold: a link definition alone reads as an empty document.
@@ -110,7 +114,7 @@ def test_a_draft_starts_from_the_version_asked_or_is_refused(writer, source, eff
         published()
         data = {"document": "terms-of-service"}
         if source != "none":
-            data["from_version"] = 1 if source == "existing" else 9
+            data["from_version"] = "1" if source == "existing" else "9"
         if effective_in is not None:
             data["effective_at"] = (timezone.now() + timedelta(days=effective_in)).isoformat()
 
@@ -118,26 +122,84 @@ def test_a_draft_starts_from_the_version_asked_or_is_refused(writer, source, eff
 
         assert response.status_code == (400 if source == "missing" else 201)
         if source != "missing":
-            assert response.json()["number"] == 2
+            assert response.json()["label"] == "2"
             assert len(response.json()["texts"]) == (1 if source == "existing" else 0)
         transaction.set_rollback(True)
 
 
+@example(label="2")
+@example(label="1")
+@given(label=st.text(max_size=70))
+def test_a_draft_labelled_by_hand_is_saved_as_given_or_refused(writer, label):
+    with transaction.atomic():
+        published()
+
+        data = {"document": "terms-of-service", "label": label}
+        response = writer.post(VERSIONS, data, content_type="application/json")
+
+        assert response.status_code in (201, 400)
+        if response.status_code == 201:
+            assert response.json()["label"] == label.strip()
+            assert Document.objects.get().version_scheme().sort_key(label.strip()) > 1
+        transaction.set_rollback(True)
+
+
+# A new label on a draft of its own document, pinned: the one draw refused for its label alone.
+@example(frozen=False, document="terms-of-service", note="", label="changed")
 @given(
-    frozen=st.booleans(), document=st.sampled_from(["terms-of-service", "privacy-policy"]), note=st.text(max_size=20)
+    frozen=st.booleans(),
+    document=st.sampled_from(["terms-of-service", "privacy-policy"]),
+    note=st.text(max_size=20),
+    label=st.sampled_from(["unsent", "kept", "changed"]),
 )
-def test_a_versions_change_reaches_a_draft_of_its_own_document_alone(writer, frozen, document, note):
+def test_a_versions_change_reaches_a_draft_of_its_own_document_alone(writer, frozen, document, note, label):
     with transaction.atomic():
         version = published() if frozen else _draft(True)
+        data = {"document": document, "note": note.replace("\x00", "")}
+        if label != "unsent":
+            data["label"] = version.label if label == "kept" else "7"
 
         response = writer.patch(
             api_path("documents:document-versions-detail", version.pk),
-            {"document": document, "note": note.replace("\x00", "")},
+            data,
             content_type="application/json",
             headers=versioned(version),
         )
 
-        assert response.status_code == (200 if not frozen and document == "terms-of-service" else 400)
+        changes = not frozen and document == "terms-of-service" and label != "changed"
+        assert response.status_code == (200 if changes else 400)
+        version.refresh_from_db()
+        assert version.label == ("1" if frozen else "2")
+        transaction.set_rollback(True)
+
+
+# The document named or not, pinned: an unnamed one is the refusal, a rowless one still says its scheme.
+@example(document="", steps=[])
+@example(document="privacy-policy", steps=[])
+@example(document="terms-of-service", steps=[1, 3])
+@given(
+    document=st.sampled_from(["terms-of-service", "privacy-policy", ""]),
+    steps=st.lists(st.integers(min_value=1, max_value=3), max_size=3),
+)
+def test_the_next_label_is_the_one_an_unlabelled_draft_then_takes(writer, document, steps):
+    with transaction.atomic():
+        terms = Document.objects.create(key="terms-of-service")
+        highest = 0
+        # Hand labels with gaps between them: the next one follows the highest, not the count.
+        for step in steps:
+            highest += step
+            terms.new_draft(label=str(highest))
+
+        response = writer.get(api_path("documents:document-versions-next-label"), {"document": document})
+
+        if not document:
+            assert response.status_code == 400
+        else:
+            assert response.status_code == 200
+            assert response.json()["document"] == document
+            drafted = writer.post(VERSIONS, {"document": document}, content_type="application/json")
+            assert drafted.status_code == 201
+            assert drafted.json()["label"] == response.json()["next_label"]
         transaction.set_rollback(True)
 
 
@@ -170,42 +232,21 @@ def test_a_text_goes_with_its_draft_alone(writer, frozen):
         transaction.set_rollback(True)
 
 
-# Whatever the upload claims to be: what the bytes are decides.
-@given(
-    format=st.sampled_from(["PNG", "JPEG", "TIFF", "BMP"]),
-    claimed=st.sampled_from(["image/png", "image/svg+xml", "text/plain"]),
-    limit=st.sampled_from([10, 10**6]),
-)
-def test_an_upload_is_an_image_a_browser_shows_under_the_limit_or_refused(writer, format, claimed, limit):
-    with transaction.atomic():
-        attachment_serializer.MAXIMUM_SIZE, before = limit, attachment_serializer.MAXIMUM_SIZE
-        try:
-            upload = SimpleUploadedFile("x.png", _image(format), content_type=claimed)
-            response = writer.post(api_path("documents:attachments-list"), {"file": upload})
-        finally:
-            attachment_serializer.MAXIMUM_SIZE = before
-
-        assert response.status_code == (201 if format in ("PNG", "JPEG") and limit > 10 else 400)
-        if response.status_code == 201:
-            assert response.json()["content_type"] == f"image/{format.lower()}"
-        transaction.set_rollback(True)
-
-
 @given(
     kind=st.sampled_from(["md", "txt", "json", "pdf", ""]) | st.text(max_size=6),
     language=st.sampled_from(["en", "tr", "xx"]),
-    number=st.sampled_from([1, 2]),
+    label=st.sampled_from(["1", "2", "1.0"]),
 )
-def test_a_published_version_downloads_as_one_of_its_kinds_or_is_not_found(client, kind, language, number):
+def test_a_published_version_downloads_as_one_of_its_kinds_or_is_not_found(client, kind, language, label):
     with transaction.atomic():
         published(text="Kept.")
 
         response = client.get(
-            api_path("documents:documents-download", "terms-of-service", number),
+            api_path("documents:documents-download", "terms-of-service", label),
             {"as": kind.replace("\x00", ""), "language": language},
         )
 
-        expected = 200 if kind in ("md", "txt", "json") and number == 1 else 404
+        expected = 200 if kind in ("md", "txt", "json") and label == "1" else 404
         assert response.status_code == expected
         transaction.set_rollback(True)
 
@@ -228,31 +269,29 @@ def test_a_document_is_read_and_agreed_to_in_a_language_it_has_or_not_at_all(
         transaction.set_rollback(True)
 
 
-@given(shown_by=st.sampled_from(["draft", "published"]), reader=st.sampled_from(["anyone", "staff"]))
-def test_an_image_is_seen_by_anyone_once_published_and_by_staff_before(client, shown_by, reader):
+@given(shown_by=st.sampled_from(["draft", "published"]), reader=st.sampled_from(["anyone", "staff", "writer"]))
+def test_an_image_is_seen_by_anyone_once_published_and_by_staff_before(writer, shown_by, reader):
     with transaction.atomic():
-        attachment = Attachment.objects.create(
-            file="attachments/b8/seen.png", content_type="image/png", size=3, sha256="b8" * 32
-        )
+        # One client across the examples, and the last one may have left it signed out.
+        writer.force_login(User.objects.get(username="writer"))
+        upload = SimpleUploadedFile("seen.png", _image("PNG"), content_type="image/png")
+        attachment = writer.post(
+            api_path("attachments:attachments-list"),
+            {"file": upload, "libraries": [MAIN.key], "field": "documents.DocumentText.body"},
+        ).json()["id"]
         version = Document.objects.create(key="terms-of-service").new_draft()
-        image = {"type": "image", "attrs": {"src": None, "attachment": str(attachment.pk)}}
+        image = {"type": "image", "attrs": {"src": None, "attachment": attachment}}
         version.texts.create(language="en", body={"format": "tiptap", "doc": {"type": "doc", "content": [image]}})
         if shown_by == "published":
             version.publish()
+        if reader != "writer":
+            writer.logout()
         if reader == "staff":
-            client.force_login(User.objects.create_user(email="staff@example.test", username="staff", is_staff=True))
+            writer.force_login(User.objects.create_user(email="staff@example.test", username="staff", is_staff=True))
 
-        response = client.get(api_path("documents:attachments-detail", attachment.pk))
+        response = writer.get(api_path("attachments:attachments-file", attachment))
 
-        assert response.status_code == (200 if shown_by == "published" or reader == "staff" else 404)
-        client.logout()
+        # Staff read every version, drafts too, and change none.
+        assert response.status_code == (200 if shown_by == "published" or reader != "anyone" else 404)
+        writer.logout()
         transaction.set_rollback(True)
-
-
-def test_the_sweep_runs_at_a_days_age(monkeypatch):
-    swept = []
-    monkeypatch.setattr(tasks, "sweep_unused_attachments", swept.append)
-
-    tasks.sweep_attachments()
-
-    assert swept == [timedelta(days=1)]

@@ -1,3 +1,4 @@
+import { Variable } from '@isikk/core/richtext/tiptap'
 import Image from '@tiptap/extension-image'
 import StarterKit from '@tiptap/starter-kit'
 
@@ -15,4 +16,6 @@ export const richTextExtensions = [
       return { ...this.parent?.(), attachment: {} }
     },
   }),
+  // A value the document names - the company, the version - which the backend fills in.
+  Variable,
 ]

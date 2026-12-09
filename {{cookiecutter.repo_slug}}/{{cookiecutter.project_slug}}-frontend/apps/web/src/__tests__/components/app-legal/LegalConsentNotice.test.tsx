@@ -3,22 +3,19 @@ import { LegalConsentNotice } from '@/components/app-legal/LegalConsentNotice'
 import { LanguageProvider } from '@/lib/LanguageContext'
 
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
+
+const DOCUMENTS = [{ slug: 'terms-of-service' }, { slug: 'privacy-policy', disclosesStorage: true }] as const
 
 describe('LegalConsentNotice', () => {
-  it('says nothing when the bake chose no documents to agree to', async () => {
-    vi.resetModules()
-    vi.doMock('@/legal/documents.json', () => ({ default: { documents: [] } }))
-    const { LegalConsentNotice: Notice } = await import('@/components/app-legal/LegalConsentNotice')
-
-    const { container } = render(<Notice />)
+  it('says nothing with no documents to agree to, none chosen or switched off', () => {
+    const { container } = render(<LegalConsentNotice documents={[]} />)
 
     expect(container.innerHTML).toBe('')
-    vi.doUnmock('@/legal/documents.json')
   })
 
   it('says continuing is agreeing, as one sentence with the documents listed in order', () => {
-    const { container } = render(<LegalConsentNotice />)
+    const { container } = render(<LegalConsentNotice documents={DOCUMENTS} />)
 
     expect(container.textContent).toBe(
       'By continuing, you agree to the Terms of Service (opens in a new tab) and Privacy Policy (opens in a new tab).'
@@ -26,7 +23,7 @@ describe('LegalConsentNotice', () => {
   })
 
   it("links every document to its page, in a new tab so the form isn't lost", () => {
-    render(<LegalConsentNotice />)
+    render(<LegalConsentNotice documents={DOCUMENTS} />)
 
     const terms = screen.getByRole('link', { name: /Terms of Service/ })
     expect(terms.getAttribute('href')).toBe('/docs/legal/terms-of-service')
@@ -35,7 +32,7 @@ describe('LegalConsentNotice', () => {
   })
 
   it("tells a screen reader a link opens a new tab, as part of the link's name", () => {
-    render(<LegalConsentNotice />)
+    render(<LegalConsentNotice documents={DOCUMENTS} />)
 
     expect(screen.getByRole('link', { name: 'Terms of Service (opens in a new tab)' })).toBeTruthy()
   })
@@ -44,7 +41,7 @@ describe('LegalConsentNotice', () => {
     // Spanish joins with "y"; the sentence stays English, the only catalog sure to have it.
     const { container } = render(
       <LanguageProvider language={'es' as never}>
-        <LegalConsentNotice />
+        <LegalConsentNotice documents={DOCUMENTS} />
       </LanguageProvider>
     )
 

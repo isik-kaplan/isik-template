@@ -32,11 +32,14 @@ test("the footer's cookie line leads to the disclosure on the document that carr
   await expect(page.getByRole('rowheader', { name: 'sessionid' })).toBeVisible()
 })
 
-test('with no documents there is no legal footer, and /docs/legal itself is a 404', async ({ page }) => {
+test('with no documents there are no legal links, but the cookie line still leads to the list', async ({ page }) => {
   test.skip(DOCUMENTS.length > 0, 'the bake chose documents')
 
   await page.goto('/auth/login')
   await expect(page.getByRole('navigation', { name: 'Legal' })).toHaveCount(0)
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Cookies and storage' }).click()
+  await expect(page).toHaveURL('/docs/storage')
+  await expect(page.getByRole('rowheader', { name: 'sessionid' })).toBeVisible()
   expect((await page.goto('/docs/legal'))?.status()).toBe(404)
 })
 
@@ -79,7 +82,7 @@ test('signing up records which version of each document the new account agreed t
   const found = await admin.request.get(`http://api.{{ cookiecutter.domain }}/v0/users/?search=${username}`)
   const [{ id }] = (await found.json()).results
   await admin.goto(`${ADMIN}/people/${id}`)
-  const agreed = admin.getByText('Agreed to').locator('xpath=following-sibling::dd[1]')
+  const agreed = admin.getByText('Agreed to').locator('xpath=following-sibling::span[1]')
   await expect(agreed).toContainText(/version \d+ \(en\)/)
   await admin.context().close()
 })

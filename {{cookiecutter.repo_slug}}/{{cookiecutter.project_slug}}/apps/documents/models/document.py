@@ -28,6 +28,9 @@ class Document(bases.AbstractDocument):
         verbose_name_plural = _("documents")
 
     def current_version(self):
-        """The published version numbered highest of those already in force: one may be published ahead of its date."""
+        """The published version labelled highest of those already in force: one may be published ahead of its date."""
         in_force = Q(effective_at__isnull=True) | Q(effective_at__lte=timezone.now())
-        return self.published_versions().filter(in_force).order_by("-number").first()
+        scheme = self.version_scheme()
+        return max(
+            self.published_versions().filter(in_force), key=lambda version: scheme.sort_key(version.label), default=None
+        )

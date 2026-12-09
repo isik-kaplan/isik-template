@@ -2,12 +2,16 @@
 
 import { useRouter } from 'next/navigation'
 
-import { useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
+import { VariablesPanel } from '@/components/app-admin/VariablesPanel'
 import { RichTextEditor } from '@/components/app/RichTextEditor'
+import type { RichTextVariable } from '@/components/app/VariableChip'
 import { Button } from '@/components/base/button'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/base/dialog'
 import { Input } from '@/components/base/input'
 import { Label } from '@/components/base/label'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/base/tabs'
 
 import { useClientTranslation } from '@/i18n/client'
 import { createApi } from '@/lib/apiClients'
@@ -19,7 +23,10 @@ import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
 
 import { useIdempotencyKey } from '@isikk/core/hooks'
 import { emptyRichText, isRichText } from '@isikk/core/richtext'
-import type { JSONContent } from '@tiptap/core'
+import type { Editor, JSONContent } from '@tiptap/core'
+
+// The libraries the text's field takes from (apps.common.libraries); uploads go into the first.
+const TEXT_LIBRARIES = [{% if cookiecutter.legal_documents != "none" %}'legal', {% endif %}'shared']
 
 type Version = ApiType<'DocumentVersion'>
 type Text = ApiType<'DocumentText'>
@@ -31,7 +38,13 @@ function localInput(iso: string | null | undefined): string {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
 }
 
-/** A version's texts, one editor per language; while a draft, the permission's holders save, publish or delete it. */
+// A language named in itself, as the language switcher names it: English, Türkçe.
+function languageName(code: string): string {
+  return String(new Intl.DisplayNames([code], { type: 'language' }).of(code))
+}
+
+/** A version's texts, a tab per language over a page each, and the version itself beside them; while a draft, the
+ *  permission's holders save, publish or delete it. */
 export function LegalVersionEditor({
   version,
   etag,
@@ -51,8 +64,13 @@ export function LegalVersionEditor({
   const saving = useIdempotencyKey()
   const publishing = useIdempotencyKey()
   const deleting = useIdempotencyKey()
+  const uploading = useIdempotencyKey()
   const api = () => createApi(apiOrigin())
   const byLanguage = Object.fromEntries(texts.map((entry) => [entry.text.language, entry]))
+  // Every text of a version names the same variables, so any saved one says what they are.
+  const variables = (texts.find((entry) => entry.text.variables?.length)?.text.variables ?? []) as RichTextVariable[]
+  const [writing, setWriting] = useState(languages[0])
+  const editors = useRef<Record<string, Editor>>({})
   const [docs, setDocs] = useState<Record<string, JSONContent>>(() =>
     Object.fromEntries(
       languages.map((language) => {
@@ -62,8 +80,10 @@ export function LegalVersionEditor({
     )
   )
   const [markdown, setMarkdown] = useState<Record<string, string>>({})
+  const [previewing, setPreviewing] = useState(false)
   const [note, setNote] = useState(version.note ?? '')
   const [effectiveAt, setEffectiveAt] = useState(localInput(version.effective_at))
+  const [reaccept, setReaccept] = useState(version.requires_reacceptance)
   const settled = {
     success: t('auth:documentsSaved'),
     failure: t('auth:documentsSaveError'),
@@ -74,10 +94,27 @@ export function LegalVersionEditor({
     router.refresh()
   }
 
+  // Into the text's own library, for its own field; the same file sent again after a lost answer is one upload.
   async function uploadImage(file: File) {
-    const { data } = await api().uploadAttachment(file)
-    return data ? { id: data.id, url: attachmentUrl(apiOrigin(), data.id) } : null
+    const into = { libraries: [TEXT_LIBRARIES[0]], field: 'documents.DocumentText.body' }
+    const key = uploading.keyFor({ name: file.name, size: file.size, modified: file.lastModified })
+    const { data } = await api().uploadAttachment(file, into, key)
+    if (!data) return null
+    uploading.used()
+    return { id: data.id, url: attachmentUrl(apiOrigin(), data.id) }
   }
+  // The libraries a legal text may show images from (DocumentText.body's), so a pick is never refused on save.
+  const findLibraryImages = useCallback(async (search: string, page: number) => {
+    const { data } = await createApi(apiOrigin()).attachments({
+      content_type: 'image/*',
+      search: search || undefined,
+      page,
+    })
+    const images = (data?.results ?? [])
+      .filter((attachment) => attachment.libraries.some((library) => TEXT_LIBRARIES.includes(library)))
+      .map((attachment) => ({ ...attachment, url: attachmentUrl(apiOrigin(), attachment.id) }))
+    return { images, pages: data?.total_pages ?? 0 }
+  }, [])
 
   async function saveText(language: string, changes: { body: unknown } | { markdown: string }) {
     const existing = byLanguage[language]
@@ -96,7 +133,11 @@ export function LegalVersionEditor({
   }
 
   async function saveVersion() {
-    const changes = { note, effective_at: effectiveAt ? new Date(effectiveAt).toISOString() : null }
+    const changes = {
+      note,
+      effective_at: effectiveAt ? new Date(effectiveAt).toISOString() : null,
+      requires_reacceptance: reaccept,
+    }
     await submit(
       (headers) => api().updateDocumentVersion(version.id, changes, { ...headers, ...saving.headerFor(changes) }),
       { ...settled, etag, onSuccess: refreshed(saving) }
@@ -104,118 +145,205 @@ export function LegalVersionEditor({
   }
 
   return (
-    <div className="flex flex-col gap-8">
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="version_note">{t('auth:documentsNoteLabel')}</Label>
-          <Input
-            id="version_note"
-            value={note}
-            disabled={!mayManage}
-            onChange={(event) => setNote(event.target.value)}
-          />
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <Tabs value={writing} onValueChange={(value) => setWriting(value as string)} className="min-w-0 gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <TabsList>
+            {languages.map((language) => (
+              <TabsTrigger key={language} value={language}>
+                {languageName(language)}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+          {/* Only where there is something to write: read only, the text already shows as it reads. */}
+          {mayManage && (
+            <div role="group" aria-label={t('auth:documentsViewLabel')} className="flex border border-border">
+              {[false, true].map((preview) => (
+                <Button
+                  key={String(preview)}
+                  variant={previewing === preview ? 'secondary' : 'ghost'}
+                  size="sm"
+                  aria-pressed={previewing === preview}
+                  onClick={() => setPreviewing(preview)}
+                >
+                  {preview ? t('auth:documentsPreview') : t('auth:documentsWrite')}
+                </Button>
+              ))}
+            </div>
+          )}
         </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="version_effective_at">{t('auth:documentsEffectiveAtLabel')}</Label>
-          <Input
-            id="version_effective_at"
-            type="datetime-local"
-            value={effectiveAt}
-            disabled={!mayManage}
-            onChange={(event) => setEffectiveAt(event.target.value)}
-          />
-        </div>
-        {mayManage && (
-          <div>
-            <Button variant="outline" disabled={isSubmitting} onClick={() => void saveVersion()}>
-              {t('auth:documentsSave')}
-            </Button>
+        {languages.map((language) => (
+          // Kept mounted, so switching tabs keeps each text's unsaved changes and its undo history.
+          <TabsContent key={language} value={language} keepMounted>
+            {/* Mounted afresh each time, so it shows the text as it stands, unsaved changes and all, in the editor's
+                place and at its width. */}
+            {previewing && (
+              <RichTextEditor
+                content={docs[language]}
+                editable={false}
+                label={t('auth:documentsPreviewLabel', { language })}
+                variables={variables}
+              />
+            )}
+            {/* Hidden rather than unmounted, so the undo history outlasts a look at the preview. */}
+            <div hidden={previewing}>
+              <RichTextEditor
+                content={docs[language]}
+                editable={mayManage}
+                label={t('auth:documentsTextLabel', { language })}
+                onChange={(doc) => setDocs((current) => ({ ...current, [language]: doc }))}
+                uploadImage={mayManage ? uploadImage : undefined}
+                pickImage={mayManage ? findLibraryImages : undefined}
+                variables={mayManage ? variables : undefined}
+                onReady={
+                  mayManage
+                    ? (editor) => {
+                        editors.current[language] = editor
+                      }
+                    : undefined
+                }
+                actions={
+                  mayManage && (
+                    <>
+                      <Dialog>
+                        <DialogTrigger render={<Button variant="ghost" size="sm" />}>
+                          {t('auth:documentsImportOpen')}
+                        </DialogTrigger>
+                        <DialogContent>
+                          <DialogHeader>
+                            <DialogTitle>{t('auth:documentsImportOpen')}</DialogTitle>
+                          </DialogHeader>
+                          <Label htmlFor={`markdown_${language}`}>{t('auth:documentsImportLabel', { language })}</Label>
+                          <textarea
+                            id={`markdown_${language}`}
+                            className="min-h-48 border border-border bg-transparent p-3 font-mono text-sm"
+                            value={markdown[language] ?? ''}
+                            onChange={(event) =>
+                              setMarkdown((current) => ({ ...current, [language]: event.target.value }))
+                            }
+                          />
+                          <DialogFooter>
+                            <Button
+                              disabled={isSubmitting || !markdown[language]?.trim()}
+                              onClick={() => void saveText(language, { markdown: markdown[language] })}
+                            >
+                              {t('auth:documentsImport')}
+                            </Button>
+                          </DialogFooter>
+                        </DialogContent>
+                      </Dialog>
+                      <Button
+                        size="sm"
+                        disabled={isSubmitting}
+                        onClick={() => void saveText(language, { body: { format: 'tiptap', doc: docs[language] } })}
+                      >
+                        {t('auth:documentsSave')}
+                      </Button>
+                    </>
+                  )
+                }
+              />
+            </div>
+          </TabsContent>
+        ))}
+      </Tabs>
+      <div className="flex flex-col gap-6 self-start">
+        <aside
+          aria-label={t('auth:documentsVersionPanel')}
+          className="flex flex-col gap-4 self-start border border-border bg-card p-4"
+        >
+          <h2 className="font-heading text-sm font-semibold">{t('auth:documentsVersionPanel')}</h2>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="version_note">{t('auth:documentsNoteLabel')}</Label>
+            <Input
+              id="version_note"
+              value={note}
+              disabled={!mayManage}
+              onChange={(event) => setNote(event.target.value)}
+            />
           </div>
-        )}
-      </div>
-      {languages.map((language) => (
-        <section key={language} className="flex flex-col gap-3" aria-label={t('auth:documentsTextLabel', { language })}>
-          <h2 className="font-semibold">{t('auth:documentsTextLabel', { language })}</h2>
-          <RichTextEditor
-            content={docs[language]}
-            editable={mayManage}
-            label={t('auth:documentsTextLabel', { language })}
-            onChange={(doc) => setDocs((current) => ({ ...current, [language]: doc }))}
-            uploadImage={mayManage ? uploadImage : undefined}
-          />
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="version_effective_at">{t('auth:documentsEffectiveAtLabel')}</Label>
+            <Input
+              id="version_effective_at"
+              type="datetime-local"
+              value={effectiveAt}
+              disabled={!mayManage}
+              onChange={(event) => setEffectiveAt(event.target.value)}
+            />
+          </div>
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={reaccept}
+              disabled={!mayManage}
+              onChange={(event) => setReaccept(event.target.checked)}
+            />
+            {t('auth:documentsReacceptanceField')}
+          </label>
           {mayManage && (
             <>
-              <div>
+              <Button variant="outline" disabled={isSubmitting} onClick={() => void saveVersion()}>
+                {t('auth:documentsSave')}
+              </Button>
+              <div className="flex flex-col gap-2 border-t border-border pt-4">
                 <Button
-                  disabled={isSubmitting}
-                  onClick={() => void saveText(language, { body: { format: 'tiptap', doc: docs[language] } })}
+                  disabled={isSubmitting || texts.length === 0}
+                  onClick={() =>
+                    submit(
+                      (headers) =>
+                        api().publishDocumentVersion(version.id, { ...headers, ...publishing.headerFor(null) }),
+                      {
+                        success: t('auth:documentsPublished'),
+                        failure: t('auth:documentsPublishError'),
+                        etag,
+                        onStale: () => router.refresh(),
+                        onSuccess: refreshed(publishing),
+                      }
+                    )
+                  }
                 >
-                  {t('auth:documentsSave')}
+                  {t('auth:documentsPublish')}
                 </Button>
-              </div>
-              <Label htmlFor={`markdown_${language}`}>{t('auth:documentsImportLabel', { language })}</Label>
-              <textarea
-                id={`markdown_${language}`}
-                className="min-h-24 rounded-md border border-border bg-transparent p-3 font-mono text-sm"
-                value={markdown[language] ?? ''}
-                onChange={(event) => setMarkdown((current) => ({ ...current, [language]: event.target.value }))}
-              />
-              <div>
                 <Button
-                  variant="outline"
-                  disabled={isSubmitting || !markdown[language]?.trim()}
-                  onClick={() => void saveText(language, { markdown: markdown[language] })}
+                  variant="destructive"
+                  disabled={isSubmitting}
+                  onClick={() =>
+                    submit(
+                      (headers) => api().deleteDocumentVersion(version.id, { ...headers, ...deleting.headerFor(null) }),
+                      {
+                        success: t('auth:documentsDeleted'),
+                        failure: t('auth:documentsDeleteError'),
+                        etag,
+                        leavesOnSuccess: true,
+                        onStale: () => router.refresh(),
+                        onSuccess: () => {
+                          deleting.used()
+                          router.push('/documents')
+                        },
+                      }
+                    )
+                  }
                 >
-                  {t('auth:documentsImport')}
+                  {t('auth:documentsDelete')}
                 </Button>
               </div>
             </>
           )}
-        </section>
-      ))}
-      {mayManage && (
-        <div className="flex flex-wrap gap-3">
-          <Button
-            disabled={isSubmitting || texts.length === 0}
-            onClick={() =>
-              submit(
-                (headers) => api().publishDocumentVersion(version.id, { ...headers, ...publishing.headerFor(null) }),
-                {
-                  success: t('auth:documentsPublished'),
-                  failure: t('auth:documentsPublishError'),
-                  etag,
-                  onStale: () => router.refresh(),
-                  onSuccess: refreshed(publishing),
-                }
-              )
+        </aside>
+        {variables.length > 0 && (
+          <VariablesPanel
+            variables={variables}
+            onInsert={
+              mayManage
+                ? (name) =>
+                    editors.current[writing]?.chain().focus().insertContent({ type: 'variable', attrs: { name } }).run()
+                : undefined
             }
-          >
-            {t('auth:documentsPublish')}
-          </Button>
-          <Button
-            variant="destructive"
-            disabled={isSubmitting}
-            onClick={() =>
-              submit(
-                (headers) => api().deleteDocumentVersion(version.id, { ...headers, ...deleting.headerFor(null) }),
-                {
-                  success: t('auth:documentsDeleted'),
-                  failure: t('auth:documentsDeleteError'),
-                  etag,
-                  leavesOnSuccess: true,
-                  onStale: () => router.refresh(),
-                  onSuccess: () => {
-                    deleting.used()
-                    router.push('/documents')
-                  },
-                }
-              )
-            }
-          >
-            {t('auth:documentsDelete')}
-          </Button>
-        </div>
-      )}
+          />
+        )}
+      </div>
     </div>
   )
 }

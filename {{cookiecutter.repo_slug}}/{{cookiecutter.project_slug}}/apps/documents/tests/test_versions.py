@@ -7,14 +7,17 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from isik.django.apps.documents.choices import Status
+from isik.django.apps.documents.versioning import INTEGER, SEMVER
 
 from apps.common.links import api_path
+from apps.documents.models.document import Document
 from apps.documents.models.document_version import DocumentVersion
 from apps.documents.tests.conftest import published, tiptap
 from conftest import versioned
 
 
 VERSIONS = api_path("documents:document-versions-list")
+NEXT_LABEL = api_path("documents:document-versions-next-label")
 REFUSED = "Only staff may see this, and changing it takes its own permission."
 
 
@@ -36,7 +39,7 @@ def test_staff_read_every_version_drafts_included_narrowed_by_document(client, l
     terms = client.get(VERSIONS, {"document": "terms-of-service"}).json()["results"]
 
     assert len(every) == 3
-    assert [(version["number"], version["status"]) for version in terms] == [(2, "draft"), (1, "published")]
+    assert [(version["label"], version["status"]) for version in terms] == [("2", "draft"), ("1", "published")]
     assert terms[0]["note"] == "Next" and terms[0]["texts"] == [{"id": str(draft.texts.get().pk), "language": "en"}]
 
 
@@ -75,7 +78,8 @@ def test_a_new_draft_of_a_document_not_yet_written_starts_empty(client, writer):
 
     assert response.status_code == 201
     body = response.json()
-    assert (body["number"], body["status"], body["texts"], body["note"]) == (1, "draft", [], "First")
+    assert (body["label"], body["status"], body["texts"], body["note"]) == ("1", "draft", [], "First")
+    assert body["requires_reacceptance"] is True
 
 
 @pytest.mark.django_db
@@ -85,12 +89,12 @@ def test_a_draft_from_a_version_copies_its_texts_and_takes_its_date(client, writ
 
     response = client.post(
         VERSIONS,
-        {"document": "terms-of-service", "from_version": 1, "effective_at": when.isoformat()},
+        {"document": "terms-of-service", "from_version": "1", "effective_at": when.isoformat()},
         content_type="application/json",
     )
 
     draft = DocumentVersion.objects.get(pk=response.json()["id"])
-    assert (draft.number, draft.effective_at, draft.note) == (2, when, "")
+    assert (draft.label, draft.effective_at, draft.note) == ("2", when, "")
     assert draft.texts.get().body == tiptap("Old.")
 
 
@@ -99,13 +103,116 @@ def test_a_draft_from_a_version_the_document_does_not_have_is_refused(client, wr
     published()
 
     response = client.post(
-        VERSIONS, {"document": "terms-of-service", "from_version": 9}, content_type="application/json"
+        VERSIONS, {"document": "terms-of-service", "from_version": "9"}, content_type="application/json"
     )
 
     assert response.status_code == 400
     assert response.json()["from_version"] == [
-        {"message": "The document has no version of that number.", "code": "invalid"}
+        {"message": "The document has no version of that label.", "code": "invalid"}
     ]
+
+
+@pytest.mark.django_db
+def test_a_draft_takes_the_label_it_is_given_and_whether_it_asks_people_again(client, writer):
+    published()
+
+    response = client.post(
+        VERSIONS,
+        {"document": "terms-of-service", "label": "5", "requires_reacceptance": False},
+        content_type="application/json",
+    )
+
+    assert response.status_code == 201
+    assert (response.json()["label"], response.json()["requires_reacceptance"]) == ("5", False)
+    draft = DocumentVersion.objects.get(pk=response.json()["id"])
+    assert (draft.label, draft.requires_reacceptance) == ("5", False)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(("label", "code"), [("1", "label_not_higher"), ("1.0", "label")])
+def test_a_label_not_after_every_other_or_not_of_the_scheme_is_refused(client, writer, label, code):
+    published()
+
+    response = client.post(VERSIONS, {"document": "terms-of-service", "label": label}, content_type="application/json")
+
+    assert response.status_code == 400
+    assert response.json()["code"] == code
+    assert DocumentVersion.objects.count() == 1
+
+
+@pytest.mark.django_db
+def test_a_draft_of_a_document_labelled_by_hand_needs_its_label(client, writer, monkeypatch):
+    monkeypatch.setattr(Document, "versioning", SEMVER)
+
+    refused = client.post(VERSIONS, {"document": "terms-of-service"}, content_type="application/json")
+    given = client.post(VERSIONS, {"document": "terms-of-service", "label": "1.0.0"}, content_type="application/json")
+
+    assert refused.status_code == 400
+    assert refused.json() == {
+        "detail": "terms-of-service's versions are labelled by hand - give the draft its label.",
+        "code": "label_required",
+    }
+    assert (given.status_code, given.json()["label"]) == (201, "1.0.0")
+
+
+@pytest.mark.django_db
+def test_a_draft_keeps_its_label(client, writer):
+    draft = published().new_draft()
+
+    response = client.patch(_detail(draft), {"label": "7"}, content_type="application/json", headers=versioned(draft))
+
+    assert response.status_code == 400
+    assert response.json()["label"] == [{"message": "A version keeps the label it started with.", "code": "invalid"}]
+
+
+@pytest.mark.django_db
+def test_a_draft_changes_whether_it_asks_people_again(client, writer):
+    draft = published().new_draft()
+
+    response = client.patch(
+        _detail(draft), {"requires_reacceptance": False}, content_type="application/json", headers=versioned(draft)
+    )
+
+    assert response.status_code == 200
+    draft.refresh_from_db()
+    assert draft.requires_reacceptance is False
+
+
+@pytest.mark.django_db
+def test_the_next_label_counts_on_from_the_highest(client, looking):
+    assert client.get(NEXT_LABEL, {"document": "terms-of-service"}).json() == {
+        "document": "terms-of-service",
+        "next_label": "1",
+    }
+    published().new_draft()
+
+    assert client.get(NEXT_LABEL, {"document": "terms-of-service"}).json()["next_label"] == "3"
+
+
+@pytest.mark.django_db
+def test_the_next_label_is_null_where_labels_are_typed_in(client, looking, monkeypatch):
+    monkeypatch.setattr(Document, "versioning", SEMVER)
+    published(label="1.0.0")
+
+    assert client.get(NEXT_LABEL, {"document": "terms-of-service"}).json()["next_label"] is None
+
+
+@pytest.mark.django_db
+def test_a_document_with_no_row_yet_still_says_its_own_scheme(client, looking, monkeypatch):
+    """A project may label some of its documents otherwise, by their key."""
+    monkeypatch.setattr(
+        Document, "version_scheme", lambda document: SEMVER if document.key == "house-rules" else INTEGER
+    )
+
+    assert client.get(NEXT_LABEL, {"document": "house-rules"}).json() == {"document": "house-rules", "next_label": None}
+
+
+@pytest.mark.django_db
+def test_the_next_label_names_its_document(client, looking):
+    response = client.get(NEXT_LABEL)
+
+    assert response.status_code == 400
+    assert response.json()["document"] == [{"message": "Name the document.", "code": "invalid"}]
 
 
 @pytest.mark.django_db
@@ -154,13 +261,13 @@ def test_naming_its_own_document_or_a_source_again_changes_nothing(client, write
 
     response = client.patch(
         _detail(draft),
-        {"document": "terms-of-service", "from_version": 1, "note": "Same"},
+        {"document": "terms-of-service", "label": "2", "from_version": "1", "note": "Same"},
         content_type="application/json",
         headers=versioned(draft),
     )
 
     assert response.status_code == 200
-    assert response.json()["number"] == 2
+    assert response.json()["label"] == "2"
 
 
 @pytest.mark.django_db

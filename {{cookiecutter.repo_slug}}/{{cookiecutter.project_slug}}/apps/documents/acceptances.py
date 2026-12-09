@@ -1,5 +1,6 @@
 """What a new account agrees to by signing up: every legal document's version in force, in the language it was shown."""
 
+from django.conf import settings
 from django.db import transaction
 from django.utils import translation
 
@@ -8,7 +9,10 @@ from apps.documents.models.document import Document
 
 
 def accept_documents_in_force(user):
-    """One acceptance per document with a version in force; none while nothing is published."""
+    """One acceptance per document with a version in force; none while nothing is published, or while the legal
+    documents are off."""
+    if not settings.LEGAL_DOCUMENTS_ENABLED:
+        return
     language = user.language or translation.get_language()
     # Legal documents alone: a help page is read, not agreed to.
     for document in Document.objects.filter(kind=Document.Kind.LEGAL):

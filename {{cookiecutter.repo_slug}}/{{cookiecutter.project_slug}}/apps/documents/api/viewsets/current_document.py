@@ -9,6 +9,7 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
 
+from apps.documents.api.legal_switch import WhileLegalDocumentsAreOn
 from apps.documents.api.serializers.current_document import CurrentDocumentSerializer
 from apps.documents.models.document import Document
 
@@ -18,7 +19,7 @@ AS = OpenApiParameter("as", str, enum=["md", "txt", "json"], description="md (th
 DOWNLOADS = {"md": ("text/markdown", "md"), "txt": ("text/plain", "txt"), "json": ("application/json", "json")}
 
 
-class CurrentDocumentViewSet(viewsets.ViewSet):
+class CurrentDocumentViewSet(WhileLegalDocumentsAreOn, viewsets.ViewSet):
     """The legal documents as anyone reads them: the version in force, and every published one to download."""
 
     endpoint = "documents"
@@ -31,29 +32,39 @@ class CurrentDocumentViewSet(viewsets.ViewSet):
             raise NotFound()
         return text
 
-    @extend_schema(parameters=[LANGUAGE], responses=CurrentDocumentSerializer)
-    def retrieve(self, request, key):
-        document = Document.objects.filter(key=key).first()
-        version = document and document.current_version()
+    def _read(self, version, request, key):
         if version is None:
             raise NotFound()
         text = self._text(version, request)
-        current = {
+        read = {
             "key": key,
-            "number": version.number,
+            "label": version.label,
+            "requires_reacceptance": version.requires_reacceptance,
             "effective_at": version.effective_at,
             "published_at": version.updated_at,
             "language": text.language,
-            "markdown": text._meta.get_field("body").to_markdown(text.body),
+            "markdown": text._meta.get_field("body").render_markdown(text),
         }
-        return Response(CurrentDocumentSerializer(current).data)
+        return Response(CurrentDocumentSerializer(read).data)
+
+    @extend_schema(parameters=[LANGUAGE], responses=CurrentDocumentSerializer)
+    def retrieve(self, request, key):
+        document = Document.objects.filter(key=key).first()
+        return self._read(document and document.current_version(), request, key)
+
+    @extend_schema(parameters=[LANGUAGE], responses=CurrentDocumentSerializer)
+    @action(detail=True, methods=["get"], url_path=r"versions/(?P<label>[^/]+)")
+    def version(self, request, key, label):
+        """One published version, whether or not it is in force, so a link to what somebody agreed to keeps working."""
+        document = Document.objects.filter(key=key).first()
+        return self._read(document and document.published_versions().filter(label=label).first(), request, key)
 
     @extend_schema(parameters=[LANGUAGE, AS], responses={(200, "*/*"): OpenApiTypes.BINARY})
-    @action(detail=True, methods=["get"], url_path=r"versions/(?P<number>\d+)/download")
-    def download(self, request, key, number):
+    @action(detail=True, methods=["get"], url_path=r"versions/(?P<label>[^/]+)/download")
+    def download(self, request, key, label):
         """A published version as a file, so what somebody agreed to can be kept."""
         version = Document.objects.filter(key=key).first()
-        version = version and version.published_versions().filter(number=number).first()
+        version = version and version.published_versions().filter(label=label).first()
         if version is None:
             raise NotFound()
         text = self._text(version, request)
@@ -61,9 +72,14 @@ class CurrentDocumentViewSet(viewsets.ViewSet):
         if kind not in DOWNLOADS:
             raise NotFound()
         field = text._meta.get_field("body")
-        content = {"md": field.to_markdown, "txt": field.to_text, "json": lambda body: json.dumps(body, indent=2)}[kind]
+        # Each with its variables' values in place, the JSON as the full document with them.
+        content = {
+            "md": field.render_markdown,
+            "txt": field.render_text,
+            "json": lambda row: json.dumps(field.render_json(row), indent=2),
+        }[kind]
         media_type, extension = DOWNLOADS[kind]
-        response = HttpResponse(content(text.body), content_type=f"{media_type}; charset=utf-8")
-        filename = f"{key}-v{version.number}-{text.language}.{extension}"
+        response = HttpResponse(content(text), content_type=f"{media_type}; charset=utf-8")
+        filename = f"{key}-v{version.label}-{text.language}.{extension}"
         response["Content-Disposition"] = content_disposition_header(True, filename)
         return response

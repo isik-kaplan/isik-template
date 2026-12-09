@@ -4,7 +4,8 @@ import { LEGAL_DOCUMENTS } from '@/lib/legalDocuments'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/config/public', () => ({ CONFIG: { DOMAIN: 'example.test' } }))
+const CONFIG = vi.hoisted(() => ({ LEGAL_DOCUMENTS: { ENABLED: true }, DOMAIN: 'example.test' }))
+vi.mock('@/config/public', () => ({ CONFIG }))
 const getLanguage = vi.fn()
 vi.mock('@/lib/getSession', () => ({ getLanguage: () => getLanguage() }))
 const currentDocument = vi.fn()
@@ -25,7 +26,8 @@ const API = 'https://api.example.test'
 const current = (fields: object = {}) => ({
   data: {
     key: 'terms-of-service',
-    number: 3,
+    label: '3',
+    requires_reacceptance: true,
     effective_at: null,
     published_at: '2026-03-01T12:00:00Z',
     language: 'en',
@@ -70,6 +72,42 @@ describe('DocumentPage', () => {
     expect(screen.getByText('Version 3, in force since April 2, 2026.')).toBeTruthy()
   })
 
+  it('lists what is on the page beside the text, and links to this version for good', async () => {
+    currentDocument.mockResolvedValue(
+      current({ markdown: '# Terms\n\n## 1\\. Your account\n\ntext\n\n### Your data\n\n## 2\\. Ending' })
+    )
+
+    await pageFor('terms-of-service')
+
+    const contents = screen.getByRole('navigation', { name: 'On this page' })
+    expect(
+      Array.from(contents.querySelectorAll('li')).map((item) => [
+        item.textContent,
+        item.querySelector('a')!.getAttribute('href'),
+        item.className,
+      ])
+    ).toEqual([
+      ['1. Your account', '#1-your-account', 'pl-3'],
+      ['Your data', '#your-data', 'pl-6'],
+      ['2. Ending', '#2-ending', 'pl-3'],
+    ])
+    // Each entry lands on its heading.
+    expect(screen.getByRole('heading', { name: '1. Your account' }).id).toBe('1-your-account')
+    const version = screen.getByRole('region', { name: 'This version' })
+    expect(version.textContent).toContain('Version 3, in force since March 1, 2026.')
+    expect(screen.getByRole('link', { name: 'Link to this version' }).getAttribute('href')).toBe(
+      '/docs/legal/terms-of-service/v3'
+    )
+  })
+
+  it('lists no contents for a text without headings', async () => {
+    currentDocument.mockResolvedValue(current({ markdown: 'Just a paragraph.' }))
+
+    await pageFor('terms-of-service')
+
+    expect(screen.queryByRole('navigation', { name: 'On this page' })).toBeNull()
+  })
+
   it('offers the version as Markdown and as plain text, in the language shown', async () => {
     currentDocument.mockResolvedValue(current())
 
@@ -91,7 +129,7 @@ describe('DocumentPage', () => {
 
     await pageFor('terms-of-service')
 
-    expect(screen.getByRole('img', { name: 'logo' }).getAttribute('src')).toBe(`${API}/v0/attachments/abc/`)
+    expect(screen.getByRole('img', { name: 'logo' }).getAttribute('src')).toBe(`${API}/v0/attachments/abc/file/`)
     expect(screen.getByRole('link', { name: 'home' }).getAttribute('href')).toBe('https://example.test/')
     expect(screen.getByText('bad').getAttribute('href')).toBe('')
   })
@@ -117,6 +155,14 @@ describe('DocumentPage', () => {
     expect(currentDocument).toHaveBeenCalledWith('privacy-policy', 'xx')
     expect(screen.getByText(/isn't available in your language yet/)).toBeTruthy()
     expect(screen.getByRole('article').getAttribute('lang')).toBe('en')
+  })
+
+  it('is a 404 for every document while they are switched off, without asking the API', async () => {
+    CONFIG.LEGAL_DOCUMENTS.ENABLED = false
+
+    await expect(DocumentPage({ params: Promise.resolve({ doc: 'terms-of-service' }) })).rejects.toThrow('NOT_FOUND')
+    expect(currentDocument).not.toHaveBeenCalled()
+    CONFIG.LEGAL_DOCUMENTS.ENABLED = true
   })
 
   it('is a 404 for a slug the definition does not name, without asking the API', async () => {

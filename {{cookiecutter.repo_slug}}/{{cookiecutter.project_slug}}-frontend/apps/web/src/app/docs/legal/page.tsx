@@ -1,8 +1,9 @@
 import { notFound, redirect } from 'next/navigation'
 
-import { LEGAL_DOCUMENTS, legalHref } from '@/lib/legalDocuments'
+import { legalDocuments, legalHref } from '@/lib/legalDocuments'
 
 export default function LegalIndexPage() {
-  if (LEGAL_DOCUMENTS.length === 0) notFound()
-  redirect(legalHref(LEGAL_DOCUMENTS[0].slug))
+  const documents = legalDocuments()
+  if (documents.length === 0) notFound()
+  redirect(legalHref(documents[0].slug))
 }

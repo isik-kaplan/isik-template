@@ -1,3 +1,5 @@
+import type React from 'react'
+
 import { LegalVersionEditor } from '@/components/app-admin/LegalVersionEditor'
 
 import { apiOrigin } from '@/lib/apiOrigin'
@@ -12,8 +14,22 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 const refresh = vi.fn()
 const push = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push }) }))
+// What each stand-in editor was asked to put in, by its label.
+const inserted: Record<string, unknown[]> = {}
+function fakeEditor(label: string) {
+  const chain = {
+    focus: () => chain,
+    insertContent: (content: unknown) => {
+      ;(inserted[label] ??= []).push(content)
+      return chain
+    },
+    run: () => true,
+  }
+  return { chain: () => chain }
+}
 // The editor itself is RichTextEditor's to test: here, a stand-in that changes the document and uploads on a click.
 let uploaded: { id: string; url: string } | null | undefined
+let picked: unknown
 vi.mock('@/components/app/RichTextEditor', () => ({
   RichTextEditor: ({
     label,
@@ -21,14 +37,21 @@ vi.mock('@/components/app/RichTextEditor', () => ({
     editable,
     onChange,
     uploadImage,
+    pickImage,
+    actions,
+    onReady,
   }: {
     label: string
     content: unknown
     editable: boolean
     onChange: (doc: unknown) => void
     uploadImage?: (file: File) => Promise<{ id: string; url: string } | null>
+    pickImage?: (search: string, page: number) => Promise<unknown>
+    actions?: React.ReactNode
+    onReady?: (editor: unknown) => void
   }) => (
     <div>
+      {onReady && <button onClick={() => onReady(fakeEditor(label))}>ready {label}</button>}
       <p data-testid={label}>{JSON.stringify(content)}</p>
       {editable && <button onClick={() => onChange({ type: 'doc', content: [] })}>change {label}</button>}
       {uploadImage && (
@@ -36,6 +59,14 @@ vi.mock('@/components/app/RichTextEditor', () => ({
           upload {label}
         </button>
       )}
+      {uploadImage && (
+        <button onClick={async () => (uploaded = await uploadImage(new File(['yy'], 'y.png', { type: 'image/png' })))}>
+          upload another {label}
+        </button>
+      )}
+      {pickImage && <button onClick={async () => (picked = await pickImage('logo', 2))}>pick {label}</button>}
+      {pickImage && <button onClick={async () => (picked = await pickImage('', 1))}>browse {label}</button>}
+      {actions}
     </div>
   ),
 }))
@@ -44,7 +75,8 @@ type Props = Parameters<typeof LegalVersionEditor>[0]
 const VERSION = {
   id: 'v1',
   document: 'terms-of-service',
-  number: 2,
+  label: '2',
+  requires_reacceptance: true,
   note: 'Clearer',
   status: 'draft',
   effective_at: null,
@@ -80,6 +112,18 @@ async function sent(fetchMock: ReturnType<typeof vi.fn>) {
   }
 }
 
+// An error thrown in a click handler fails the test it was thrown in, rather than going uncaught.
+const thrown: unknown[] = []
+const keep = (event: ErrorEvent) => {
+  thrown.push(event.error)
+  event.preventDefault()
+}
+beforeEach(() => window.addEventListener('error', keep))
+afterEach(() => {
+  window.removeEventListener('error', keep)
+  expect(thrown.splice(0)).toEqual([])
+})
+
 describe('LegalVersionEditor', () => {
   const originalFetch = globalThis.fetch
 
@@ -106,7 +150,7 @@ describe('LegalVersionEditor', () => {
     editor()
 
     await userEvent.click(screen.getByRole('button', { name: 'change Text in en' }))
-    await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[1])
+    await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
 
     expect(await sent(fetchMock)).toEqual({
       method: 'PATCH',
@@ -122,7 +166,8 @@ describe('LegalVersionEditor', () => {
     const fetchMock = answering({}, 201)
     editor()
 
-    await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[2])
+    await userEvent.click(screen.getByRole('tab', { name: 'Türkçe' }))
+    await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
 
     const request = await sent(fetchMock)
     expect([request.method, request.path]).toEqual(['POST', '/v0/document-texts/'])
@@ -137,28 +182,35 @@ describe('LegalVersionEditor', () => {
   it('reads pasted Markdown into a text, once there is some', async () => {
     const fetchMock = answering()
     editor()
-    const read = screen.getAllByRole('button', { name: 'Read Markdown' })[0]
+    await userEvent.click(screen.getAllByRole('button', { name: 'Import Markdown' })[0])
+    const read = await screen.findByRole('button', { name: 'Read Markdown' })
     expect(read.hasAttribute('disabled')).toBe(true)
 
-    fireEvent.change(screen.getByLabelText('Or read Markdown into the en text'), { target: { value: '# Terms' } })
+    const box = screen.getByLabelText('Or read Markdown into the en text') as HTMLTextAreaElement
+    fireEvent.change(box, { target: { value: '# Terms' } })
+    expect(box.value).toBe('# Terms')
     await userEvent.click(read)
 
     expect(JSON.parse((await sent(fetchMock)).body!)).toEqual({ markdown: '# Terms' })
   })
 
-  it('saves what changed and when it comes into force, as an instant', async () => {
+  it('saves what changed, when it comes into force, as an instant, and whether people agree again', async () => {
     const fetchMock = answering()
     editor()
 
     fireEvent.change(screen.getByLabelText('What changed'), { target: { value: 'Shorter' } })
     fireEvent.change(screen.getByLabelText(/In force from/), { target: { value: '2026-05-01T09:30' } })
-    await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
+    const reaccept = screen.getByLabelText('People must agree to it again') as HTMLInputElement
+    expect(reaccept.checked).toBe(true)
+    await userEvent.click(reaccept)
+    await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[1])
 
     const request = await sent(fetchMock)
     expect([request.method, request.path, request.ifMatch]).toEqual(['PATCH', '/v0/document-versions/v1/', '"v1-1"'])
     expect(JSON.parse(request.body!)).toEqual({
       note: 'Shorter',
       effective_at: new Date('2026-05-01T09:30').toISOString(),
+      requires_reacceptance: false,
     })
   })
 
@@ -173,9 +225,13 @@ describe('LegalVersionEditor', () => {
     expect((screen.getByLabelText('What changed') as HTMLInputElement).value).toBe('')
 
     fireEvent.change(date, { target: { value: '' } })
-    await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
+    await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[1])
 
-    expect(JSON.parse((await sent(fetchMock)).body!)).toEqual({ note: '', effective_at: null })
+    expect(JSON.parse((await sent(fetchMock)).body!)).toEqual({
+      note: '',
+      effective_at: null,
+      requires_reacceptance: true,
+    })
   })
 
   it('publishes the draft', async () => {
@@ -194,13 +250,19 @@ describe('LegalVersionEditor', () => {
     expect(refresh).toHaveBeenCalled()
   })
 
-  it("names each language's section and heading, and opens the Markdown box and the date empty", () => {
+  it('tabs each language by its own name, opens on the first, and opens the Markdown box and the date empty', async () => {
     editor()
 
-    expect(screen.getByRole('region', { name: 'Text in tr' })).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'Text in en' })).toBeTruthy()
-    expect((screen.getByLabelText('Or read Markdown into the en text') as HTMLTextAreaElement).value).toBe('')
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['English', 'Türkçe'])
+    expect(screen.getByRole('tab', { name: 'English' }).getAttribute('aria-selected')).toBe('true')
+    // Both kept mounted, so a tab switched away from keeps what was typed in it.
+    expect(screen.getByTestId('Text in tr')).toBeTruthy()
+    const version = screen.getByRole('complementary', { name: 'This version' })
+    expect(version.querySelector('h2')?.textContent).toBe('This version')
     expect((screen.getByLabelText(/In force from/) as HTMLInputElement).value).toBe('')
+    await userEvent.click(screen.getAllByRole('button', { name: 'Import Markdown' })[0])
+    expect(((await screen.findByLabelText('Or read Markdown into the en text')) as HTMLTextAreaElement).value).toBe('')
+    expect(screen.getByRole('dialog', { name: 'Import Markdown' })).toBeTruthy()
   })
 
   it('shows a date in the zone of whoever reads it', () => {
@@ -213,16 +275,17 @@ describe('LegalVersionEditor', () => {
     )
   })
 
-  it('reads no Markdown that is only blank', () => {
+  it('reads no Markdown that is only blank', async () => {
     editor()
+    await userEvent.click(screen.getAllByRole('button', { name: 'Import Markdown' })[0])
 
-    fireEvent.change(screen.getByLabelText('Or read Markdown into the en text'), { target: { value: '   ' } })
+    fireEvent.change(await screen.findByLabelText('Or read Markdown into the en text'), { target: { value: '   ' } })
 
-    expect(screen.getAllByRole('button', { name: 'Read Markdown' })[0].hasAttribute('disabled')).toBe(true)
+    expect(screen.getByRole('button', { name: 'Read Markdown' }).hasAttribute('disabled')).toBe(true)
   })
 
   it.each([
-    ['Save', 1, "It couldn't be saved."],
+    ['Save', 0, "It couldn't be saved."],
     ['Publish', 0, "It couldn't be published."],
     ['Delete draft', 0, "The draft couldn't be deleted."],
   ])('says so in its own words when %s fails with nothing said', async (name, index, message) => {
@@ -235,7 +298,7 @@ describe('LegalVersionEditor', () => {
   })
 
   it.each([
-    ['Save', 1],
+    ['Save', 0],
     ['Publish', 0],
     ['Delete draft', 0],
   ])('reads the page again when %s finds it changed since', async (name, index) => {
@@ -284,6 +347,40 @@ describe('LegalVersionEditor', () => {
     expect(uploaded).toEqual({ id: 'a1', url: attachmentUrl(apiOrigin(), 'a1') })
   })
 
+  it('uploads into the legal library for the text field, under a key, a fresh one once the upload went through', async () => {
+    const fetchMock = answering({ id: 'a1' }, 201)
+    // What the form holds is the client's to test, in a real FormData: jsdom's can't be read back off a Request.
+    const append = vi.spyOn(FormData.prototype, 'append')
+    editor()
+
+    await userEvent.click(screen.getByRole('button', { name: 'upload Text in en' }))
+    await userEvent.click(screen.getByRole('button', { name: 'upload Text in en' }))
+
+    const [first, second] = (fetchMock.mock.calls as unknown as [Request][]).map(([request]) => request)
+    expect([first.method, new URL(first.url).pathname]).toEqual(['POST', '/v0/attachments/'])
+    expect(
+      append.mock.calls.slice(0, 3).map(([name, value]) => [name, typeof value === 'string' ? value : 'file'])
+    ).toEqual([
+      ['file', 'file'],
+      ['libraries', 'legal'],
+      ['field', 'documents.DocumentText.body'],
+    ])
+    expect(first.headers.get('Idempotency-Key')).toBeTruthy()
+    expect(second.headers.get('Idempotency-Key')).not.toBe(first.headers.get('Idempotency-Key'))
+    append.mockRestore()
+  })
+
+  it('uploads another file under a key of its own after a refused one', async () => {
+    const fetchMock = answering({}, 400)
+    editor()
+
+    await userEvent.click(screen.getByRole('button', { name: 'upload Text in en' }))
+    await userEvent.click(screen.getByRole('button', { name: 'upload another Text in en' }))
+
+    const [first, second] = (fetchMock.mock.calls as unknown as [Request][]).map(([request]) => request)
+    expect(second.headers.get('Idempotency-Key')).not.toBe(first.headers.get('Idempotency-Key'))
+  })
+
   it('hands the editor nothing when the upload is refused', async () => {
     answering({}, 400)
     editor()
@@ -296,9 +393,122 @@ describe('LegalVersionEditor', () => {
   it('shows a published version, or one the reader may not change, with nothing to do to it', () => {
     editor({ mayManage: false })
 
+    // Not even Write or Preview: with nothing to write, the text already shows as it reads.
     expect(screen.queryAllByRole('button')).toEqual([])
     expect(screen.queryByLabelText(/Or read Markdown/)).toBeNull()
     expect(screen.getByLabelText('What changed').hasAttribute('disabled')).toBe(true)
     expect(screen.getByLabelText(/In force from/).hasAttribute('disabled')).toBe(true)
+    expect(screen.getByLabelText('People must agree to it again').hasAttribute('disabled')).toBe(true)
+  })
+
+  it('previews the text as it stands, unsaved changes and all, keeping the editor and its history behind it', async () => {
+    editor()
+    const write = screen.getByRole('button', { name: 'Write' })
+    const preview = screen.getByRole('button', { name: 'Preview' })
+    expect(screen.getByRole('group', { name: 'Write or preview' })).toBeTruthy()
+    expect([write.getAttribute('aria-pressed'), preview.getAttribute('aria-pressed')]).toEqual(['true', 'false'])
+    expect([write.className, preview.className]).toEqual([
+      expect.stringContaining('bg-secondary'),
+      expect.stringContaining('hover:bg-muted'),
+    ])
+    expect(screen.queryByTestId('Preview of the text in en')).toBeNull()
+
+    await userEvent.click(screen.getByRole('button', { name: 'change Text in en' }))
+    await userEvent.click(preview)
+
+    expect([write.getAttribute('aria-pressed'), preview.getAttribute('aria-pressed')]).toEqual(['false', 'true'])
+    expect(screen.getByTestId('Preview of the text in en').textContent).toBe('{"type":"doc","content":[]}')
+    expect(screen.queryByRole('button', { name: 'change Preview of the text in en' })).toBeNull()
+    expect(preview.className).toContain('bg-secondary')
+    // The editor stays mounted, hidden.
+    expect(screen.getByTestId('Text in en').closest('[hidden]')).not.toBeNull()
+
+    await userEvent.click(write)
+    expect(screen.queryByTestId('Preview of the text in en')).toBeNull()
+    expect(screen.getByTestId('Text in en').closest('[hidden]')).toBeNull()
+  })
+
+  it("finds images in the legal texts' own libraries alone, searched and paged, served from the API", async () => {
+    const fetchMock = answering({
+      total_pages: 3,
+      results: [
+        { id: 'a1', name: 'logo.png', alt: 'Logo', libraries: ['shared'] },
+        { id: 'a2', name: 'brand.png', alt: '', libraries: ['brand'] },
+        { id: 'a3', name: 'seal.png', alt: '', libraries: ['brand', 'legal'] },
+      ],
+    })
+    editor()
+
+    await userEvent.click(screen.getByRole('button', { name: 'pick Text in en' }))
+
+    const url = new URL((fetchMock.mock.calls[0] as unknown as [Request])[0].url)
+    expect([url.pathname, url.searchParams.get('content_type'), url.searchParams.get('search')]).toEqual([
+      '/v0/attachments/',
+      'image/*',
+      'logo',
+    ])
+    expect(url.searchParams.get('page')).toBe('2')
+    expect(picked).toEqual({
+      images: [
+        { id: 'a1', name: 'logo.png', alt: 'Logo', libraries: ['shared'], url: attachmentUrl(apiOrigin(), 'a1') },
+        { id: 'a3', name: 'seal.png', alt: '', libraries: ['brand', 'legal'], url: attachmentUrl(apiOrigin(), 'a3') },
+      ],
+      pages: 3,
+    })
+  })
+
+  it('asks for no search at all when nothing is typed', async () => {
+    const fetchMock = answering({ total_pages: 1, results: [] })
+    editor()
+
+    await userEvent.click(screen.getByRole('button', { name: 'browse Text in en' }))
+
+    expect(new URL((fetchMock.mock.calls[0] as unknown as [Request])[0].url).searchParams.has('search')).toBe(false)
+  })
+
+  it('finds nothing, rather than failing, when the API answers with nothing', async () => {
+    answering({}, 500)
+    editor()
+
+    await userEvent.click(screen.getByRole('button', { name: 'pick Text in en' }))
+
+    expect(picked).toEqual({ images: [], pages: 0 })
+  })
+
+  it('offers no picking from the library to somebody who may not change the text', () => {
+    editor({ mayManage: false })
+
+    expect(screen.queryByRole('button', { name: 'pick Text in en' })).toBeNull()
+  })
+
+  it('shows what the text may name, and puts a variable in the text of the tab being written', async () => {
+    const variables = [
+      { name: 'company', label: 'Company name', snapshot: true, value: 'Acme', source: null, frozen_at: null },
+    ]
+    editor({ texts: [{ text: { ...EN, variables }, etag: '"t1-1"' }] as unknown as Props['texts'] })
+    // Before its editor is ready there is nowhere to put it, and nothing breaks.
+    await userEvent.click(screen.getByRole('button', { name: 'Insert' }))
+    await userEvent.click(screen.getByRole('button', { name: 'ready Text in en' }))
+    await userEvent.click(screen.getByRole('tab', { name: 'Türkçe' }))
+    await userEvent.click(screen.getByRole('button', { name: 'ready Text in tr' }))
+
+    expect(screen.getByRole('region', { name: 'Variables' }).textContent).toContain('Acme')
+    await userEvent.click(screen.getByRole('button', { name: 'Insert' }))
+
+    expect(inserted['Text in tr']).toEqual([{ type: 'variable', attrs: { name: 'company' } }])
+    expect(inserted['Text in en']).toBeUndefined()
+  })
+
+  it('names nothing while no saved text says what may be named, and offers no insert to whoever may not write', () => {
+    const { unmount } = editor()
+    expect(screen.queryByRole('region', { name: 'Variables' })).toBeNull()
+    unmount()
+
+    const variables = [
+      { name: 'company', label: 'Company name', snapshot: true, value: 'Acme', source: null, frozen_at: null },
+    ]
+    editor({ mayManage: false, texts: [{ text: { ...EN, variables }, etag: '"t1-1"' }] as unknown as Props['texts'] })
+    expect(screen.getByRole('region', { name: 'Variables' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Insert' })).toBeNull()
   })
 })

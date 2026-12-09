@@ -1,7 +1,11 @@
 from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils.translation import gettext_lazy as _
-from isik.django.apps.common.db.richtext.drf import RichTextModelSerializerMixin, RichTextSerializerField
+from isik.django.apps.common.db.richtext.drf import (
+    RichTextModelSerializerMixin,
+    RichTextSerializerField,
+    RichTextVariablesField,
+)
 from isik.django.apps.documents.choices import Status
 from rest_framework import serializers
 
@@ -18,6 +22,9 @@ class DocumentTextSerializer(RichTextModelSerializerMixin, BaseModelSerializer):
     )
     language = serializers.ChoiceField(choices=[code for code, _name in settings.LANGUAGES])
     body = RichTextSerializerField(required=False, help_text="The editor's document, tagged with its format.")
+    variables = RichTextVariablesField(
+        "body", help_text="What the body may name, each with its value or where it comes from."
+    )
     markdown = serializers.CharField(
         write_only=True,
         required=False,
@@ -27,7 +34,7 @@ class DocumentTextSerializer(RichTextModelSerializerMixin, BaseModelSerializer):
 
     class Meta:
         model = DocumentText
-        fields = ["id", "version", "language", "body", "markdown", "created_at", "updated_at"]
+        fields = ["id", "version", "language", "body", "variables", "markdown", "created_at", "updated_at"]
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
