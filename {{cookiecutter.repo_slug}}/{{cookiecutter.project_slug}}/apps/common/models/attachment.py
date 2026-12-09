@@ -3,8 +3,8 @@ from isik.django.apps.attachments import bases
 from isik.django.apps.common.db import track_events
 
 
-# Its history says who uploaded a file: one stored once may show in several people's texts.
-@track_events()
+# Its history says who uploaded, renamed or moved a file; the database moves unused_since as uses come and go.
+@track_events(exclude=bases.AbstractAttachment.BOOKKEEPING_FIELDS)
 class Attachment(bases.AbstractAttachment):
     class Meta(bases.AbstractAttachment.Meta):
         db_table = "common_attachment"
