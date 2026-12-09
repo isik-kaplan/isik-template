@@ -12,6 +12,8 @@ class WritableUserViewSet(UserViewSet):
 
     permission_classes = [IsAuthenticated]
     serializer_class = UserSerializer
+    # UserSerializer shows the language, so only the password is a hidden change here.
+    history_shows_change_of = ["password"]
     request_policies = []
     http_method_names = ["get", "post", "put", "patch", "delete", "head", "options"]
     exempt_from_registry = ViewSetRegistryExemption(
