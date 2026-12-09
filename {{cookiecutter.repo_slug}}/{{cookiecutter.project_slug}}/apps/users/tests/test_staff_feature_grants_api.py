@@ -5,7 +5,7 @@ from isik.django.apps.features.operations import grant
 from isik.django.apps.features.resolution import has_feature
 
 from apps.common.links import api_path
-from apps.features.models import {% if cookiecutter.personal_access_tokens == "excluded" and cookiecutter.webhooks != "users" %}Feature, {% endif %}FeatureGrant
+from apps.features.models import {% if cookiecutter.webhooks != "users" %}Feature, {% endif %}FeatureGrant
 from apps.users.models.user import User
 from apps.users.permission_rows import rows_named
 from apps.users.permissions import Permission
@@ -17,7 +17,7 @@ DECLARED = api_path("features:feature-grants-declared")
 
 def _feature():
     return str(next(iter(declarations.features)))
-{%- if cookiecutter.personal_access_tokens == "excluded" and cookiecutter.webhooks != "users" %}
+{%- if cookiecutter.webhooks != "users" %}
 
 
 @pytest.fixture(autouse=True)

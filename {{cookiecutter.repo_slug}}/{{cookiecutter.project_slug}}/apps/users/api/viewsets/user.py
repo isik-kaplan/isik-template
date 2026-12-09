@@ -36,8 +36,9 @@ class UserViewSet(ProvesWhoTheyAre, HistoryMixin, BaseModelViewSet):
     model = User
     endpoint = "users"
     serializer_class = ManagedUserSerializer
-    # Hidden fields whose changes still show in the history, as [None, None].
-    history_shows_change_of = ["password"]
+    # Hidden fields whose changes still show in the history, as [None, None]: the language is the one thing a person
+    # changes of their own under every name requirement.
+    history_shows_change_of = ["password", "language"]
     permission_classes = [
         IsAuthenticated,
         guarding(MayManageUsers, actions=["partial_update"], message=MayManageUsers.message),

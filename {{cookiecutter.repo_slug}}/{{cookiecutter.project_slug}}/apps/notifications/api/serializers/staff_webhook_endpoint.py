@@ -11,8 +11,7 @@ STANDINGS = ("parked", "active", "paused")
 class StaffWebhookEndpointSerializer(endpoint_serializer(Endpoint)):
     """An endpoint as staff see it: {% if cookiecutter.webhooks == "users" %}whose it is, {% endif %}its standing and when it was last sent anything,
     never its secret."""
-{%- if cookiecutter.webhooks == "users" %}
-
+{% if cookiecutter.webhooks == "users" %}
     owner_email = serializers.EmailField(source="owner.email", read_only=True)
 {%- endif %}
     standing = serializers.ChoiceField(choices=STANDINGS, read_only=True)

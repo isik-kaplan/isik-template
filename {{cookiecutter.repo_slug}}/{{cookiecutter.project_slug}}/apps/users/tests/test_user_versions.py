@@ -117,19 +117,18 @@ def test_changing_somebody_without_naming_a_version_is_refused(client, manager, 
 @pytest.mark.django_db
 def test_two_tabs_on_your_own_profile_cannot_overwrite_each_other(client, signed_in, a_second_language):
     read = versioned(signed_in)
-    assert _patch(client, api_path("users:users-me"), {"first_name": "Alice"}, read).status_code == 200
+    assert _patch(client, api_path("users:users-me"), {"language": "tr"}, read).status_code == 200
 
-    response = _patch(client, api_path("users:users-me"), {"language": "tr"}, read)
+    response = _patch(client, api_path("users:users-me"), {"language": "en"}, read)
 
     assert response.status_code == 412
-    assert response.json()["current"]["first_name"] == "Alice"
     signed_in.refresh_from_db()
-    assert signed_in.language == ""
+    assert signed_in.language == "tr"
 
 
 @pytest.mark.django_db
 def test_your_own_profile_answers_with_the_version_it_left(client, signed_in):
-    response = _patch(client, api_path("users:users-me"), {"first_name": "Alice"}, versioned(signed_in))
+    response = _patch(client, api_path("users:users-me"), {"language": "en"}, versioned(signed_in))
 
     assert response.status_code == 200
     assert response["ETag"] == versioned(signed_in)["If-Match"]

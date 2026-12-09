@@ -37,6 +37,8 @@ def test_switched_off_social_login_installs_and_offers_no_provider_whatever_is_l
     env = {
         **os.environ,
         "{{ cookiecutter.config_prefix }}__SOCIAL_LOGIN__ENABLED": "false",
+        # Settings refuse sign-in through providers alone with them switched off.
+        "{{ cookiecutter.config_prefix }}__SOCIAL_LOGIN__ONLY": "false",
         "{{ cookiecutter.config_prefix }}__SOCIAL_LOGIN__PROVIDERS": "github,google",
     }
 
@@ -89,7 +91,13 @@ def test_the_name_defaults_to_the_one_the_project_was_made_with():
 
 
 def test_webhooks_start_as_the_project_was_made_with():
-    assert config.WEBHOOKS.ENABLED is {{ "True" if cookiecutter.webhooks_enabled == "on" else "False" }}
+    """A fresh interpreter without the switch, which the test run turns on (scripts/webhooks_on.py)."""
+    script = "from {{ cookiecutter.project_slug }}.config import CONFIG; print(CONFIG.WEBHOOKS.ENABLED)"
+    env = {name: value for name, value in os.environ.items() if name != "{{ cookiecutter.config_prefix }}__WEBHOOKS__ENABLED"}
+
+    result = subprocess.run([sys.executable, "-c", script], env=env, capture_output=True, text=True, check=True)
+
+    assert result.stdout.splitlines()[-1] == "{{ "True" if cookiecutter.webhooks_enabled == "on" else "False" }}"
 
 
 @pytest.mark.parametrize(("enabled", "sent"), [("true", True), ("false", False)])

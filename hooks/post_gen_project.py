@@ -368,6 +368,7 @@ def main() -> None:
         os.remove(f"{PROJECT_SLUG}/apps/notifications/tests/test_webhooks.py")
         os.remove(f"{PROJECT_SLUG}/apps/notifications/tests/test_staff_webhooks.py")
         os.remove(f"{PROJECT_SLUG}/properties/notifications/test_staff_webhooks.py")
+        os.remove(f"{PROJECT_SLUG}/scripts/webhooks_on.py")
         web = f"{PROJECT_SLUG}-frontend/apps/web/src"
         for screen in ("app/webhooks", "app/admin/webhooks", "components/app-webhooks"):
             shutil.rmtree(f"{web}/{screen}")

@@ -50,7 +50,7 @@ def staff(client, db):
 def bob(db):
     return User.objects.create_user(email="bob@example.test", username="bob")
 
-{%- if cookiecutter.personal_access_tokens == "excluded" and cookiecutter.webhooks != "users" %}
+{%- if cookiecutter.webhooks != "users" %}
 
 
 # This project declares no feature of its own, and grants still ship: the property declares one to grant, before the

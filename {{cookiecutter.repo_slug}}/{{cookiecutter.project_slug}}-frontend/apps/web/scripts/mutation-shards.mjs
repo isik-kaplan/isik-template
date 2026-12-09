@@ -132,6 +132,8 @@ export const SHARDS = {
   profile: [
 {%- if cookiecutter.oauth_provider != "excluded" %}
     'src/app/profile/(tabs)/applications/page.tsx',
+{%- endif %}
+{%- if cookiecutter.social_login != "excluded" %}
     'src/app/profile/(tabs)/connections/page.tsx',
 {%- endif %}
     'src/app/profile/(tabs)/details/page.tsx',
@@ -154,6 +156,8 @@ export const SHARDS = {
     'src/components/app-auth/DeleteAccount.tsx',
 {%- if cookiecutter.oauth_provider != "excluded" %}
     'src/components/app-auth/AuthorizedApplicationsList.tsx',
+{%- endif %}
+{%- if cookiecutter.social_login != "excluded" %}
     'src/components/app-auth/ConnectionsList.tsx',
 {%- endif %}
     'src/components/app-auth/EmailsList.tsx',

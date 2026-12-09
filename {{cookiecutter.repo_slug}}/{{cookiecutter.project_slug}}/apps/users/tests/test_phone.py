@@ -9,7 +9,7 @@ from isik.django.sms.backends.locmem import respond
 
 from apps.users.adapters.account import AccountAdapter
 from apps.users.models.user import User
-from apps.users.tests.conftest import PASSWORD
+from apps.users.tests.conftest import PASSWORD, signup_names
 
 
 NUMBER = "+14155550123"
@@ -18,7 +18,7 @@ ANOTHER = "+14155550199"
 
 def _signup(headless, **fields):
     return headless.call(
-        "POST", "account:signup", {"email": "new@example.test", "username": "new", "password": PASSWORD, **fields}
+        "POST", "account:signup", {"email": "new@example.test", "password": PASSWORD, **signup_names("new"), **fields}
     )
 
 

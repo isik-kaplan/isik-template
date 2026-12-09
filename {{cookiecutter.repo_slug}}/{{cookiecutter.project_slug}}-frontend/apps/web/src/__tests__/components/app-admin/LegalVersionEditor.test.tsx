@@ -362,7 +362,11 @@ describe('LegalVersionEditor', () => {
       append.mock.calls.slice(0, 3).map(([name, value]) => [name, typeof value === 'string' ? value : 'file'])
     ).toEqual([
       ['file', 'file'],
+{%- if cookiecutter.legal_documents != "none" %}
       ['libraries', 'legal'],
+{%- else %}
+      ['libraries', 'shared'],
+{%- endif %}
       ['field', 'documents.DocumentText.body'],
     ])
     expect(first.headers.get('Idempotency-Key')).toBeTruthy()
@@ -451,7 +455,9 @@ describe('LegalVersionEditor', () => {
     expect(picked).toEqual({
       images: [
         { id: 'a1', name: 'logo.png', alt: 'Logo', libraries: ['shared'], url: attachmentUrl(apiOrigin(), 'a1') },
+{%- if cookiecutter.legal_documents != "none" %}
         { id: 'a3', name: 'seal.png', alt: '', libraries: ['brand', 'legal'], url: attachmentUrl(apiOrigin(), 'a3') },
+{%- endif %}
       ],
       pages: 3,
     })

@@ -228,11 +228,12 @@ def test_the_person_is_told_and_sees_the_session_marked(client, proven, bob):
 def test_what_support_changes_meanwhile_is_theirs_in_the_history(client, proven, bob):
     _impersonate(client, bob)
 
-    response = client.patch(ME, {"first_name": "Robert"}, content_type="application/json", headers=_version(client))
+    # The language, which every name requirement lets a person change.
+    response = client.patch(ME, {"language": "en"}, content_type="application/json", headers=_version(client))
 
     assert response.status_code == 200
     events = client.get(api_path("users:users-history", bob.pk), {"action": "update"}).json()["results"]
-    changed = next(event for event in events if "first_name" in (event["changes"] or {}))
+    changed = next(event for event in events if "language" in (event["changes"] or {}))
     assert changed["support_by"] == "alice"
 
 
@@ -242,7 +243,7 @@ def _version(client):
 
 @pytest.mark.django_db
 def test_the_persons_own_changes_name_nobody_from_support(client, signed_in):
-    client.patch(ME, {"first_name": "Al"}, content_type="application/json", headers=_version(client))
+    client.patch(ME, {"language": "en"}, content_type="application/json", headers=_version(client))
 
     events = client.get(api_path("users:users-history", signed_in.pk), {"action": "update"}).json()["results"]
     assert {event["support_by"] for event in events} == {None}
@@ -299,7 +300,7 @@ def test_the_history_context_names_the_staff_member_beside_the_account(rf, bob):
 @pytest.mark.django_db
 def test_a_change_by_somebody_from_support_since_deleted_names_nobody(client, proven, bob):
     _impersonate(client, bob)
-    client.patch(ME, {"first_name": "Robert"}, content_type="application/json", headers=_version(client))
+    client.patch(ME, {"language": "en"}, content_type="application/json", headers=_version(client))
     client.delete(STOP)
     support_pk = proven.pk
     client.logout()
@@ -314,8 +315,8 @@ def test_a_change_by_somebody_from_support_since_deleted_names_nobody(client, pr
 @pytest.mark.django_db
 def test_two_changes_by_one_staff_member_both_name_them(client, proven, bob):
     _impersonate(client, bob)
-    client.patch(ME, {"first_name": "Robert"}, content_type="application/json", headers=_version(client))
-    client.patch(ME, {"last_name": "Builder"}, content_type="application/json", headers=_version(client))
+    client.patch(ME, {"language": "en"}, content_type="application/json", headers=_version(client))
+    client.patch(ME, {"language": ""}, content_type="application/json", headers=_version(client))
     client.delete(STOP)
 
     events = client.get(api_path("users:users-history", bob.pk), {"action": "update"}).json()["results"]
