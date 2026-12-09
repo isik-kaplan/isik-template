@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 import { type Drawn } from '../../support/arbitraries'
-import { type Answers, type Visitor, type World, backend, world } from '../../support/backend'
+import { type Answers, EMPTY_WORLD, FULL_WORLD, type Visitor, type World, backend, world } from '../../support/backend'
 import { freshDom } from '../../support/dom'
 import { requestCookies, requestHeaders } from '../../support/requests'
 import { resolveServerTree } from '../../support/serverTree'
@@ -13,14 +13,21 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 // only: none is drawn by the backend.
 const project = vi.hoisted(() => ({
   applications: true,
+{%- if cookiecutter.social_login != "excluded" %}
   passwords: true,
+{%- endif %}
+{%- if cookiecutter.legal_documents != "excluded" %}
   legal: 'translated' as 'translated' | 'in another language' | 'unwritten',
+{%- endif %}
 }))
 vi.mock('@/lib/access', async (actual) => ({
   ...(await actual<typeof import('@/lib/access')>()),
   applicationsAreOn: () => project.applications,
 }))
+{%- if cookiecutter.social_login != "excluded" %}
 vi.mock('@/lib/passwords', () => ({ passwordsSignIn: () => project.passwords }))
+{%- endif %}
+{%- if cookiecutter.legal_documents != "excluded" %}
 // The document in a language other than the reader's, even where the project speaks one only.
 const otherThan = vi.hoisted(() => (language: string) => (language === 'en' ? 'xx' : 'en'))
 // The version in force as the API answers it, the rest of the API as the drawn backend does.
@@ -35,7 +42,8 @@ vi.mock('@/lib/serverApi', async (actual) => {
             ? undefined
             : {
                 key,
-                number: 1,
+                label: '1',
+                requires_reacceptance: true,
                 effective_at: null,
                 published_at: '2026-01-01T00:00:00Z',
                 language: project.legal === 'in another language' ? otherThan(language) : language,
@@ -46,6 +54,7 @@ vi.mock('@/lib/serverApi', async (actual) => {
     },
   }
 })
+{%- endif %}
 
 // Globbed rather than listed: a route added without an entry in a list is exactly the route nothing
 // here would have said anything about.
@@ -78,14 +87,23 @@ const asked = fc.record(
     scope: fc.subarray(['users.view_user', 'openid', 'users.manage_user']).map((scopes) => scopes.join(' ')),
     // The backend's wording as JSON, as something that is not JSON, or as JSON that is not a list.
     scopes_descriptions: fc.constantFrom('["Read people"]', '["Read people", null, "Change people"]', 'not json', '{}'),
+    // A listing's search, and the people its pickers narrow it to, by id or left blank.
+    search: repeatable(fc.constantFrom(' ', 'ada', ' ada ')),
+    user: repeatable(fc.oneof(fc.constant(''), fc.uuid())),
+    owner: repeatable(fc.oneof(fc.constant(''), fc.uuid())),
+    impersonator: repeatable(fc.oneof(fc.constant(''), fc.uuid())),
   },
   { requiredKeys: [] }
 )
 
 type Given = {
   applications: boolean
+{%- if cookiecutter.social_login != "excluded" %}
   passwords: boolean
+{%- endif %}
+{%- if cookiecutter.legal_documents != "excluded" %}
   legal: typeof project.legal
+{%- endif %}
   visitor: Visitor
   answering: Answers
   id: string
@@ -99,8 +117,12 @@ type Given = {
 async function visit(route: (typeof routes)[number], given: Given) {
   freshDom()
   project.applications = given.applications
+{%- if cookiecutter.social_login != "excluded" %}
   project.passwords = given.passwords
+{%- endif %}
+{%- if cookiecutter.legal_documents != "excluded" %}
   project.legal = given.legal
+{%- endif %}
   requestHeaders.value = new Headers({
     host: 'test-project.test',
     ...(given.cookie ? { cookie: 'sessionid=abc' } : {}),
@@ -127,8 +149,12 @@ async function visit(route: (typeof routes)[number], given: Given) {
 
 const given = fc.record({
   applications: fc.boolean(),
+{%- if cookiecutter.social_login != "excluded" %}
   passwords: fc.boolean(),
+{%- endif %}
+{%- if cookiecutter.legal_documents != "excluded" %}
   legal: fc.constantFrom<Given['legal']>('translated', 'in another language', 'unwritten'),
+{%- endif %}
   visitor: fc.constantFrom<Visitor>('anonymous', 'member', 'staff', 'superuser', 'finishing signup', 'owing a factor'),
   answering: fc.constantFrom<Answers>('everything', 'no collections', 'nothing at all'),
   id: fc.uuid(),
@@ -138,6 +164,88 @@ const given = fc.record({
   asked,
   w: world,
 })
+
+const ASKED_ONCE: Given['asked'] = {
+  page: '2',
+  next: '/profile',
+  code: 'ABCD-EFGH',
+  error: 'cancelled',
+  error_process: 'connect',
+  proved: '1',
+  application_name: 'Acme',
+  application_description: 'Reads',
+  client_id: 'abcdefgh',
+  scope: 'openid users.view_user',
+  scopes_descriptions: '["Read people"]',
+  search: ' ada ',
+  user: 'u2',
+  owner: 'u3',
+  impersonator: 'u1',
+}
+const ASKED_REPEATED: Given['asked'] = {
+  next: 'https://elsewhere.test/',
+  code: ['ABCD-EFGH', ' '],
+  error: ['logins_closed', 'unknown'],
+  error_process: ['login', 'connect'],
+  proved: '0',
+  application_name: ['Acme', 'Other'],
+  scope: 'users.manage_user',
+  scopes_descriptions: 'not json',
+  search: ['ada', 'bo'],
+  user: ['u2', 'u3'],
+  owner: '',
+  impersonator: ['u1'],
+}
+const VISITORS: Visitor[] = ['anonymous', 'member', 'staff', 'superuser', 'finishing signup', 'owing a factor']
+const ANSWERS: Answers[] = ['everything', 'no collections', 'nothing at all']
+const BASE: Given = {
+  applications: true,
+{%- if cookiecutter.social_login != "excluded" %}
+  passwords: true,
+{%- endif %}
+{%- if cookiecutter.legal_documents != "excluded" %}
+  legal: 'translated',
+{%- endif %}
+  visitor: 'member',
+  answering: 'everything',
+  id: FULL_WORLD.people[0]?.id ?? FULL_WORLD.me.id,
+  secret: 'abc',
+  doc: 'terms-of-service',
+  cookie: true,
+  asked: {},
+  w: FULL_WORLD,
+}
+// Every visitor against a full and an empty backend in each way it answers, and each state a world holds one of:
+// pinned, so every page's branches are reached every run, not only on the draws that happen to.
+const CANONICAL: [Given][] = [
+  ...VISITORS.flatMap((visitor) =>
+    ANSWERS.flatMap((answering) => [FULL_WORLD, EMPTY_WORLD].map((w): [Given] => [{ ...BASE, visitor, answering, w }]))
+  ),
+  ...(['open', 'closed', 'unreachable'] as const).map((signup): [Given] => [
+    { ...BASE, visitor: 'anonymous', cookie: false, w: { ...FULL_WORLD, signup } },
+  ]),
+  ...(['active', 'unset', 'needs proof', 'refused'] as const).map((totp): [Given] => [
+    { ...BASE, w: { ...FULL_WORLD, totp } },
+  ]),
+{%- if cookiecutter.legal_documents != "excluded" %}
+  ...(['in another language', 'unwritten'] as const).map((legal): [Given] => [{ ...BASE, legal }]),
+{%- endif %}
+  ...(['privacy-policy', 'no-such-document'] as const).map((doc): [Given] => [{ ...BASE, doc }]),
+  [{ ...BASE, applications: false }],
+  [{ ...BASE, cookie: false }],
+  // Staff granted nothing: they read the admin's lists without acting on what they read.
+  [{ ...BASE, visitor: 'staff', w: { ...FULL_WORLD, me: { ...FULL_WORLD.me, permissions: [] } } }],
+  // Every read down but the account's (the fourth route): each staff page past its gate meets a failed read, the
+  // staff pages' own included, which the drawn `down` never reaches.
+  [{ ...BASE, visitor: 'superuser', w: { ...FULL_WORLD, down: [...Array(64).keys()].filter((place) => place !== 3) } }],
+  // Every address-bar field present, once as one value and once repeated, to whoever is asking.
+  ...(['anonymous', 'member', 'staff'] as const).flatMap((visitor) =>
+    [ASKED_ONCE, ASKED_REPEATED].map((asked): [Given] => [{ ...BASE, visitor, asked }])
+  ),
+{%- if cookiecutter.social_login != "excluded" %}
+  ...(['anonymous', 'member'] as const).map((visitor): [Given] => [{ ...BASE, visitor, passwords: false }]),
+{%- endif %}
+]
 
 describe('every route', () => {
   beforeAll(async () => {
@@ -149,7 +257,8 @@ describe('every route', () => {
     expect(routes.length).toBeGreaterThan(30)
   })
 
-  test.prop([given])(
+  // The pinned inputs on top of the usual draws, which they would otherwise take the place of.
+  test.prop([given], { examples: CANONICAL, numRuns: CANONICAL.length + 25 })(
     'renders or stops the render as Next does, whoever asks and whatever the backend answers',
     async (g) => {
       for (const route of routes) {
@@ -158,6 +267,25 @@ describe('every route', () => {
       }
     }
   )
+
+{%- if cookiecutter.social_login == "excluded" %}
+
+  // A stranger at the signup page is drawn rarely enough that a run can miss a side of the switch.
+  it.each([{ signup: 'open' }, { signup: 'closed' }] as const)(
+    'shows a stranger the signup page only while it is open: $signup',
+    async (at) => {
+      const [drawn] = fc.sample(given, { numRuns: 1, seed: 1 })
+      const signup = routes.filter((route) => route.route === 'auth/signup')
+      expect(signup).toHaveLength(1)
+      const stranger = { ...drawn, visitor: 'anonymous' as const, answering: 'everything' as const }
+
+      const visited = await visit(signup[0], { ...stranger, w: { ...drawn.w, signup: at.signup } })
+
+      expect(visited.stopped).toBe(at.signup === 'closed')
+      expect(visited.markup.includes('type="password"')).toBe(at.signup === 'open')
+    }
+  )
+{%- else %}
 
   // A stranger at the signup page is drawn rarely enough that a run can miss a side of either switch.
   it.each([
@@ -180,4 +308,5 @@ describe('every route', () => {
     expect(visited.stopped).toBe(at.signup === 'closed')
     expect(visited.markup.includes('type="password"')).toBe(at.signup === 'open' && at.passwords)
   })
+{%- endif %}
 })

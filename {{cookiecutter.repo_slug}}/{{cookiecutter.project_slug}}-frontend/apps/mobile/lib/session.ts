@@ -10,6 +10,16 @@ const TOKEN_KEY = 'session_token'
 export const REAUTHENTICATION_REQUIRED_HEADER = 'X-Reauthentication-Required'
 export const PROVE_ROUTE = '/prove'
 
+// A person who must have a second factor and has none: every gated call answers with this until they enroll.
+export const SECOND_FACTOR_REQUIRED_HEADER = 'X-Second-Factor-Required'
+export const SECOND_FACTOR_ROUTE = '/profile/two-factor'
+
+let atSecondFactorSetup = false
+/** The setup screen says while it is open, so its own refused side calls don't send it to itself again. */
+export function markSecondFactorSetup(open: boolean): void {
+  atSecondFactorSetup = open
+}
+
 /** The status a request that never reached the server answers with: see answered. */
 export const UNREACHABLE_STATUS = 503
 
@@ -32,6 +42,7 @@ export async function answered(request: () => Promise<Response>): Promise<Respon
 async function reauthenticatingFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const response = await answered(() => fetch(input, init))
   if (response.headers.has(REAUTHENTICATION_REQUIRED_HEADER)) router.push(PROVE_ROUTE)
+  if (response.headers.has(SECOND_FACTOR_REQUIRED_HEADER) && !atSecondFactorSetup) router.replace(SECOND_FACTOR_ROUTE)
   return response
 }
 

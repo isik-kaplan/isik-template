@@ -20,4 +20,5 @@ export const SERVER_TEST_FILES = [
   // Build tooling: it never meets a browser.
   'src/__tests__/scripts/generate-query-grammar.test.ts',
   'src/__tests__/scripts/mutation-shards.test.ts',
+  'src/__tests__/scripts/translations.test.ts',
 ]

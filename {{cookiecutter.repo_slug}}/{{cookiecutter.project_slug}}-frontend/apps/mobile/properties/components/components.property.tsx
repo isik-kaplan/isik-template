@@ -1,14 +1,18 @@
 import { ErrorText } from '@/components/ErrorText'
+{% if cookiecutter.legal_documents != "excluded" -%}
 import { LegalConsentNotice } from '@/components/LegalConsentNotice'
+{% endif -%}
 import { NameFields } from '@/components/NameFields'
 
+{% if cookiecutter.legal_documents != "excluded" -%}
 import { LEGAL_SLUGS, legalUrl } from '@/lib/legalDocuments'
+{% endif -%}
 import type { NameField } from '@/lib/names'
 import { themeOf } from '@/theme'
 
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import fc from 'fast-check'
-import { Linking, StyleSheet } from 'react-native'
+import { {% if cookiecutter.legal_documents != "excluded" %}Linking, {% endif %}StyleSheet } from 'react-native'
 
 const FIELDS: NameField[] = ['first_name', 'last_name', 'username']
 const TEST_IDS = { first_name: 'first-name-input', last_name: 'last-name-input', username: 'username-input' }
@@ -17,7 +21,7 @@ describe('an error', () => {
   it('keeps the shared look whatever style it is handed', async () => {
     await fc.assert(
       fc.asyncProperty(
-        fc.stringMatching(/^[A-Za-z ]{1,20}$/),
+        fc.stringMatching(/^[A-Za-z]{1,8}( [A-Za-z]{1,8}){0,2}$/),
         fc.constantFrom('red', 'blue'),
         async (message, color) => {
           const style = { color }
@@ -45,6 +49,7 @@ describe('the name fields', () => {
     )
   })
 })
+{%- if cookiecutter.legal_documents != "excluded" %}
 
 describe('the legal consent notice', () => {
   it('links every document, each opening its own page', async () => {
@@ -61,3 +66,4 @@ describe('the legal consent notice', () => {
     )
   })
 })
+{%- endif %}

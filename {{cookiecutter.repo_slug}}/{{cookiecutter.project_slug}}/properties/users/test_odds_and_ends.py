@@ -1,42 +1,61 @@
+{% if cookiecutter.social_login != "excluded" -%}
 from types import SimpleNamespace
 
+{% endif -%}
 import pytest
 from allauth.account.models import EmailAddress
+{%- if cookiecutter.social_login != "excluded" %}
 from allauth.socialaccount.models import SocialAccount, SocialLogin
+{%- endif %}
 from django.apps import apps as django_apps
 from django.contrib.auth.models import Permission as PermissionRow
 from django.contrib.auth.signals import user_logged_out
 from django.contrib.contenttypes.models import ContentType
+{%- if cookiecutter.social_login != "excluded" %}
 from django.contrib.sessions.backends.db import SessionStore
+{%- endif %}
 from django.core.exceptions import ImproperlyConfigured
 from django.db import transaction
 from django.test import RequestFactory
 from hypothesis import given
 from hypothesis import strategies as st
-
+{% if cookiecutter.social_login != "excluded" and cookiecutter.legal_documents != "excluded" %}
 from apps.documents.tests.conftest import published
+{%- endif %}
 from apps.users import headless_urls
+{%- if cookiecutter.social_login != "excluded" %}
 from apps.users.adapters.social_account import SocialAccountAdapter
+{%- endif %}
 from apps.users.backends import PermissionsBackend
 from apps.users.models.site_settings import SiteSettings
 from apps.users.models.user import User
 from apps.users.names import NameRequirement
 from apps.users.permissions import VOCABULARY
+{%- if cookiecutter.social_login != "excluded" %}
 from apps.users.reauthentication.views.provider_token import ProviderTokenView
+{%- endif %}
 from conftest import versioned
 
-
+{% if cookiecutter.social_login != "excluded" %}
 EMAILS = st.text(alphabet="abcdefghij", min_size=1, max_size=10).map(lambda local: f"{local}@example.test")
+{%- endif %}
 NAMES = sorted(VOCABULARY.by_name)
+{%- if cookiecutter.social_login != "excluded" %}
 
 
 @pytest.mark.django_db
+{%- if cookiecutter.legal_documents != "excluded" %}
 @pytest.mark.parametrize("in_force", [False, True])
 @given(email=EMAILS, uid=st.text(alphabet="0123456789", min_size=1, max_size=8))
 def test_a_social_signup_is_saved_with_no_password_and_the_terms_of_the_day(in_force, email, uid):
     with transaction.atomic():
         if in_force:
             published()
+{%- else %}
+@given(email=EMAILS, uid=st.text(alphabet="0123456789", min_size=1, max_size=8))
+def test_a_social_signup_is_saved_with_no_password(email, uid):
+    with transaction.atomic():
+{%- endif %}
         request = RequestFactory().get("/")
         request.session = SessionStore()
         adapter = SocialAccountAdapter()
@@ -49,9 +68,12 @@ def test_a_social_signup_is_saved_with_no_password_and_the_terms_of_the_day(in_f
 
         saved = User.objects.get(email=email)
         assert not saved.has_usable_password()
+{%- if cookiecutter.legal_documents != "excluded" %}
         assert saved.acceptances.count() == int(in_force)
+{%- endif %}
         assert SocialAccount.objects.get(user=saved).uid == uid
         transaction.set_rollback(True)
+{%- endif %}
 
 
 @pytest.mark.django_db
@@ -102,6 +124,7 @@ def test_the_headless_routes_mount_only_allauths_one_version(monkeypatch, serve_
         names = [str(pattern.pattern) for pattern in headless_urls.headless_urlpatterns()]
         assert ("" in names) == serve_specification
         assert all(name.endswith("/") for name in names if name)
+{%- if cookiecutter.social_login != "excluded" %}
 
 
 @pytest.mark.parametrize(("process", "is_an_act"), [("connect", True), ("login", False)])
@@ -112,6 +135,7 @@ def test_a_provider_token_is_an_act_only_when_posted_to_connect(process, is_an_a
     view.input = SimpleNamespace(cleaned_data={"process": process})
 
     assert view.is_an_act() is (is_an_act and method == "POST")
+{%- endif %}
 
 
 @pytest.mark.django_db

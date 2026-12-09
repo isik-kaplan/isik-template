@@ -155,7 +155,7 @@ else
   echo "Skipped - fill in ${PREFIX}__EMAIL__SMTP__* in $ENV_FILE yourself before going live, or no email will send."
 fi
 {%- endif %}
-{%- if cookiecutter.phone != "none" and cookiecutter.sms == "twilio" %}
+{%- if cookiecutter.phone != "excluded" and cookiecutter.sms == "twilio" %}
 
 echo
 echo "DEBUG=false switches SMS from the log to Twilio, which texts the codes that verify phone numbers."
@@ -222,6 +222,7 @@ case "$storage" in
     ;;
 esac
 
+{%- if cookiecutter.social_login != "excluded" %}
 echo
 {%- if cookiecutter.social_login_only %}
 social_login_providers="$(ask "Social login providers, as comma-separated allauth ids (sign-in is through them only)" "")"
@@ -251,15 +252,19 @@ if [ -n "$social_login_providers" ]; then
     echo "  Each openid_connect:<issuer> also needs ${PREFIX}__OAUTH__<ISSUER>__SERVER_URL - set it in $ENV_FILE directly."
   fi
 fi
+{%- endif %}
+
+{%- if cookiecutter.oauth_provider != "excluded" %}
 
 echo
-oauth_provider_mode="$(ask "Let other apps sign their users in with this project? off, approval (a superuser approves each app) or auto" "off")"
+oauth_provider_mode="$(ask "Let other apps sign their users in with this project? off, approval (a superuser approves each app) or auto" "{{ cookiecutter.oauth_provider }}")"
 set_var "${PREFIX}__OAUTH_PROVIDER__MODE" "$oauth_provider_mode"
 if [ "$oauth_provider_mode" != "off" ]; then
-  # A .env value is one line, so line breaks are written \n, which the backend reads back.
+  # A .env value is one line, so line breaks are written \n, which the backend reads back. Replaces any development key.
   set_var "${PREFIX}__OAUTH_PROVIDER__SIGNING_KEY" \
     "$(openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 2>/dev/null | awk '{printf "%s\\n", $0}')"
 fi
+{%- endif %}
 
 echo
 sentry_dsn="$(ask "Backend Sentry DSN" "")"

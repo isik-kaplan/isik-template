@@ -14,14 +14,20 @@
   "python_version": "3.14",
   "node_version": "24",
   "include_mobile": false,
+  "social_login": ["on", "off", "excluded"],
   "social_login_only": false,
   "account_deletion": ["erase", "anonymize"],
   "storage": ["garage", "s3", "disk"],
   "cache": ["redis", "database"],
   "email": ["smtp"],
-  "phone": ["none", "optional", "required"],
+  "phone": ["excluded", "optional", "required"],
+  "phone_enabled": ["on", "off"],
   "sms": ["twilio"],
-  "webhooks": ["none", "staff", "users"],
+  "webhooks": ["excluded", "staff", "users"],
+  "webhooks_enabled": ["on", "off"],
+  "oauth_provider": ["off", "approval", "auto", "excluded"],
+  "personal_access_tokens": ["on", "off", "excluded"],
+  "impersonation": ["on", "off", "excluded"],
   "name_requirement": [
     "username_with_optional_full",
     "full_only",
@@ -29,9 +35,11 @@
     "full_with_optional_username",
     "username_only"
   ],
-  "legal_documents": ["terms-and-privacy", "terms", "privacy", "none"],
-  "isik_version": "0.64.0",
-  "isikk_core_version": "0.29.0",
+  "legal_documents": ["terms-and-privacy", "terms", "privacy", "none", "excluded"],
+  "legal_documents_enabled": ["on", "off"],
+  "mfa_required": ["off", "superusers", "staff", "everyone"],
+  "isik_version": "0.68.0",
+  "isikk_core_version": "0.30.0",
   "_copy_without_render": [
     "*/e2e/authentik-blueprints/*",
     "*/packages/brand/icon.png"
@@ -39,6 +47,12 @@
   "_extensions": ["cookiecutter.extensions.TimeExtension"],
   "__prompts__": {
     "icon": "Absolute path to a square PNG icon, 512px or larger (empty for a placeholder)",
+    "social_login": {
+      "__prompt__": "Sign-in through providers such as Google, GitHub or an OpenID Connect issuer (SOCIAL_LOGIN__ENABLED; changeable later)",
+      "on": "On: the providers in SOCIAL_LOGIN__PROVIDERS are offered",
+      "off": "Off: the code is there, but no provider is offered or accepted until SOCIAL_LOGIN__ENABLED is turned on",
+      "excluded": "Excluded: no social login code at all, and no providers-only sign-in; passwords are the way in"
+    },
     "social_login_only": "Sign in only through social login providers? No passwords, except a superuser's in the admin (SOCIAL_LOGIN__ONLY; changeable later)",
     "account_deletion": {
       "__prompt__": "What deleting an account does, once its grace period is over (ACCOUNTS__DELETION; changeable later)",
@@ -62,9 +76,14 @@
     },
     "phone": {
       "__prompt__": "Phone numbers on accounts",
-      "none": "None: accounts have an email address only",
+      "excluded": "Excluded: no phone code; accounts have an email address only",
       "optional": "Signup may add a number, verified by SMS; it never signs anyone in",
       "required": "Signup needs a number, verified by SMS; it signs in with the password, like the address"
+    },
+    "phone_enabled": {
+      "__prompt__": "Whether phone numbers start switched on (ACCOUNTS__PHONE__ENABLED; changeable later; ignored when phone is excluded)",
+      "on": "On: accounts have numbers as chosen above",
+      "off": "Off: the code is there but nobody is asked for, shown or texted a number until ACCOUNTS__PHONE__ENABLED is turned on"
     },
     "sms": {
       "__prompt__": "Outgoing SMS, used only when accounts have phone numbers (credentials go in env vars, not here)",
@@ -72,16 +91,53 @@
     },
     "webhooks": {
       "__prompt__": "Webhooks, which POST notifications to endpoints",
-      "none": "None: notifications reach the inbox and email only",
+      "excluded": "Excluded: no webhook code; notifications reach the inbox and email only",
       "staff": "Endpoints staff register for the whole deployment",
       "users": "Endpoints each user registers for their own notifications"
+    },
+    "webhooks_enabled": {
+      "__prompt__": "Whether webhooks start switched on (WEBHOOKS__ENABLED; changeable later; ignored when webhooks are excluded)",
+      "on": "On: the endpoints and their deliveries are served",
+      "off": "Off: the code is there but nothing is served or sent until WEBHOOKS__ENABLED is turned on"
+    },
+    "oauth_provider": {
+      "__prompt__": "Whether other apps can offer \"Sign in with\" this project (OAUTH_PROVIDER__MODE; changeable later unless excluded)",
+      "off": "Off: the code is there, but no app is registered or served until OAUTH_PROVIDER__MODE is set",
+      "approval": "On: anybody may register an app, and a superuser approves each one",
+      "auto": "On: a registered app is approved at once",
+      "excluded": "Excluded: no OAuth provider code; personal access tokens still work"
+    },
+    "personal_access_tokens": {
+      "__prompt__": "Personal access tokens, which a person makes on their profile to call the API as themselves (PERSONAL_ACCESS_TOKENS__ENABLED; changeable later unless excluded)",
+      "on": "On: people make and revoke their own tokens",
+      "off": "Off: the code is there, but no token is made or accepted until PERSONAL_ACCESS_TOKENS__ENABLED is turned on",
+      "excluded": "Excluded: no personal access token code"
+    },
+    "impersonation": {
+      "__prompt__": "Impersonation, so staff holding users:impersonate:user sign in as somebody for support, recorded under their own name (IMPERSONATION__ENABLED; changeable later unless excluded)",
+      "on": "On: support may sign in as people, who are told each time",
+      "off": "Off: the code is there, but nobody may start until IMPERSONATION__ENABLED is turned on",
+      "excluded": "Excluded: no impersonation code"
     },
     "legal_documents": {
       "__prompt__": "Legal documents signing up agrees to, at /docs/legal/<slug>. None are bundled: you write them in the admin",
       "terms-and-privacy": "Terms of Service and Privacy Policy",
       "terms": "Terms of Service only",
       "privacy": "Privacy Policy only, which carries the cookie disclosure",
-      "none": "None: signup agrees to nothing"
+      "none": "None: signup agrees to nothing",
+      "excluded": "Excluded: no documents app at all; the attachments stay"
+    },
+    "legal_documents_enabled": {
+      "__prompt__": "Whether the legal documents start switched on (ignored with none chosen or excluded)",
+      "on": "On: signup agrees to them and they are read at /docs/legal",
+      "off": "Off: the code is there, but nothing is shown or agreed to until LEGAL_DOCUMENTS__ENABLED is turned on"
+    },
+    "mfa_required": {
+      "__prompt__": "Who must have two-factor authentication: an authenticator app or a passkey (MFA__REQUIRED; changeable later, also to a rule of your own)",
+      "off": "Nobody: each person chooses",
+      "superusers": "Superusers",
+      "staff": "Staff and superusers",
+      "everyone": "Everyone"
     },
     "name_requirement": {
       "__prompt__": "What a signup asks people to be called",

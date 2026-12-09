@@ -7,7 +7,16 @@ const LIGHT = themeOf('light')
 
 const mockSession = jest.fn()
 const mockLogout = jest.fn()
-jest.mock('@/lib/session', () => ({ getAuthApi: () => ({ session: () => mockSession(), logout: () => mockLogout() }) }))
+jest.mock('@/lib/session', () => ({
+  SECOND_FACTOR_ROUTE: '/profile/two-factor',
+  getAuthApi: () => ({ session: () => mockSession(), logout: () => mockLogout() }),
+}))
+
+const mockSecondFactor = jest.fn()
+jest.mock('@/lib/secondFactor', () => ({
+  ...jest.requireActual('@/lib/secondFactor'),
+  useSecondFactor: () => mockSecondFactor(),
+}))
 
 const mockForgetPush = jest.fn()
 jest.mock('@/lib/push', () => ({ forgetPush: () => mockForgetPush() }))
@@ -22,6 +31,7 @@ describe('Home', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockForgetPush.mockResolvedValue(undefined)
+    mockSecondFactor.mockReturnValue(undefined)
   })
 
   it("shows the logged-in user's email once the session loads", async () => {
@@ -120,5 +130,52 @@ describe('Home', () => {
     await render(<Home />)
     expect(screen.getByTestId('profile-link-label').props.children).toBe('Profile')
     expect(screen.getByTestId('logout-button-label').props.children).toBe('Log out')
+  })
+})
+
+describe('Home and two-factor', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockSession.mockResolvedValue({ data: undefined })
+    // clearAllMocks keeps a return value, so the last test's answer would carry over.
+    mockSecondFactor.mockReturnValue(undefined)
+  })
+
+  it('warns ahead of the day two-factor becomes required, and links to setting it up', async () => {
+    mockSecondFactor.mockReturnValue({ required: true, required_from: '2027-06-01', reason: 'policy', has: false })
+    await render(<Home />)
+    expect(screen.getByTestId('home-two-factor-notice').props.children).toBe(
+      'Two-factor authentication will be required for your account from June 1, 2027.'
+    )
+    await fireEvent.press(screen.getByTestId('home-two-factor-link'))
+    expect(mockPush).toHaveBeenCalledWith('/profile/two-factor')
+    expect(screen.getByText('Set up two-factor authentication')).toBeTruthy()
+    expect(mockReplace).not.toHaveBeenCalled()
+  })
+
+  it('sends someone who must have it now straight to setting it up', async () => {
+    mockSecondFactor.mockReturnValue({ required: true, required_from: null, reason: 'setting', has: false })
+    await render(<Home />)
+    expect(mockReplace).toHaveBeenCalledWith('/profile/two-factor')
+    expect(screen.queryByTestId('home-two-factor-notice')).toBeNull()
+  })
+
+  it('sends them once users/me answers, not only at the first render', async () => {
+    const { rerender } = await render(<Home />)
+    expect(mockReplace).not.toHaveBeenCalled()
+    mockSecondFactor.mockReturnValue({ required: true, required_from: null, reason: 'policy', has: false })
+    await rerender(<Home />)
+    expect(mockReplace).toHaveBeenCalledWith('/profile/two-factor')
+  })
+
+  it.each([
+    ['not required', { required: false, required_from: null, reason: null, has: false }],
+    ['already set up', { required: true, required_from: null, reason: 'policy', has: true }],
+  ])('neither warns nor sends anyone %s', async (_, secondFactor) => {
+    mockSecondFactor.mockReturnValue(secondFactor)
+    await render(<Home />)
+    expect(screen.queryByTestId('home-two-factor-notice')).toBeNull()
+    expect(screen.queryByTestId('home-two-factor-link')).toBeNull()
+    expect(mockReplace).not.toHaveBeenCalled()
   })
 })

@@ -1,6 +1,7 @@
 import os
 import subprocess
 import sys
+from types import SimpleNamespace
 
 import pytest
 from allauth.utils import build_absolute_uri
@@ -12,7 +13,36 @@ from apps.common.storages import configured_storage
 
 from {{ cookiecutter.project_slug }} import settings as project_settings
 from {{ cookiecutter.project_slug }}.config import CONFIG as config
-from {{ cookiecutter.project_slug }}.settings import _origins
+from {{ cookiecutter.project_slug }}.settings import _origins, _published_port
+{%- if cookiecutter.social_login == "excluded" %}
+
+
+def test_without_social_login_no_provider_is_installed_and_passwords_are_the_way_in():
+    assert not [app for app in settings.INSTALLED_APPS if app.startswith("allauth.socialaccount")]
+    assert settings.ACCOUNT_REAUTHENTICATION_METHODS == ["password", "mfa"]
+{%- else %}
+
+
+def test_social_login_starts_as_the_project_was_made_with():
+    assert config.SOCIAL_LOGIN.ENABLED is {{ "True" if cookiecutter.social_login == "on" else "False" }}
+
+
+def test_switched_off_social_login_installs_and_offers_no_provider_whatever_is_listed():
+    """A fresh interpreter, since settings are built once, at import."""
+    script = (
+        "from {{ cookiecutter.project_slug }} import settings; "
+        "print([app for app in settings.INSTALLED_APPS if '.providers.' in app]); "
+        "print(settings.SOCIALACCOUNT_PROVIDERS, settings.SOCIAL_LOGIN_ENABLED)"
+    )
+    env = {
+        **os.environ,
+        "{{ cookiecutter.config_prefix }}__SOCIAL_LOGIN__ENABLED": "false",
+        "{{ cookiecutter.config_prefix }}__SOCIAL_LOGIN__PROVIDERS": "github,google",
+    }
+
+    result = subprocess.run([sys.executable, "-c", script], env=env, capture_output=True, text=True, check=True)
+
+    assert result.stdout.splitlines()[-2:] == ["[]", "{} False"]
 
 
 def test_social_login_installs_and_configures_exactly_the_named_providers():
@@ -23,7 +53,11 @@ def test_social_login_installs_and_configures_exactly_the_named_providers():
         "print(sorted(settings.SOCIALACCOUNT_PROVIDERS))"
     )
     providers = "github,openid_connect:corp,google,openid_connect:customers"
-    env = {**os.environ, "{{ cookiecutter.config_prefix }}__SOCIAL_LOGIN__PROVIDERS": providers}
+    env = {
+        **os.environ,
+        "{{ cookiecutter.config_prefix }}__SOCIAL_LOGIN__ENABLED": "true",
+        "{{ cookiecutter.config_prefix }}__SOCIAL_LOGIN__PROVIDERS": providers,
+    }
 
     result = subprocess.run([sys.executable, "-c", script], env=env, capture_output=True, text=True, check=True)
 
@@ -33,6 +67,7 @@ def test_social_login_installs_and_configures_exactly_the_named_providers():
         "'allauth.socialaccount.providers.google']",
         "['github', 'google', 'openid_connect']",
     ]
+{%- endif %}
 
 
 def test_the_name_is_set_once_and_everything_server_side_reads_it():
@@ -50,6 +85,74 @@ def test_the_name_is_set_once_and_everything_server_side_reads_it():
 
 def test_the_name_defaults_to_the_one_the_project_was_made_with():
     assert config.NAME == {{ cookiecutter.project_name|tojson }}
+{%- if cookiecutter.webhooks != "excluded" %}
+
+
+def test_webhooks_start_as_the_project_was_made_with():
+    assert config.WEBHOOKS.ENABLED is {{ "True" if cookiecutter.webhooks_enabled == "on" else "False" }}
+
+
+@pytest.mark.parametrize(("enabled", "sent"), [("true", True), ("false", False)])
+def test_switching_webhooks_adds_or_leaves_out_the_channel_they_are_sent_on(enabled, sent):
+    """A fresh interpreter, since settings and the kinds' channels are built once, at start: a kind sent to an
+    endpoint names the webhook only while they're on, so a migrate mirrors it, and an endpoint is sent nothing."""
+{%- if cookiecutter.personal_access_tokens != "excluded" or cookiecutter.oauth_provider != "excluded" %}
+    script = (
+        "import django; django.setup(); "
+        "from django.conf import settings; from isik.django.apps.notifications.kinds import kinds; "
+        "print(settings.WEBHOOKS_ENABLED); print('webhook' in settings.ISIK['DJANGO']['NOTIFICATIONS']['CHANNELS']); "
+        "print('webhook' in kinds()['{{ 'token_created' if cookiecutter.personal_access_tokens != 'excluded' else 'application_reviewed' }}'].policies)"
+    )
+    lines = 3
+{%- else %}
+    # No kind here is one an endpoint may be sent, so only the channel is left to check.
+    script = (
+        "import django; django.setup(); from django.conf import settings; "
+        "print(settings.WEBHOOKS_ENABLED); print('webhook' in settings.ISIK['DJANGO']['NOTIFICATIONS']['CHANNELS'])"
+    )
+    lines = 2
+{%- endif %}
+    env = {**os.environ, "{{ cookiecutter.config_prefix }}__WEBHOOKS__ENABLED": enabled}
+
+    result = subprocess.run([sys.executable, "-c", script], env=env, capture_output=True, text=True, check=True)
+
+    assert result.stdout.splitlines()[-lines:] == [str(sent)] * lines
+{%- else %}
+
+
+def test_without_webhooks_nothing_is_sent_to_one():
+    assert project_settings.WEBHOOKS_ENABLED is False
+    assert "webhook" not in project_settings.ISIK["DJANGO"]["NOTIFICATIONS"]["CHANNELS"]
+{%- endif %}
+
+{%- if cookiecutter.phone != "excluded" %}
+
+
+def test_phone_numbers_start_as_the_project_was_made_with():
+    assert config.ACCOUNTS.PHONE.ENABLED is {{ "True" if cookiecutter.phone_enabled == "on" else "False" }}
+
+
+@pytest.mark.parametrize(("enabled", "phone", "texts"), [("true", {{ cookiecutter.phone|tojson }}, True), ("false", "none", False)])
+def test_switching_phone_numbers_decides_what_accounts_ask_and_whether_anything_texts(enabled, phone, texts):
+    """A fresh interpreter, since settings are read once, at start."""
+    script = (
+        "import django; django.setup(); from django.conf import settings; "
+        "print(settings.PHONE); print('SMS' in settings.ISIK['DJANGO']); "
+        "print(any(field.startswith('phone') for field in settings.ACCOUNT_SIGNUP_FIELDS))"
+    )
+    env = {**os.environ, "{{ cookiecutter.config_prefix }}__ACCOUNTS__PHONE__ENABLED": enabled}
+
+    result = subprocess.run([sys.executable, "-c", script], env=env, capture_output=True, text=True, check=True)
+
+    assert result.stdout.splitlines()[-3:] == [phone, str(texts), str(texts)]
+{%- else %}
+
+
+def test_without_phone_numbers_nothing_asks_for_or_texts_one():
+    assert project_settings.PHONE == "none"
+    assert "SMS" not in project_settings.ISIK["DJANGO"]
+{%- endif %}
+{%- if cookiecutter.oauth_provider != "excluded" %}
 
 
 def test_the_signing_key_may_spell_its_line_breaks_as_backslash_n():
@@ -64,8 +167,16 @@ def test_the_signing_key_may_spell_its_line_breaks_as_backslash_n():
     result = subprocess.run([sys.executable, "-c", script], env=env, capture_output=True, text=True, check=True)
 
     assert result.stdout.splitlines()[-1] == repr("-----BEGIN-----\nkey\n-----END-----")
+{%- endif %}
 
 
+@pytest.fixture
+def standard_ports(monkeypatch):
+    """80 and 443, whatever this machine's .env publishes on."""
+    monkeypatch.setattr(project_settings, "config", SimpleNamespace(HTTP_PORT="80", HTTPS_PORT="443"))
+
+
+@pytest.mark.usefixtures("standard_ports")
 def test_origins_under_debug_accept_both_schemes_so_local_https_works_beside_http():
     assert _origins(["a.test", "api.a.test"], True) == [
         "http://a.test",
@@ -75,8 +186,31 @@ def test_origins_under_debug_accept_both_schemes_so_local_https_works_beside_htt
     ]
 
 
+@pytest.mark.usefixtures("standard_ports")
 def test_origins_outside_debug_are_https_only():
     assert _origins(["a.test", "api.a.test"], False) == ["https://a.test", "https://api.a.test"]
+
+
+@pytest.mark.parametrize(
+    ("http", "https", "expected"),
+    [
+        ("80", "443", {"http": "", "https": ""}),
+        ("8090", "443", {"http": ":8090", "https": ""}),
+        ("80", "8453", {"http": "", "https": ":8453"}),
+        # A scheme's own port on the other scheme is still a port to keep.
+        ("443", "80", {"http": ":443", "https": ":80"}),
+    ],
+)
+def test_a_published_port_other_than_the_schemes_own_is_kept(monkeypatch, http, https, expected):
+    monkeypatch.setattr(project_settings, "config", SimpleNamespace(HTTP_PORT=http, HTTPS_PORT=https))
+
+    assert {scheme: _published_port(scheme) for scheme in ("http", "https")} == expected
+
+
+def test_origins_allow_the_published_port_beside_the_portless_one(monkeypatch):
+    monkeypatch.setattr(project_settings, "config", SimpleNamespace(HTTP_PORT="8090", HTTPS_PORT="443"))
+
+    assert _origins(["a.test"], True) == ["http://a.test", "http://a.test:8090", "https://a.test"]
 
 
 # config.DEBUG, not settings.DEBUG: pytest-django forces the latter off after these lists were built.
@@ -88,7 +222,7 @@ def test_csrf_trusts_the_frontend_and_every_backend_subdomain():
 @pytest.mark.django_db
 def test_the_frontend_may_send_an_idempotency_key_across_origins(client):
     response = client.options(
-        "/v0/oauth-applications/",
+        "/v0/users/me/",
         HTTP_HOST=f"api.{config.DOMAIN}",
         HTTP_ORIGIN=_origins([config.DOMAIN], config.DEBUG)[0],
         HTTP_ACCESS_CONTROL_REQUEST_METHOD="POST",

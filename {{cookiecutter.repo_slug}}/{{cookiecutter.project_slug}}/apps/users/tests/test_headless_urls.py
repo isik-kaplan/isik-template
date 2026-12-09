@@ -7,7 +7,7 @@ from allauth.headless.constants import Client
 from allauth.headless.spec.internal import schema
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
-{%- if cookiecutter.phone == "none" %}
+{%- if cookiecutter.phone == "excluded" %}
 from django.urls import Resolver404, URLResolver, path, resolve
 from django.urls.resolvers import RoutePattern
 {%- else %}
@@ -19,7 +19,7 @@ from apps.users import headless_urls
 from apps.users.headless_spec import ALLAUTH_VERSION, VERSIONED
 from apps.users.reauthentication.routing import walk
 from apps.users.tests.conftest import AUTH_URLCONF
-{%- if cookiecutter.phone == "none" %}
+{%- if cookiecutter.phone == "excluded" %}
 
 
 PHONE_VIEWS = {"ManagePhoneView", "VerifyPhoneView", "ResendPhoneVerificationCodeView"}
@@ -36,7 +36,7 @@ def test_allauth_still_builds_each_client_under_one_v1(client):
 @pytest.mark.parametrize("client", list(Client))
 def test_what_is_mounted_is_everything_allauth_built(client):
     built = walk(allauth_urls.build_urlpatterns(client))
-{%- if cookiecutter.phone == "none" %}
+{%- if cookiecutter.phone == "excluded" %}
     unwrapped = [
         (route.removeprefix(ALLAUTH_VERSION), view.view_class)
         for route, view in built
@@ -47,7 +47,7 @@ def test_what_is_mounted_is_everything_allauth_built(client):
 {%- endif %}
 
     assert [(route, view.view_class) for route, view in walk(headless_urls.unversioned(client))] == unwrapped
-{%- if cookiecutter.phone == "none" %}
+{%- if cookiecutter.phone == "excluded" %}
 
 
 @pytest.mark.parametrize("client", list(Client))
@@ -136,7 +136,12 @@ def test_the_served_specification_describes_the_routes_that_answer(client):
     response = client.get("/v0/openapi.json", HTTP_HOST=f"auth.{settings.PARENT_HOST}")
 
     paths = response.json()["paths"]
+{%- if cookiecutter.social_login != "excluded" %}
     assert {"/v0/{client}/auth/login", "/v0/browser/auth/provider/redirect", "/v0/app/tokens/refresh"} <= paths.keys()
+{%- else %}
+    assert {"/v0/{client}/auth/login", "/v0/app/tokens/refresh"} <= paths.keys()
+    assert "/v0/browser/auth/provider/redirect" not in paths
+{%- endif %}
     assert [path for path in paths if ALLAUTH_VERSION in path] == []
 
 

@@ -1,14 +1,58 @@
+{% if cookiecutter.social_login == "excluded" -%}
+import { notFound } from 'next/navigation'
+
+import { AuthCard, AuthCardFooterLink } from '@/components/app-auth/AuthCard'
+import { SignupForm } from '@/components/app-auth/SignupForm'
+{%- if cookiecutter.legal_documents != "excluded" %}
+import { LegalConsentNotice } from '@/components/app-legal/LegalConsentNotice'
+{%- endif %}
+
+import { sUseTranslation } from '@/i18n'
+import { redirectIfAuthenticated } from '@/lib/getSession'
+{%- if cookiecutter.legal_documents != "excluded" %}
+import { legalDocuments } from '@/lib/legalDocuments'
+{%- endif %}
+import { signupOpen } from '@/lib/signupOpen'
+
+export default async function SignupPage() {
+  await redirectIfAuthenticated()
+  if (!(await signupOpen())) notFound()
+  const { t } = await sUseTranslation(['auth'])
+
+  return (
+    <AuthCard
+      title={t('auth:signupTitle')}
+      footer={
+        <p className="text-muted-foreground text-center text-sm">
+          {t('auth:hasAccountLink')}
+          <AuthCardFooterLink href="/auth/login">{t('auth:loginLink')}</AuthCardFooterLink>
+        </p>
+      }
+    >
+      <SignupForm />
+{%- if cookiecutter.legal_documents != "excluded" %}
+      <LegalConsentNotice documents={legalDocuments()} />
+{%- endif %}
+    </AuthCard>
+  )
+}
+{%- else -%}
 import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 
 import { AuthCard, AuthCardFooterLink } from '@/components/app-auth/AuthCard'
 import { SignupForm } from '@/components/app-auth/SignupForm'
 import { SocialLoginSection } from '@/components/app-auth/SocialLoginSection'
+{%- if cookiecutter.legal_documents != "excluded" %}
 import { LegalConsentNotice } from '@/components/app-legal/LegalConsentNotice'
+{%- endif %}
 
 import { sUseTranslation } from '@/i18n'
 import { redirectIfAuthenticated } from '@/lib/getSession'
 import { siblingOrigin } from '@/lib/hosts'
+{%- if cookiecutter.legal_documents != "excluded" %}
+import { legalDocuments } from '@/lib/legalDocuments'
+{%- endif %}
 import { passwordsSignIn } from '@/lib/passwords'
 import { requestOrigin } from '@/lib/requestOrigin'
 import { signupOpen } from '@/lib/signupOpen'
@@ -38,8 +82,11 @@ export default async function SignupPage() {
         dividerText={passwords ? t('auth:orDivider') : undefined}
       />
       {passwords && <SignupForm />}
+{%- if cookiecutter.legal_documents != "excluded" %}
       {/* Below both provider buttons and form, covering every way an account starts. */}
-      <LegalConsentNotice />
+      <LegalConsentNotice documents={legalDocuments()} />
+{%- endif %}
     </AuthCard>
   )
 }
+{%- endif %}

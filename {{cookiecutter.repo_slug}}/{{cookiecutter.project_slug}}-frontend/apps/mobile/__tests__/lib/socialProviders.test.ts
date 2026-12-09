@@ -1,4 +1,4 @@
-import { appleSignInEnabled, googleSignInEnabled, passwordsSignIn } from '@/lib/socialProviders'
+import { appleSignInEnabled, googleSignInEnabled, passwordsSignIn, socialLoginIsOn } from '@/lib/socialProviders'
 
 describe('socialProviders', () => {
   afterEach(() => {
@@ -28,6 +28,23 @@ describe('socialProviders', () => {
     process.env.EXPO_PUBLIC_SOCIAL_LOGIN_PROVIDERS = 'google'
 
     expect(googleSignInEnabled()).toBe(true)
+  })
+
+  it('turns no native sign-in on while social login is switched off, whatever the build names', () => {
+    process.env.EXPO_PUBLIC_SOCIAL_LOGIN_PROVIDERS = 'google,apple'
+    process.env.EXPO_PUBLIC_SOCIAL_LOGIN_ENABLED = 'false'
+
+    expect(socialLoginIsOn()).toBe(false)
+    expect(googleSignInEnabled()).toBe(false)
+    expect(appleSignInEnabled()).toBe(false)
+    process.env.EXPO_PUBLIC_SOCIAL_LOGIN_ENABLED = 'true'
+  })
+
+  it('takes the answer given at generation when the build says nothing', () => {
+    delete process.env.EXPO_PUBLIC_SOCIAL_LOGIN_ENABLED
+
+    expect(socialLoginIsOn()).toBe({{ "true" if cookiecutter.social_login == "on" else "false" }})
+    process.env.EXPO_PUBLIC_SOCIAL_LOGIN_ENABLED = 'true'
   })
 })
 

@@ -1,31 +1,42 @@
-from datetime import timedelta
+{% if cookiecutter.personal_access_tokens != "excluded" %}from datetime import timedelta
 from types import SimpleNamespace
 
+{% endif -%}
 import pytest
 from allauth.mfa.adapter import get_adapter
 from allauth.mfa.models import Authenticator
 from django.contrib.auth.models import AnonymousUser
 from django.contrib.auth.models import Permission as PermissionRow
 from django.contrib.contenttypes.models import ContentType
+{%- if cookiecutter.social_login != "excluded" %}
 from django.core.exceptions import ImproperlyConfigured
+{%- endif %}
 from django.db import transaction
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
 from django.utils import timezone
+{%- endif %}
 from hypothesis import given
 from hypothesis import strategies as st
 from isik.django.apps.features.operations import set_setting
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
 from rest_framework.exceptions import AuthenticationFailed, PermissionDenied
 from rest_framework.request import Request
 from rest_framework.test import APIRequestFactory
+{%- endif %}
 
+{% if cookiecutter.personal_access_tokens != "excluded" %}from apps.tokens.models import PersonalAccessToken
 from apps.users.authentication import PersonalAccessTokenAuthentication
-from apps.users.backends import AuthenticationBackend, PermissionsBackend
-from apps.users.models import PersonalAccessToken
+{% endif %}from apps.users.backends import AuthenticationBackend, PermissionsBackend
 from apps.users.models.site_settings import SiteSettings
 from apps.users.models.user import User
 from apps.users.permissions import VOCABULARY
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
 from apps.users.personal_access_tokens import PREFIX, make_token
+{%- endif %}
 from apps.users.second_factor import KeepingDeleteWebAuthnInput
+{%- if cookiecutter.social_login != "excluded" %}
 from apps.users.social_login import social_login_provider_ids
+{%- endif %}
 
 
 NAMES = sorted(VOCABULARY.by_name)
@@ -38,6 +49,7 @@ def _person(*, held=(), **fields):
     sentinel = ContentType.objects.get_for_model(PermissionRow)
     user.user_permissions.set(PermissionRow.objects.filter(content_type=sentinel, codename__in=held))
     return user
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
 
 
 def _request(header, view):
@@ -108,6 +120,7 @@ def test_a_token_holds_what_both_it_and_its_owner_hold(is_superuser, held, scope
         assert user.has_module_perms(module) == any(name.split(":")[0] == module for name in holds)
         assert PersonalAccessToken.objects.get(pk=token.pk).last_used_at is not None
         transaction.set_rollback(True)
+{%- endif %}
 
 
 @pytest.mark.django_db
@@ -170,6 +183,7 @@ def test_the_last_second_factor_stays_while_two_factor_is_required(required, tot
             form = KeepingDeleteWebAuthnInput({"authenticators": [each.pk for each in everything]}, user=person)
             assert form.is_valid() == (not required or totp)
         transaction.set_rollback(True)
+{%- if cookiecutter.social_login != "excluded" %}
 
 
 SHIPPED = ["github", "google", "gitlab", "openid_connect:corp", "openid_connect:customers"]
@@ -199,3 +213,4 @@ def test_a_provider_list_is_kept_in_order_unless_it_names_one_unknown_or_twice(r
             social_login_provider_ids(requested)
     else:
         assert social_login_provider_ids(requested) == ids
+{%- endif %}

@@ -6,32 +6,53 @@ and the caller has just proved who they are, so a write reaches the view rather 
 """
 
 import time
+{%- if cookiecutter.oauth_provider != "excluded" %}
 from datetime import timedelta
+{%- endif %}
 from urllib.parse import quote
 
 import pytest
 from django.conf import settings
 from django.core.cache import cache
+from django.core.files.base import ContentFile
+from django.core.files.storage import storages
 from django.db import transaction
+{%- if cookiecutter.oauth_provider != "excluded" %}
 from django.utils import timezone
+{%- endif %}
 from hypothesis import given
 from hypothesis import strategies as st
 from isik.django.apps.notifications import pipeline
 from isik.django.apps.notifications.choices import DeliveryState
+from isik.django.apps.notifications.kinds import raise_notice
+{%- if cookiecutter.oauth_provider != "excluded" %}
 from oauth2_provider.models import get_access_token_model, get_device_grant_model
+{%- endif %}
 
 from apps.common.links import api_path
 from apps.common.models.attachment import Attachment
+from apps.common.models.attachment_membership import AttachmentMembership
+{%- if cookiecutter.legal_documents != "excluded" %}
 from apps.documents.tests.conftest import published
-{%- if cookiecutter.webhooks != "none" %}
-from apps.notifications.models import Delivery, Device, Endpoint, EndpointKind, NoticeKindPolicy
+{%- endif %}
+from apps.features.models import Feature, FeatureGrant
+{%- if cookiecutter.impersonation != "excluded" %}
+from apps.impersonation.models.support_session import SupportSession
+{%- endif %}
+from apps.notifications.kinds import ACCOUNT_CHANGED
+{%- if cookiecutter.webhooks != "excluded" %}
+from apps.notifications.models import Delivery, Device, Endpoint{% if cookiecutter.personal_access_tokens != "excluded" %}, EndpointKind, NoticeKindPolicy{% endif %}
 {%- else %}
 from apps.notifications.models import Delivery, Device
 {%- endif %}
+{%- if cookiecutter.oauth_provider != "excluded" %}
 from apps.oauth_provider import services
+{%- endif %}
 from apps.users.models.group import Group
 from apps.users.models.user import User
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
 from apps.users.personal_access_tokens import make_token
+{%- endif %}
 from conftest import give_authentication_records
 from properties.rest.surface import detail_operations
 
@@ -40,16 +61,28 @@ pytestmark = pytest.mark.django_db
 
 HOST = f"api.{settings.PARENT_HOST}"
 METHODS = ("get", "put", "patch", "delete", "post")
+{%- if cookiecutter.oauth_provider != "excluded" %}
 AccessToken = get_access_token_model()
 DeviceGrant = get_device_grant_model()
+{%- endif %}
 SUBSCRIPTIONS = api_path("notifications:subscriptions-list")
 USER_CODE = "BCDFGHJK"
 ATTACHMENT_ID = "01900000-0000-7000-8000-00000000a771"
+ATTACHMENT_PATH = "attachments/a7/fuzzed.png"
 # A collection with no list to read an id off.
 UNLISTED = {
+{%- if cookiecutter.oauth_provider != "excluded" %}
     "/v0/device-authorizations/": USER_CODE,
+{%- endif %}
+{%- if cookiecutter.legal_documents != "excluded" %}
     "/v0/documents/": "terms-of-service",
+{%- endif %}
     "/v0/attachments/": ATTACHMENT_ID,
+{%- if cookiecutter.webhooks != "excluded" and cookiecutter.personal_access_tokens == "excluded" and cookiecutter.oauth_provider == "excluded" %}
+    # No kind here is one an endpoint may be sent, so no delivery can exist: the route is asked about one that doesn't.
+    "/v0/notifications/deliveries/": "01900000-0000-7000-8000-00000000d311",
+    "/v0/staff-webhook-deliveries/": "01900000-0000-7000-8000-00000000d311",
+{%- endif %}
 }
 ROUTES = sorted({(method, path) for method in METHODS for path in detail_operations("api", method)})
 
@@ -72,19 +105,31 @@ BODIES = st.dictionaries(FIELDS | st.text(min_size=1, max_size=12), SCALARS, max
 
 @pytest.fixture
 def caller(client, settings, db):
+{%- if cookiecutter.oauth_provider != "excluded" %}
     settings.OAUTH_PROVIDER_MODE = "approval"
+{%- endif %}
     person = User.objects.create_user(email="fuzz@example.test", username="fuzz", is_staff=True, is_superuser=True)
     client.force_login(person)
     session = client.session
     give_authentication_records(session, person, [{"method": "password", "at": time.time(), "reauthenticated": True}])
     session.save()
 
-{%- if cookiecutter.webhooks != "none" %}
-    endpoint = Endpoint.objects.create(url="https://hooks.example.test/", secret="s3cret"{% if cookiecutter.webhooks == "users" %}, owner=person{% endif %})
+{%- if cookiecutter.webhooks != "excluded" %}
+    {% if cookiecutter.personal_access_tokens != "excluded" %}endpoint = {% endif %}Endpoint.objects.create(url="https://hooks.example.test/", secret="s3cret"{% if cookiecutter.webhooks == "users" %}, owner=person{% endif %})
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
     EndpointKind.objects.create(endpoint=endpoint, kind=NoticeKindPolicy.objects.get(name="token_created"))
 {%- endif %}
+{%- endif %}
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
     make_token(user=person, scopes=[], name="fuzzed")
+{%- endif %}
     Group.objects.create(name="fuzzed")
+    # A grant straight in the table: a project may declare no feature at all, and the route still has to find one.
+    FeatureGrant.objects.create(holder=person, feature=Feature.objects.get_or_create(name="fuzzed")[0], source="staff")
+{%- if cookiecutter.impersonation != "excluded" %}
+    SupportSession.objects.create(user=person, impersonator=person, impersonator_label="Fuzz")
+{%- endif %}
+{%- if cookiecutter.oauth_provider != "excluded" %}
     application = services.register_application(
         user=person, name="Fuzzed", redirect_uris="https://client.example.test/cb", requested_scopes=[]
     )
@@ -92,7 +137,6 @@ def caller(client, settings, db):
     AccessToken.objects.create(
         user=person, application=application, token="fuzzed", expires=timezone.now() + timedelta(hours=1)
     )
-    Device.objects.create(user=person, platform="apns", token="fuzzed", environment="sandbox", app_id="")
     DeviceGrant.objects.create(
         client_id=application.client_id,
         device_code="fuzzed-device-code",
@@ -100,16 +144,35 @@ def caller(client, settings, db):
         scope="openid",
         expires=timezone.now() + timedelta(minutes=5),
     )
+{%- endif %}
+    Device.objects.create(user=person, platform="apns", token="fuzzed", environment="sandbox", app_id="")
+{%- if cookiecutter.legal_documents != "excluded" %}
     # A published version, a draft after it, and an image a published text shows.
-    Attachment.objects.create(
-        pk=ATTACHMENT_ID, file="attachments/a7/fuzzed.png", content_type="image/png", size=3, sha256="a7" * 32
+{%- else %}
+    # An image in the shared library: no document shows one.
+{%- endif %}
+    attachment = Attachment.objects.create(
+        pk=ATTACHMENT_ID,
+        name="fuzzed.png",
+        storage="default",
+        path=ATTACHMENT_PATH,
+        content_type="image/png",
+        size=3,
     )
+{%- if cookiecutter.legal_documents != "excluded" %}
+    AttachmentMembership.objects.create(attachment=attachment, library="legal")
     version = published()
     image = {"type": "image", "attrs": {"src": None, "attachment": ATTACHMENT_ID}}
     draft = version.document.new_draft()
     draft.texts.create(language="en", body={"format": "tiptap", "doc": {"type": "doc", "content": [image]}})
     draft.publish()
     draft.new_draft()
+{%- else %}
+    AttachmentMembership.objects.create(attachment=attachment, library="shared")
+{%- endif %}
+    # Every bake has this kind, so the inbox has a notice whatever else was left out.
+    raise_notice(ACCOUNT_CHANGED, variant="password_changed", snapshot={"user": str(person.pk)})
+    pipeline.fan_out()
     client.post(SUBSCRIPTIONS, {"kind": "account_changed", "enabled": False}, content_type="application/json")
     pipeline.fan_out()
     # Not the webhook deliveries: sending one is a request to the endpoint's URL.
@@ -157,6 +220,9 @@ def test_a_nul_byte_is_never_a_server_error(where, method, path, caller):
 
 def _assert_answered(caller, method, path, pk, body):
     cache.clear()
+    # Its bytes behind it: a rename moves them in storage, which the rolled-back example before this one can't undo.
+    if path.startswith("/v0/attachments/") and not storages["default"].exists(ATTACHMENT_PATH):
+        storages["default"].save(ATTACHMENT_PATH, ContentFile(b"png"))
     url = path.replace("{pk}", pk)
     with transaction.atomic():
         if method == "get":

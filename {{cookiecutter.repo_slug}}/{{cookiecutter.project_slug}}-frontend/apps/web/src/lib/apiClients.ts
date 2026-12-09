@@ -3,7 +3,9 @@ import { redirect } from 'next/navigation'
 import { Api, type ApiOptions } from '@{{ cookiecutter.repo_slug }}/api'
 import { AuthApi, type AuthApiOptions } from '@{{ cookiecutter.repo_slug }}/auth-api'
 
-import { REAUTHENTICATION_REQUIRED_HEADER, provePath } from './reauthentication'
+import { proveHere } from './pendingAct'
+import { REAUTHENTICATION_REQUIRED_HEADER } from './reauthentication'
+import { SECOND_FACTOR_REQUIRED_HEADER, SECOND_FACTOR_SETUP_PATH } from './secondFactor'
 import { LOGIN_PATH, broadcastSessionCleared } from './sessionChannel'
 import { nameFetchFailures } from '@isikk/core'
 
@@ -19,8 +21,16 @@ function autoLogoutFetch(rawFetch?: typeof fetch): typeof fetch {
     const response = await baseFetch(input, init)
     // Never settles, so the caller shows no error before the page leaves.
     if (response.headers.has(REAUTHENTICATION_REQUIRED_HEADER) && typeof window !== 'undefined') {
-      window.location.href = provePath(`${window.location.pathname}${window.location.search}`)
+      window.location.href = proveHere()
       return new Promise<Response>(() => {})
+    }
+    // Everything but setting one up is refused meanwhile: on the setup page itself the refusal is the caller's.
+    if (response.headers.has(SECOND_FACTOR_REQUIRED_HEADER)) {
+      if (typeof window === 'undefined') redirect(SECOND_FACTOR_SETUP_PATH)
+      if (window.location.pathname !== SECOND_FACTOR_SETUP_PATH) {
+        window.location.href = SECOND_FACTOR_SETUP_PATH
+        return new Promise<Response>(() => {})
+      }
     }
     if (response.headers.has(SESSION_CLEARED_HEADER)) {
       if (typeof window === 'undefined') {

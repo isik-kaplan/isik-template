@@ -9,14 +9,16 @@ export const QUERY_GRAMMAR: Readonly<Record<string, Readonly<Record<string, Quer
     is_staff: {},
     is_superuser: {},
   },
+{%- if cookiecutter.oauth_provider != "excluded" %}
   applications: {},
   applicationReviews: {
     approval: { values: ['approved', 'disabled', 'pending', 'withdrawn'] },
   },
+{%- endif %}
   notifications: {
     unread: {},
   },
-{%- if cookiecutter.webhooks != "none" %}
+{%- if cookiecutter.webhooks != "excluded" %}
   webhooks: {},
 {%- endif %}
 }

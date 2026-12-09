@@ -2,25 +2,50 @@ import {
   applicationsAreOn,
   mayChangeGroups,
   mayChangeSiteSettings,
-{%- if cookiecutter.webhooks != "none" %}
+{%- if cookiecutter.webhooks != "excluded" %}
   mayChangeWebhooks,
 {%- endif %}
+  mayDeletePerson,
   mayEnterAdmin,
+{%- if cookiecutter.impersonation != "excluded" %}
+  mayImpersonate,
+{%- endif %}
+  mayManageAttachments,
+{%- if cookiecutter.legal_documents != "excluded" %}
   mayManageDocuments,
+{%- endif %}
   mayReviewApplications,
   mayRunScheduledTasks,
+  maySeeAttachments,
+{%- if cookiecutter.legal_documents != "excluded" %}
   maySeeDocuments,
+{%- endif %}
+{%- if cookiecutter.webhooks != "excluded" %}
+  maySeeEveryWebhook,
+{%- endif %}
   maySeePeople,
   maySeeScheduledTasks,
   maySeeSiteSettings,
-{%- if cookiecutter.webhooks != "none" %}
+{%- if cookiecutter.webhooks != "excluded" %}
   maySeeWebhooks,
+  mayTendWebhooks,
+{%- endif %}
+  mfaIsOn,
+{%- if cookiecutter.webhooks != "excluded" %}
+  webhooksAreOn,
 {%- endif %}
 } from '@/lib/access'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const CONFIG = vi.hoisted(() => ({ OAUTH_PROVIDER: { MODE: 'approval' } }))
+const CONFIG = vi.hoisted(() => ({
+  OAUTH_PROVIDER: { MODE: 'approval' },
+  WEBHOOKS: { ENABLED: true },
+  MFA: { ENABLED: true },
+{%- if cookiecutter.impersonation != "excluded" %}
+  IMPERSONATION: { ENABLED: true },
+{%- endif %}
+}))
 vi.mock('@/config/public', () => ({ CONFIG }))
 
 function me(fields: { is_staff?: boolean; is_superuser?: boolean; permissions?: string[] } = {}) {
@@ -32,6 +57,10 @@ function me(fields: { is_staff?: boolean; is_superuser?: boolean; permissions?: 
 describe('access', () => {
   beforeEach(() => {
     CONFIG.OAUTH_PROVIDER.MODE = 'approval'
+    CONFIG.WEBHOOKS.ENABLED = true
+{%- if cookiecutter.impersonation != "excluded" %}
+    CONFIG.IMPERSONATION.ENABLED = true
+{%- endif %}
   })
 
   it.each([
@@ -42,6 +71,13 @@ describe('access', () => {
     CONFIG.OAUTH_PROVIDER.MODE = mode
 
     expect(applicationsAreOn()).toBe(on)
+  })
+
+  it.each([true, false])('asks for a second factor only while MFA is on: %s', (on) => {
+    CONFIG.MFA.ENABLED = on
+
+    expect(mfaIsOn()).toBe(on)
+    CONFIG.MFA.ENABLED = true
   })
 
   it('shows people to staff and to whoever may manage them, and to nobody else', () => {
@@ -69,6 +105,16 @@ describe('access', () => {
     expect(maySeeScheduledTasks(me({ permissions: ['users:manage:user'] }))).toBe(false)
   })
 
+  it('has superusers and holders of attachments:manage:attachment change the attachments, and staff read them', () => {
+    expect(mayManageAttachments(me({ is_superuser: true }))).toBe(true)
+    expect(mayManageAttachments(me({ permissions: ['attachments:manage:attachment'] }))).toBe(true)
+    expect(mayManageAttachments(me({ is_staff: true }))).toBe(false)
+    expect(maySeeAttachments(me({ is_staff: true }))).toBe(true)
+    expect(maySeeAttachments(me({ permissions: ['attachments:manage:attachment'] }))).toBe(true)
+    expect(maySeeAttachments(me({ permissions: ['users:manage:user'] }))).toBe(false)
+  })
+{%- if cookiecutter.legal_documents != "excluded" %}
+
   it('has superusers and holders of documents:manage:legal write the documents, and staff read them', () => {
     expect(mayManageDocuments(me({ is_superuser: true }))).toBe(true)
     expect(mayManageDocuments(me({ permissions: ['documents:manage:legal'] }))).toBe(true)
@@ -77,6 +123,7 @@ describe('access', () => {
     expect(maySeeDocuments(me({ permissions: ['documents:manage:legal'] }))).toBe(true)
     expect(maySeeDocuments(me({ permissions: ['users:manage:user'] }))).toBe(false)
   })
+{%- endif %}
 
   it('has whoever may grant change the groups: superusers, and staff holding users:grant:rights', () => {
     expect(mayChangeGroups(me({ is_superuser: true }))).toBe(true)
@@ -85,11 +132,26 @@ describe('access', () => {
     expect(mayChangeGroups(me({ permissions: ['users:grant:rights'] }))).toBe(false)
   })
 
+  it('lets holders of users:delete:user delete somebody else, and a superuser only a superuser', () => {
+    const deleter = { ...me({ permissions: ['users:delete:user'] }), id: 'u1' }
+    const root = { ...me({ is_superuser: true }), id: 'u1' }
+    const bob = { id: 'u2', is_superuser: false } as Parameters<typeof mayDeletePerson>[1]
+
+    expect(mayDeletePerson(deleter, bob)).toBe(true)
+    expect(mayDeletePerson({ ...me(), id: 'u1' }, bob)).toBe(false)
+    expect(mayDeletePerson(deleter, { ...bob, id: 'u1' })).toBe(false)
+    expect(mayDeletePerson(deleter, { ...bob, is_superuser: true })).toBe(false)
+    expect(mayDeletePerson(root, { ...bob, is_superuser: true })).toBe(true)
+  })
+
   it('lets into the admin whoever has a part of it to see', () => {
     expect(mayEnterAdmin(me({ permissions: ['users:manage:user'] }))).toBe(true)
     expect(mayEnterAdmin(me({ permissions: ['users:manage:site_settings'] }))).toBe(true)
     expect(mayEnterAdmin(me({ permissions: ['scheduling:manage:scheduled_task'] }))).toBe(true)
+{%- if cookiecutter.legal_documents != "excluded" %}
     expect(mayEnterAdmin(me({ permissions: ['documents:manage:legal'] }))).toBe(true)
+{%- endif %}
+    expect(mayEnterAdmin(me({ permissions: ['attachments:manage:attachment'] }))).toBe(true)
     expect(mayEnterAdmin(me({ is_superuser: true }))).toBe(true)
     expect(mayEnterAdmin(me())).toBe(false)
   })
@@ -113,11 +175,59 @@ describe('access', () => {
     expect(maySeeWebhooks(me({ permissions: ['notifications:manage:webhook_endpoint'] }))).toBe(true)
     expect(maySeeWebhooks(me({ permissions: ['users:manage:user'] }))).toBe(false)
   })
+
+  it('has nobody see or change webhooks while they are switched off, superusers included', () => {
+    CONFIG.WEBHOOKS.ENABLED = false
+    expect(webhooksAreOn()).toBe(false)
+    expect(maySeeWebhooks(me({ is_superuser: true, is_staff: true }))).toBe(false)
+    expect(mayChangeWebhooks(me({ is_superuser: true }))).toBe(false)
+  })
+
+  it('has the admin show the endpoints to whoever sees them, and their acts to whoever changes them', () => {
+    expect(maySeeEveryWebhook(me({ is_staff: true }))).toBe(true)
+    expect(maySeeEveryWebhook(me())).toBe(false)
+    expect(mayTendWebhooks(me({ permissions: ['notifications:manage:webhook_endpoint'] }))).toBe(true)
+    expect(mayTendWebhooks(me({ is_staff: true }))).toBe(false)
+    expect(mayEnterAdmin(me({ permissions: ['notifications:manage:webhook_endpoint'] }))).toBe(true)
+  })
 {%- elif cookiecutter.webhooks == "users" %}
 
   it('has everybody see and change their own webhooks', () => {
     expect(maySeeWebhooks(me())).toBe(true)
     expect(mayChangeWebhooks(me())).toBe(true)
+  })
+
+  it('has nobody see or change webhooks while they are switched off', () => {
+    CONFIG.WEBHOOKS.ENABLED = false
+    expect(webhooksAreOn()).toBe(false)
+    expect(maySeeWebhooks(me())).toBe(false)
+    expect(mayChangeWebhooks(me())).toBe(false)
+    expect(maySeeEveryWebhook(me({ is_staff: true }))).toBe(false)
+    expect(mayTendWebhooks(me({ is_superuser: true }))).toBe(false)
+  })
+
+  it("has staff see everybody's endpoints in the admin, and superusers alone act on them", () => {
+    expect(maySeeEveryWebhook(me({ is_staff: true }))).toBe(true)
+    expect(maySeeEveryWebhook(me())).toBe(false)
+    expect(mayTendWebhooks(me({ is_superuser: true }))).toBe(true)
+    expect(mayTendWebhooks(me({ is_staff: true }))).toBe(false)
+  })
+{%- endif %}
+{%- if cookiecutter.impersonation != "excluded" %}
+
+  it('lets holders of the permission sign in as an active person, never themselves or a superuser', () => {
+    const support = { ...me({ permissions: ['users:impersonate:user'] }), id: 'u1' } as Parameters<
+      typeof mayImpersonate
+    >[0]
+    const bob = { id: 'u2', is_active: true, is_superuser: false } as Parameters<typeof mayImpersonate>[1]
+
+    expect(mayImpersonate(support, bob)).toBe(true)
+    expect(mayImpersonate(me(), bob)).toBe(false)
+    expect(mayImpersonate(support, { ...bob, id: 'u1' })).toBe(false)
+    expect(mayImpersonate(support, { ...bob, is_active: false })).toBe(false)
+    expect(mayImpersonate(support, { ...bob, is_superuser: true })).toBe(false)
+    CONFIG.IMPERSONATION.ENABLED = false
+    expect(mayImpersonate(support, bob)).toBe(false)
   })
 {%- endif %}
 })

@@ -10,12 +10,15 @@ from allauth.account.adapter import DefaultAccountAdapter
 from allauth.account.auth_backends import AuthenticationBackend
 from allauth.headless.constants import Client
 from allauth.headless.urls import build_urlpatterns
+{%- if cookiecutter.social_login != "excluded" %}
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
+{%- endif %}
 from celery.local import Proxy
 from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.db import connection, models, transaction
 from django.http import HttpResponse
+from django.test import RequestFactory
 from django.urls import URLResolver
 
 
@@ -41,6 +44,14 @@ def test_a_response_header_is_case_insensitive():
         assert sum(1 for name in response.headers if name.lower() == "content-language") == 1
 
 
+def test_a_request_header_is_found_by_any_spelling():
+    """The second-factor gate reads "X-Session-Token"; any spelling of the name finds the same header."""
+    request = RequestFactory().get("/", HTTP_X_SESSION_TOKEN="abc")
+
+    for asked in ("X-Session-Token", "x-session-token", "X-SESSION-TOKEN"):
+        assert request.headers.get(asked) == "abc"
+
+
 @pytest.mark.parametrize("spelling", ["Content-Length", "content-length", "CONTENT-LENGTH"])
 def test_a_length_is_found_written_and_removed_under_any_spelling(spelling):
     """ContentLengthMiddleware asks for, writes and deletes "Content-Length"."""
@@ -55,6 +66,8 @@ def test_a_length_is_found_written_and_removed_under_any_spelling(spelling):
 
     del found[spelling]
     assert not found.has_header("Content-Length")
+
+{%- if cookiecutter.social_login != "excluded" %}
 
 
 def test_populate_user_never_reads_the_request():
@@ -75,6 +88,16 @@ def test_populate_user_never_reads_the_request():
 
     assert object.__getattribute__(watched, "reads") == []
     assert users[0] == users[1] == ("ada", "ada@example.test", "Ada", "Lovelace")
+{%- endif %}
+
+
+def test_a_watched_object_records_each_read():
+    watched = _Watched()
+
+    with pytest.raises(AttributeError):
+        watched.anything  # noqa: B018 - the read itself is what's recorded
+
+    assert object.__getattribute__(watched, "reads") == ["anything"]
 
 
 @pytest.mark.django_db

@@ -8,6 +8,7 @@ from rest_framework.exceptions import PermissionDenied
 
 from apps.common.api.token_actions import takes_a_token
 from apps.users.permissions import VOCABULARY
+from apps.users.token_pause import refuse_a_paused_token
 
 
 class ApplicationTokenAuthentication(OAuth2Authentication):
@@ -25,6 +26,7 @@ class ApplicationTokenAuthentication(OAuth2Authentication):
         view = request.parser_context.get("view")
         if not takes_a_token(view):
             raise PermissionDenied(_("Applications cannot do this on anybody's behalf."))
+        refuse_a_paused_token(user)
 
         # Tokens carry what was approved when minted, so narrowing must reach them here.
         approved = set(access_token.application.approved_scopes.values_list("codename", flat=True))

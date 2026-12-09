@@ -43,6 +43,8 @@ export const look = {
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   }),
+{%- if cookiecutter.legal_documents != "excluded" %}
   notice: ({ colors }: Theme): TextStyle => ({ ...typography.small, color: colors.muted, textAlign: 'center' }),
   link: (): TextStyle => ({ textDecorationLine: 'underline' }),
+{%- endif %}
 }

@@ -161,6 +161,20 @@ describe('AppAuthApi', () => {
     expect(await request.json()).toEqual(body)
   })
 
+  it.each([
+    ['totpStatus', [], 'GET', '/v0/app/account/authenticators/totp', undefined],
+    ['activateTotp', ['654321'], 'POST', '/v0/app/account/authenticators/totp', { code: '654321' }],
+    ['recoveryCodes', [], 'GET', '/v0/app/account/authenticators/recovery-codes', undefined],
+  ] as const)('%s() reaches the app tree', async (method, args, verb, path, body) => {
+    const baseFetch = vi.fn<typeof fetch>(async () => jsonResponse({ status: 200, data: {}, meta: {} }))
+    const api = new AppAuthApi('https://auth.example.test', { getToken: () => 't', setToken: vi.fn(), baseFetch })
+    await (api[method] as (...a: unknown[]) => Promise<unknown>)(...args)
+    const [request] = baseFetch.mock.calls[0] as unknown as [Request]
+    expect(request.method).toBe(verb)
+    expect(request.url).toBe(`https://auth.example.test${path}`)
+    if (body) expect(await request.json()).toEqual(body)
+  })
+
   it("reads allauth's configuration from the app tree", async () => {
     const config = { status: 200, data: { account: { is_open_for_signup: false } } }
     const baseFetch = vi.fn<typeof fetch>(async () => jsonResponse(config))

@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server'
 
+import { ADMIN_PATHS } from '@/lib/adminPaths'
 import { config, proxy } from '@/proxy'
 
 import { describe, expect, it, vi } from 'vitest'
@@ -150,6 +151,21 @@ describe('proxy', () => {
 
     expect(response.headers.get('x-middleware-rewrite')).toBe(`https://admin.example.test${page}`)
     expect(response.headers.get('x-middleware-request-x-page-path')).toBe(path)
+  })
+
+  it.each(ADMIN_PATHS.map((path) => [path]))(
+    'serves every admin section on the admin host, %s among them, from its admin page',
+    async (path) => {
+      const response = await proxy(onAdmin(`${path}/x1`, SIGNED_IN))
+
+      expect(response.headers.get('x-middleware-rewrite')).toBe(`https://admin.example.test/admin${path}/x1`)
+    }
+  )
+
+  it("sends a path that only starts like an admin section's to the app", async () => {
+    const response = await proxy(onAdmin('/peoplex', SIGNED_IN))
+
+    expect(response.headers.get('location')).toBe('https://example.test/peoplex')
   })
 
   it("sends an app page whose path only ends like an admin page's to the app", async () => {

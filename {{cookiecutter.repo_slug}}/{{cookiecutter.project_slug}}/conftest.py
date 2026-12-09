@@ -1,4 +1,7 @@
 import contextlib
+{%- if cookiecutter.webhooks != "excluded" or cookiecutter.phone != "excluded" %}
+import copy
+{%- endif %}
 import logging
 import os
 import uuid
@@ -26,7 +29,9 @@ from apps.common.logging.emit import AUDIT_LOGGER, LOGGER
 from apps.common.logging.events import PAYLOAD
 from apps.scheduling import declarations
 from apps.users.models.user import User
+{%- if cookiecutter.social_login != "excluded" %}
 from apps.users.social_login import reauthentication_methods
+{%- endif %}
 
 from {{ cookiecutter.project_slug }}.celery import app as celery_app
 from {{ cookiecutter.project_slug }}.config import CONFIG as config
@@ -55,6 +60,8 @@ def _a_cache_of_its_own():
     with override_settings(CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}):
         yield
 
+{%- if cookiecutter.social_login != "excluded" %}
+
 
 @pytest.fixture(autouse=True, scope="session")
 def _passwords_sign_in():
@@ -69,6 +76,157 @@ def _passwords_sign_in():
 def social_login_only(settings):
     settings.SOCIAL_LOGIN_ONLY = True
     settings.ACCOUNT_REAUTHENTICATION_METHODS = reauthentication_methods(True)
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _social_login_on():
+    """Whatever SOCIAL_LOGIN__ENABLED the environment holds: a test of it switched off asks for `social_login_off`."""
+    from django.test import override_settings
+
+    with override_settings(SOCIAL_LOGIN_ENABLED=True):
+        yield
+
+
+@pytest.fixture
+def social_login_off(settings):
+    settings.SOCIAL_LOGIN_ENABLED = False
+{%- endif %}
+{%- if cookiecutter.webhooks != "excluded" %}
+
+
+def _webhooks(enabled):
+    """Settings as a deployment with WEBHOOKS__ENABLED so builds them: the switch, and the channel it adds or leaves."""
+    from isik.django.apps.notifications.channels import Channel
+
+    isik = copy.deepcopy(django_settings.ISIK)
+    channels = [channel for channel in isik["DJANGO"]["NOTIFICATIONS"]["CHANNELS"] if channel != Channel.WEBHOOK]
+    if enabled:
+        channels.insert(2, Channel.WEBHOOK)
+    isik["DJANGO"]["NOTIFICATIONS"]["CHANNELS"] = tuple(channels)
+    return {"WEBHOOKS_ENABLED": enabled, "ISIK": isik}
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _webhooks_on():
+    """Whatever WEBHOOKS__ENABLED the environment holds: a test of them switched off asks for `webhooks_off`."""
+    from django.test import override_settings
+
+    with override_settings(**_webhooks(True)):
+        yield
+
+
+@pytest.fixture
+def webhooks_off(settings):
+    for name, value in _webhooks(False).items():
+        setattr(settings, name, value)
+{%- endif %}
+
+{%- if cookiecutter.phone != "excluded" %}
+
+
+def _phone(enabled):
+    """Settings as a deployment with ACCOUNTS__PHONE__ENABLED so builds them: what accounts ask, and an SMS sender."""
+    from apps.users.phone_switch import phone_settings
+
+    isik = copy.deepcopy(django_settings.ISIK)
+    if enabled:
+        # isik's plugin has made a configured sender its outbox already; a deployment started off has none to make.
+        isik["DJANGO"].setdefault("SMS", {"default": {"BACKEND": "isik.django.sms.backends.locmem.SMSBackend"}})
+    else:
+        isik["DJANGO"].pop("SMS", None)
+    requirement = {{ cookiecutter.phone|tojson }}
+    built = phone_settings(requirement, enabled=enabled, login_methods=django_settings.NAME_REQUIREMENT.login_methods)
+    return {**built, "ISIK": isik}
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _phone_on():
+    """Whatever ACCOUNTS__PHONE__ENABLED the environment holds: a test of numbers switched off asks for `phone_off`."""
+    from django.test import override_settings
+
+    with override_settings(**_phone(True)):
+        yield
+
+
+@pytest.fixture
+def phone_off(settings):
+    for name, value in _phone(False).items():
+        setattr(settings, name, value)
+{%- endif %}
+
+{%- if cookiecutter.legal_documents != "excluded" %}
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _legal_documents_on():
+    """Whatever LEGAL_DOCUMENTS__ENABLED the environment holds, and on even with none chosen: the documents app is
+    there either way. A test of them off asks for `legal_documents_off`."""
+    from django.test import override_settings
+
+    with override_settings(LEGAL_DOCUMENTS_ENABLED=True):
+        yield
+
+
+@pytest.fixture
+def legal_documents_off(settings):
+    settings.LEGAL_DOCUMENTS_ENABLED = False
+{%- endif %}
+{%- if cookiecutter.impersonation != "excluded" %}
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _impersonation_on():
+    """Whatever IMPERSONATION__ENABLED the environment holds: a test of it off asks for the fixture below."""
+    from django.test import override_settings
+
+    with override_settings(IMPERSONATION_ENABLED=True):
+        yield
+
+
+@pytest.fixture
+def impersonation_off(settings):
+    settings.IMPERSONATION_ENABLED = False
+{%- endif %}
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _personal_access_tokens_on():
+    """Whatever PERSONAL_ACCESS_TOKENS__ENABLED the environment holds: a test of them off asks for the fixture below."""
+    from django.test import override_settings
+
+    with override_settings(PERSONAL_ACCESS_TOKENS_ENABLED=True):
+        yield
+
+
+@pytest.fixture
+def personal_access_tokens_off(settings):
+    settings.PERSONAL_ACCESS_TOKENS_ENABLED = False
+{%- endif %}
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _second_factor_required_of_nobody():
+    """Whatever MFA__* the environment holds: a test of the requirement sets it itself, so a project generated
+    with `everyone` doesn't send every other test to the setup page."""
+    from django.test import override_settings
+
+    with override_settings(MFA_ENABLED=True, MFA_REQUIRED="off", MFA_REQUIRED_FROM="", MFA_PAUSE_TOKENS=False):
+        yield
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _self_deletion_on():
+    """Whatever ACCOUNTS__SELF_DELETION the environment holds: a test of it off asks for the fixture below."""
+    from django.test import override_settings
+
+    with override_settings(ACCOUNT_SELF_DELETION=True):
+        yield
+
+
+@pytest.fixture
+def self_deletion_off(settings):
+    settings.ACCOUNT_SELF_DELETION = False
 
 
 def declare_switched_tasks(monkeypatch, settings, *, oauth_provider_mode, signup_open):

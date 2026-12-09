@@ -96,14 +96,14 @@ describe('Signup', () => {
     })
   })
 
-  it('says signing up, by either route, is agreeing to the legal documents', async () => {
+{% if cookiecutter.legal_documents != "excluded" %}  it('says signing up, by either route, is agreeing to the legal documents', async () => {
     process.env.EXPO_PUBLIC_AUTH_ORIGIN = 'http://auth.example.test'
     await render(<Signup />)
     expect(screen.getByTestId('legal-consent-notice')).toBeTruthy()
     expect(screen.getByTestId('legal-link-terms-of-service')).toBeTruthy()
   })
 
-  it('starts with empty username, email and password fields', async () => {
+{% endif %}  it('starts with empty username, email and password fields', async () => {
     await render(<Signup />)
     expect(screen.getByTestId('username-input').props.value).toBe('')
     expect(screen.getByTestId('email-input').props.value).toBe('')
@@ -348,6 +348,8 @@ describe('Signup under mandatory email verification', () => {
   })
 })
 
+{%- if cookiecutter.social_login != "excluded" %}
+
 describe('Signup without passwords', () => {
   beforeEach(() => {
     process.env.EXPO_PUBLIC_SOCIAL_LOGIN_ONLY = 'true'
@@ -365,3 +367,4 @@ describe('Signup without passwords', () => {
     expect(screen.getByTestId('login-link')).toBeTruthy()
   })
 })
+{%- endif %}

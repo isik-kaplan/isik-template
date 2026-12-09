@@ -1,6 +1,6 @@
 import { getApi } from '@/lib/api'
 import i18n, { SUPPORTED_LANGUAGES } from '@/lib/i18n'
-import { getAuthApi, signedInFetch } from '@/lib/session'
+import { getAuthApi, markSecondFactorSetup, signedInFetch } from '@/lib/session'
 import { useAuthenticated } from '@/lib/useAuthenticated'
 
 import { forgetNavigation, navigation } from '../../support/navigation'
@@ -117,5 +117,36 @@ describe('the session', () => {
         }
       )
     )
+  })
+
+  it('sends the app to set up a second factor whenever a call says one is missing, except from that setup', async () => {
+    try {
+      await fc.assert(
+        fc.asyncProperty(
+          fc.constantFrom('allauth', 'own API'),
+          fc.boolean(),
+          fc.boolean(),
+          fc.constantFrom(200, 403),
+          async (via, asks, atSetup, status) => {
+            forgetNavigation()
+            markSecondFactorSetup(atSetup)
+            const headers: Record<string, string> = asks ? { 'X-Second-Factor-Required': '1' } : {}
+            serve(() => json(status, { status }, headers))
+            const answered =
+              via === 'allauth' ? (await getAuthApi().emails()).response : (await getApi().notifications()).response
+            expect(answered.status).toBe(status)
+            expect(navigation.replace.mock.calls).toEqual(asks && !atSetup ? [['/profile/two-factor']] : [])
+          }
+        ),
+        {
+          examples: [
+            ['own API', true, false, 403],
+            ['allauth', true, true, 403],
+          ],
+        }
+      )
+    } finally {
+      markSecondFactorSetup(false)
+    }
   })
 })

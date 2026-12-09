@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-import { Button, ErrorText, Heading, LegalConsentNotice, NameFields, Screen, Text, TextField } from '@/components'
+import { Button, ErrorText, Heading, {% if cookiecutter.legal_documents != "excluded" %}LegalConsentNotice, {% endif %}NameFields, Screen, Text, TextField } from '@/components'
 
 import { useTranslation } from '@/lib/i18n'
 import { type NameField, offeredNames, offeredValues } from '@/lib/names'
@@ -103,7 +103,7 @@ export default function CompleteSignup() {
         onPress={() => submit(email)}
         label={submitting ? t('completeSignupSubmitting') : t('completeSignupSubmit')}
       />
-      <LegalConsentNotice />
-    </Screen>
+{% if cookiecutter.legal_documents != "excluded" %}      <LegalConsentNotice />
+{% endif %}    </Screen>
   )
 }

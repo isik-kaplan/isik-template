@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 
+import { EmptyState } from '@/components/app/EmptyState'
+import { SettingsPanel, SettingsRows } from '@/components/app/SettingsPanel'
 import { Button } from '@/components/base/button'
 
 import { useClientTranslation } from '@/i18n/client'
@@ -44,14 +46,16 @@ export function AuthorizedApplicationsList({ initialApplications, described = {}
   }
 
   return (
-    <section className="flex flex-col gap-3">
-      <h3 className="text-sm font-semibold">{t('auth:profileAuthorizedApplicationsTitle')}</h3>
+    <SettingsPanel
+      title={t('auth:profileAuthorizedApplicationsTitle')}
+      description={t('auth:profileAuthorizedApplicationsHint')}
+    >
       {applications.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t('auth:profileAuthorizedApplicationsEmpty')}</p>
+        <EmptyState>{t('auth:profileAuthorizedApplicationsEmpty')}</EmptyState>
       ) : (
-        <ul className="divide-y divide-border">
+        <SettingsRows>
           {applications.map((application) => (
-            <li key={application.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 first:pt-0 last:pb-0">
+            <li key={application.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-4">
               <div className="flex min-w-0 flex-1 basis-40 flex-col gap-0.5">
                 <span className="truncate font-medium">{application.name}</span>
                 <span className="text-sm text-muted-foreground">
@@ -77,8 +81,8 @@ export function AuthorizedApplicationsList({ initialApplications, described = {}
               </Button>
             </li>
           ))}
-        </ul>
+        </SettingsRows>
       )}
-    </section>
+    </SettingsPanel>
   )
 }

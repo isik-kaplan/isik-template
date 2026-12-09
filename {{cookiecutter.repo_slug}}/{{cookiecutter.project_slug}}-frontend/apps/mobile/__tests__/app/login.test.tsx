@@ -323,6 +323,8 @@ describe('Login', () => {
   })
 })
 
+{%- if cookiecutter.social_login != "excluded" %}
+
 describe('Login without passwords', () => {
   beforeEach(() => {
     process.env.EXPO_PUBLIC_SOCIAL_LOGIN_ONLY = 'true'
@@ -340,3 +342,4 @@ describe('Login without passwords', () => {
     expect(screen.getByTestId('signup-link')).toBeTruthy()
   })
 })
+{%- endif %}

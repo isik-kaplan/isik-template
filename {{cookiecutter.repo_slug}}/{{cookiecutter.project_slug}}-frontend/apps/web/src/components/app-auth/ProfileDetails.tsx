@@ -3,6 +3,7 @@
 import { useState } from 'react'
 
 import { EditAction, EditModeProvider, WhileEditing, WhileReading } from '@/components/app/EditMode'
+import { SettingsPanel, SettingsPanelBody } from '@/components/app/SettingsPanel'
 
 import { useClientTranslation } from '@/i18n/client'
 import { editableNames, offeredNames } from '@/lib/names'
@@ -12,7 +13,7 @@ import type { ProfileUser } from './ProfileNameForm'
 
 function Row({ label, value }: { label: string; value?: string }) {
   return (
-    <div className="flex justify-between gap-4">
+    <div className="flex justify-between gap-4 px-5 py-3">
       <dt className="text-muted-foreground">{label}</dt>
       <dd className="truncate">{value}</dd>
     </div>
@@ -28,14 +29,13 @@ function ProfileDetailsContent({ initialUser }: { initialUser: ProfileUser }) {
   const editable = editableNames(user).length > 0
 
   return (
-    <div className="flex flex-col gap-4">
-      {editable && (
-        <div className="flex justify-end">
-          <EditAction />
-        </div>
-      )}
+    <SettingsPanel
+      title={t('auth:profileDetailsPanelTitle')}
+      description={t('auth:profileDetailsPanelHint')}
+      actions={editable && <EditAction />}
+    >
       <WhileReading>
-        <dl className="flex flex-col gap-2 text-sm">
+        <dl className="divide-y divide-border text-sm">
           {user.username && <Row label={t('auth:profileDetailsUsernameLabel')} value={user.username} />}
           <Row label={t('auth:profileDetailsEmailLabel')} value={user.email} />
           {asksFullName && (
@@ -47,9 +47,11 @@ function ProfileDetailsContent({ initialUser }: { initialUser: ProfileUser }) {
         </dl>
       </WhileReading>
       <WhileEditing>
-        <ProfileNameForm user={user} onSaved={setUser} />
+        <SettingsPanelBody>
+          <ProfileNameForm user={user} onSaved={setUser} />
+        </SettingsPanelBody>
       </WhileEditing>
-    </div>
+    </SettingsPanel>
   )
 }
 

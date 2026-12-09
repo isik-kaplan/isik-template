@@ -41,33 +41,38 @@ export function ChangePasswordForm() {
   }
 
   return (
-    <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="current_password">{t('auth:changePasswordCurrentLabel')}</Label>
-        <PasswordInput
-          id="current_password"
-          name="current_password"
-          autoComplete="current-password"
-          value={formState.current_password}
-          onChange={handleFormStateEvent('current_password')}
-        />
-        {formErrors?.current_password && <p className="text-destructive text-sm">{formErrors.current_password[0]}</p>}
+    <form method="post" onSubmit={handleSubmit}>
+      <div className="flex max-w-md flex-col gap-4 p-5">
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="current_password">{t('auth:changePasswordCurrentLabel')}</Label>
+          <PasswordInput
+            id="current_password"
+            name="current_password"
+            autoComplete="current-password"
+            value={formState.current_password}
+            onChange={handleFormStateEvent('current_password')}
+          />
+          {formErrors?.current_password && <p className="text-destructive text-sm">{formErrors.current_password[0]}</p>}
+        </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="new_password">{t('auth:changePasswordNewLabel')}</Label>
+          <PasswordInput
+            id="new_password"
+            name="new_password"
+            autoComplete="new-password"
+            value={formState.new_password}
+            onChange={handleFormStateEvent('new_password')}
+          />
+          {formErrors?.new_password && <p className="text-destructive text-sm">{formErrors.new_password[0]}</p>}
+        </div>
+        {formErrors?.non_field_errors && <p className="text-destructive text-sm">{formErrors.non_field_errors[0]}</p>}
       </div>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="new_password">{t('auth:changePasswordNewLabel')}</Label>
-        <PasswordInput
-          id="new_password"
-          name="new_password"
-          autoComplete="new-password"
-          value={formState.new_password}
-          onChange={handleFormStateEvent('new_password')}
-        />
-        {formErrors?.new_password && <p className="text-destructive text-sm">{formErrors.new_password[0]}</p>}
+      {/* The panel's foot, inside the form so the button submits it. */}
+      <div className="flex justify-end border-t border-border bg-muted/30 px-5 py-3">
+        <Button type="submit" disabled={isSubmitting}>
+          {t('auth:changePasswordSubmit')}
+        </Button>
       </div>
-      {formErrors?.non_field_errors && <p className="text-destructive text-sm">{formErrors.non_field_errors[0]}</p>}
-      <Button type="submit" disabled={isSubmitting}>
-        {t('auth:changePasswordSubmit')}
-      </Button>
     </form>
   )
 }

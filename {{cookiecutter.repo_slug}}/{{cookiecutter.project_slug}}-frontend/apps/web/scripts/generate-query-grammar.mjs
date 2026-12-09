@@ -16,10 +16,12 @@ export const TARGET = path.join(WEB, 'src', 'lib', 'queryGrammar.generated.ts')
 // The palette's resource keys, each with the list operation it searches.
 export const RESOURCES = {
   users: 'users_list',
+{%- if cookiecutter.oauth_provider != "excluded" %}
   applications: 'oauth_applications_list',
   applicationReviews: 'oauth_application_reviews_list',
+{%- endif %}
   notifications: 'notifications_inbox_list',
-{%- if cookiecutter.webhooks != "none" %}
+{%- if cookiecutter.webhooks != "excluded" %}
   webhooks: 'notifications_endpoints_list',
 {%- endif %}
 }

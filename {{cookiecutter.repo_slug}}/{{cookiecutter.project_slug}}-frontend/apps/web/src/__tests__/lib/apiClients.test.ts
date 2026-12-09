@@ -172,6 +172,57 @@ describe('the re-authentication gate', () => {
   })
 })
 
+describe('the second-factor gate', () => {
+  const originalLocation = window.location
+  const gatedFetch = () =>
+    vi.fn(async () => new Response(null, { status: 403, headers: { 'X-Second-Factor-Required': '1' } }))
+
+  afterEach(() => {
+    vi.clearAllMocks()
+    vi.unstubAllGlobals()
+    Object.defineProperty(window, 'location', { value: originalLocation, writable: true })
+  })
+
+  it.each([
+    ['createApi', () => createApi('http://api.test', { baseFetch: gatedFetch() }).me()],
+    [
+      'createAuthApi',
+      () => createAuthApi('http://auth.test', { baseFetch: gatedFetch(), cookieHeader: 'a=b' }).emails(),
+    ],
+  ])('%s sends the browser to set one up, and never settles', async (_, call) => {
+    Object.defineProperty(window, 'location', { value: { href: '', pathname: '/webhooks' }, writable: true })
+
+    const settled = await Promise.race([
+      call().then(() => true),
+      new Promise((resolve) => setTimeout(resolve, 20, false)),
+    ])
+
+    expect(settled).toBe(false)
+    expect(window.location.href).toBe('/profile/two-factor')
+    expect(redirect).not.toHaveBeenCalled()
+  })
+
+  it('leaves the refusal to the caller on the setup page itself, so it never sends the page to itself', async () => {
+    Object.defineProperty(window, 'location', { value: { href: '', pathname: '/profile/two-factor' }, writable: true })
+
+    const { response } = await createApi('http://api.test', { baseFetch: gatedFetch() }).me()
+
+    expect(response.status).toBe(403)
+    expect(window.location.href).toBe('')
+  })
+
+  it('redirects to the setup page on the server', async () => {
+    vi.stubGlobal('window', undefined)
+    const thrown = new Error('NEXT_REDIRECT')
+    vi.mocked(redirect).mockImplementationOnce(() => {
+      throw thrown
+    })
+
+    await expect(createApi('http://api.test', { baseFetch: gatedFetch() }).me()).rejects.toBe(thrown)
+    expect(redirect).toHaveBeenCalledWith('/profile/two-factor')
+  })
+})
+
 function refusedFetch() {
   return vi.fn(async () => responseWith({ 'X-Reauthentication-Required': '1' }))
 }

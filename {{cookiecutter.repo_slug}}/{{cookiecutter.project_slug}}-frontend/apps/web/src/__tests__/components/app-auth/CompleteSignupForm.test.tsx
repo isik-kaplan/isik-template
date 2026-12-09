@@ -19,9 +19,7 @@ vi.mock('@/config/names', () => ({ nameRequirement: () => requirement.current })
 
 const phone = vi.hoisted(() => ({ current: 'none' as Phone }))
 vi.mock('@/config/phone', () => ({
-  get PHONE() {
-    return phone.current
-  },
+  phoneRequirement: () => phone.current,
 }))
 
 function jsonResponse(status: number, body: unknown) {

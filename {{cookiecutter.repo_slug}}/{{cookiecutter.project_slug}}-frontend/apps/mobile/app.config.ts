@@ -24,10 +24,14 @@ const config: ExpoConfig = {
   plugins: [
     'expo-router',
     'expo-secure-store',
+{%- if cookiecutter.social_login != "excluded" %}
     'expo-apple-authentication',
+{%- endif %}
     'expo-notifications',
+{%- if cookiecutter.social_login != "excluded" %}
     // iOS needs iosUrlScheme (from a real Google iOS client ID) added once credentials exist.
     '@react-native-google-signin/google-signin',
+{%- endif %}
     // iOS 27 stops at launch any app that hasn't adopted the scene life cycle; Expo's own prebuild doesn't yet.
     './plugins/withSceneLifecycle',
     ['./plugins/withPlainHttp', { origins: [process.env.EXPO_PUBLIC_API_ORIGIN, process.env.EXPO_PUBLIC_AUTH_ORIGIN] }],

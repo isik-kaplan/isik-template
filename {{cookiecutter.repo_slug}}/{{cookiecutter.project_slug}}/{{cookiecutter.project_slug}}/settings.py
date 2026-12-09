@@ -1,4 +1,6 @@
+{% if cookiecutter.social_login != "excluded" -%}
 import os
+{% endif -%}
 import sys
 from datetime import timedelta
 from pathlib import Path
@@ -13,10 +15,16 @@ from apps.common.caches import configured_caches
 from apps.common.logging.scrub import scrub_event
 from apps.common.storages import configured_storage
 from apps.notifications.push import push_credentials
+{%- if cookiecutter.oauth_provider != "excluded" %}
 from apps.oauth_provider import device_codes
 from apps.oauth_provider.mode import oauth_provider_mode
+{%- endif %}
 from apps.users.deletion import deletion_backend
 from apps.users.names import NameRequirement
+{%- if cookiecutter.phone != "excluded" %}
+from apps.users.phone_switch import phone_settings
+{%- endif %}
+{%- if cookiecutter.social_login != "excluded" %}
 from apps.users.social_login import (
     provider_of,
     reauthentication_methods,
@@ -24,6 +32,7 @@ from apps.users.social_login import (
     social_login_only,
     social_login_provider_ids,
 )
+{%- endif %}
 
 from . import __version__
 from .config import CONFIG as config  # Django thinks CONFIG is a setting if it is all caps  # NOQA
@@ -47,10 +56,17 @@ ALLOWED_HOSTS = [
 ]
 
 
-SOCIAL_LOGIN_PROVIDER_IDS = social_login_provider_ids(config.SOCIAL_LOGIN.PROVIDERS)
-SOCIAL_LOGIN_ONLY = social_login_only(config.SOCIAL_LOGIN.ONLY, SOCIAL_LOGIN_PROVIDER_IDS, DEBUG)
+{%- if cookiecutter.social_login != "excluded" %}
+SOCIAL_LOGIN_ENABLED = config.SOCIAL_LOGIN.ENABLED
+# Off, the providers are as if none were listed: none is installed, offered or accepted.
+SOCIAL_LOGIN_PROVIDER_IDS = social_login_provider_ids(config.SOCIAL_LOGIN.PROVIDERS) if SOCIAL_LOGIN_ENABLED else []
+SOCIAL_LOGIN_ONLY = social_login_only(
+    config.SOCIAL_LOGIN.ONLY, SOCIAL_LOGIN_PROVIDER_IDS, DEBUG, enabled=SOCIAL_LOGIN_ENABLED
+)
+{%- endif %}
 # erase or anonymize. For a backend of your own, set ISIK's DELETION_BACKEND below to its class instead.
 ACCOUNT_DELETION = config.ACCOUNTS.DELETION
+ACCOUNT_SELF_DELETION = config.ACCOUNTS.SELF_DELETION
 
 INSTALLED_APPS = [
     "django_hosts",
@@ -76,26 +92,46 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "allauth",
     "allauth.account",
+{%- if cookiecutter.social_login != "excluded" %}
     "allauth.socialaccount",
     # Once each: several OpenID Connect issuers are one provider's apps.
     *dict.fromkeys(f"allauth.socialaccount.providers.{provider_of(entry)}" for entry in SOCIAL_LOGIN_PROVIDER_IDS),
+{%- endif %}
     "allauth.usersessions",
     "allauth.mfa",
     "allauth.headless",
+{%- if cookiecutter.oauth_provider != "excluded" %}
     "oauth2_provider",
+{%- endif %}
     "isik.django.apps.scheduling",
+{%- if cookiecutter.legal_documents != "excluded" %}
     # isik's mechanisms again; the tables are apps.common's and apps.documents'.
     "isik.django.apps.attachments",
     "isik.django.apps.documents",
+{%- else %}
+    # isik's mechanism again; the tables are apps.common's.
+    "isik.django.apps.attachments",
+{%- endif %}
     "django_celery_results",
     "apps.common.apps.CommonConfig",
     "apps.core.apps.CoreConfig",
     "apps.users.apps.UsersConfig",
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
+    "apps.tokens.apps.TokensConfig",
+{%- endif %}
+{%- if cookiecutter.impersonation != "excluded" %}
+    "apps.impersonation.apps.ImpersonationConfig",
+{%- endif %}
+{%- if cookiecutter.oauth_provider != "excluded" %}
     "apps.oauth_provider.apps.OAuthProviderConfig",
+{%- endif %}
     "apps.notifications.apps.NotificationsConfig",
     "apps.features.apps.FeaturesConfig",
     "apps.scheduling.apps.SchedulingConfig",
+    "apps.attachments.apps.AttachmentsConfig",
+{%- if cookiecutter.legal_documents != "excluded" %}
     "apps.documents.apps.DocumentsConfig",
+{%- endif %}
 ]
 
 MIDDLEWARE = [
@@ -117,10 +153,13 @@ MIDDLEWARE = [
     "isik.django.apps.common.middleware.DeadSessionCookieMiddleware",
     # After AuthenticationMiddleware: the user's saved language beats the browser's.
     "apps.common.middleware.language.UserLanguageMiddleware",
-    # After AuthenticationMiddleware: stamps request.user as the pghistory actor.
-    "isik.django.apps.common.middleware.HistoryContextMiddleware",
+    # After AuthenticationMiddleware: stamps request.user as the pghistory actor{% if cookiecutter.impersonation != "excluded" %}, or support's staff member
+    # signed in as them{% endif %}.
+    "{% if cookiecutter.impersonation != "excluded" %}apps.common.middleware.history{% else %}isik.django.apps.common.middleware{% endif %}.HistoryContextMiddleware",
     # Below the history context, so the actor is already on its line.
     "apps.common.middleware.request_log.RequestLogMiddleware",
+    # Below the request log, so its refusals are logged too.
+    "apps.users.second_factor_gate.SecondFactorGateMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "django_hosts.middleware.HostsResponseMiddleware",
 ]
@@ -211,35 +250,47 @@ AUTHENTICATION_BACKENDS = [
 # What a signup asks somebody to be called.
 NAME_REQUIREMENT = NameRequirement.named(config.ACCOUNTS.NAME_REQUIREMENT)
 SIGNUP_OPEN = config.ACCOUNTS.SIGNUP_OPEN
-{%- if cookiecutter.phone == "required" %}
-# allauth refuses phone as a login method unless signup requires one.
-ACCOUNT_LOGIN_METHODS = NAME_REQUIREMENT.login_methods | {"phone"}
-{%- else %}
+{%- if cookiecutter.phone == "excluded" %}
+PHONE_ENABLED = False
+# What accounts do with numbers: none here, as generated.
+PHONE = "none"
 ACCOUNT_LOGIN_METHODS = NAME_REQUIREMENT.login_methods
-{%- endif %}
 # The handle is listed optional under every requirement, so the API schema never changes;
 # apps.users.signup_form applies the requirement. Unlisted, allauth would drop the field.
-{%- if cookiecutter.phone == "required" %}
-ACCOUNT_SIGNUP_FIELDS = ["email*", "phone*", "username", "password1*"]
-{%- elif cookiecutter.phone == "optional" %}
-ACCOUNT_SIGNUP_FIELDS = ["email*", "phone", "username", "password1*"]
-{%- else %}
 ACCOUNT_SIGNUP_FIELDS = ["email*", "username", "password1*"]
+{%- else %}
+# PHONE is what accounts do with numbers now: the generated requirement while ACCOUNTS__PHONE__ENABLED is on,
+# none while off. The login methods and signup fields follow from it.
+_PHONE_REQUIREMENT = {{ cookiecutter.phone|tojson }}
+_PHONE = phone_settings(
+    _PHONE_REQUIREMENT, enabled=config.ACCOUNTS.PHONE.ENABLED, login_methods=NAME_REQUIREMENT.login_methods
+)
+PHONE_ENABLED = _PHONE["PHONE_ENABLED"]
+PHONE = _PHONE["PHONE"]
+ACCOUNT_LOGIN_METHODS = _PHONE["ACCOUNT_LOGIN_METHODS"]
+ACCOUNT_SIGNUP_FIELDS = _PHONE["ACCOUNT_SIGNUP_FIELDS"]
 {%- endif %}
 ACCOUNT_SIGNUP_FORM_CLASS = "apps.users.signup_form.SignupNames"
 # allauth's default is the handle, which somebody may not have. Shown to the person themselves and in their mail.
 ACCOUNT_USER_DISPLAY = "apps.users.names.label"
 ACCOUNT_ADAPTER = "apps.users.adapters.account.AccountAdapter"
+{%- if cookiecutter.social_login != "excluded" %}
 SOCIALACCOUNT_ADAPTER = "apps.users.adapters.social_account.SocialAccountAdapter"
 # True would commit the provider's username unconfirmed on a first social signup.
 SOCIALACCOUNT_AUTO_SIGNUP = False
+{%- endif %}
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
 ACCOUNT_EMAIL_NOTIFICATIONS = True
+{%- if cookiecutter.social_login == "excluded" %}
+# A proof counts whatever its method; generated without social login, passwords are always the way in.
+ACCOUNT_REAUTHENTICATION_METHODS = ["password", "mfa"]
+{%- else %}
 ACCOUNT_REAUTHENTICATION_METHODS = reauthentication_methods(SOCIAL_LOGIN_ONLY)
+{%- endif %}
 # Off in allauth, which leaves its own email and first-password acts unasked; providers follow it. The account
 # adapter answers from our single-use proof, which also counts what a provider or an emailed code proved.
 ACCOUNT_REAUTHENTICATION_REQUIRED = True
-{%- if cookiecutter.phone != "none" %}
+{%- if cookiecutter.phone != "excluded" %}
 # allauth spends its 1/m on every request to the phone page: its GET, and the change the reauthentication
 # gate turns back, so the change after the proof was refused. Each change still costs a fresh proof.
 ACCOUNT_RATE_LIMITS = {"change_phone": "5/m/user"}
@@ -255,7 +306,13 @@ if not config.RATE_LIMITS.ENABLED:  # see pyproject.toml's coverage exclude_line
 # On costs a write per request; off, last_seen_at never moves.
 USERSESSIONS_TRACK_ACTIVITY = False
 
-MFA_SUPPORTED_TYPES = ["totp", "recovery_codes", "webauthn"]
+# Off, allauth mounts no setup route, and the adapter says nobody has a factor, so no sign-in asks for one.
+MFA_ENABLED = config.MFA.ENABLED
+MFA_SUPPORTED_TYPES = ["totp", "recovery_codes", "webauthn"] if MFA_ENABLED else []
+# Checked at startup by apps.users.second_factor_requirement's system check.
+MFA_REQUIRED = config.MFA.REQUIRED
+MFA_REQUIRED_FROM = config.MFA.REQUIRED_FROM
+MFA_PAUSE_TOKENS = config.MFA.PAUSE_TOKENS
 MFA_ADAPTER = "apps.users.adapters.mfa.MFAAdapter"
 # Otherwise the authenticator app shows the Site row's name, "example.com".
 MFA_TOTP_ISSUER = PROJECT_NAME
@@ -269,7 +326,15 @@ HEADLESS_SERVE_SPECIFICATION = True
 HEADLESS_ADAPTER = "apps.users.headless.HeadlessAdapter"
 
 FRONTEND_SCHEME = "http" if DEBUG else "https"
-FRONTEND_ORIGIN = f"{FRONTEND_SCHEME}://{config.DOMAIN}"
+
+
+def _published_port(scheme: str) -> str:
+    """':8090' for a browser's port that is not the scheme's own, so links reach a stack published elsewhere."""
+    port = config.HTTPS_PORT if scheme == "https" else config.HTTP_PORT
+    return "" if port == {"http": "80", "https": "443"}[scheme] else f":{port}"
+
+
+FRONTEND_ORIGIN = f"{FRONTEND_SCHEME}://{config.DOMAIN}{_published_port(FRONTEND_SCHEME)}"
 # Backstop in case a proxy drops X-Forwarded-Proto: allauth's links stay https outside DEBUG.
 ACCOUNT_DEFAULT_HTTP_PROTOCOL = FRONTEND_SCHEME
 # Absolute: the frontend is a different origin from auth.<domain>. Concatenated, not an f-string,
@@ -279,17 +344,39 @@ HEADLESS_FRONTEND_URLS = {
     "account_reset_password": FRONTEND_ORIGIN + "/auth/forgot-password",
     "account_reset_password_from_key": FRONTEND_ORIGIN + "/auth/password-reset/{key}",
     "account_confirm_email": FRONTEND_ORIGIN + "/auth/verify-email/{key}",
+{%- if cookiecutter.social_login != "excluded" %}
     "socialaccount_login_error": FRONTEND_ORIGIN + "/auth/provider-error",
+{%- endif %}
 }
+
+
+{%- if cookiecutter.social_login != "excluded" %}
 
 
 # Read from the environment, not config.py: the set of providers has no fixed schema.
 _OAUTH_PREFIX = "{{ cookiecutter.config_prefix }}__OAUTH"
 SOCIALACCOUNT_PROVIDERS = social_account_providers(SOCIAL_LOGIN_PROVIDER_IDS, os.environ, prefix=_OAUTH_PREFIX)
+{%- endif %}
 
+{%- if cookiecutter.oauth_provider == "excluded" %}
+# Generated without an OAuth provider: nothing here registers, serves or approves an application.
+OAUTH_PROVIDER_MODE = "off"
+{%- else %}
 # Its tables exist whatever the mode, so switching it on later is a restart, never a migration.
 OAUTH_PROVIDER_MODE = oauth_provider_mode(config.OAUTH_PROVIDER.MODE, config.OAUTH_PROVIDER.SIGNING_KEY)
 OAUTH_PROVIDER_APPLICATIONS_PER_USER = config.OAUTH_PROVIDER.APPLICATIONS_PER_USER
+{%- endif %}
+
+# Off, no token is made, listed or accepted; its tables stay, so switching it on is a restart.
+{%- if cookiecutter.legal_documents != "excluded" %}
+LEGAL_DOCUMENTS_ENABLED = {% if cookiecutter.legal_documents == "none" %}False{% else %}config.LEGAL_DOCUMENTS.ENABLED{% endif %}
+{%- endif %}
+# Off, nobody may sign in as somebody else; the support sessions already kept stay.
+IMPERSONATION_ENABLED = {% if cookiecutter.impersonation == "excluded" %}False{% else %}config.IMPERSONATION.ENABLED{% endif %}
+PERSONAL_ACCESS_TOKENS_ENABLED = {% if cookiecutter.personal_access_tokens == "excluded" %}False{% else %}config.PERSONAL_ACCESS_TOKENS.ENABLED{% endif %}
+# Off, nobody is served an endpoint and none is sent anything; its tables stay, so switching it on is a restart.
+WEBHOOKS_ENABLED = {% if cookiecutter.webhooks == "excluded" %}False{% else %}config.WEBHOOKS.ENABLED{% endif %}
+{%- if cookiecutter.oauth_provider != "excluded" %}
 OAUTH2_PROVIDER_APPLICATION_MODEL = "oauth_provider.Application"
 OAUTH2_PROVIDER = {
     "OIDC_ENABLED": True,
@@ -321,6 +408,7 @@ OAUTH2_PROVIDER = {
     "OAUTH_DEVICE_USER_CODE_GENERATOR": device_codes.user_code,
     "OAUTH_PRE_TOKEN_VALIDATION": [device_codes.spend_device_code],
 }
+{%- endif %}
 # Absolute: DOT's authorize endpoint is on auth.<domain>, the sign-in page on the frontend.
 LOGIN_URL = FRONTEND_ORIGIN + "/auth/login"
 
@@ -372,9 +460,15 @@ CSRF_COOKIE_DOMAIN = f".{config.DOMAIN}"
 
 
 def _origins(hosts: list[str], debug: bool) -> list[str]:
-    """Under DEBUG https too, for scripts/dev-tls.sh and the e2e stack."""
+    """Under DEBUG https too, for scripts/dev-tls.sh and the e2e stack. Each with the published port as well, where
+    there is one: e2e reaches nginx on its own port from inside the network."""
     schemes = ["http", "https"] if debug else ["https"]
-    return [f"{scheme}://{host}" for host in hosts for scheme in schemes]
+    return [
+        f"{scheme}://{host}{port}"
+        for host in hosts
+        for scheme in schemes
+        for port in dict.fromkeys(["", _published_port(scheme)])
+    ]
 
 
 CSRF_TRUSTED_ORIGINS = _origins(
@@ -385,7 +479,13 @@ CSRF_TRUSTED_ORIGINS = _origins(
 CORS_ALLOWED_ORIGINS = _origins([config.DOMAIN, f"admin.{config.DOMAIN}"], DEBUG)
 CORS_ALLOW_CREDENTIALS = True
 # Response headers the frontend reads; cross-origin JS sees no custom header unless named here.
-CORS_EXPOSE_HEADERS = ["X-Reauthentication-Required", "X-Session-Cleared", "ETag", "X-Request-ID"]
+CORS_EXPOSE_HEADERS = [
+    "X-Reauthentication-Required",
+    "X-Second-Factor-Required",
+    "X-Session-Cleared",
+    "ETag",
+    "X-Request-ID",
+]
 # A custom request header not listed here is refused at the preflight.
 CORS_ALLOW_HEADERS = (*default_headers, "idempotency-key", "if-match", "if-none-match")
 
@@ -404,7 +504,9 @@ REST_FRAMEWORK = {
         "anon": config.RATE_LIMITS.ANONYMOUS,
         "user": config.RATE_LIMITS.USER,
         # A device's user code is short enough to guess at.
+{%- if cookiecutter.oauth_provider != "excluded" %}
         "device_codes": "10/minute",
+{%- endif %}
     },
     "PAGE_SIZE": 100,
     "DEFAULT_PAGINATION_CLASS": "isik.django.drf.pagination.PageNumberPagination",
@@ -423,8 +525,12 @@ REST_FRAMEWORK = {
         # The token is the session key, for non-browser clients - not a second auth system.
         "allauth.headless.contrib.rest_framework.authentication.XSessionTokenAuthentication",
         # After the session ones, whose answer to nobody signed in (403) is the one DRF gives.
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
         "apps.users.authentication.PersonalAccessTokenAuthentication",
+{%- endif %}
+{%- if cookiecutter.oauth_provider != "excluded" %}
         "apps.oauth_provider.authentication.ApplicationTokenAuthentication",
+{%- endif %}
     ],
     "EXCEPTION_HANDLER": "apps.common.api.exception_handler.exception_handler",
     "DEFAULT_RENDERER_CLASSES": ("apps.common.api.renderers.JSONRenderer",),
@@ -443,7 +549,7 @@ PUSH_CREDENTIALS = push_credentials(
     apns_topic=config.PUSH.APNS.TOPIC,
     fcm_credentials=config.PUSH.FCM.CREDENTIALS,
 )
-{%- if cookiecutter.phone != "none" %}
+{%- if cookiecutter.phone != "excluded" %}
 SMS_SENDERS = {
     "console": {"BACKEND": "isik.django.sms.backends.console.SMSBackend"},
     # e2e reads codes from this file, on a volume its browser container shares.
@@ -488,23 +594,35 @@ ISIK = {
         # Written by the web app's scripts/tiptap-schema.ts from the editor's own extensions; a pre-commit hook and CI
         # fail when the two disagree.
         "RICHTEXT": {"SCHEMA_PATH": str(BASE_DIR / "richtext" / "tiptap-schema.json")},
-        "ATTACHMENTS": {"ATTACHMENT_MODEL": "common.Attachment", "USE_MODEL": "common.AttachmentUse"},
+        "ATTACHMENTS": {
+            "ATTACHMENT_MODEL": "common.Attachment",
+            "MEMBERSHIP_MODEL": "common.AttachmentMembership",
+            "USE_MODEL": "common.AttachmentUse",
+            "LIBRARIES": "apps.common.libraries",
+        },
+{%- if cookiecutter.legal_documents != "excluded" %}
         "DOCUMENTS": {
             "DOCUMENT_MODEL": "documents.Document",
             "VERSION_MODEL": "documents.DocumentVersion",
             "TEXT_MODEL": "documents.DocumentText",
         },
-{%- if cookiecutter.phone != "none" %}
-        # SMS__BACKEND overrides DEBUG's choice, as EMAIL__BACKEND does; a test run makes it isik's outbox.
-        "SMS": {
-            "default": SMS_SENDERS.get(config.SMS.BACKEND, SMS_SENDERS["console" if DEBUG else "{{ cookiecutter.sms }}"]),
-        },
+{%- endif %}
+{%- if cookiecutter.phone != "excluded" %}
+        # SMS__BACKEND overrides DEBUG's choice, as EMAIL__BACKEND does; a test run makes it isik's outbox. Left out
+        # while numbers are off, so nothing texts and no provider's credentials are asked for.
+        **(
+            {"SMS": {"default": SMS_SENDERS.get(config.SMS.BACKEND, SMS_SENDERS["console" if DEBUG else "{{ cookiecutter.sms }}"])}}
+            if PHONE_ENABLED
+            else {}
+        ),
 {%- endif %}
         "CHECKS": {
             # So the next model added names its own table and indexes too.
             Check.DECLARED_NAMES: {CheckOption.ENABLED: True},
             # A warning in isik, since a project may mean it; here ATOMIC_REQUESTS is what idempotency counts on.
             Check.NOT_ATOMIC: {CheckOption.SEVERITY: Severity.ERROR},
+            # Every scheduled task says what it is in the admin: a title and a sentence, not only its name.
+            Check.SCHEDULED_TASK_DESCRIPTIONS: {CheckOption.ENABLED: True},
         },
         "NOTIFICATIONS": {
             "KIND_POLICY_MODEL": "notifications.NoticeKindPolicy",
@@ -523,10 +641,15 @@ ISIK = {
             "PUSH_DELIVERY_MODEL": "notifications.PushDelivery",
             # Every kind is declared in apps/notifications/kinds.py, so a name can't be invented at a call site.
             "REQUIRE_DECLARED_KINDS": True,
-{%- if cookiecutter.webhooks == "none" %}
+{%- if cookiecutter.webhooks == "excluded" %}
             "CHANNELS": (Channel.INBOX, Channel.EMAIL, *((Channel.PUSH,) if PUSH_CREDENTIALS else ())),
 {%- else %}
-            "CHANNELS": (Channel.INBOX, Channel.EMAIL, Channel.WEBHOOK, *((Channel.PUSH,) if PUSH_CREDENTIALS else ())),
+            "CHANNELS": (
+                Channel.INBOX,
+                Channel.EMAIL,
+                *((Channel.WEBHOOK,) if WEBHOOKS_ENABLED else ()),
+                *((Channel.PUSH,) if PUSH_CREDENTIALS else ()),
+            ),
             # Names the signature header receivers verify, so it's the slug: renaming the product mustn't move it.
             "PROJECT_NAME": {{ cookiecutter.project_slug.replace("_", "-")|tojson }},
 {%- endif %}
@@ -557,6 +680,11 @@ ISIK = {
             "GRANT_SOURCES": ("staff", "trial"),
             # One run at the next boundary, rather than a minute's tick that almost always finds nothing.
             "SWEEP": "next_boundary",
+{%- if cookiecutter.webhooks == "users" or cookiecutter.personal_access_tokens != "excluded" %}
+            # A switched-off feature's grant and settings are declared whatever its switch says; off, nobody sees them.
+            "FEATURES_VISIBLE": "apps.features.visible.visible_features",
+            "SETTINGS_VISIBLE": "apps.features.visible.visible_settings",
+{%- endif %}
         },
         "SCHEDULING": {
             "TASKS": "apps.scheduling.declarations",

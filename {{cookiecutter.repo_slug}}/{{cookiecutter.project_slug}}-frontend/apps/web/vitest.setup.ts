@@ -1,12 +1,19 @@
 import { cleanup } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
 
+{% if cookiecutter.legal_documents != "excluded" -%}
 // Whatever documents the bake chose; a test of fewer, none or a moved one mocks @/legal/documents.json itself.
 vi.mock('@/legal/documents.json', async () => await import('@/__tests__/support/legalDocuments.json'))
 
+{% endif -%}
+// next/font is compiled by Next, never run, so every test stands in for the fonts it would build.
+vi.mock('@/app/fonts', () => ({ geist: { variable: 'geist-font' }, newsreader: { variable: 'newsreader-font' } }))
+
+{% if cookiecutter.social_login != "excluded" -%}
 // Whatever SOCIAL_LOGIN__ONLY the environment holds; a test without passwords mocks @/lib/passwords.
 process.env.{{ cookiecutter.config_prefix }}__SOCIAL_LOGIN__ONLY = 'false'
 
+{% endif -%}
 // With globals: false testing-library's auto-cleanup never registers, so it is wired up here.
 afterEach(() => {
   cleanup()
@@ -30,4 +37,6 @@ if (typeof window !== 'undefined') {
   Range.prototype.getClientRects ??= () =>
     ({ length: 0, item: () => null, [Symbol.iterator]: [][Symbol.iterator] }) as unknown as DOMRectList
   Range.prototype.getBoundingClientRect ??= () => new DOMRect()
+  // And maps a click to a position by asking what is under the pointer, which jsdom never knows.
+  document.elementFromPoint ??= () => null
 }

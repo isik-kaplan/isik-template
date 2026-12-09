@@ -105,6 +105,8 @@ describe('ForgotPassword', () => {
   })
 })
 
+{%- if cookiecutter.social_login != "excluded" %}
+
 describe('ForgotPassword without passwords', () => {
   beforeEach(() => {
     process.env.EXPO_PUBLIC_SOCIAL_LOGIN_ONLY = 'true'
@@ -120,3 +122,4 @@ describe('ForgotPassword without passwords', () => {
     expect(screen.queryByTestId('forgot-password-form')).toBeNull()
   })
 })
+{%- endif %}

@@ -7,6 +7,8 @@ urlpatterns = [
     # Ahead of allauth's own, so the gated routes resolve to the gating views.
     path("v0/", include("apps.users.reauthentication.urls")),
     path("v0/", include("apps.users.headless_urls")),
+{%- if cookiecutter.oauth_provider != "excluded" %}
     # Every route 404s while the provider is off.
     path("o/", include("apps.oauth_provider.urls")),
+{%- endif %}
 ]

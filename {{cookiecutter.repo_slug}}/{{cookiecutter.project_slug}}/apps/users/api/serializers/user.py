@@ -3,8 +3,16 @@ from rest_framework import serializers
 from rest_framework.exceptions import ErrorDetail
 
 from apps.common.api.serializers import BaseModelSerializer
+{%- if cookiecutter.impersonation != "excluded" %}
+from apps.users.api.serializers.impersonator import ImpersonatorSerializer
+{%- endif %}
+from apps.users.api.serializers.second_factor import SecondFactorSerializer
+{%- if cookiecutter.impersonation != "excluded" %}
+from apps.users.impersonation import impersonator_pk
+{%- endif %}
 from apps.users.models.user import User
-from apps.users.names import NAMES, NameRequirement
+from apps.users.names import NAMES, NameRequirement{% if cookiecutter.impersonation != "excluded" %}, label{% endif %}
+from apps.users.second_factor_requirement import requirement
 
 
 class UserSerializer(BaseModelSerializer):
@@ -13,6 +21,14 @@ class UserSerializer(BaseModelSerializer):
     permissions = serializers.SerializerMethodField(
         help_text="Everything they may do, as permission names - what was granted and what that implies."
     )
+    second_factor = serializers.SerializerMethodField(
+        help_text="Whether they must have a second factor, from when, and whether they have one."
+    )
+{%- if cookiecutter.impersonation != "excluded" %}
+    impersonated_by = serializers.SerializerMethodField(
+        help_text="Who from support is signed in as them right now, or null - what the web app's banner names."
+    )
+{%- endif %}
 
     class Meta:
         model = User
@@ -26,6 +42,10 @@ class UserSerializer(BaseModelSerializer):
             "is_staff",
             "is_superuser",
             "permissions",
+            "second_factor",
+{%- if cookiecutter.impersonation != "excluded" %}
+            "impersonated_by",
+{%- endif %}
             "created_at",
             "updated_at",
         ]
@@ -51,3 +71,18 @@ class UserSerializer(BaseModelSerializer):
     @extend_schema_field(serializers.ListField(child=serializers.CharField()))
     def get_permissions(self, user):
         return sorted(user.get_all_permissions())
+
+    @extend_schema_field(SecondFactorSerializer)
+    def get_second_factor(self, user):
+        return SecondFactorSerializer(requirement(user)).data
+{%- if cookiecutter.impersonation != "excluded" %}
+
+    @extend_schema_field(ImpersonatorSerializer(allow_null=True))
+    def get_impersonated_by(self, user):
+        request = self.context.get("request")
+        real = None if request is None else impersonator_pk(request)
+        if real is None:
+            return None
+        impersonator = User.objects.filter(pk=real).first()
+        return None if impersonator is None else {"id": str(impersonator.pk), "label": label(impersonator)}
+{%- endif %}

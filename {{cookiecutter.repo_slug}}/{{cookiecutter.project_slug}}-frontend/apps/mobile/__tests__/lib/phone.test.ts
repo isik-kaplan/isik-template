@@ -11,8 +11,33 @@ describe('phoneOf', () => {
 })
 
 describe('PHONE', () => {
-  it('is one of the options the project could be generated with', () => {
-    const { PHONE } = jest.requireActual('@/lib/phoneOption')
-    expect(['none', 'optional', 'required']).toContain(PHONE)
+{%- if cookiecutter.phone == "excluded" %}
+  it('is none, in a project generated without numbers', () => {
+    expect(jest.requireActual('@/lib/phoneOption').PHONE).toBe('none')
   })
+{%- else %}
+  const read = (enabled: string | undefined) => {
+    let phone: unknown
+    jest.isolateModules(() => {
+      const before = process.env.EXPO_PUBLIC_PHONE_ENABLED
+      if (enabled === undefined) delete process.env.EXPO_PUBLIC_PHONE_ENABLED
+      else process.env.EXPO_PUBLIC_PHONE_ENABLED = enabled
+      phone = jest.requireActual('@/lib/phoneOption').PHONE
+      if (before === undefined) delete process.env.EXPO_PUBLIC_PHONE_ENABLED
+      else process.env.EXPO_PUBLIC_PHONE_ENABLED = before
+    })
+    return phone
+  }
+
+  it.each([
+    ['true', '{{ cookiecutter.phone }}'],
+    ['false', 'none'],
+    [undefined, '{{ cookiecutter.phone if cookiecutter.phone_enabled == "on" else "none" }}'],
+  ])(
+    'is the option chosen at generation while EXPO_PUBLIC_PHONE_ENABLED=%s is on, none while off',
+    (enabled, phone) => {
+      expect(read(enabled)).toBe(phone)
+    }
+  )
+{%- endif %}
 })

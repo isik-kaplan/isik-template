@@ -17,7 +17,7 @@ function event(id: number, action: 'insert' | 'update', changes: Record<string, 
   return { event_id: id, action, changes, event_created_at: '2026-10-05T09:30:00Z' }
 }
 
-function answer(...results: ReturnType<typeof event>[]) {
+function answer(...results: (ReturnType<typeof event> & { support_by?: string })[]) {
   userHistory.mockResolvedValue({ data: { total_pages: 1, results } })
 }
 
@@ -40,6 +40,7 @@ describe('AccountHistory', () => {
     expect(time?.getAttribute('datetime')).toBe('2026-10-05T09:30:00Z')
     expect(time?.textContent).toBe('Oct 5, 2026, 9:30 AM')
     expect(screen.getByRole('heading', { name: 'Account history' })).toBeTruthy()
+    expect(screen.getByText('Every change to your account, newest first.')).toBeTruthy()
   })
 
   it('joins the fields an update changed into one line', async () => {
@@ -99,6 +100,7 @@ describe('AccountHistory', () => {
 
     expect(screen.getByText('Nothing to show yet.')).toBeTruthy()
     expect(screen.queryByRole('navigation')).toBeNull()
+    expect(screen.getByRole('region', { name: 'Account history' }).querySelector('.border-t')).toBeNull()
   })
 
   it('says nothing matches while a filter narrows the history', async () => {
@@ -108,4 +110,16 @@ describe('AccountHistory', () => {
 
     expect(screen.getByText('Nothing matches these filters.')).toBeTruthy()
   })
+{%- if cookiecutter.impersonation != "excluded" %}
+
+  it('names who from support made a change while signed in as the person, and nobody otherwise', async () => {
+    answer({ ...event(2, 'update', { first_name: ['', 'Jane'] }), support_by: 'Alice' }, event(1, 'insert', null))
+
+    render(await AccountHistory({ userId: 'u1', asked: {} }))
+
+    const rows = screen.getAllByRole('listitem')
+    expect(rows[0].textContent).toContain('By Alice, from support')
+    expect(rows[1].textContent).not.toContain('from support')
+  })
+{%- endif %}
 })

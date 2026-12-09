@@ -1,4 +1,6 @@
+{% if cookiecutter.social_login != "excluded" -%}
 import { CompleteSignupForm } from '@/components/app-auth/CompleteSignupForm'
+{% endif -%}
 import { LoginForm } from '@/components/app-auth/LoginForm'
 import { SignupForm } from '@/components/app-auth/SignupForm'
 
@@ -21,9 +23,7 @@ const project = vi.hoisted(() => ({
 }))
 vi.mock('@/config/names', () => ({ nameRequirement: () => project.requirement }))
 vi.mock('@/config/phone', () => ({
-  get PHONE() {
-    return project.phone
-  },
+  phoneRequirement: () => project.phone,
 }))
 
 const REQUIREMENTS: NameRequirement[] = [
@@ -232,6 +232,7 @@ describe('logging in', () => {
     }
   )
 })
+{%- if cookiecutter.social_login != "excluded" %}
 
 describe('finishing a signup through a provider', () => {
   // One property per answer: drawn among six, some run would miss one.
@@ -310,3 +311,4 @@ describe('finishing a signup through a provider', () => {
       }
     )
 })
+{%- endif %}

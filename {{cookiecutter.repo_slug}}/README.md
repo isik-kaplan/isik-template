@@ -273,13 +273,40 @@ For an incident, **Site settings** in the admin holds a "who may sign in" ladder
 superusers only). Raising it signs out everybody it excludes straight away and refuses them on both
 the password and the social sign-in; only a superuser can choose the top rung.
 
+## Two-factor authentication
+
+People add an authenticator app or a passkey on their profile; recovery codes come with the first one.
+`{{ cookiecutter.config_prefix }}__MFA__ENABLED=false` hides it all and stops asking for it at sign-in, keeping what people set up.
+
+`{{ cookiecutter.config_prefix }}__MFA__REQUIRED` says who must have one: `off`, `superusers`, `staff` (staff and superusers), `everyone`,
+or a dotted path to a rule of your own - a `Q` over users, or an argless function returning one or a queryset of
+users (`apps.users.mfa_rules.billing_admins`, say). A bad value stops the deploy (system check `users.E101`).
+Anybody whose **Require two-factor sign-in** setting is on, which staff may force, must have one too. Signed in
+without one, they reach only `users/me`, signing in and out, proving it is them, and the factors themselves:
+everything else answers 403 with `X-Second-Factor-Required: 1` and code `second_factor_required`, and web and
+mobile send them to set one up. `{{ cookiecutter.config_prefix }}__MFA__REQUIRED_FROM` (YYYY-MM-DD) gives people until that day: before it they
+see a banner, and the daily `remind_of_second_factor` task tells each of them once when the rule starts to
+cover them, a week before and the day before, by mandatory notices.
+
+A token never proves a second factor itself. With `{{ cookiecutter.config_prefix }}__MFA__PAUSE_TOKENS=true`, the personal access tokens
+and application tokens of somebody who must have one and doesn't answer 403 until they set one up; off, tokens
+made earlier work until they expire. Whoever holds `users:manage:user` can **Reset 2FA** on a person's admin
+page, for somebody who lost their phone: it deletes their factors and recovery codes, after a fresh proof, is
+audited (`mfa.reset`), and the person is told whatever they chose to hear about.
+
 ## Deleting an account
 
 Anybody may delete their own account, superusers included, from Profile > Account details on the web or
 Profile > Delete account in the app. It asks for a fresh proof first. Asking signs them out everywhere and
 revokes their personal access tokens and every application's tokens at once; the account itself is deleted
 `{{ cookiecutter.config_prefix }}__ACCOUNTS__DELETION_AFTER_DAYS` (14) days later, and signing back in before then cancels
-it. Both are told by mail.
+it. Both are told by mail. `{{ cookiecutter.config_prefix }}__ACCOUNTS__SELF_DELETION=false` takes that away: the web and
+the app hide it (a native build reads `EXPO_PUBLIC_SELF_DELETION`) and the API refuses it with a 403.
+
+Staff holding `users:delete:user` (superusers hold it) delete somebody else's account from the admin's person
+page, after a fresh proof. That is immediate, with no grace period: nobody is there to change their mind by
+signing in. Nobody deletes their own account this way, and only a superuser deletes a superuser's. It is
+audited as `accounts.deleted_by_staff`, naming the staff member.
 
 `{{ cookiecutter.config_prefix }}__ACCOUNTS__DELETION` says what deleting does, `{{ cookiecutter.account_deletion }}` here by default:
 
@@ -293,6 +320,7 @@ model with a key to the user model that neither cascades nor is registered there
 of your own, any class with `delete(user)`, set `ISIK["DJANGO"]["ACCOUNTS"]["DELETION_BACKEND"]` in settings.py.
 Due accounts are deleted hourly (beat, `manage.py delete_due_accounts`).
 
+{% if cookiecutter.oauth_provider != "excluded" -%}
 ## Signing in to other apps with this one
 
 `apps/oauth_provider` makes this project an OAuth 2.0 / OpenID Connect provider through
@@ -333,6 +361,8 @@ token can only ever use what both its person holds and they let it have - a supe
 more than it was let have either. The API takes a token only on the actions a viewset names in
 `token_actions`, so a new endpoint is closed to apps until somebody decides otherwise.
 
+{% endif -%}
+{% if cookiecutter.personal_access_tokens != "excluded" -%}
 ## Personal access tokens
 
 The profile's Tokens tab makes a token for somebody's own scripts - `Authorization: Bearer pat_...`
@@ -343,6 +373,12 @@ until it is deleted. Making one asks the person to prove it is them, the token i
 its SHA-256 is stored (`apps/users/personal_access_tokens.py`); a token of somebody deactivated or
 shut out by the sign-in ladder is refused.
 
+`{{ cookiecutter.config_prefix }}__PERSONAL_ACCESS_TOKENS__ENABLED` switches them; off, none is made, listed or accepted -
+a token made earlier stops working until they are switched back on - and the profile hides them. The tables
+stay, so switching is a restart.
+
+{% endif -%}
+
 ## Notifications
 
 Built on isik's notifications app; every one of its tables is this project's own, in
@@ -350,7 +386,7 @@ Built on isik's notifications app; every one of its tables is this project's own
 kind that isn't there (`REQUIRE_DECLARED_KINDS`). Most are written by the database: `@notifies(...)` on a
 model compiles to a trigger that inserts the notice in the same transaction as the change, so a raw
 `UPDATE` notifies too. Fan-out then turns each notice into deliveries - the inbox (the profile's
-Notifications tab), email (`templates/notifications/<kind>/`, in the recipient's language){% if cookiecutter.webhooks != "none" %}, webhooks{% endif %}
+Notifications tab), email (`templates/notifications/<kind>/`, in the recipient's language){% if cookiecutter.webhooks != "excluded" %}, webhooks{% endif %}
 and push to phones, once it has credentials.
 
 - **The owner's own:** a personal access token made or revoked, an application approved or withdrawn.
@@ -379,7 +415,7 @@ change it, and every inbox item carries its sentence, so a client needs no text 
 
 Fan-out, the reaper (retries due, stranded deliveries) and pruning run from `scheduler`'s beat
 (isik declares them; `apps/scheduling/declarations.py` changes any).
-{% if cookiecutter.webhooks != "none" %}
+{% if cookiecutter.webhooks != "excluded" %}
 **Webhooks** ({% if cookiecutter.webhooks == "staff" %}the deployment's, seen by staff and registered by holders of `notifications:manage:webhook_endpoint`{% else %}each user's own, sent only that user's notices{% endif %}): `/v0/notifications/endpoints/`.
 Registering or editing one asks somebody to prove it is them, and its secret is shown once. Each delivery
 is signed in `X-{{ cookiecutter.project_slug.replace("_", "-") }}-Signature` - the slug, not the display
@@ -391,11 +427,11 @@ loopback or link-local address, this deployment's own services included, is refu
 Built on isik's features app, its tables this project's own in `apps/features/models/`. Everything is
 declared in `apps/features/declarations.py`:
 
-- **Features** a person is granted - by staff, or as a trial that ends (`grant(user, LONG_LIVED_TOKENS,
+- **Features** a person is granted - by staff, or as a trial that ends (`grant(user, FEATURE,
   source="trial", expires_at=...)`). Grants are a ledger: revoked, never edited or deleted.
-- **Settings** a person chooses within them, each a column on `UserOverrides`, so adding one is a
-  migration. `token_lifetime_days` bounds every new personal access token (at most 90 days without
-  `long_lived_tokens`); `two_factor_required` keeps the last second factor from being removed, and changing
+- **Settings** a person chooses, within a feature or not, each a column on `UserOverrides`, so adding one is a
+  migration. {% if cookiecutter.personal_access_tokens != "excluded" %}`token_lifetime_days` is the most days a
+  new personal access token may work for (empty, the default: no limit, so one may never expire); {% endif %}`two_factor_required` keeps the last second factor from being removed, and changing
   it asks for a fresh proof{% if cookiecutter.webhooks == "users" %}; `max_endpoints`, which staff set and
   the person only reads, is 0 without `webhooks`{% endif %}.
 - **Staff force a setting** with `force_setting(user, name, value, source=STAFF, reason=...)`; the
@@ -432,6 +468,11 @@ put them in groups), **Groups**, **App approvals** (superusers, while the OAuth 
 **Scheduled tasks** and **Legal documents** (staff read them; changing them takes their permission). Signing in there is the app's own page, which with `SOCIAL_LOGIN__ONLY` still takes a superuser's password.
 
 ## Legal pages and cookies
+{%- if cookiecutter.legal_documents == "excluded" %}
+
+This bake left the legal documents out: no documents app, no `/docs/legal` pages, and signup agrees to nothing. The
+attachments API and the admin's **Attachments** and **Libraries** stay, under `attachments:manage:attachment`.
+{%- else %}
 
 The bake asks which legal documents signup agrees to and where each lives on the domain, and writes them to
 `apps/web/src/legal/documents.json`. Their text lives in the database (isik's documents app, owned here as
@@ -443,6 +484,7 @@ to English, offers every published version as a Markdown or plain-text download,
 added yet while nothing is published. The footer links every document; signup (password or social, web and mobile)
 says continuing means agreeing to them, and records an `Acceptance` of each version in force, in the language read.
 The template ships no legal text - [SETUP.md](SETUP.md) covers writing or generating it.
+{%- endif %}
 
 There is no cookie banner because nothing needs one: the session and CSRF cookies are strictly necessary, and the
 theme, kept in local storage, is a choice the visitor made. Both kinds need disclosing, not consent, so the footer

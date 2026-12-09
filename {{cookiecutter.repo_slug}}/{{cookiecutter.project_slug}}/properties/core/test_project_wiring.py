@@ -1,3 +1,10 @@
+{%- if cookiecutter.social_login == "excluded" -%}
+"""The project's own wiring: a task's build stamp."""
+
+from hypothesis import given
+from hypothesis import strategies as st
+
+{% else -%}
 """The project's own wiring: provider credentials read from the environment, and a task's build stamp."""
 
 import pytest
@@ -7,9 +14,11 @@ from hypothesis import strategies as st
 
 from apps.users.social_login import FRESH_SIGN_IN, social_account_providers, social_app
 
+{% endif -%}
 from {{ cookiecutter.project_slug }} import __version__
 from {{ cookiecutter.project_slug }}.celery_task import OnCommitTask
 from {{ cookiecutter.project_slug }}.config import CONFIG
+{%- if cookiecutter.social_login != "excluded" %}
 
 
 ENV = st.none() | st.text(st.characters(codec="ascii", categories=["L", "N"]), max_size=10)
@@ -78,6 +87,7 @@ def test_every_issuer_is_one_apps_of_openid_connect_and_every_other_provider_has
     assert sorted(providers) == sorted([*others, *(["openid_connect"] if issuers else [])])
     assert all(len(providers[provider]["APPS"]) == 1 for provider in others)
     assert [app["provider_id"] for app in providers.get("openid_connect", {"APPS": []})["APPS"]] == issuers
+{%- endif %}
 
 
 @given(name=st.from_regex(r"[a-z_]{1,12}", fullmatch=True))

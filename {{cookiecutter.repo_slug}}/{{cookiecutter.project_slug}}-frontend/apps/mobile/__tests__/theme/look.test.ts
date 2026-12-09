@@ -5,10 +5,12 @@ const DARK = themeOf('dark')
 
 describe('look', () => {
   it('lays out a screen and its back bar the same in either scheme', () => {
-    expect([look.screen(), look.backBar(), look.link()]).toEqual([
+    expect([look.screen(), look.backBar(){% if cookiecutter.legal_documents != "excluded" %}, look.link(){% endif %}]).toEqual([
       { flexGrow: 1, justifyContent: 'center', padding: 24, gap: 12 },
       { flexDirection: 'row' },
+{%- if cookiecutter.legal_documents != "excluded" %}
       { textDecorationLine: 'underline' },
+{%- endif %}
     ])
   })
 
@@ -21,7 +23,9 @@ describe('look', () => {
       textButton: look.textButton(LIGHT),
       chosen: look.chosen(LIGHT),
       error: look.error(LIGHT),
+{%- if cookiecutter.legal_documents != "excluded" %}
       notice: look.notice(LIGHT),
+{%- endif %}
     }).toEqual({
       text: { fontSize: 16, color: '#111111' },
       muted: { fontSize: 16, color: '#666666' },
@@ -30,7 +34,9 @@ describe('look', () => {
       textButton: { fontSize: 16, color: '#111111', fontWeight: '600' },
       chosen: { fontSize: 16, color: '#111111', fontWeight: '600', textDecorationLine: 'underline' },
       error: { fontSize: 16, color: '#c62828' },
+{%- if cookiecutter.legal_documents != "excluded" %}
       notice: { fontSize: 12, color: '#666666', textAlign: 'center' },
+{%- endif %}
     })
   })
 
@@ -64,7 +70,9 @@ describe('look', () => {
       look.field(DARK).borderColor,
       look.error(DARK).color,
       look.row(DARK).borderBottomColor,
+{%- if cookiecutter.legal_documents != "excluded" %}
       look.notice(DARK).color,
+{%- endif %}
     ]).toEqual([
       colors.text,
       colors.muted,
@@ -77,7 +85,9 @@ describe('look', () => {
       colors.border,
       colors.error,
       colors.border,
+{%- if cookiecutter.legal_documents != "excluded" %}
       colors.muted,
+{%- endif %}
     ])
   })
 })

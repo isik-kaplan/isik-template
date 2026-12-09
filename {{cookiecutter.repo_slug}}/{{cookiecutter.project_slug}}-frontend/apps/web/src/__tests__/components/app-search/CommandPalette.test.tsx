@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const push = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
-const CONFIG = vi.hoisted(() => ({ OAUTH_PROVIDER: { MODE: 'off' } }))
+const CONFIG = vi.hoisted(() => ({ OAUTH_PROVIDER: { MODE: 'off' }, WEBHOOKS: { ENABLED: true } }))
 vi.mock('@/config/public', () => ({ CONFIG }))
 
 function jsonResponse(status: number, body: unknown) {
@@ -15,9 +15,9 @@ function jsonResponse(status: number, body: unknown) {
 
 const STAFF = { id: 'u0', username: 'root', is_staff: true, is_superuser: false, permissions: [] }
 // The pages staff reach beyond everybody's, with the apps switched off.
-const STAFF_PAGES = ['People'{% if cookiecutter.webhooks != "none" %}, 'Webhooks'{% endif %}]
+const STAFF_PAGES = ['People'{% if cookiecutter.webhooks != "excluded" %}, 'Webhooks'{% endif %}]
 // What staff search, in order, with the apps switched off.
-const STAFF_SEARCHES = ['/v0/users/', '/v0/notifications/inbox/'{% if cookiecutter.webhooks != "none" %}, '/v0/notifications/endpoints/'{% endif %}]
+const STAFF_SEARCHES = ['/v0/users/', '/v0/notifications/inbox/'{% if cookiecutter.webhooks != "excluded" %}, '/v0/notifications/endpoints/'{% endif %}]
 
 // Answers /users/me/ with `who`, and each list endpoint with `rows` for its path.
 function serve(who: unknown, rows: Record<string, unknown[]> = {}) {
@@ -350,11 +350,17 @@ describe('CommandPalette', () => {
 
     await userEvent.type(field(), 'colour:red')
 
+{%- if cookiecutter.oauth_provider == "excluded" %}
+    expect(
+      await screen.findByText('Nothing here can be narrowed by colour. Try is_active, is_staff, is_superuser, unread.')
+    ).toBeTruthy()
+{%- else %}
     expect(
       await screen.findByText(
         'Nothing here can be narrowed by colour. Try approval, is_active, is_staff, is_superuser, unread.'
       )
     ).toBeTruthy()
+{%- endif %}
   })
 
   it('says nothing matched, rather than naming a field, when a field is real somewhere', async () => {

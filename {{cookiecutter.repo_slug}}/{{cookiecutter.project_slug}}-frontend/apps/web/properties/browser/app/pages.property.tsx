@@ -1,7 +1,7 @@
-import ReviewPage from '@/app/admin/app-approvals/[id]/page'
-import ReviewsPage from '@/app/admin/app-approvals/page'
+{% if cookiecutter.legal_documents != "excluded" -%}
 import DocumentVersionPage from '@/app/admin/documents/[id]/page'
 import DocumentsPage from '@/app/admin/documents/page'
+{% endif -%}
 import GroupPage from '@/app/admin/groups/[id]/page'
 import NewGroupPage from '@/app/admin/groups/new/page'
 import GroupsPage from '@/app/admin/groups/page'
@@ -9,31 +9,34 @@ import PersonPage from '@/app/admin/people/[id]/page'
 import PeoplePage from '@/app/admin/people/page'
 import ScheduledTasksPage from '@/app/admin/scheduled-tasks/page'
 import SiteSettingsPage from '@/app/admin/settings/page'
-import ApplicationPage from '@/app/applications/[id]/page'
-import ApplicationsLayout from '@/app/applications/layout'
-import ApplicationsPage from '@/app/applications/page'
+{% if cookiecutter.social_login != "excluded" -%}
 import CallbackCompletePage from '@/app/auth/callback-complete/page'
 import CompleteSignupPage from '@/app/auth/complete-signup/page'
+{% endif -%}
 import DeletionScheduledPage from '@/app/auth/deletion-scheduled/page'
 import LoginPage from '@/app/auth/login/page'
-import OAuthAuthorizePage from '@/app/auth/oauth/authorize/page'
 import ProvePage from '@/app/auth/prove/page'
+{% if cookiecutter.social_login != "excluded" -%}
 import ProviderErrorPage from '@/app/auth/provider-error/page'
+{% endif -%}
 import TwoFactorPage from '@/app/auth/two-factor/page'
-import DevicePage from '@/app/device/page'
+{% if cookiecutter.legal_documents != "excluded" -%}
 import DocumentPage from '@/app/docs/legal/[doc]/page'
+{% endif -%}
 import HomePage from '@/app/page'
 import ProfileDetailsPage from '@/app/profile/(tabs)/details/page'
 import SettingsPage from '@/app/profile/(tabs)/settings/page'
 import ProfileTwoFactorPage from '@/app/profile/(tabs)/two-factor/page'
+{%- if cookiecutter.legal_documents != "excluded" %}
 import { languages } from '@/i18n/config'
+{%- endif %}
 
 import { type Visitor, type World, backend, world } from '../../support/backend'
 import { freshDom } from '../../support/dom'
-import { navigation, requestCookies, requestHeaders } from '../../support/requests'
+import { navigation, requestCookies, requestHeaders, toast } from '../../support/requests'
 import { resolveServerTree } from '../../support/serverTree'
 import { test } from '@fast-check/vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import fc from 'fast-check'
 import { describe, expect, vi } from 'vitest'
 
@@ -41,18 +44,27 @@ import { describe, expect, vi } from 'vitest'
 // example in dozens. Here each page is opened past its gates, varying only what that page reads.
 const project = vi.hoisted(() => ({
   applications: true,
+  mfa: true,
+{%- if cookiecutter.social_login != "excluded" %}
   // Null for the project's own setting; a page that turns on it is drawn both ways here.
   passwords: null as boolean | null,
+{%- endif %}
+{%- if cookiecutter.legal_documents != "excluded" %}
   legal: 'translated' as 'translated' | 'in another language' | 'unwritten',
+{%- endif %}
 }))
 vi.mock('@/lib/access', async (actual) => ({
   ...(await actual<typeof import('@/lib/access')>()),
   applicationsAreOn: () => project.applications,
+  mfaIsOn: () => project.mfa,
 }))
+{%- if cookiecutter.social_login != "excluded" %}
 vi.mock('@/lib/passwords', async (actual) => {
   const real = await actual<typeof import('@/lib/passwords')>()
   return { passwordsSignIn: () => project.passwords ?? real.passwordsSignIn() }
 })
+{%- endif %}
+{%- if cookiecutter.legal_documents != "excluded" %}
 // The document in a language other than the reader's, even where the project speaks one only.
 const otherThan = vi.hoisted(() => (language: string) => (language === 'en' ? 'xx' : 'en'))
 // The version in force as the API answers it, the rest of the API as the drawn backend does.
@@ -67,7 +79,8 @@ vi.mock('@/lib/serverApi', async (actual) => {
             ? undefined
             : {
                 key,
-                number: 1,
+                label: '1',
+                requires_reacceptance: true,
                 effective_at: null,
                 published_at: '2026-01-01T00:00:00Z',
                 language: project.legal === 'in another language' ? otherThan(language) : language,
@@ -78,12 +91,36 @@ vi.mock('@/lib/serverApi', async (actual) => {
     },
   }
 })
+{%- endif %}
 
 // Read in English, so a page's words can be looked for; the legal property draws the language itself.
 // The webhooks page, where this project has one.
 const webhookPages = Object.values(
   import.meta.glob('../../../src/app/webhooks/page.tsx', { eager: true, import: 'default' })
 ) as ((props: never) => unknown)[]
+
+// Globbed rather than imported, as the webhook pages are: a project generated without the OAuth provider has none.
+const PROVIDER = import.meta.glob(
+  [
+    '../../../src/app/admin/app-approvals/[[]id]/page.tsx',
+    '../../../src/app/admin/app-approvals/page.tsx',
+    '../../../src/app/applications/[[]id]/page.tsx',
+    '../../../src/app/applications/layout.tsx',
+    '../../../src/app/applications/page.tsx',
+    '../../../src/app/auth/oauth/authorize/page.tsx',
+    '../../../src/app/device/page.tsx',
+  ],
+  { eager: true, import: 'default' }
+) as Record<string, (props: never) => unknown>
+const providerPage = (path: string) => PROVIDER[`../../../src/app/${path}`] as (props: never) => unknown
+const ReviewPage = providerPage('admin/app-approvals/[id]/page.tsx')
+const ReviewsPage = providerPage('admin/app-approvals/page.tsx')
+const ApplicationPage = providerPage('applications/[id]/page.tsx')
+const ApplicationsLayout = providerPage('applications/layout.tsx')
+const ApplicationsPage = providerPage('applications/page.tsx')
+const OAuthAuthorizePage = providerPage('auth/oauth/authorize/page.tsx')
+const DevicePage = providerPage('device/page.tsx')
+const hasProvider = Object.keys(PROVIDER).length > 0
 
 const answered = world.map((w) => ({ ...w, me: { ...w.me, language: 'en' as const }, down: [] as number[] }))
 
@@ -118,7 +155,7 @@ const without = (served: typeof fetch, failing: RegExp | null) =>
       ? new Response('{}', { status: 503, headers: { 'Content-Type': 'application/json' } })
       : served(input)) as typeof fetch
 
-describe('the device page', () => {
+describe.runIf(hasProvider)('the device page', () => {
   // One property per case: no code yet, a code nobody knows, a code a device showed.
   for (const situation of ['no code', 'unknown', 'known'] as const)
     test.prop([
@@ -174,7 +211,125 @@ describe('the home page', () => {
   )
 })
 
+// The applications to review, one of them, and an application, each by what came back.
+async function theApplicationPages(w: World, failing: RegExp | null, sideReadsDown: boolean) {
+  expect(await open(ReviewsPage, { searchParams: Promise.resolve({}) }, without(staff(w), failing))).toBe('shown')
+  for (const review of sideReadsDown ? [] : w.reviews)
+    expect(screen.getAllByText(review.name).length).toBeGreaterThan(0)
+  expect(await open(ReviewPage, { params: Promise.resolve({ id: '1' }) }, without(staff(w), failing))).toBe('shown')
+  expect(await open(ApplicationPage, { params: Promise.resolve({ id: '1' }) }, without(staff(w), failing))).toBe(
+    'shown'
+  )
+  // And one that left out what the API document lets it leave out.
+  const bare = w.applications.map(({ requested_scopes: _scopes, authorization_grant_type: _grant, ...rest }) => rest)
+  expect(
+    await open(
+      ApplicationPage,
+      { params: Promise.resolve({ id: '1' }) },
+      staff({ ...w, applications: bare as World['applications'] })
+    )
+  ).toBe('shown')
+}
+
 describe('the staff pages', () => {
+  // Each case every run, as [MFA on, what the backend says, they have one, the viewer manages people]: off, unread,
+  // none required, required now with one (managed and only read), and required from a day without one.
+  const FACTORS = [
+    [false, null, true, true],
+    [true, null, true, true],
+    [true, { required: false, required_from: null, reason: null }, false, true],
+    [true, { required: true, required_from: null, reason: 'policy' }, true, true],
+    [true, { required: true, required_from: null, reason: 'policy' }, true, false],
+    [true, { required: true, required_from: '2027-01-15', reason: 'setting' }, false, true],
+  ] as const
+  test.prop([answered, fc.uuid()])(
+    "show a person's two-factor, and offer a manager the reset of somebody else's who has one",
+    async (w, id) => {
+      for (const [mfa, factor, has, manages] of FACTORS) {
+        project.mfa = mfa
+        const person = {
+          ...(w.people[0] ?? w.me),
+          id,
+          second_factor: { required: false, required_from: null, reason: null, ...factor, has },
+        }
+        const me = {
+          ...w.me,
+          id: `${id}x`,
+          permissions: (manages ? ['users:manage:user'] : []) as World['me']['permissions'],
+        }
+        const asked = without(
+          backend({ ...w, people: [person], me } as World, 'staff', 'everything') as unknown as typeof fetch,
+          factor ? null : /\/second-factor\/$/
+        )
+        expect(await open(PersonPage, { params: Promise.resolve({ id }) }, asked)).toBe('shown')
+        expect(screen.queryByText('Two-factor required') !== null).toBe(mfa && factor !== null)
+        if (factor?.required_from) expect(screen.getByText('From January 15, 2027')).toBeTruthy()
+        expect(screen.queryByRole('button', { name: 'Reset 2FA' }) !== null).toBe(
+          mfa && factor !== null && has && manages
+        )
+      }
+      project.mfa = true
+    }
+  )
+
+  test.prop([answered, fc.uuid(), fc.boolean()])(
+    "reset a person's two-factor once the manager confirms, or say why not",
+    async (w, id, goes) => {
+      const person = { ...(w.people[0] ?? w.me), id, second_factor: { ...w.me.second_factor, has: true } }
+      const me = { ...w.me, id: `${id}x`, permissions: ['users:manage:user'] as World['me']['permissions'] }
+      const served = backend({ ...w, people: [person], me } as World, 'staff', 'everything') as unknown as typeof fetch
+      expect(await open(PersonPage, { params: Promise.resolve({ id }) }, served)).toBe('shown')
+      fireEvent.click(screen.getByRole('button', { name: 'Reset 2FA' }))
+      const confirm = await screen.findByRole('button', { name: 'Reset' })
+      vi.stubGlobal('fetch', goes ? served : vi.fn(async () => Response.json({ detail: 'no' }, { status: 403 })))
+      fireEvent.click(confirm)
+      if (goes) await waitFor(() => expect(navigation.refresh).toHaveBeenCalled())
+      else await waitFor(() => expect(toast.error).toHaveBeenCalled())
+    }
+  )
+
+  test.prop([answered, fc.uuid()])(
+    "show a person to a manager who isn't staff, without asking for what only staff read",
+    async (w, id) => {
+      const person = w.people[0] ?? { ...w.me, id }
+      const me = { ...w.me, permissions: ['users:manage:user'] as World['me']['permissions'] }
+      const asked = backend({ ...w, people: [person], me }, 'member', 'everything') as unknown as typeof fetch
+      expect(await open(PersonPage, { params: Promise.resolve({ id }) }, asked)).toBe('shown')
+      expect(screen.queryByRole('region', { name: 'Features' })).toBeNull()
+    }
+  )
+
+  // Each case every run: in groups, in none, and in groups while the listing is down.
+  test.prop([
+    answered,
+    fc.uuid(),
+    fc.uniqueArray(fc.record({ id: fc.uuid(), name: fc.stringMatching(/^Team[a-z]{3,8}$/) }), {
+      selector: (group) => group.name,
+      minLength: 1,
+      maxLength: 3,
+    }),
+  ])('show a manager the groups a person is in, by name, or none when the listing fails', async (w, id, drawn) => {
+    const groups = drawn.map((group) => ({
+      ...group,
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+    }))
+    const me = { ...w.me, id: `${id}x`, permissions: ['users:manage:user'] as World['me']['permissions'] }
+    for (const [inGroups, listingDown] of [
+      [true, false],
+      [false, false],
+      [true, true],
+    ]) {
+      const person = { ...(w.people[0] ?? w.me), id, groups: inGroups ? groups.map((group) => group.id) : [] }
+      const served = without(
+        staff({ ...w, groups, people: [person], me } as World),
+        listingDown ? /\/v0\/groups\/$/ : null
+      )
+      expect(await open(PersonPage, { params: Promise.resolve({ id }) }, served)).toBe('shown')
+      for (const group of groups) expect(screen.queryByText(group.name) !== null).toBe(inGroups && !listingDown)
+    }
+  })
+
   // The side reads failing too: the listing, the scopes and the permissions, each shown as none.
   // One property per relation, with the side reads answering and failing.
   for (const relation of ['manages them', 'reads them', 'is them'] as const)
@@ -186,28 +341,7 @@ describe('the staff pages', () => {
           const failing = sideReadsDown
             ? /oauth-application-reviews\/$|delegatable-scopes|users\/permissions|\/v0\/users\/$|\/v0\/groups\/$/
             : null
-          expect(await open(ReviewsPage, { searchParams: Promise.resolve({}) }, without(staff(w), failing))).toBe(
-            'shown'
-          )
-          for (const review of sideReadsDown ? [] : w.reviews)
-            expect(screen.getAllByText(review.name).length).toBeGreaterThan(0)
-          expect(await open(ReviewPage, { params: Promise.resolve({ id: '1' }) }, without(staff(w), failing))).toBe(
-            'shown'
-          )
-          expect(
-            await open(ApplicationPage, { params: Promise.resolve({ id: '1' }) }, without(staff(w), failing))
-          ).toBe('shown')
-          // And one that left out what the API document lets it leave out.
-          const bare = w.applications.map(
-            ({ requested_scopes: _scopes, authorization_grant_type: _grant, ...rest }) => rest
-          )
-          expect(
-            await open(
-              ApplicationPage,
-              { params: Promise.resolve({ id: '1' }) },
-              staff({ ...w, applications: bare as World['applications'] })
-            )
-          ).toBe('shown')
+          if (hasProvider) await theApplicationPages(w, failing, sideReadsDown)
           // Somebody else, managed or only read, or the one looking, who never manages their own account.
           const person = w.people[0] ?? { ...w.me, id }
           const me = {
@@ -228,6 +362,22 @@ describe('the staff pages', () => {
         }
       )
 })
+{%- if cookiecutter.legal_documents == "none" %}
+
+describe('the legal documents, with none generated', () => {
+  test.prop([answered, fc.constantFrom('terms-of-service', 'privacy-policy'), fc.constantFrom(...languages)])(
+    'are no page, on the site or in the admin',
+    async (w, doc, language) => {
+      const reader = backend({ ...w, me: { ...w.me, language } }, 'member', 'everything') as unknown as typeof fetch
+      expect(await open(DocumentPage, { params: Promise.resolve({ doc }) }, reader)).toBe('not found')
+      const superuser = backend(w, 'superuser', 'everything') as unknown as typeof fetch
+      expect(await open(DocumentsPage, {}, superuser)).toBe('not found')
+      const id = w.legalVersions[0]?.id ?? '00000000-0000-1000-8000-000000000000'
+      expect(await open(DocumentVersionPage, { params: Promise.resolve({ id }) }, superuser)).toBe('not found')
+    }
+  )
+})
+{%- elif cookiecutter.legal_documents != "excluded" %}
 
 describe('a legal document', () => {
   test.prop([
@@ -251,8 +401,8 @@ describe('a legal document', () => {
         legal !== 'unwritten'
       )
       // Looked for by place, not words: a language still untranslated has the notices empty. A written one says
-      // which version it is, and one in another language says that too.
-      expect(document.querySelectorAll('p.text-center')).toHaveLength(
+      // which version it is beside the text, and one in another language says so above it too.
+      expect(document.querySelectorAll('#legal-this-version + p, article > p.border-l-2')).toHaveLength(
         { unwritten: 0, translated: 1, 'in another language': 2 }[legal]
       )
     }
@@ -267,7 +417,7 @@ describe('the legal documents in the admin', () => {
       expect(await open(DocumentsPage, {}, staff)).toBe('shown')
       // The drawn backend answers the same versions for each document.
       for (const version of w.legalVersions)
-        expect(screen.getAllByText(`Version ${version.number}`).length).toBeGreaterThanOrEqual(2)
+        expect(screen.getAllByText(`Version ${version.label}`).length).toBeGreaterThanOrEqual(2)
 
       for (const version of w.legalVersions.slice(0, 1)) {
         const listed = ['terms-of-service', 'privacy-policy'].includes(version.document)
@@ -296,22 +446,54 @@ describe('the legal documents in the admin', () => {
       )
     }
   )
+
+  test.prop([answered])('opens no version whose text could not be read, rather than opening it empty', async (w) => {
+    const version = {
+      id: 'v-unreadable',
+      document: 'terms-of-service',
+      label: '1',
+      requires_reacceptance: true,
+      note: '',
+      status: 'draft',
+      effective_at: null,
+      texts: [{ id: 't-unreadable', language: languages[0] }],
+      created_at: w.me.created_at,
+      updated_at: w.me.updated_at,
+    }
+    const superuser = backend(
+      { ...w, legalVersions: [version] } as World,
+      'superuser',
+      'everything'
+    ) as unknown as typeof fetch
+    expect(
+      await open(
+        DocumentVersionPage,
+        { params: Promise.resolve({ id: version.id }) },
+        without(superuser, /^\/v0\/document-texts\//)
+      )
+    ).toBe('not found')
+  })
 })
+{%- endif %}
+{%- if cookiecutter.social_login != "excluded" %}
 
 describe('a first signup through a provider', () => {
   test.prop([answered])('is finished on its own page, which every page behind a login sends to', async (w) => {
     const served = backend(w, 'finishing signup', 'everything') as unknown as typeof fetch
     expect(await open(CompleteSignupPage, {}, served)).toBe('shown')
     expect(document.body.textContent).toContain(w.me.email)
-    navigation.redirect.mockClear()
-    expect(await open(DevicePage, { searchParams: Promise.resolve({}) }, served)).toBe('redirected')
-    expect(navigation.redirect).toHaveBeenCalledWith('/auth/complete-signup')
+    if (hasProvider) {
+      navigation.redirect.mockClear()
+      expect(await open(DevicePage, { searchParams: Promise.resolve({}) }, served)).toBe('redirected')
+      expect(navigation.redirect).toHaveBeenCalledWith('/auth/complete-signup')
+    }
     // With no signup pending there is nothing to finish.
     expect(await open(CompleteSignupPage, {}, backend(w, 'anonymous', 'everything') as unknown as typeof fetch)).toBe(
       'redirected'
     )
   })
 })
+{%- endif %}
 
 describe('the listings', () => {
   // Each read failing on its own, which a page shows as none rather than as a crash.
@@ -322,14 +504,19 @@ describe('the listings', () => {
       const down = failing
         ? /oauth-applications\/$|\/v0\/settings\/|\/v0\/features\/|notifications\/(endpoints|kinds)\/$/
         : null
-      expect(await open(ApplicationsPage, { searchParams: Promise.resolve({}) }, without(staff(w), down))).toBe('shown')
-      for (const application of failing ? [] : w.applications)
-        expect(screen.getAllByText(application.name).length).toBeGreaterThan(0)
+      if (hasProvider) {
+        expect(await open(ApplicationsPage, { searchParams: Promise.resolve({}) }, without(staff(w), down))).toBe(
+          'shown'
+        )
+        for (const application of failing ? [] : w.applications)
+          expect(screen.getAllByText(application.name).length).toBeGreaterThan(0)
+      }
       expect(await open(SettingsPage, {}, without(staff(w), down))).toBe('shown')
       for (const page of webhookPages) expect(await open(page, {}, without(staff(w), down))).toBe('shown')
     }
   )
 })
+{%- if cookiecutter.social_login != "excluded" %}
 
 describe('a failed provider sign-in', () => {
   const TITLES: Record<string, string> = { cancelled: 'Sign-in canceled', logins_closed: 'Signing in is restricted' }
@@ -350,8 +537,9 @@ describe('a failed provider sign-in', () => {
     )
   })
 })
+{%- endif %}
 
-describe('the consent question', () => {
+describe.runIf(hasProvider)('the consent question', () => {
   // The backend's wording as a list for some scopes, for all, or as nothing usable at all.
   for (const described of ['["Read people"]', '["Read people", "Change people", "Who you are"]', 'not json', '{}'])
     test.prop([fc.stringMatching(/^[A-Z][a-z]{2,8}$/), fc.boolean()])(
@@ -377,6 +565,20 @@ describe('the consent question', () => {
 describe('the proof page', () => {
   // The ways to prove read answering or failing, each with a cookie and without.
   for (const reads of [true, false])
+{%- if cookiecutter.social_login == "excluded" %}
+    test.prop([fc.boolean()])(
+      `asks for proof, cookie or none: ${reads ? 'ways read' : 'ways unread'}`,
+      async (cookie) => {
+        const served = without(
+          backend(fc.sample(answered, 1)[0], 'member', 'everything') as unknown as typeof fetch,
+          reads ? null : /reauthentication\/$/
+        )
+        expect(await open(ProvePage, { searchParams: Promise.resolve({ next: '/profile' }) }, served, cookie)).toBe(
+          'shown'
+        )
+      }
+    )
+{%- else %}
     test.prop([fc.boolean(), fc.constantFrom(undefined, '1')])(
       `asks for proof, cookie or none, and goes back once proved: ${reads ? 'ways read' : 'ways unread'}`,
       async (cookie, proved) => {
@@ -389,6 +591,7 @@ describe('the proof page', () => {
         ).toBe(proved ? 'redirected' : 'shown')
       }
     )
+{%- endif %}
 })
 
 describe('the two-factor tab', () => {
@@ -401,6 +604,43 @@ describe('the two-factor tab', () => {
       if (w.totp === 'refused') expect(screen.getByText('Verify your address first.')).toBeTruthy()
     }
   )
+})
+
+describe('what the two-factor tab says of a requirement', () => {
+  // Each case every run: unread, none, required now with one, turned away without one, and required from a day.
+  const CASES = [
+    null,
+    { required: false, required_from: null, reason: null, has: false },
+    { required: true, required_from: null, reason: 'policy', has: true },
+    { required: true, required_from: null, reason: 'setting', has: false },
+    { required: true, required_from: '2027-01-15', reason: 'policy', has: false },
+    { required: true, required_from: '2027-01-15', reason: 'setting', has: true },
+  ] as const
+  test.prop([answered])('says when it is required and why, and asks whoever it turns away to set one up', async (w) => {
+    for (const factor of CASES) {
+      const me = factor ? { ...w.me, second_factor: factor } : w.me
+      const served = without(
+        backend({ ...w, me } as World, 'member', 'everything') as unknown as typeof fetch,
+        factor ? null : /\/users\/me\/$/
+      )
+      expect(await open(ProfileTwoFactorPage, {}, served)).toBe('shown')
+      const status = screen.queryByRole('status')
+      expect(status !== null).toBe(Boolean(factor?.required))
+      if (factor?.required_from) expect(status?.textContent).toContain('January 15, 2027')
+      const gated = factor?.required === true && !factor.has && factor.required_from === null
+      expect(screen.queryByText('Set up an authenticator app or a passkey to keep using the site.') !== null).toBe(
+        gated
+      )
+    }
+  })
+
+  test.prop([answered])('is no page at all while MFA is off', async (w) => {
+    project.mfa = false
+    expect(await open(ProfileTwoFactorPage, {}, backend(w, 'member', 'everything') as unknown as typeof fetch)).toBe(
+      'not found'
+    )
+    project.mfa = true
+  })
 })
 
 describe('the account details page', () => {
@@ -468,6 +708,7 @@ describe('the second-factor page', () => {
       }
     )
 })
+{%- if cookiecutter.social_login != "excluded" %}
 
 // Session answers allauth gives a signed-out visitor: with flows, or with none at all.
 const SESSIONS = {
@@ -539,6 +780,7 @@ describe('the provider callback', () => {
     }
   )
 })
+{%- endif %}
 
 describe('the admin', () => {
   test.prop([answered, fc.subarray(['users:manage:user', 'users:grant:rights'], { minLength: 1 })])(
@@ -578,10 +820,11 @@ describe('the admin', () => {
       expect(await open(NewGroupPage, {}, staff(w))).toBe('shown')
       // With what there is to give unread: a group of nothing, still.
       expect(await open(NewGroupPage, {}, without(staff(w), /users\/permissions/))).toBe('shown')
+{%- if cookiecutter.legal_documents != "excluded" %}
       // A person who agreed to a document, and one who had none to agree to.
       const agreed = {
         document: 'terms-of-service',
-        number: 1,
+        label: '1',
         language: 'en' as const,
         accepted_at: '2026-01-02T00:00:00Z',
       }
@@ -592,6 +835,7 @@ describe('the admin', () => {
         ).toBe('shown')
         expect(screen.queryAllByText('None')).toHaveLength(acceptances.length ? 0 : 1)
       }
+{%- endif %}
       expect(await open(SiteSettingsPage, {}, staff(w))).toBe('shown')
       expect(screen.getByRole('radio', { name: 'Superusers only' })).toBeTruthy()
     }
@@ -599,7 +843,10 @@ describe('the admin', () => {
 
   test.prop([answered])('lists every scheduled task to staff, and is not found by anybody else', async (w) => {
     expect(await open(ScheduledTasksPage, {}, staff(w))).toBe('shown')
-    for (const task of w.scheduledTasks) expect(screen.getByText(task.name)).toBeTruthy()
+    for (const task of w.scheduledTasks) {
+      // Its title where it has one, else its name; what it does waits behind a click.
+      expect(screen.getAllByText(task.title ?? task.name).length).toBeGreaterThan(0)
+    }
     expect(screen.queryByText('Nothing is scheduled.') !== null).toBe(w.scheduledTasks.length === 0)
     // A page with no results in it reads as nothing scheduled; the route sweep reaches this only by luck.
     const empty = backend(w, 'superuser', 'no collections') as unknown as typeof fetch
@@ -608,6 +855,19 @@ describe('the admin', () => {
     const member = backend(w, 'member', 'everything') as unknown as typeof fetch
     expect(await open(ScheduledTasksPage, {}, member)).toBe('not found')
   })
+
+{%- if cookiecutter.social_login == "excluded" %}
+
+  test.prop([answered])('is signed in to on its own host, with a password and without signup', async (w) => {
+    const page = { searchParams: Promise.resolve({}) }
+    expect(
+      await open(LoginPage, page, backend(w, 'anonymous', 'everything') as never, false, 'admin.test-project.test')
+    ).toBe('shown')
+    expect(screen.getByText('Sign in to the admin')).toBeTruthy()
+    expect(screen.getByLabelText('Password')).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Sign up' })).toBeNull()
+  })
+{%- else %}
 
   // One property per setting, so both are reached every run.
   for (const passwords of [true, false])
@@ -626,4 +886,5 @@ describe('the admin', () => {
         project.passwords = null
       }
     )
+{%- endif %}
 })

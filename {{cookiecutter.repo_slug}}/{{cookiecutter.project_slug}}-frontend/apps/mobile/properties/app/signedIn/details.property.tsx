@@ -18,6 +18,9 @@ const user = fc.record(
 )
 
 // The phone page only where accounts have numbers.
+{%- if cookiecutter.social_login == "excluded" %}
+const LINKS = ['details', 'emails', ...(PHONE === 'none' ? [] : ['phone']), 'password', 'sessions', 'delete']
+{%- else %}
 const LINKS = [
   'details',
   'emails',
@@ -27,6 +30,7 @@ const LINKS = [
   'sessions',
   'delete',
 ]
+{%- endif %}
 
 describe('the account details screen', () => {
   it("shows the account's email, its username only when it has one, and its language or the device's", async () => {

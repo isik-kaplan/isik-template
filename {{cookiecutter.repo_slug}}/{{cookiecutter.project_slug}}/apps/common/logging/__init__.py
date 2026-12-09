@@ -1,6 +1,7 @@
 from apps.common.logging.emit import ambient, audit, log
 from apps.common.logging.events import (
     ACCOUNT_DELETED,
+    ACCOUNT_DELETED_BY_STAFF,
     ACCOUNT_DELETION_CANCELLED,
     ACCOUNT_DELETION_REQUESTED,
     ACCOUNT_MAIL_UNRECORDED,
@@ -15,6 +16,7 @@ from apps.common.logging.events import (
     LOGOUT_SUCCEEDED,
     MFA_DISABLED,
     MFA_ENABLED,
+    MFA_RESET,
     PASSKEY_ADDED,
     PASSKEY_REMOVED,
     PASSWORD_CHANGED,
@@ -25,8 +27,10 @@ from apps.common.logging.events import (
     REAUTHENTICATION_SPENT,
     RECOVERY_CODES_REGENERATED,
     REQUEST,
+    SECOND_FACTOR_DEMANDED,
+    SECOND_FACTOR_REMINDED,
     SIGNUP_COMPLETED,
-{%- if cookiecutter.phone != "none" %}
+{%- if cookiecutter.phone != "excluded" %}
     SMS_FAILED,
 {%- endif %}
     UNVERIFIED_ACCOUNTS_REMOVED,
@@ -37,6 +41,7 @@ from apps.common.logging.events import (
 
 __all__ = [
     "ACCOUNT_DELETED",
+    "ACCOUNT_DELETED_BY_STAFF",
     "ACCOUNT_DELETION_CANCELLED",
     "ACCOUNT_DELETION_REQUESTED",
     "ACCOUNT_MAIL_UNRECORDED",
@@ -51,6 +56,7 @@ __all__ = [
     "LOGOUT_SUCCEEDED",
     "MFA_DISABLED",
     "MFA_ENABLED",
+    "MFA_RESET",
     "PASSKEY_ADDED",
     "PASSKEY_REMOVED",
     "PASSWORD_CHANGED",
@@ -61,8 +67,10 @@ __all__ = [
     "REAUTHENTICATION_SPENT",
     "RECOVERY_CODES_REGENERATED",
     "REQUEST",
+    "SECOND_FACTOR_DEMANDED",
+    "SECOND_FACTOR_REMINDED",
     "SIGNUP_COMPLETED",
-{%- if cookiecutter.phone != "none" %}
+{%- if cookiecutter.phone != "excluded" %}
     "SMS_FAILED",
 {%- endif %}
     "UNVERIFIED_ACCOUNTS_REMOVED",

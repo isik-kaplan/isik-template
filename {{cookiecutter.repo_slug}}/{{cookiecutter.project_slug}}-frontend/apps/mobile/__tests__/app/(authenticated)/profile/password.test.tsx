@@ -159,6 +159,8 @@ describe('ProfilePassword', () => {
   })
 })
 
+{%- if cookiecutter.social_login != "excluded" %}
+
 describe('ProfilePassword without passwords', () => {
   beforeEach(() => {
     process.env.EXPO_PUBLIC_SOCIAL_LOGIN_ONLY = 'true'
@@ -174,3 +176,4 @@ describe('ProfilePassword without passwords', () => {
     expect(screen.queryByTestId('profile-password-form')).toBeNull()
   })
 })
+{%- endif %}

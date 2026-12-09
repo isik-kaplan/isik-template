@@ -1,10 +1,15 @@
+import type React from 'react'
+
 import ApplicationsLayout from '@/app/applications/layout'
 
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const CONFIG = vi.hoisted(() => ({ OAUTH_PROVIDER: { MODE: 'approval' } }))
+const CONFIG = vi.hoisted(() => ({ OAUTH_PROVIDER: { MODE: 'approval' }, WEBHOOKS: { ENABLED: true } }))
 vi.mock('@/config/public', () => ({ CONFIG }))
+vi.mock('@/components/app-auth/ProfileShell', () => ({
+  ProfileShell: ({ children }: { children: React.ReactNode }) => <div data-testid="profile-shell">{children}</div>,
+}))
 const requireSession = vi.fn()
 vi.mock('@/lib/getSession', () => ({ requireSession: () => requireSession() }))
 vi.mock('next/navigation', () => ({
@@ -25,7 +30,8 @@ describe('ApplicationsLayout', () => {
     render(await ApplicationsLayout({ children: <p>content</p> }))
 
     expect(requireSession).toHaveBeenCalledOnce()
-    expect(screen.getByText('content')).toBeTruthy()
+    // Inside the profile's shell, with its sidebar.
+    expect(screen.getByTestId('profile-shell').textContent).toBe('content')
   })
 
   it('is not found while there are no applications here', async () => {

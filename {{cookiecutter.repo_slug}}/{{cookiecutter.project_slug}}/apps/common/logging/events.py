@@ -62,7 +62,7 @@ LOGIN_FAILED = declare("login.failed", logging.WARNING)
 LOGOUT_SUCCEEDED = declare("logout.succeeded", logging.INFO, ("user",))
 SIGNUP_COMPLETED = declare("signup.completed", logging.INFO, ("user",))
 EMAIL_CONFIRMED = declare("email.confirmed", logging.INFO, ("user",))
-{%- if cookiecutter.phone != "none" %}
+{%- if cookiecutter.phone != "excluded" %}
 # Never the number: it's the person's. `error` is the exception's class, which says whose side failed.
 SMS_FAILED = declare("sms.failed", logging.WARNING, ("user", "error"))
 {%- endif %}
@@ -78,6 +78,12 @@ MFA_DISABLED = declare("mfa.disabled", logging.WARNING, ("user", "method"), audi
 RECOVERY_CODES_REGENERATED = declare("recovery_codes.regenerated", logging.WARNING, ("user",), audited=True)
 PASSKEY_ADDED = declare("passkey.added", logging.WARNING, ("user",), audited=True)
 PASSKEY_REMOVED = declare("passkey.removed", logging.WARNING, ("user",), audited=True)
+# Staff deleting somebody's factors, so a sign-in protected by one is not anymore.
+MFA_RESET = declare("mfa.reset", logging.WARNING, ("user", "staff"), audited=True)
+# Somebody who must have a second factor and has none, turned back until they set one up.
+SECOND_FACTOR_DEMANDED = declare("second_factor.demanded", logging.INFO, ("user", "path"))
+# How many people a second-factor reminder went to, per run.
+SECOND_FACTOR_REMINDED = declare("second_factor.reminded", logging.INFO, ("sent",))
 
 # Only the demanded/proved pair says a gate was crossed; spent means the act went ahead.
 REAUTHENTICATION_DEMANDED = declare("reauthentication.demanded", logging.INFO, ("user", "act"))
@@ -89,6 +95,12 @@ REAUTHENTICATION_SPENT = declare("reauthentication.spent", logging.INFO, ("user"
 LOGIN_REFUSED_BY_POLICY = declare("login.refused_by_policy", logging.WARNING, ("user", "policy"))
 LOGIN_POLICY_SWEPT = declare("login_policy.swept", logging.WARNING, ("policy", "sessions"), audited=True)
 
+{%- if cookiecutter.impersonation != "excluded" %}
+# Support signing in as somebody, and back: audited, since everything between is done in their name.
+IMPERSONATION_STARTED = declare("impersonation.started", logging.WARNING, ("user", "impersonator"), audited=True)
+IMPERSONATION_STOPPED = declare("impersonation.stopped", logging.WARNING, ("user", "impersonator"), audited=True)
+{%- endif %}
+
 # Housekeeping, so a cleanup that stopped running shows up as missing lines, and one that ran shows how much.
 EXPIRED_TOKENS_CLEARED = declare("oauth.expired_tokens_cleared", logging.INFO, ("deleted",))
 # Audited: these are accounts deleted without anybody asking.
@@ -97,6 +109,8 @@ UNVERIFIED_ACCOUNTS_REMOVED = declare("accounts.unverified_removed", logging.INF
 ACCOUNT_DELETION_REQUESTED = declare("accounts.deletion_requested", logging.INFO, ("user", "deletes_at"), audited=True)
 ACCOUNT_DELETION_CANCELLED = declare("accounts.deletion_cancelled", logging.INFO, ("user",), audited=True)
 ACCOUNT_DELETED = declare("accounts.deleted", logging.INFO, ("user",), audited=True)
+# Staff deleting somebody else's account, at once: `accounts.deleted` follows it.
+ACCOUNT_DELETED_BY_STAFF = declare("accounts.deleted_by_staff", logging.WARNING, ("user", "staff"), audited=True)
 
 # A mail allauth added since apps/notifications/kinds.py was written: sent, but kept nowhere.
 ACCOUNT_MAIL_UNRECORDED = declare("account_mail.unrecorded", logging.WARNING, ("template",))

@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server'
 
+import { isAdminPath } from './lib/adminPaths'
 import { isAdminHost, siblingOrigin } from './lib/hosts'
 import { requestOrigin } from './lib/requestOrigin'
 import { SENTRY_TUNNEL_PATH } from './lib/sentryTunnel'
@@ -20,7 +21,6 @@ const ADMIN_PUBLIC_PATHS = [...DEFAULT_EXEMPT_PATTERNS, ...SHARED]
 // The admin's pages, which admin.<domain> serves at its root and the bare domain not at all. Named apart from the
 // app's own, so a link from either host's shared chrome reaches the right one.
 const ADMIN_SEGMENT = '/admin'
-const ADMIN_PAGES = /^\/(people|groups|app-approvals|settings|scheduled-tasks|documents)?(\/|$)/
 
 // The Host header nginx passes on: behind it, the URL Next builds names its own listening address instead.
 const onAdminHost = (request: NextRequest) => isAdminHost(request.headers.get('host') ?? request.nextUrl.host)
@@ -44,14 +44,15 @@ function redirectAnonymousToAuth(request: NextRequest): NextResponse | undefined
 /** On admin.<domain>, anything but the admin's pages and what both hosts share is the app's: sent to it. */
 function sendTheAppToItsHost(request: NextRequest): NextResponse | undefined {
   const { pathname, search } = request.nextUrl
-  if (!onAdminHost(request) || [ADMIN_PAGES, ...ADMIN_PUBLIC_PATHS].some((pattern) => pattern.test(pathname))) return
+  if (!onAdminHost(request) || isAdminPath(pathname) || ADMIN_PUBLIC_PATHS.some((pattern) => pattern.test(pathname)))
+    return
   return NextResponse.redirect(new URL(pathname + search, siblingOrigin(requestOrigin(request.headers), null)))
 }
 
 /** The admin's own page a path on admin.<domain> is, under /admin. */
 function adminPage(request: NextRequest): URL | undefined {
   const { pathname } = request.nextUrl
-  if (!onAdminHost(request) || !ADMIN_PAGES.test(pathname)) return
+  if (!onAdminHost(request) || !isAdminPath(pathname)) return
   const url = request.nextUrl.clone()
   // The root is /admin/, which Next reads as /admin.
   url.pathname = `${ADMIN_SEGMENT}${pathname}`

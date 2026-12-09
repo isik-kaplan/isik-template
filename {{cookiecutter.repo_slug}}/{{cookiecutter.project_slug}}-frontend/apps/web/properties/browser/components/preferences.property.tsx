@@ -354,6 +354,8 @@ const CHANNEL_LABELS: Record<string, string> = {
 const kind = fc.record({
   kind: name,
   label: fc.option(word, { nil: null }),
+  // What it's about, shown under its name where the backend says.
+  description: fc.option(word, { nil: null }),
   // The webhook comes as the backend sends it: nobody chooses on it, and staff never force it.
   channels: fc
     .record(

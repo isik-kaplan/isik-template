@@ -52,6 +52,17 @@ else
 fi
 export NGINX_REQUESTS_PER_SECOND NGINX_LIMIT_REQ
 
+# The browser's port stays on the Host nginx passes on when it is the one published here, so links built from it
+# work off 80 and 443; no client can name any other.
+NGINX_PUBLIC_PORTS=""
+for port in "$(printenv "${PREFIX}__HTTP_PORT" || echo 80)" "$(printenv "${PREFIX}__HTTPS_PORT" || echo 443)"; do
+    case "$port" in
+        80 | 443 | "") ;;
+        *) NGINX_PUBLIC_PORTS="${NGINX_PUBLIC_PORTS} ~:${port}\$ :${port};" ;;
+    esac
+done
+export NGINX_PUBLIC_PORTS
+
 # Explicit var list, or envsubst would blank nginx's own variables ($host, $remote_addr, ...).
 # The other mode's servers out first, so nginx loads only this one's.
 sed "/^    # BEGIN tls=$other\$/,/^    # END tls=$other\$/d" /server/template.nginx.conf |

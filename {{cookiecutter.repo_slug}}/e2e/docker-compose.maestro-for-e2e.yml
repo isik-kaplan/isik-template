@@ -9,7 +9,7 @@ services:
       - external
     ports:
       - "127.0.0.1:8025:8025"
-{%- if cookiecutter.phone != "none" %}
+{%- if cookiecutter.phone != "excluded" %}
 
   # The texts SMS__BACKEND=file writes, read-only, for the flows to find their codes in.
   sms-reader:

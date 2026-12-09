@@ -51,7 +51,11 @@ def _answer(send):
 
 def test_the_sweep_found_the_api():
     assert "/v0/users/" in READABLE
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
     assert "/v0/personal-access-tokens/" in WRITABLE
+{%- else %}
+    assert "/v0/groups/" in WRITABLE
+{%- endif %}
 
 
 @pytest.mark.parametrize("path", READABLE)

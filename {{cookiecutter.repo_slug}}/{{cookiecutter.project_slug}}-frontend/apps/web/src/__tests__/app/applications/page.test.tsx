@@ -4,26 +4,21 @@ import { render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/getSession', () => ({ getLanguage: async () => 'en' }))
-vi.mock('@/components/app/PageShell', () => ({
-  PageShell: ({
-    title,
+vi.mock('@/components/app/PageTitle', () => ({
+  PageTitle: ({
     description,
-    backHref,
-    backLabel,
+    back,
     children,
   }: {
-    title: string
-    description?: string
-    backHref: string
-    backLabel: string
+    description?: React.ReactNode
+    back?: { href: string; label: string }
     children: React.ReactNode
   }) => (
-    <main>
-      <h1>{title}</h1>
+    <header>
+      <h1>{children}</h1>
       <p data-testid="description">{description}</p>
-      <a href={backHref}>{backLabel}</a>
-      {children}
-    </main>
+      {back && <a href={back.href}>{back.label}</a>}
+    </header>
   ),
 }))
 const oauthApplications = vi.fn()
@@ -44,11 +39,13 @@ describe('ApplicationsPage', () => {
   it('lists each application with where it stands, and how to register another', async () => {
     render(await ApplicationsPage())
 
-    expect(screen.getByRole('heading').textContent).toBe('Your apps')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Your apps')
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Your apps')
     expect(screen.getByTestId('description').textContent).toBe(
       `Register an app so its users can sign in with their {{ cookiecutter.project_name }} account, and let it act for them if they agree.`
     )
-    expect(screen.getByRole('link', { name: 'Back to home' }).getAttribute('href')).toBe('/')
+    // The way back is the profile's sidebar around it.
+    expect(screen.queryByRole('link', { name: 'Back to home' })).toBeNull()
     expect(screen.getByRole('link', { name: 'Register an app' }).getAttribute('href')).toBe('/applications/new')
     const acme = screen.getByRole('link', { name: 'Acme' })
     expect(acme.getAttribute('href')).toBe('/applications/7')

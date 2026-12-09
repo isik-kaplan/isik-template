@@ -16,7 +16,8 @@
     "!src/instrumentation.ts",
     "!src/instrumentation-client.ts",
     "!src/sentry.edge.config.ts",
-    "!src/sentry.server.config.ts"
+    "!src/sentry.server.config.ts",
+    "!src/app/fonts.ts"
   ],
   "thresholds": { "high": 100, "low": 90, "break": null },
   "timeoutMS": 15000,

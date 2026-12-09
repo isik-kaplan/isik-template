@@ -3,26 +3,29 @@ import WebhooksPage from '@/app/webhooks/page'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+const CONFIG = vi.hoisted(() => ({ WEBHOOKS: { ENABLED: true } }))
+vi.mock('@/config/public', () => ({ CONFIG }))
 vi.mock('@/lib/getSession', () => ({ getLanguage: async () => 'en' }))
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')
   },
 }))
-vi.mock('@/components/app/PageShell', () => ({
-  PageShell: (props: {
-    title: string
-    description: string
-    backHref: string
-    backLabel: string
+vi.mock('@/components/app/PageTitle', () => ({
+  PageTitle: ({
+    description,
+    back,
+    children,
+  }: {
+    description?: React.ReactNode
+    back?: { href: string; label: string }
     children: React.ReactNode
   }) => (
-    <main>
-      <h1>{props.title}</h1>
-      <p>{props.description}</p>
-      <a href={props.backHref}>{props.backLabel}</a>
-      {props.children}
-    </main>
+    <header>
+      <h1>{children}</h1>
+      <p data-testid="description">{description}</p>
+      {back && <a href={back.href}>{back.label}</a>}
+    </header>
   ),
 }))
 vi.mock('@/components/app-webhooks/WebhookEndpoints', () => ({
@@ -53,6 +56,7 @@ function asked(fields: { is_staff?: boolean; permissions?: string[] } = {}) {
 describe('WebhooksPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    CONFIG.WEBHOOKS.ENABLED = true
     notificationEndpoints.mockResolvedValue({ data: { results: [{ url: 'https://a.test/hook' }] } })
     notificationKinds.mockResolvedValue({ data: [{ kind: 'account_changed' }] })
   })
@@ -64,7 +68,8 @@ describe('WebhooksPage', () => {
 
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Webhooks')
     expect(screen.getByText("Addresses notifications are POSTed to, signed with each one's secret.")).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Back to home' }).getAttribute('href')).toBe('/')
+    // The way back is the profile's sidebar around it.
+    expect(screen.queryByRole('link', { name: 'Back to home' })).toBeNull()
     expect(screen.getByText('endpoints 1:https://a.test/hook kinds 1:account_changed changing')).toBeTruthy()
   })
 
@@ -76,6 +81,14 @@ describe('WebhooksPage', () => {
     render(await WebhooksPage())
 
     expect(screen.getByText('endpoints 0: kinds 0: changing')).toBeTruthy()
+  })
+
+  it('is not found, even for a superuser, while webhooks are switched off', async () => {
+    CONFIG.WEBHOOKS.ENABLED = false
+    me.mockResolvedValue({ data: { is_staff: true, is_superuser: true, permissions: [] } })
+
+    await expect(WebhooksPage()).rejects.toThrow('NEXT_NOT_FOUND')
+    expect(notificationEndpoints).not.toHaveBeenCalled()
   })
 
   it('is not found for somebody the backend could not name', async () => {

@@ -1,3 +1,71 @@
+{% if cookiecutter.social_login == "excluded" -%}
+import SignupPage from '@/app/auth/signup/page'
+
+import { render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+const redirectIfAuthenticated = vi.fn()
+vi.mock('@/lib/getSession', () => ({
+  redirectIfAuthenticated: (...args: unknown[]) => redirectIfAuthenticated(...args),
+  getLanguage: async () => 'en',
+}))
+vi.mock('@/config/public', () => ({
+  CONFIG: {
+    LEGAL_DOCUMENTS: { ENABLED: true },
+    DOMAIN: 'test-project.test',
+    ACCOUNTS: { NAME_REQUIREMENT: 'username_with_optional_full', PHONE: { ENABLED: true } },
+  },
+}))
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  notFound: () => {
+    throw new Error('NEXT_NOT_FOUND')
+  },
+}))
+const signup = vi.hoisted(() => ({ open: true }))
+vi.mock('@/lib/signupOpen', () => ({ signupOpen: async () => signup.open }))
+
+describe('SignupPage', () => {
+  afterEach(() => {
+    document.querySelectorAll('form').forEach((form) => form.remove())
+    signup.open = true
+  })
+
+  it('is not there while signups are closed', async () => {
+    signup.open = false
+
+    await expect(SignupPage()).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+
+  it('checks whether the visitor is already logged in', async () => {
+    render(await SignupPage())
+
+    expect(redirectIfAuthenticated).toHaveBeenCalledWith()
+  })
+
+  it('renders the exact title, has-account text, and a link to log in', async () => {
+    render(await SignupPage())
+
+    expect(screen.getByRole('button', { name: 'Sign up' })).toBeTruthy()
+    expect(document.querySelector('[data-slot="card-title"]')?.textContent).toBe('Sign up')
+    expect(screen.getByText(/Already have an account\?/)).toBeTruthy()
+    const loginLink = screen.getByRole('link', { name: 'Log in' })
+    expect(loginLink.getAttribute('href')).toBe('/auth/login')
+  })
+{%- if cookiecutter.legal_documents != "excluded" %}
+
+  it('says signing up is agreeing to the legal documents', async () => {
+    render(await SignupPage())
+
+    expect(screen.getByText(/By continuing, you agree to the/)).toBeTruthy()
+    expect(screen.getByRole('link', { name: /Terms of Service/ }).getAttribute('href')).toBe(
+      '/docs/legal/terms-of-service'
+    )
+    expect(screen.getByRole('link', { name: /Privacy Policy/ }).getAttribute('href')).toBe('/docs/legal/privacy-policy')
+  })
+{%- endif %}
+})
+{%- else -%}
 import SignupPage from '@/app/auth/signup/page'
 
 import { render, screen } from '@testing-library/react'
@@ -11,7 +79,11 @@ vi.mock('@/lib/getSession', () => ({
 }))
 vi.mock('next/headers', () => ({ headers: async () => new Headers({ host: 'test-project.test' }) }))
 vi.mock('@/config/public', () => ({
-  CONFIG: { DOMAIN: 'test-project.test', ACCOUNTS: { NAME_REQUIREMENT: 'username_with_optional_full' } },
+  CONFIG: {
+    LEGAL_DOCUMENTS: { ENABLED: true },
+    DOMAIN: 'test-project.test',
+    ACCOUNTS: { NAME_REQUIREMENT: 'username_with_optional_full', PHONE: { ENABLED: true } },
+  },
 }))
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
@@ -66,6 +138,7 @@ describe('SignupPage', () => {
     const loginLink = screen.getByRole('link', { name: 'Log in' })
     expect(loginLink.getAttribute('href')).toBe('/auth/login')
   })
+{%- if cookiecutter.legal_documents != "excluded" %}
 
   it('says signing up, by either route, is agreeing to the legal documents', async () => {
     render(await SignupPage())
@@ -76,6 +149,7 @@ describe('SignupPage', () => {
     )
     expect(screen.getByRole('link', { name: /Privacy Policy/ }).getAttribute('href')).toBe('/docs/legal/privacy-policy')
   })
+{%- endif %}
 
   it('builds the social login action and callback URL from the request origin', async () => {
     HTMLFormElement.prototype.submit = vi.fn()
@@ -93,3 +167,4 @@ describe('SignupPage', () => {
     )
   })
 })
+{%- endif %}

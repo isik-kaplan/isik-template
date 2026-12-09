@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import type React from 'react'
 
+import { SettingsPanel, SettingsPanelBody, SettingsRows } from '@/components/app/SettingsPanel'
 import { Button } from '@/components/base/button'
 import { Input } from '@/components/base/input'
 
@@ -208,43 +209,45 @@ export function SettingsList({
   const held = features.filter((feature) => feature.held)
 
   return (
-    <section className="flex flex-col gap-4">
-      <h3 className="text-sm font-semibold">{t('auth:profileSettingsTitle')}</h3>
-      <ul className="divide-y divide-border">
-        {settings.map((setting) => {
-          const why = whyOf(setting, t)
-          return (
-            <li key={setting.name} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 first:pt-0 last:pb-0">
-              <div className="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
-                <label htmlFor={`setting_${setting.name}`} className="text-sm font-medium">
-                  {setting.label ?? setting.name}
-                </label>
-                {setting.description && <span className="text-sm text-muted-foreground">{setting.description}</span>}
-                {why && <span className="text-sm text-muted-foreground">{why}</span>}
-              </div>
-              {control(setting)}
-            </li>
-          )
-        })}
-      </ul>
-      <div className="flex flex-col gap-2 border-t border-border pt-4">
-        <h3 className="text-sm font-semibold">{t('auth:profileFeaturesTitle')}</h3>
+    <>
+      <SettingsPanel title={t('auth:profileSettingsTitle')} description={t('auth:profileSettingsPanelHint')}>
+        <SettingsRows>
+          {settings.map((setting) => {
+            const why = whyOf(setting, t)
+            return (
+              <li key={setting.name} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-4">
+                <div className="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
+                  <label htmlFor={`setting_${setting.name}`} className="text-sm font-medium">
+                    {setting.label ?? setting.name}
+                  </label>
+                  {setting.description && <span className="text-sm text-muted-foreground">{setting.description}</span>}
+                  {why && <span className="text-sm text-muted-foreground">{why}</span>}
+                </div>
+                {control(setting)}
+              </li>
+            )
+          })}
+        </SettingsRows>
+      </SettingsPanel>
+      <SettingsPanel title={t('auth:profileFeaturesTitle')} description={t('auth:profileFeaturesPanelHint')}>
         {held.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t('auth:profileFeaturesNone')}</p>
+          <SettingsPanelBody>
+            <p className="text-sm text-muted-foreground">{t('auth:profileFeaturesNone')}</p>
+          </SettingsPanelBody>
         ) : (
-          <ul className="flex flex-col gap-1">
+          <SettingsRows>
             {held.map((feature) => {
               const ends = lastEnd(feature)
               return (
-                <li key={feature.name} className="text-sm">
+                <li key={feature.name} className="px-5 py-3 text-sm">
                   {feature.label ?? feature.name}
                   {ends ? ` · ${t('auth:profileFeaturesUntil', { date: day(ends) })}` : ''}
                 </li>
               )
             })}
-          </ul>
+          </SettingsRows>
         )}
-      </div>
-    </section>
+      </SettingsPanel>
+    </>
   )
 }

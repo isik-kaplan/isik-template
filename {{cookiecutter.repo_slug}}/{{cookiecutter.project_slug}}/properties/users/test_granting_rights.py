@@ -1,26 +1,34 @@
-from datetime import timedelta
-from types import SimpleNamespace
+{% if cookiecutter.personal_access_tokens != "excluded" %}from datetime import timedelta
+{% endif %}from types import SimpleNamespace
 
 import pytest
 from django.contrib.auth.models import AnonymousUser
 from django.contrib.auth.models import Permission as PermissionRow
 from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
 from django.utils import timezone
-from hypothesis import given
+{%- endif %}
+from hypothesis import example, given
 from hypothesis import strategies as st
-from isik.django.apps.features.resolution import effective
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
+from isik.django.apps.features.operations import set_setting
+{%- endif %}
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
-from apps.users.api.serializers.managed_user import ManagedUserSerializer
+{% if cookiecutter.personal_access_tokens != "excluded" %}from apps.tokens.models import PersonalAccessToken
+{% endif %}from apps.users.api.serializers.managed_user import ManagedUserSerializer
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
 from apps.users.api.serializers.personal_access_token import PersonalAccessTokenSerializer
+{%- endif %}
 from apps.users.api.serializers.user import UserSerializer
 from apps.users.granting import may_grant, refuse_a_grant_beyond_the_giver, refuse_a_grant_that_can_never_apply
-from apps.users.models import PersonalAccessToken
 from apps.users.models.user import User
 from apps.users.names import NameRequirement
 from apps.users.permissions import VOCABULARY, Permission
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
 from apps.users.personal_access_tokens import make_token
+{%- endif %}
 
 
 NAMES = sorted(VOCABULARY.by_name)
@@ -87,6 +95,9 @@ def test_a_grant_goes_through_only_within_what_the_giver_holds(
 
 
 @given(recipient_is_staff=st.booleans(), permissions=st.sets(st.sampled_from(NAMES), max_size=4))
+# Both answers, pinned: the grant right drawn for somebody not staff is one draw in a few.
+@example(recipient_is_staff=False, permissions={GRANT})
+@example(recipient_is_staff=True, permissions={GRANT})
 def test_granting_rights_to_somebody_who_is_not_staff_is_refused(recipient_is_staff, permissions):
     if GRANT in permissions and not recipient_is_staff:
         with pytest.raises(ValidationError):
@@ -141,46 +152,58 @@ def test_an_account_manager_stores_exactly_the_access_they_may_give(target, acto
         transaction.set_rollback(True)
 
 
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
+
+
 @pytest.mark.django_db
 @pytest.mark.parametrize("existing", [0, 1, 2])
-@pytest.mark.parametrize("expiry", ["left out", "past", "within", "beyond"])
+@pytest.mark.parametrize("expiry", ["left out", "never", "past", "within", "beyond"])
 @given(
     held=st.sets(st.sampled_from(DELEGATABLE), max_size=3),
     asked=st.sets(st.sampled_from(DELEGATABLE), max_size=3),
     days=st.integers(min_value=0, max_value=400),
+    limit=st.one_of(st.none(), st.integers(min_value=1, max_value=400)),
     name=st.text(alphabet="abcdef ", min_size=1, max_size=20).filter(str.strip),
 )
 def test_a_token_is_made_only_within_what_its_owner_holds_and_may_keep(
-    monkeypatch, existing, expiry, held, asked, days, name
+    monkeypatch, existing, expiry, held, asked, days, limit, name
 ):
     monkeypatch.setattr("apps.users.api.serializers.personal_access_token.TOKENS_PER_USER", 2)
     with transaction.atomic():
         owner = _person(held=held)
+        if limit is not None:
+            set_setting(owner, "token_lifetime_days", limit)
         for index in range(existing):
             make_token(user=owner, scopes=[], name=f"old {index}")
-        lifetime = effective(owner, "token_lifetime_days").value
         data = {"name": name, "scopes": sorted(asked)}
         # A minute clear of each boundary, so the clock moving during the check can't tip it.
         offset = {
             "past": -timedelta(days=days, minutes=1),
-            "within": timedelta(days=days % lifetime, minutes=1),
-            "beyond": timedelta(days=lifetime + days, minutes=1),
+            "within": timedelta(days=days % limit if limit else days, minutes=1),
+            "beyond": timedelta(days=(limit or 0) + days, minutes=1),
         }
-        if expiry != "left out":
+        if expiry == "never":
+            data["expires_at"] = None
+        elif expiry != "left out":
             data["expires_at"] = (timezone.now() + offset[expiry]).isoformat()
         serializer = PersonalAccessTokenSerializer(data=data, context={"request": SimpleNamespace(user=owner)})
 
         holds = VOCABULARY.closure(held)
-        fits = expiry in ("left out", "within")
+        # Without a limit, any moment still to come fits, and so does never.
+        fits = expiry in ("left out", "within") or (limit is None and expiry in ("never", "beyond"))
         expected = asked <= holds and fits and existing < 2
         assert serializer.is_valid() == expected, serializer.errors
         if expected:
             token = serializer.save()
             assert serializer.data["token"] == token.issued_token
             assert sorted(token.scopes.values_list("codename", flat=True)) == sorted(asked)
-            assert token.expires_at <= timezone.now() + timedelta(days=lifetime)
+            if limit is not None:
+                assert token.expires_at <= timezone.now() + timedelta(days=limit)
+            elif expiry in ("left out", "never"):
+                assert token.expires_at is None
             assert PersonalAccessToken.objects.filter(user=owner).count() == existing + 1
         transaction.set_rollback(True)
+{%- endif %}
 
 
 NAME_VALUE = st.sampled_from(["", "Ada", "ada_l"])

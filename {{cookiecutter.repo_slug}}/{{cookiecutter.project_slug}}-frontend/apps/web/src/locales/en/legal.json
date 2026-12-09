@@ -1,14 +1,22 @@
 {% raw -%}
 {
+  "backHome": "Back to home",
+{%- endraw %}{% if cookiecutter.legal_documents != "excluded" %}{% raw %}
+
   "termsOfServiceTitle": "Terms of Service",
   "privacyPolicyTitle": "Privacy Policy",
 
   "documentsNavLabel": "Legal documents",
-  "backHome": "Back to home",
   "missingTitle": "This document hasn't been added yet",
   "missingBody": "Its text will appear here once it has been published.",
   "fallbackNotice": "This document isn't available in your language yet, so it is shown in English.",
-  "versionLine": "Version {{number}}, in force since {{date}}.",
+  "versionLine": "Version {{label}}, in force since {{date}}.",
+  "thisVersion": "This version",
+  "permalink": "Link to this version",
+  "onThisPage": "On this page",
+  "pinnedVersionLine": "Version {{label}}, in force from {{date}}.",
+  "pinnedNotice": "This is an earlier or upcoming version, kept at this address for good.",
+  "pinnedReadInForce": "Read the version in force",
   "downloadsLabel": "Download this version",
   "downloadMarkdown": "Markdown",
   "downloadText": "Plain text",
@@ -17,6 +25,7 @@
   "opensInNewTab": "(opens in a new tab)",
 
   "footerNavLabel": "Legal",
+{%- endraw %}{% endif %}{% raw %}
   "footerStorageNotice": "This site uses only the cookies and storage it needs to sign you in and remember your choices.",
   "footerStorageLink": "Cookies and storage",
 

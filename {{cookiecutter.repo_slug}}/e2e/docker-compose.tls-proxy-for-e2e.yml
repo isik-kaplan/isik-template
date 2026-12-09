@@ -23,4 +23,6 @@ services:
       - -k
       - --log-facility=-
       - --address=/{{ cookiecutter.domain }}/${E2E_SUBNET_PREFIX:-172.30.0}.24
+{%- if cookiecutter.social_login != "excluded" %}
       - --address=/authentik.{{ cookiecutter.domain }}/${E2E_SUBNET_PREFIX:-172.30.0}.22
+{%- endif %}

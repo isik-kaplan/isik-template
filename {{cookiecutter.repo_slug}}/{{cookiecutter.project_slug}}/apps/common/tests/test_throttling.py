@@ -83,6 +83,7 @@ def test_a_view_stricter_than_the_rest_names_its_own_rate(rates):
     assert _from("203.0.113.7", Scoped).status_code == 200
     assert _from("203.0.113.7", Scoped).status_code == 429
     assert _from("203.0.113.7").status_code == 200
+{%- if cookiecutter.oauth_provider != "excluded" %}
 
 
 def test_a_device_code_takes_few_tries():
@@ -90,6 +91,7 @@ def test_a_device_code_takes_few_tries():
 
     assert DeviceAuthorizationViewSet.throttle_scope == "device_codes"
     assert settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]["device_codes"] == "10/minute"
+{%- endif %}
 
 
 @pytest.mark.django_db

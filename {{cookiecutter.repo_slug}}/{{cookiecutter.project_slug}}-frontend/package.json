@@ -12,7 +12,8 @@
     "lint:eslint": "eslint .",
     "lint:types": "npm run lint:types --workspaces --if-present",
     "lint:prettier": "prettier --check .",
-    "lint": "npm run lint:eslint && npm run lint:types && npm run lint:prettier",
+    "lint:translations": "npm run --silent translations --workspace=web",
+    "lint": "npm run lint:eslint && npm run lint:types && npm run lint:prettier && npm run --silent lint:translations",
     "test": "npm run test --workspaces --if-present"
   },
   "engines": {

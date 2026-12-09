@@ -3,7 +3,9 @@ import { authOrigin } from '@/lib/authOrigin'
 import { isLocalDevHost } from '@/lib/isLocalDevHost'
 import { requestOrigin } from '@/lib/requestOrigin'
 import { broadcastSessionCleared, onSessionCleared } from '@/lib/sessionChannel'
+{% if cookiecutter.social_login != "excluded" -%}
 import { signInProviders, socialProviders } from '@/lib/socialProviders'
+{% endif -%}
 import { TOO_MANY_REQUESTS_PATH, tooManyRequestsPage } from '@/lib/tooManyRequests'
 import { tooManyRequestsMessage } from '@/lib/tooManyRequestsMessage'
 
@@ -14,9 +16,12 @@ import { describe, expect, vi } from 'vitest'
 
 const config = vi.hoisted(() => ({
   DOMAIN: 'test-project.test',
-  SOCIAL_LOGIN: { PROVIDERS: [] as string[], ICONS: [] as string[], ADMIN_ONLY: [] as string[] },
+{%- if cookiecutter.social_login != "excluded" %}
+  SOCIAL_LOGIN: { ENABLED: true, PROVIDERS: [] as string[], ICONS: [] as string[], ADMIN_ONLY: [] as string[] },
+{%- endif %}
 }))
 vi.mock('@/config/public', () => ({ CONFIG: config }))
+{%- if cookiecutter.social_login != "excluded" %}
 
 const providerId = fc.stringMatching(/^[a-z]{2,8}(_[a-z]{2,8}){0,2}$/)
 
@@ -69,6 +74,7 @@ describe('the social providers', () => {
     }
   )
 })
+{%- endif %}
 
 describe("the deployment's origins", () => {
   test.prop([fc.constantFrom('http', 'https'), fc.option(fc.integer({ min: 1, max: 65535 }), { nil: undefined })])(

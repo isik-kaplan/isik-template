@@ -34,6 +34,9 @@ describe('PhoneSection', () => {
   it('shows the number and that it is verified, offering to change it', () => {
     render(<PhoneSection initialPhone={NUMBER} />)
 
+    expect(screen.getByRole('region', { name: 'Your number' }).textContent).toContain(
+      "A new number is used once you've confirmed the code sent to it."
+    )
     expect(screen.getByText('+14155550123')).toBeTruthy()
     expect(screen.getByText('Verified')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Change number' })).toBeTruthy()
@@ -180,10 +183,12 @@ describe('PhoneSection', () => {
   it('wears the filled badge for a verified number and the outlined one for an unverified', () => {
     const { unmount } = render(<PhoneSection initialPhone={NUMBER} />)
     expect(screen.getByText('Verified').className).toContain('bg-primary')
+    expect(screen.getByText('Verified').getAttribute('data-variant')).toBe('default')
     unmount()
 
     render(<PhoneSection initialPhone={UNVERIFIED} />)
     expect(screen.getByText('Unverified').className).toContain('border-border')
+    expect(screen.getByText('Unverified').getAttribute('data-variant')).toBe('outline')
   })
 
   it('falls back to its own words when a refusal carries none', async () => {

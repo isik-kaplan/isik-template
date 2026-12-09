@@ -15,8 +15,12 @@ describe('rendered on the server, with no window', () => {
     expect(heard).not.toHaveBeenCalled()
   })
 
-  test.prop([fc.constantFrom('X-Session-Cleared', 'X-Reauthentication-Required', 'X-Other')])(
-    'a dead session stops the render with a redirect to login, and nothing else does',
+  test.prop(
+    [fc.constantFrom('X-Session-Cleared', 'X-Reauthentication-Required', 'X-Second-Factor-Required', 'X-Other')],
+    // Owing a second factor, pinned, so it is tried every run.
+    { examples: [['X-Second-Factor-Required']] }
+  )(
+    'a dead session stops the render with a redirect to login, a missing second factor with one to set it up',
     async (header) => {
       navigation.redirect.mockClear()
       vi.stubGlobal(
@@ -30,6 +34,9 @@ describe('rendered on the server, with no window', () => {
       if (header === 'X-Session-Cleared') {
         await expect(read).rejects.toThrow()
         expect(navigation.redirect).toHaveBeenCalledWith('/auth/login')
+      } else if (header === 'X-Second-Factor-Required') {
+        await expect(read).rejects.toThrow()
+        expect(navigation.redirect).toHaveBeenCalledWith('/profile/two-factor')
       } else {
         expect((await read).response.status).toBe(200)
         expect(navigation.redirect).not.toHaveBeenCalled()

@@ -9,7 +9,7 @@ import { Button } from '@/components/base/button'
 import { Input } from '@/components/base/input'
 import { Label } from '@/components/base/label'
 
-import { PHONE } from '@/config/phone'
+import { phoneRequirement } from '@/config/phone'
 import { useClientTranslation } from '@/i18n/client'
 import type { Translate } from '@/i18n/config'
 import { authOrigin } from '@/lib/authOrigin'
@@ -25,7 +25,7 @@ import { z } from 'zod'
 
 /** The identifier the backend takes the typed login as: a number signs in only where every account has one. */
 function credentialsOf(login: string) {
-  if (PHONE === 'required' && login.startsWith('+')) return { phone: login }
+  if (phoneRequirement() === 'required' && login.startsWith('+')) return { phone: login }
   return login.includes('@') ? { email: login } : { username: login }
 }
 
@@ -41,7 +41,7 @@ function identifierTexts(t: Translate, byHandle: boolean, byPhone: boolean): [st
 export function LoginForm({ redirectTo = '/' }: { redirectTo?: string }) {
   const { t } = useClientTranslation(['auth'])
   const router = useRouter()
-  const [label, required] = identifierTexts(t, handleLogsIn(), PHONE === 'required')
+  const [label, required] = identifierTexts(t, handleLogsIn(), phoneRequirement() === 'required')
   const schema = useMemo(
     () =>
       z.object({

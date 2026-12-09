@@ -292,4 +292,36 @@ describe('EmailsList', () => {
       }
     }
   )
+
+  it('heads its panel and says which address mail goes to', () => {
+    render(<EmailsList initialEmails={[primaryVerified, secondaryUnverified]} />)
+
+    expect(screen.getByRole('heading', { name: 'Email addresses' })).toBeTruthy()
+    expect(screen.getByText('Mail goes to your primary address; any verified one signs you in.')).toBeTruthy()
+    expect(screen.getByText('Verified').getAttribute('data-variant')).toBe('default')
+    expect(screen.getByText('Unverified').getAttribute('data-variant')).toBe('outline')
+  })
+
+  it.each([
+    ['emails:primary', 'PATCH', 'Email set as primary.'],
+    ['emails:remove', 'DELETE', 'Email removed.'],
+  ])(
+    'runs %s, on the way back from proving it is them, for the address the person asked about',
+    async (name, method, toastText) => {
+      globalThis.fetch = vi.fn(async () => jsonResponse(200, { status: 200, data: [primaryVerified] }))
+      const pending = { token: 't', name, args: secondaryVerified.email, path: '/profile/emails', at: Date.now() }
+      sessionStorage.setItem('pending-act', JSON.stringify(pending))
+      window.history.replaceState(null, '', '/profile/emails?resume=t')
+
+      render(<EmailsList initialEmails={[primaryVerified, secondaryVerified]} />)
+
+      await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith(toastText))
+      const [request] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls
+        .map(([input]) => input)
+        .filter((input): input is Request => input instanceof Request)
+      expect(request.method).toBe(method)
+      expect(await request.json()).toMatchObject({ email: secondaryVerified.email })
+      window.history.replaceState(null, '', '/')
+    }
+  )
 })

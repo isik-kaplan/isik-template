@@ -257,3 +257,25 @@ def test_a_text_the_provider_refuses_is_logged_rather_than_failing_the_request(a
     assert line["user"] == str(alice.pk)
     assert line["error"] == error
     assert NUMBER not in str(line)
+
+
+@pytest.mark.django_db
+def test_switched_off_a_signup_is_asked_for_no_number_and_texted_nothing(headless, phone_off):
+    response = _signup(headless, phone=NUMBER)
+
+    assert "verify_phone" not in _pending(response)
+    assert sms.outbox == []
+    assert User.objects.get(email="new@example.test").phone is None
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(("method", "route"), [("GET", "account:manage_phone"), ("POST", "account:verify_phone")])
+def test_switched_off_the_number_routes_are_not_found(headless, signed_in, phone_off, method, route):
+    headless.prove()
+
+    assert headless.call(method, route, {"code": "123456"} if method == "POST" else None).status_code == 404
+
+
+@pytest.mark.django_db
+def test_switched_on_the_number_routes_answer(headless, signed_in):
+    assert headless.call("GET", "account:manage_phone").status_code != 404

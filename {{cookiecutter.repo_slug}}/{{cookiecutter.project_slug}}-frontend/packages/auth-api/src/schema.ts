@@ -38,11 +38,13 @@ type Session = {
 }
 
 type EmailAddress = { email: string; primary: boolean; verified: boolean }
-{%- if cookiecutter.phone != "none" %}
+{%- if cookiecutter.phone != "excluded" %}
 // allauth keeps one number per account; a list only because its endpoint answers one.
 type PhoneNumber = { phone: string; verified: boolean }
 {%- endif %}
+{%- if cookiecutter.social_login != "excluded" %}
 type ProviderAccount = { id: number; provider: { id: string; name: string }; uid: string; display: { name: string } }
+{%- endif %}
 
 // `types` only on mfa_authenticate: the factors this user can answer the challenge with.
 type Flow = { id: string; is_pending?: boolean; providers?: string[]; types?: AuthenticatorType[] }
@@ -147,7 +149,7 @@ export interface paths {
       responses: { 200: { content: { 'application/json': SessionOk } }; 401: { content: { 'application/json': SessionErr } } }
     }
   }
-{%- if cookiecutter.phone != "none" %}
+{%- if cookiecutter.phone != "excluded" %}
   // A code texted at signup, or after a change of number: verifying it is what saves the new number.
   '/v0/browser/auth/phone/verify': {
     post: {
@@ -206,6 +208,7 @@ export interface paths {
       }
     }
   }
+{%- if cookiecutter.social_login != "excluded" %}
   '/v0/browser/account/providers': {
     get: { responses: { 200: { content: { 'application/json': { data: ProviderAccount[] } } } } }
     delete: {
@@ -216,6 +219,7 @@ export interface paths {
       }
     }
   }
+{%- endif %}
   '/v0/browser/auth/sessions': {
     get: { responses: { 200: { content: { 'application/json': { status: number; data: Session[] } } } } }
     delete: {
@@ -226,6 +230,7 @@ export interface paths {
       }
     }
   }
+{%- if cookiecutter.social_login != "excluded" %}
   '/v0/browser/auth/provider/signup': {
     // The pending sociallogin's suggested user/account, fetched to prefill the "finish setting
     // up your account" form (see CompleteSignupForm.tsx) - a 409 here means there's no pending
@@ -243,11 +248,37 @@ export interface paths {
       responses: { 200: { content: { 'application/json': SessionOk } }; 401: { content: { 'application/json': SessionErr } } }
     }
   }
+{%- endif %}
   '/v0/browser/config': {
     get: { responses: { 200: { content: { 'application/json': ConfigOk } } } }
   }
   '/v0/app/config': {
     get: { responses: { 200: { content: { 'application/json': ConfigOk } } } }
+  }
+  '/v0/app/account/authenticators/totp': {
+    get: {
+      responses: {
+        200: { content: { 'application/json': { status: number; data: Authenticator } } }
+        404: { content: { 'application/json': TOTPNotFound } }
+        409: { content: { 'application/json': ValidationErr } }
+      }
+    }
+    post: {
+      requestBody: { content: { 'application/json': { code: string } } }
+      responses: {
+        200: { content: { 'application/json': { status: number; data: Authenticator } } }
+        400: { content: { 'application/json': ValidationErr } }
+        401: { content: { 'application/json': AppSessionErr } }
+      }
+    }
+  }
+  '/v0/app/account/authenticators/recovery-codes': {
+    get: {
+      responses: {
+        200: { content: { 'application/json': { status: number; data: RecoveryCodes } } }
+        404: { content: { 'application/json': { status: number } } }
+      }
+    }
   }
   // Every write below needs a recent login: past ACCOUNT_REAUTHENTICATION_TIMEOUT allauth answers 401
   // with a pending reauthenticate flow instead.
@@ -442,7 +473,7 @@ export interface paths {
       responses: { 200: { content: { 'application/json': AppSessionOk } }; 401: { content: { 'application/json': AppSessionErr } } }
     }
   }
-{%- if cookiecutter.phone != "none" %}
+{%- if cookiecutter.phone != "excluded" %}
   // A code texted at signup, or after a change of number: verifying it is what saves the new number.
   '/v0/app/auth/phone/verify': {
     post: {
@@ -501,6 +532,7 @@ export interface paths {
       }
     }
   }
+{%- if cookiecutter.social_login != "excluded" %}
   '/v0/app/account/providers': {
     get: { responses: { 200: { content: { 'application/json': { data: ProviderAccount[] } } } } }
     delete: {
@@ -511,6 +543,7 @@ export interface paths {
       }
     }
   }
+{%- endif %}
   '/v0/app/auth/sessions': {
     get: { responses: { 200: { content: { 'application/json': { status: number; data: Session[] } } } } }
     delete: {
@@ -521,6 +554,7 @@ export interface paths {
       }
     }
   }
+{%- if cookiecutter.social_login != "excluded" %}
   '/v0/app/auth/provider/signup': {
     get: {
       responses: {
@@ -552,4 +586,5 @@ export interface paths {
       }
     }
   }
+{%- endif %}
 }

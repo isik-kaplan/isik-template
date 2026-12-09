@@ -15,7 +15,9 @@ vi.mock('@{{ cookiecutter.repo_slug }}/auth-api', async (importOriginal) => ({
 AuthApi.mockImplementation(() => ({ pendingProviderSignup, session: vi.fn().mockResolvedValue({}) }))
 
 // The request's host below is only taken as this deployment's origin when it is the configured domain.
-vi.mock('@/config/public', () => ({ CONFIG: { DOMAIN: 'test-project.test' } }))
+vi.mock('@/config/public', () => ({
+  CONFIG: { LEGAL_DOCUMENTS: { ENABLED: true }, DOMAIN: 'test-project.test', ACCOUNTS: { PHONE: { ENABLED: true } } },
+}))
 
 let cookieHeader: string | undefined = 'sessionid=abc123'
 vi.mock('next/headers', () => ({
@@ -47,6 +49,7 @@ describe('CompleteSignupPage', () => {
     expect(screen.getByText('Finish setting up your account')).toBeTruthy()
     expect((screen.getByLabelText('Username') as HTMLInputElement).value).toBe('jane')
   })
+{%- if cookiecutter.legal_documents != "excluded" %}
 
   it('says finishing a social signup is agreeing to the legal documents', async () => {
     pendingProviderSignup.mockResolvedValue({
@@ -58,6 +61,7 @@ describe('CompleteSignupPage', () => {
     expect(screen.getByText(/By continuing, you agree to the/)).toBeTruthy()
     expect(screen.getByRole('link', { name: /Privacy Policy/ }).getAttribute('href')).toBe('/docs/legal/privacy-policy')
   })
+{%- endif %}
 
   it('redirects to login when there is no pending signup', async () => {
     pendingProviderSignup.mockResolvedValue({ data: undefined })

@@ -1,3 +1,44 @@
+{% if cookiecutter.social_login == "excluded" -%}
+import { headers } from 'next/headers'
+
+import { AuthCard, AuthCardFooterLink } from '@/components/app-auth/AuthCard'
+import { LoginForm } from '@/components/app-auth/LoginForm'
+
+import { sUseTranslation } from '@/i18n'
+import { afterSignIn } from '@/lib/afterSignIn'
+import { redirectIfAuthenticated } from '@/lib/getSession'
+import { isAdminHost } from '@/lib/hosts'
+import { requestOrigin } from '@/lib/requestOrigin'
+import { signupOpen } from '@/lib/signupOpen'
+
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+  const next = afterSignIn((await searchParams).next)
+  await redirectIfAuthenticated(next)
+  const { t } = await sUseTranslation(['auth'])
+  const admin = isAdminHost(new URL(requestOrigin(await headers())).host)
+  // The admin's sign-in page is for accounts that exist already.
+  const signup = !admin && (await signupOpen())
+
+  return (
+    <AuthCard
+      title={admin ? t('auth:adminLoginTitle') : t('auth:loginTitle')}
+      footer={
+        signup ? (
+          <p className="text-muted-foreground text-center text-sm">
+            {t('auth:noAccountLink')}
+            <AuthCardFooterLink href="/auth/signup">{t('auth:signupLink')}</AuthCardFooterLink>
+          </p>
+        ) : undefined
+      }
+    >
+      <LoginForm redirectTo={next} />
+      <AuthCardFooterLink href="/auth/forgot-password" className="block text-center">
+        {t('auth:forgotPasswordLink')}
+      </AuthCardFooterLink>
+    </AuthCard>
+  )
+}
+{%- else -%}
 import { headers } from 'next/headers'
 
 import { AuthCard, AuthCardFooterLink } from '@/components/app-auth/AuthCard'
@@ -56,3 +97,4 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     </AuthCard>
   )
 }
+{%- endif %}

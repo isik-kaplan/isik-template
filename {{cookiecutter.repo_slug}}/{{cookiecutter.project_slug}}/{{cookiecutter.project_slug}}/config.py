@@ -1,5 +1,5 @@
 from dotenv import load_dotenv
-from isik.common.config import boolean, comma_separated_list, config, integer, string
+from isik.common.config import boolean, {% if cookiecutter.social_login != "excluded" %}comma_separated_list, {% endif %}config, integer, string
 
 
 load_dotenv(verbose=True, override=False)
@@ -12,6 +12,9 @@ CONFIG = config(
         # What people are shown the product is called: mails, the authenticator app, the API docs.
         "NAME": string(missing_default={{ cookiecutter.project_name|tojson }}),
         "DOMAIN": string(),
+        # The ports browsers use, which docker-compose.yml publishes: links keep them when they are not 80 and 443.
+        "HTTP_PORT": string(missing_default="80"),
+        "HTTPS_PORT": string(missing_default="443"),
         # The commit the image was built from, a build argument: many commits share a version.
         "BUILD": string(missing_default="dev"),
         "DB": {
@@ -52,7 +55,8 @@ CONFIG = config(
                 "EMAIL": string(),
                 "PASSWORD": string(),
 {%- if cookiecutter.phone == "required" %}
-                "PHONE": string(),
+                # Needed only while ACCOUNTS__PHONE__ENABLED is on; setup refuses an empty one then.
+                "PHONE": string(missing_default=""),
 {%- endif %}
             },
         },
@@ -63,28 +67,75 @@ CONFIG = config(
             "ANONYMOUS": string(missing_default="120/minute"),
             "USER": string(missing_default="600/minute"),
         },
+{%- if cookiecutter.webhooks != "excluded" %}
+        "WEBHOOKS": {
+            # Off serves no endpoint or delivery and sends nothing to one; the tables stay.
+            "ENABLED": boolean(missing_default={{ "True" if cookiecutter.webhooks_enabled == "on" else "False" }}),
+        },
+{%- endif %}
+{%- if cookiecutter.legal_documents not in ("none", "excluded") %}
+        "LEGAL_DOCUMENTS": {
+            # Off shows and asks agreement to no document; the versions written stay. The frontend reads it too.
+            "ENABLED": boolean(missing_default={{ "True" if cookiecutter.legal_documents_enabled == "on" else "False" }}),
+        },
+{%- endif %}
+{%- if cookiecutter.impersonation != "excluded" %}
+        "IMPERSONATION": {
+            # Off, staff holding users:impersonate:user may not start signing in as somebody.
+            "ENABLED": boolean(missing_default={{ "True" if cookiecutter.impersonation == "on" else "False" }}),
+        },
+{%- endif %}
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
+        "PERSONAL_ACCESS_TOKENS": {
+            # Off makes and accepts none, so a token made earlier stops working; the tables stay.
+            "ENABLED": boolean(missing_default={{ "True" if cookiecutter.personal_access_tokens == "on" else "False" }}),
+        },
+{%- endif %}
+{%- if cookiecutter.oauth_provider != "excluded" %}
         "OAUTH_PROVIDER": {
             # off, approval (a superuser approves each app) or auto.
-            "MODE": string(missing_default="off"),
+            "MODE": string(missing_default={{ cookiecutter.oauth_provider|tojson }}),
             # RSA private key as PEM; a literal \n stands for a line break.
             "SIGNING_KEY": string(missing_default=""),
             "APPLICATIONS_PER_USER": integer(missing_default=10),
         },
+{%- endif %}
+{%- if cookiecutter.social_login != "excluded" %}
         "SOCIAL_LOGIN": {
+            # Off, no provider is offered or accepted, as if PROVIDERS were empty. The frontend reads it too.
+            "ENABLED": boolean(missing_default={{ cookiecutter.social_login == "on" }}),
             # The frontend reads the same variable. Credentials are OAUTH__<ID>__*.
             "PROVIDERS": comma_separated_list(missing_default=[]),
             # Nobody signs in with a password but a superuser, in the admin. The frontend reads it too.
             "ONLY": boolean(missing_default={{ cookiecutter.social_login_only }}),
+        },
+{%- endif %}
+        "MFA": {
+            # Off hides two-factor and stops asking for it at sign-in; nobody's factors are deleted. The frontend
+            # reads it too.
+            "ENABLED": boolean(missing_default=True),
+            # Who must have a second factor: off, superusers, staff, everyone, or a dotted path to a rule of your own.
+            "REQUIRED": string(missing_default={{ cookiecutter.mfa_required|tojson }}),
+            # YYYY-MM-DD: before it, people REQUIRED covers are reminded; from it, they must have one. Empty: now.
+            "REQUIRED_FROM": string(missing_default=""),
+            # On, the tokens of somebody who must have a second factor and has none answer 403 until they set one up.
+            "PAUSE_TOKENS": boolean(missing_default=False),
         },
         "ACCOUNTS": {
             # erase or anonymize: what deleting an account does once its grace period is over.
             "DELETION": string(missing_default={{ cookiecutter.account_deletion|tojson }}),
             # How long a person has to change their mind, by signing back in.
             "DELETION_AFTER_DAYS": integer(missing_default=14),
+            # Off, nobody deletes their own account; staff holding users:delete:user still can. The clients ask the API.
+            "SELF_DELETION": boolean(missing_default=True),
             # What a signup asks somebody to be called: one of apps/users/names.py's NameRequirement.
             "NAME_REQUIREMENT": string(missing_default={{ cookiecutter.name_requirement|tojson }}),
             # Whether anybody new may sign up, by password or through a provider. Web and mobile ask allauth.
             "SIGNUP_OPEN": boolean(missing_default=True),
+{%- if cookiecutter.phone != "excluded" %}
+            # Off, accounts are as with no phone at all: nobody is asked for, shown or texted a number.
+            "PHONE": {"ENABLED": boolean(missing_default={{ "True" if cookiecutter.phone_enabled == "on" else "False" }})},
+{%- endif %}
         },
         "SENTRY": {
             "DSN": string(missing_default=None),
@@ -111,7 +162,7 @@ CONFIG = config(
 {%- endif %}
             "DEFAULT_FROM": string(),
         },
-{%- if cookiecutter.phone != "none" %}
+{%- if cookiecutter.phone != "excluded" %}
         "SMS": {
             # Only e2e sets it, forcing the file sender despite DEBUG.
             "BACKEND": string(missing_default=""),

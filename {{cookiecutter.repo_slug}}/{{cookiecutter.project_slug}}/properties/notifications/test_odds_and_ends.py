@@ -3,14 +3,20 @@
 from types import SimpleNamespace
 
 import pytest
+{%- if cookiecutter.oauth_provider != "excluded" %}
 from django.db import transaction
+{%- endif %}
 from hypothesis import given
 from hypothesis import strategies as st
 
 from apps.notifications.api.serializers.inbox_item import InboxItemSerializer
+{%- if cookiecutter.oauth_provider != "excluded" %}
 from apps.notifications.audiences import Reviewers
+{%- endif %}
 from apps.notifications.push import push_credentials
+{%- if cookiecutter.oauth_provider != "excluded" %}
 from apps.users.models.user import User
+{%- endif %}
 
 
 KEY = st.text(st.sampled_from("ab\\n"), max_size=6)
@@ -28,6 +34,8 @@ def test_a_push_service_is_on_once_any_of_its_own_keys_is_set(team, key_id, key,
         assert credentials["APNS"]["KEY"] == key.replace("\\n", "\n")
         assert (credentials["APNS"]["TEAM_ID"], credentials["APNS"]["TOPIC"]) == (team, topic)
 
+{%- if cookiecutter.oauth_provider != "excluded" %}
+
 
 @pytest.mark.django_db
 @given(people=st.lists(st.tuples(st.booleans(), st.booleans()), max_size=5))
@@ -43,6 +51,7 @@ def test_reviewers_are_exactly_the_active_superusers(people):
 
         assert set(Reviewers().recipients(notice=None).values_list("pk", flat=True)) == expected
         transaction.set_rollback(True)
+{%- endif %}
 
 
 @pytest.mark.parametrize("actor", ["nobody", "self", "someone"])

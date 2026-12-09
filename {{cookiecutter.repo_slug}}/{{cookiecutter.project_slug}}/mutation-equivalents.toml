@@ -26,6 +26,7 @@
 # A function mutmut's tracing cannot attribute to any test at all belongs in mutation-exemptions.toml
 # instead, which is keyed by function.
 
+{% if cookiecutter.social_login != "excluded" -%}
 ["apps.users.adapters.social_account.xǁSocialAccountAdapterǁpopulate_user__mutmut__7b105d92b12d"]
 reason = """Passes None instead of the request to super().populate_user(request, sociallogin, data).
 allauth's DefaultSocialAccountAdapter.populate_user() never reads its request parameter - it only
@@ -38,6 +39,7 @@ AuthenticationBackend.authenticate() hands its request only to _authenticate(), 
 the credentials alone and never reads it, so no test can observe which one was passed."""
 verified_by = "apps/common/tests/test_library_assumptions.py::test_the_password_backend_never_reads_the_request"
 
+{% endif -%}
 ["apps.users.adapters.account.xǁAccountAdapterǁsave_user__mutmut__70a6420569e2"]
 reason = """Passes None instead of the request to super().save_user(request, user, form, commit=commit).
 allauth's DefaultAccountAdapter.save_user() only hands its request to populate_username(), which never
@@ -69,6 +71,19 @@ HttpResponse.headers is case-insensitive on write and on read, so every spelling
 and no test can observe which one was written."""
 verified_by = "apps/common/tests/test_library_assumptions.py::test_a_response_header_is_case_insensitive"
 
+["apps.users.second_factor_gate.x_signed_in_by_session__mutmut__b5bd7d862ddb"]
+reason = """Asks for the header as "x-session-token" instead of "X-Session-Token". Django's HttpRequest.headers
+looks names up case-insensitively, so every spelling finds the same token and no test can observe which
+one was asked for."""
+verified_by = "apps/common/tests/test_library_assumptions.py::test_a_request_header_is_found_by_any_spelling"
+
+["apps.users.second_factor_gate.x_signed_in_by_session__mutmut__138d7e8fa38d"]
+reason = """Asks for the header as "X-SESSION-TOKEN" instead of "X-Session-Token". Django's HttpRequest.headers
+looks names up case-insensitively, so every spelling finds the same token and no test can observe which
+one was asked for."""
+verified_by = "apps/common/tests/test_library_assumptions.py::test_a_request_header_is_found_by_any_spelling"
+
+{% if cookiecutter.oauth_provider != "excluded" -%}
 ["apps.oauth_provider.views.authorization.xǁAuthorizationViewǁget__mutmut__07b657780af2"]
 reason = """Drops **kwargs from the call to DOT's own AuthorizationView.get. The authorize route captures no
 URL parameters (apps/oauth_provider/urls.py routes it as a bare "authorize/"), so kwargs is always
@@ -113,6 +128,7 @@ not a different answer, as for the owner's own list."""
 reason = """prefetch_related("approved_scopes") alone instead of with "requested_scopes": a query count,
 not a different answer, as for the owner's own list."""
 
+{% endif -%}
 ["apps.users.api.viewsets.user.xǁUserViewSetǁget_queryset__mutmut__50d0818c52cb"]
 reason = """Reads a missing may_see_every_account as None instead of False. Both are falsy, so whoever
 lacks the attribute is narrowed to their own account either way."""
@@ -223,6 +239,8 @@ reason = """Rebuilds a resolver with None instead of its default_kwargs. allauth
 none, and URLResolver stores None as {}, so the rebuilt resolver is the same either way."""
 verified_by = "apps/common/tests/test_library_assumptions.py::test_allauths_headless_resolvers_carry_no_default_kwargs"
 
+{%- if cookiecutter.legal_documents != "excluded" %}
+
 ["apps.documents.api.viewsets.current_document.xǁCurrentDocumentViewSetǁdownload__mutmut__3bee847eb113"]
 reason = """Spells the header "content-disposition" instead of "Content-Disposition". Django's
 HttpResponse.headers is case-insensitive on write and on read, and so is nginx, which passes it on, so
@@ -235,13 +253,71 @@ HttpResponse.headers is case-insensitive on write and on read, and so is nginx, 
 every spelling sets the same header and no test can observe which one was written."""
 verified_by = "apps/common/tests/test_library_assumptions.py::test_a_response_header_is_case_insensitive"
 
-["apps.documents.api.viewsets.attachment.xǁAttachmentViewSetǁ_may_read_drafts__mutmut__50e7da4dd1ee"]
-reason = """Passes None instead of the view to MayManageDocuments().has_permission(request, view).
+{%- endif %}
+
+["apps.attachments.api.viewsets.attachment.xǁAttachmentViewSetǁ_may_read_drafts__mutmut__540d1eceb0f4"]
+reason = """Passes None instead of the view to MayManageAttachments().has_permission(request, view).
 StaffReadHoldersChange.allows() decides from the user and the request's method alone and never reads
 the view, so the answer is the same for any view or none."""
 
-["apps.documents.api.viewsets.attachment.xǁAttachmentViewSetǁ_published__mutmut__08743a85db0c"]
+{%- if cookiecutter.legal_documents != "excluded" %}
+
+["apps.attachments.api.viewsets.attachment.xǁAttachmentViewSetǁ_published__mutmut__08743a85db0c"]
 reason = """Drops the holder_type filter from the uses that make an image public. DocumentText is
 the only model whose rich text shows attachments today, so every use's holder is one and the filter
 narrows nothing; it stays so an image another model's text shows isn't made public by a legal text's id
 that happens to match. The day a second holder exists, a test of it kills this mutant."""
+{%- endif %}
+
+["apps.users.api.viewsets.people_activity.xǁPeopleActivityViewSetǁset_active__mutmut__659d3c901b03"]
+reason = """Passes partial=None instead of True when setting is_active. Every other writable field of
+ManagedUserSerializer is optional with no default, and update() only sets fields the data carries, so a
+full update of {"is_active": ...} validates and saves exactly like a partial one. Stops being equivalent
+the day a required field is added."""
+
+["apps.users.api.viewsets.people_activity.xǁPeopleActivityViewSetǁset_active__mutmut__4822dcc4b7bf"]
+reason = """Drops partial=True when setting is_active: a full update, which answers the same as a partial
+one for the reason given on the partial=None entry above."""
+
+["apps.users.api.viewsets.people_activity.xǁPeopleActivityViewSetǁset_active__mutmut__1a1b3d6410e6_1"]
+reason = """Passes partial=False instead of True when setting is_active: a full update, which answers the
+same as a partial one for the reason given on the partial=None entry above."""
+
+["apps.attachments.api.viewsets.attachment.xǁAttachmentViewSetǁcreate__mutmut__a527b940a0e3"]
+reason = """Drops *args from super().create(). isik's AttachmentViewSet.create reads only the request, and a
+router passes URL captures as keyword arguments, so args is always empty."""
+
+["apps.attachments.api.viewsets.attachment.xǁAttachmentViewSetǁcreate__mutmut__bb813ba9e6e0"]
+reason = """Drops **kwargs from super().create(). isik's AttachmentViewSet.create reads only the request and
+never the URL captures, so the upload is the same without them."""
+
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
+
+["apps.users.api.viewsets.staff_personal_access_token.xǁStaffPersonalAccessTokenViewSetǁinitial__mutmut__640fe4c87393"]
+reason = """Drops *args from super().initial(request, *args, **kwargs). A router hands a view its URL
+captures, the format suffix among them, as keyword arguments only, so args is always empty and the call
+is the same without it."""
+{%- endif %}
+{%- if cookiecutter.legal_documents != "excluded" %}
+
+["apps.documents.api.legal_switch.xǁWhileLegalDocumentsAreOnǁinitial__mutmut__640fe4c87393"]
+reason = """Drops *args from super().initial(request, *args, **kwargs). A router hands a view its URL
+captures, the format suffix among them, as keyword arguments only, so args is always empty and the call
+is the same without it."""
+
+["apps.documents.api.viewsets.document_version.xǁDocumentVersionViewSetǁnext_label__mutmut__4d1827db9e13"]
+reason = """Looks the document up by key=None, which finds none, so the scheme comes from the unsaved
+Document(key=key) instead of the saved row. version_scheme() reads only the class's versioning and the
+project's per-key override, never a saved column, so both give the same scheme."""
+{%- endif %}
+{%- if cookiecutter.webhooks != "excluded" %}
+
+["apps.notifications.api.webhooks_switch.xǁWhileWebhooksAreOnǁinitial__mutmut__640fe4c87393"]
+reason = """Drops *args from super().initial(request, *args, **kwargs). A router hands a view its URL
+captures, the format suffix among them, as keyword arguments only, so args is always empty and the call
+is the same without it."""
+
+["apps.notifications.api.viewsets.staff_webhook_endpoint.xǁStaffWebhookEndpointViewSetǁget_queryset__mutmut__7be8ebbde87b"]
+reason = """select_related(None) instead of select_related("owner"). Each endpoint's owner then arrives in
+one more query apiece rather than with the page; the owner shown is the same."""
+{%- endif %}

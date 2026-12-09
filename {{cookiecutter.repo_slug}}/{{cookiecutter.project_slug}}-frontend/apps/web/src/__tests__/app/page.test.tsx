@@ -9,7 +9,7 @@ vi.mock('@/lib/getSession', () => ({
   getLanguage: async () => 'en',
 }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }))
-const CONFIG = vi.hoisted(() => ({ OAUTH_PROVIDER: { MODE: 'approval' } }))
+const CONFIG = vi.hoisted(() => ({ OAUTH_PROVIDER: { MODE: 'approval' }, WEBHOOKS: { ENABLED: true } }))
 vi.mock('@/config/public', () => ({ CONFIG }))
 const me = vi.fn()
 vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ me }) }))
@@ -28,6 +28,7 @@ describe('HomePage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     CONFIG.OAUTH_PROVIDER.MODE = 'approval'
+    CONFIG.WEBHOOKS.ENABLED = true
     signup.open = true
   })
 
@@ -67,11 +68,27 @@ describe('HomePage', () => {
     expect(links()).toEqual([
       ['Your profile', '/profile'],
       ['Admin', '/admin'],
-{%- if cookiecutter.webhooks != "none" %}
+{%- if cookiecutter.webhooks != "excluded" %}
       ['Webhooks', '/webhooks'],
 {%- endif %}
     ])
   })
+{%- if cookiecutter.webhooks != "excluded" %}
+
+  it('leaves the webhooks out while they are switched off', async () => {
+    getSession.mockResolvedValue(JANE)
+    asked({ is_superuser: true, is_staff: true })
+    CONFIG.WEBHOOKS.ENABLED = false
+
+    render(await HomePage())
+
+    expect(links()).toEqual([
+      ['Your profile', '/profile'],
+      ['Your apps', '/applications'],
+      ['Admin', '/admin'],
+    ])
+  })
+{%- endif %}
 
   it('leads whoever has a part of the admin to see to it', async () => {
     getSession.mockResolvedValue(JANE)
@@ -83,7 +100,7 @@ describe('HomePage', () => {
       ['Your profile', '/profile'],
       ['Your apps', '/applications'],
       ['Admin', '/admin'],
-{%- if cookiecutter.webhooks != "none" %}
+{%- if cookiecutter.webhooks != "excluded" %}
       ['Webhooks', '/webhooks'],
 {%- endif %}
     ])

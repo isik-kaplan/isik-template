@@ -59,6 +59,11 @@ can be made by hand with:
 docker compose run --rm backend python manage.py createsuperuser
 ```
 
+To make two-factor authentication required, for staff, everyone or a rule of your own, set
+`{{ cookiecutter.config_prefix }}__MFA__REQUIRED` and, to give people time,
+`{{ cookiecutter.config_prefix }}__MFA__REQUIRED_FROM` (see README.md's Two-factor authentication). Set up your own
+authenticator app or passkey first if the rule covers you.
+
 ## 4. DNS and TLS
 
 `setup.sh` asks who terminates TLS (`COMPOSE_FILE`; the README's "TLS" section explains both).
@@ -117,13 +122,15 @@ Use `http://` in the redirect URI for a local stack without TLS. A first sign-in
 "finish signing up" page, where the person gives the names this project asks for and sees the legal documents
 they agree to.
 
+{% if cookiecutter.oauth_provider != "excluded" -%}
 ### Other apps signing in with this one
 
 The other direction, also optional: this project as an OAuth 2.0 / OpenID Connect provider, so other apps offer
 "Sign in with {{ cookiecutter.project_name }}". Anybody signed in registers their own app, up to
-`..._APPLICATIONS_PER_USER` (10), and `{{ cookiecutter.config_prefix }}__OAUTH_PROVIDER__MODE` decides what happens next:
+`..._APPLICATIONS_PER_USER` (10), and `{{ cookiecutter.config_prefix }}__OAUTH_PROVIDER__MODE` decides what happens next
+(this project was generated starting at **{{ cookiecutter.oauth_provider }}**):
 
-- **off** (the default): nothing of it is served.
+- **off**: nothing of it is served.
 - **approval**: a new app waits until a superuser approves it, in the admin's App approvals, and with it which of the
   permissions it asked for it may ask people for.
 - **auto**: a new app is approved for everything it asks for the moment it is registered.
@@ -138,13 +145,14 @@ back from their profile.
 Personal access tokens need none of this: whatever the mode, anybody signed in can make one for their own scripts on
 the profile's Tokens tab.
 
+{% endif -%}
 ## 6. Email, storage and error reporting
 
 {% if cookiecutter.email == "smtp" -%}
 - **Email.** With `DEBUG=true` mail is printed to the backend's log. A deployment needs
   `{{ cookiecutter.config_prefix }}__EMAIL__SMTP__*`, or verification and password reset links go nowhere.
 {%- endif %}
-{%- if cookiecutter.phone != "none" and cookiecutter.sms == "twilio" %}
+{%- if cookiecutter.phone != "excluded" and cookiecutter.sms == "twilio" %}
 - **SMS.** With `DEBUG=true` texts are printed to the backend's log. A deployment needs
   `{{ cookiecutter.config_prefix }}__SMS__TWILIO__*`; without them the backend refuses to start.
 {%- endif %}
@@ -156,7 +164,12 @@ the profile's Tokens tab.
 
 ## 7. Legal documents
 
-{%- if cookiecutter.legal_documents != "none" %}
+{%- if cookiecutter.legal_documents == "excluded" %}
+The bake left the legal documents out: there is no documents app, no legal pages, and signup asks no one to agree to
+anything. The admin's Attachments and Libraries stay, for images, under the `attachments:manage:attachment`
+permission. Adding documents later means baking again with a `legal_documents` answer and carrying the documents app
+across.
+{%- elif cookiecutter.legal_documents != "none" %}
 Each legal document is served at `https://{{ cookiecutter.domain }}/docs/legal/<slug>`. Every page's footer links them,
 and every signup, by password or social login, is told that continuing means agreeing to them. No legal text ships:
 you write it in the admin, at `https://admin.{{ cookiecutter.domain }}/documents`.

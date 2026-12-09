@@ -41,7 +41,9 @@ BODIES = st.dictionaries(
 
 def test_the_sweep_found_the_auth_host():
     assert "/v0/browser/auth/login" in WRITABLE
+{%- if cookiecutter.oauth_provider != "excluded" %}
     assert "/o/authorize/" in READABLE
+{%- endif %}
 
 
 @pytest.mark.parametrize("path", READABLE)

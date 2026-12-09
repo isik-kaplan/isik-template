@@ -1,5 +1,7 @@
+{% if cookiecutter.social_login != "excluded" -%}
 from types import SimpleNamespace
 
+{% endif -%}
 import pytest
 from django.conf import settings
 from django.core import mail
@@ -29,11 +31,14 @@ FLOWS = [
     "unknown_account",
 ]
 
+{%- if cookiecutter.social_login != "excluded" %}
+
 # allauth sends these itself, so a missing one fails mid-request in production.
 SOCIAL_FLOWS = [
     "account_connected",
     "account_disconnected",
 ]
+{%- endif %}
 
 MFA_FLOWS = [
     "recovery_codes_generated",
@@ -73,6 +78,8 @@ def test_every_ported_flow_renders(flow):
     assert text.strip()
     assert subject
 
+{%- if cookiecutter.social_login != "excluded" %}
+
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("flow", SOCIAL_FLOWS)
@@ -87,6 +94,7 @@ def test_every_ported_social_flow_renders(flow):
     assert "<html" in html.lower() or "!doctype" in html.lower()
     assert text.strip()
     assert subject
+{%- endif %}
 
 
 @pytest.mark.django_db

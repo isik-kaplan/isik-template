@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/v0/attachment-libraries/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The declared attachment libraries, for staff: read-only, since libraries are declared in code. */
+        get: operations["attachment_libraries_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v0/attachments/": {
         parameters: {
             query?: never;
@@ -11,9 +28,19 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+{%- if cookiecutter.legal_documents == "excluded" %}
+         * @description The images in isik's libraries: holders of the attachments permission upload, rename and move them, staff read
+         *     the list. file/ serves the image to them alone, since no published text shows one.
+{%- endif %}
+{%- if not (cookiecutter.legal_documents == "excluded") %}
+         * @description The images documents show, in isik's libraries: holders of the attachments permission upload, rename and move
+         *     them, staff read the list. file/ serves the image - anyone's once a published text shows it, else staff's alone.
+{%- endif %}
+         */
+        get: operations["attachments_list"];
         put?: never;
-        /** @description The images documents show. One a published text shows is anyone's to see; a draft's, staff's alone. */
+        /** @description Uploads a file into libraries - where `field` puts its uploads, given one. */
         post: operations["attachments_create"];
         delete?: never;
         options?: never;
@@ -28,8 +55,53 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The images documents show. One a published text shows is anyone's to see; a draft's, staff's alone. */
+        /** @description One attachment, with what shows it. */
         get: operations["attachments_retrieve"];
+        put?: never;
+        post?: never;
+        /** @description Deletes the attachment and its bytes - refused while anything shows it. */
+        delete: operations["attachments_destroy"];
+        options?: never;
+        head?: never;
+        /** @description Renames the attachment - `name` - or gives it new alt text - `alt`. */
+        patch: operations["attachments_partial_update"];
+        trace?: never;
+    };
+    "/v0/attachments/{id}/add-library/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Has a library hold the attachment too. */
+        post: operations["attachments_add_library_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/attachments/{id}/file/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+{%- if cookiecutter.legal_documents == "excluded" %}
+         * @description The images in isik's libraries: holders of the attachments permission upload, rename and move them, staff read
+         *     the list. file/ serves the image to them alone, since no published text shows one.
+{%- endif %}
+{%- if not (cookiecutter.legal_documents == "excluded") %}
+         * @description The images documents show, in isik's libraries: holders of the attachments permission upload, rename and move
+         *     them, staff read the list. file/ serves the image - anyone's once a published text shows it, else staff's alone.
+{%- endif %}
+         */
+        get: operations["attachments_file_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -38,6 +110,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v0/attachments/{id}/history/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description One object's history, paginated, newest first - see HistoryMixin's own docstring for query params. */
+        get: operations["attachments_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/attachments/{id}/remove-library/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Takes the attachment out of a library - refused while something reaches it through that library alone. */
+        post: operations["attachments_remove_library_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/attachments/history/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description History across every instance of the model (or scoped to `self.get_queryset()` - see
+         *     `history_list_scoped_to_queryset`), paginated, newest first, restricted by
+         *     `history_list_permission_classes` - see HistoryMixin's own docstring for query params.
+         */
+        get: operations["attachments_history_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+{%- if not (cookiecutter.oauth_provider == "excluded") %}
     "/v0/authorized-applications/": {
         parameters: {
             query?: never;
@@ -123,6 +251,8 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+{%- endif %}
+{%- if not (cookiecutter.legal_documents == "excluded") %}
     "/v0/document-texts/": {
         parameters: {
             query?: never;
@@ -229,6 +359,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v0/document-versions/next-label/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The label the document's next draft takes, or null where it has to be typed in. */
+        get: operations["document_versions_next_label_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v0/documents/{key}/": {
         parameters: {
             query?: never;
@@ -246,7 +393,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v0/documents/{key}/versions/{number}/download/": {
+    "/v0/documents/{key}/versions/{label}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description One published version, whether or not it is in force, so a link to what somebody agreed to keeps working. */
+        get: operations["documents_versions_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/documents/{key}/versions/{label}/download/": {
         parameters: {
             query?: never;
             header?: never;
@@ -257,6 +421,132 @@ export interface paths {
         get: operations["documents_versions_download_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+{%- endif %}
+    "/v0/feature-grants/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Everybody's feature grants, for staff: read by staff, granted and revoked by holders of
+         *     `features:grant:feature`. A grant made here comes from the "staff" source; revoking ends that grant's source.
+         */
+        get: operations["feature_grants_list"];
+        put?: never;
+        /**
+         * @description Everybody's feature grants, for staff: read by staff, granted and revoked by holders of
+         *     `features:grant:feature`. A grant made here comes from the "staff" source; revoking ends that grant's source.
+         */
+        post: operations["feature_grants_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/feature-grants/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Everybody's feature grants, for staff: read by staff, granted and revoked by holders of
+         *     `features:grant:feature`. A grant made here comes from the "staff" source; revoking ends that grant's source.
+         */
+        get: operations["feature_grants_retrieve"];
+        put?: never;
+        post?: never;
+        /**
+         * @description Everybody's feature grants, for staff: read by staff, granted and revoked by holders of
+         *     `features:grant:feature`. A grant made here comes from the "staff" source; revoking ends that grant's source.
+         */
+        delete: operations["feature_grants_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/feature-grants/declared/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every feature the project declares, with how many people hold it through a grant in force. */
+        get: operations["feature_grants_declared_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/feature-settings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Somebody's settings, for staff: read by staff; forced and released by holders of `features:grant:feature`,
+         *     from the "staff" source, whose reason the person is shown.
+         */
+        get: operations["feature_settings_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/feature-settings/force/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Somebody's settings, for staff: read by staff; forced and released by holders of `features:grant:feature`,
+         *     from the "staff" source, whose reason the person is shown.
+         */
+        post: operations["feature_settings_force_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/feature-settings/release/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Somebody's settings, for staff: read by staff; forced and released by holders of `features:grant:feature`,
+         *     from the "staff" source, whose reason the person is shown.
+         */
+        post: operations["feature_settings_release_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -317,7 +607,43 @@ export interface paths {
         patch: operations["groups_partial_update"];
         trace?: never;
     };
-{%- if cookiecutter.webhooks != "none" %}
+{%- if not (cookiecutter.impersonation == "excluded") %}
+    "/v0/impersonation/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Sign in as this person, for support. Asks for proof that it is you first. */
+        post: operations["impersonation_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/impersonation/current/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Stop being signed in as somebody, and be yourself again. 404 when you weren't. */
+        delete: operations["impersonation_current_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+{%- endif %}
+{%- if not (cookiecutter.webhooks == "excluded") %}
     "/v0/notifications/deliveries/": {
         parameters: {
             query?: never;
@@ -326,14 +652,16 @@ export interface paths {
             cookie?: never;
         };
         /**
+{%- endif %}
 {%- if cookiecutter.webhooks == "staff" %}
          * @description What the deployment's webhook endpoints were sent, for staff, each with its attempts. retry/ sends an abandoned
          *     one again.
 {%- endif %}
-{%- if cookiecutter.webhooks == "users" %}
+{%- if not (cookiecutter.webhooks == "staff" or cookiecutter.webhooks == "excluded") %}
          * @description What the signed-in person's webhook endpoints were sent, each with its attempts. retry/ sends an abandoned one
          *     again.
 {%- endif %}
+{%- if not (cookiecutter.webhooks == "excluded") %}
          */
         get: operations["notifications_deliveries_list"];
         put?: never;
@@ -352,14 +680,16 @@ export interface paths {
             cookie?: never;
         };
         /**
+{%- endif %}
 {%- if cookiecutter.webhooks == "staff" %}
          * @description What the deployment's webhook endpoints were sent, for staff, each with its attempts. retry/ sends an abandoned
          *     one again.
 {%- endif %}
-{%- if cookiecutter.webhooks == "users" %}
+{%- if not (cookiecutter.webhooks == "staff" or cookiecutter.webhooks == "excluded") %}
          * @description What the signed-in person's webhook endpoints were sent, each with its attempts. retry/ sends an abandoned one
          *     again.
 {%- endif %}
+{%- if not (cookiecutter.webhooks == "excluded") %}
          */
         get: operations["notifications_deliveries_retrieve"];
         put?: never;
@@ -424,12 +754,12 @@ export interface paths {
          *     when you sign out there.
          */
         delete: operations["notifications_devices_destroy"];
-{%- if cookiecutter.webhooks != "none" %}
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
+{%- if not (cookiecutter.webhooks == "excluded") %}
     "/v0/notifications/endpoints/": {
         parameters: {
             query?: never;
@@ -438,23 +768,27 @@ export interface paths {
             cookie?: never;
         };
         /**
+{%- endif %}
 {%- if cookiecutter.webhooks == "staff" %}
          * @description The deployment's webhook endpoints, for staff: each is sent the notices of the kinds it wants, signed with its
 {%- endif %}
-{%- if cookiecutter.webhooks == "users" %}
+{%- if not (cookiecutter.webhooks == "staff" or cookiecutter.webhooks == "excluded") %}
          * @description The signed-in person's webhook endpoints: each is sent their notices of the kinds it wants, signed with its
 {%- endif %}
+{%- if not (cookiecutter.webhooks == "excluded") %}
          *     secret, which is shown once.
          */
         get: operations["notifications_endpoints_list"];
         put?: never;
         /**
+{%- endif %}
 {%- if cookiecutter.webhooks == "staff" %}
          * @description The deployment's webhook endpoints, for staff: each is sent the notices of the kinds it wants, signed with its
 {%- endif %}
-{%- if cookiecutter.webhooks == "users" %}
+{%- if not (cookiecutter.webhooks == "staff" or cookiecutter.webhooks == "excluded") %}
          * @description The signed-in person's webhook endpoints: each is sent their notices of the kinds it wants, signed with its
 {%- endif %}
+{%- if not (cookiecutter.webhooks == "excluded") %}
          *     secret, which is shown once.
          */
         post: operations["notifications_endpoints_create"];
@@ -472,45 +806,53 @@ export interface paths {
             cookie?: never;
         };
         /**
+{%- endif %}
 {%- if cookiecutter.webhooks == "staff" %}
          * @description The deployment's webhook endpoints, for staff: each is sent the notices of the kinds it wants, signed with its
 {%- endif %}
-{%- if cookiecutter.webhooks == "users" %}
+{%- if not (cookiecutter.webhooks == "staff" or cookiecutter.webhooks == "excluded") %}
          * @description The signed-in person's webhook endpoints: each is sent their notices of the kinds it wants, signed with its
 {%- endif %}
+{%- if not (cookiecutter.webhooks == "excluded") %}
          *     secret, which is shown once.
          */
         get: operations["notifications_endpoints_retrieve"];
         /**
+{%- endif %}
 {%- if cookiecutter.webhooks == "staff" %}
          * @description The deployment's webhook endpoints, for staff: each is sent the notices of the kinds it wants, signed with its
 {%- endif %}
-{%- if cookiecutter.webhooks == "users" %}
+{%- if not (cookiecutter.webhooks == "staff" or cookiecutter.webhooks == "excluded") %}
          * @description The signed-in person's webhook endpoints: each is sent their notices of the kinds it wants, signed with its
 {%- endif %}
+{%- if not (cookiecutter.webhooks == "excluded") %}
          *     secret, which is shown once.
          */
         put: operations["notifications_endpoints_update"];
         post?: never;
         /**
+{%- endif %}
 {%- if cookiecutter.webhooks == "staff" %}
          * @description The deployment's webhook endpoints, for staff: each is sent the notices of the kinds it wants, signed with its
 {%- endif %}
-{%- if cookiecutter.webhooks == "users" %}
+{%- if not (cookiecutter.webhooks == "staff" or cookiecutter.webhooks == "excluded") %}
          * @description The signed-in person's webhook endpoints: each is sent their notices of the kinds it wants, signed with its
 {%- endif %}
+{%- if not (cookiecutter.webhooks == "excluded") %}
          *     secret, which is shown once.
          */
         delete: operations["notifications_endpoints_destroy"];
         options?: never;
         head?: never;
         /**
+{%- endif %}
 {%- if cookiecutter.webhooks == "staff" %}
          * @description The deployment's webhook endpoints, for staff: each is sent the notices of the kinds it wants, signed with its
 {%- endif %}
-{%- if cookiecutter.webhooks == "users" %}
+{%- if not (cookiecutter.webhooks == "staff" or cookiecutter.webhooks == "excluded") %}
          * @description The signed-in person's webhook endpoints: each is sent their notices of the kinds it wants, signed with its
 {%- endif %}
+{%- if not (cookiecutter.webhooks == "excluded") %}
          *     secret, which is shown once.
          */
         patch: operations["notifications_endpoints_partial_update"];
@@ -565,12 +907,12 @@ export interface paths {
         /** @description Sends to an endpoint again after it was parked for failing too often. */
         post: operations["notifications_endpoints_unpark_create"];
         delete?: never;
-{%- endif %}
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
+{%- endif %}
     "/v0/notifications/inbox/": {
         parameters: {
             query?: never;
@@ -682,6 +1024,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v0/notifications/policies/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every notification kind and its channel policies, for staff. Read only: the kinds are declared in code. */
+        get: operations["notifications_policies_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/notifications/policies/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every notification kind and its channel policies, for staff. Read only: the kinds are declared in code. */
+        get: operations["notifications_policies_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v0/notifications/subscriptions/": {
         parameters: {
             query?: never;
@@ -723,6 +1099,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+{%- if not (cookiecutter.oauth_provider == "excluded") %}
     "/v0/oauth-application-reviews/": {
         parameters: {
             query?: never;
@@ -915,6 +1292,8 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+{%- endif %}
+{%- if not (cookiecutter.personal_access_tokens == "excluded") %}
     "/v0/personal-access-tokens/": {
         parameters: {
             query?: never;
@@ -968,6 +1347,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+{%- endif %}
     "/v0/scheduled-tasks/": {
         parameters: {
             query?: never;
@@ -1143,6 +1523,227 @@ export interface paths {
         patch: operations["site_settings_partial_update"];
         trace?: never;
     };
+{%- if not (cookiecutter.personal_access_tokens == "excluded") %}
+    "/v0/staff-personal-access-tokens/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Everybody's personal access tokens, for staff, newest first; whoever manages accounts revokes one. */
+        get: operations["staff_personal_access_tokens_list"];
+        put?: never;
+        /** @description Everybody's personal access tokens, for staff, newest first; whoever manages accounts revokes one. */
+        post: operations["staff_personal_access_tokens_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/staff-personal-access-tokens/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Everybody's personal access tokens, for staff, newest first; whoever manages accounts revokes one. */
+        get: operations["staff_personal_access_tokens_retrieve"];
+        put?: never;
+        post?: never;
+        /** @description Everybody's personal access tokens, for staff, newest first; whoever manages accounts revokes one. */
+        delete: operations["staff_personal_access_tokens_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/staff-personal-access-tokens/revoke/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Revokes the picked tokens at once; any already gone are left so. */
+        post: operations["staff_personal_access_tokens_revoke_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+{%- endif %}
+{%- if not (cookiecutter.webhooks == "excluded") %}
+    "/v0/staff-webhook-deliveries/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description What every webhook endpoint was sent, newest first, each with its attempts, for staff. retry/ sends an
+         *     abandoned one again.
+         */
+        get: operations["staff_webhook_deliveries_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/staff-webhook-deliveries/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description What every webhook endpoint was sent, newest first, each with its attempts, for staff. retry/ sends an
+         *     abandoned one again.
+         */
+        get: operations["staff_webhook_deliveries_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/staff-webhook-deliveries/{id}/retry/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Sends a delivery that was given up on again. Refused, saying why, while its endpoint is parked or gone. */
+        post: operations["staff_webhook_deliveries_retry_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/staff-webhook-endpoints/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+{%- endif %}
+{%- if cookiecutter.webhooks == "staff" %}
+         * @description Every webhook endpoint, for staff: its standing and when it was last
+{%- endif %}
+{%- if not (cookiecutter.webhooks == "staff" or cookiecutter.webhooks == "excluded") %}
+         * @description Every webhook endpoint, whoever registered it, for staff: its standing and when it was last
+{%- endif %}
+{%- if not (cookiecutter.webhooks == "excluded") %}
+         *     sent anything. unpark/ sends to a parked one again.
+         */
+        get: operations["staff_webhook_endpoints_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/staff-webhook-endpoints/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+{%- endif %}
+{%- if cookiecutter.webhooks == "staff" %}
+         * @description Every webhook endpoint, for staff: its standing and when it was last
+{%- endif %}
+{%- if not (cookiecutter.webhooks == "staff" or cookiecutter.webhooks == "excluded") %}
+         * @description Every webhook endpoint, whoever registered it, for staff: its standing and when it was last
+{%- endif %}
+{%- if not (cookiecutter.webhooks == "excluded") %}
+         *     sent anything. unpark/ sends to a parked one again.
+         */
+        get: operations["staff_webhook_endpoints_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/staff-webhook-endpoints/{id}/unpark/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Sends to an endpoint again after it was parked for failing too often, its failures forgotten. */
+        post: operations["staff_webhook_endpoints_unpark_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+{%- endif %}
+{%- if not (cookiecutter.impersonation == "excluded") %}
+    "/v0/support-sessions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every time support signed in as somebody, newest first, for staff to review. Read only. */
+        get: operations["support_sessions_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/support-sessions/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every time support signed in as somebody, newest first, for staff to review. Read only. */
+        get: operations["support_sessions_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+{%- endif %}
     "/v0/users/": {
         parameters: {
             query?: never;
@@ -1187,6 +1788,26 @@ export interface paths {
         patch: operations["users_partial_update"];
         trace?: never;
     };
+    "/v0/users/{id}/account/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * @description Deletes this person's account now, with no grace period, and revokes their tokens. Their history goes
+         *     with it when accounts are erased; anonymized, the tombstone's history names who deleted it.
+         */
+        delete: operations["users_account_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v0/users/{id}/history/": {
         parameters: {
             query?: never;
@@ -1199,6 +1820,27 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/users/{id}/second-factor/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Whether this person must have a second factor, from when, and whether they have one. */
+        get: operations["users_second_factor_retrieve"];
+        put?: never;
+        post?: never;
+        /**
+         * @description Deletes every second factor and recovery code this person has, so they set two-factor up again. They
+         *     are told, whatever they chose to hear about.
+         */
+        delete: operations["users_second_factor_destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1253,7 +1895,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description What deleting the account would do, and how long there is to change one's mind. */
+        /** @description What deleting the account would do, how long there is to change one's mind, and whether one may ask. */
         get: operations["users_me_deletion_retrieve"];
         put?: never;
         /**
@@ -1284,6 +1926,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+{%- if not (cookiecutter.impersonation == "excluded") %}
+    "/v0/users/me/support-sessions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every time support signed in as the signed-in person, newest first. */
+        get: operations["users_me_support_sessions_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+{%- endif %}
     "/v0/users/permissions/": {
         parameters: {
             query?: never;
@@ -1301,16 +1962,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v0/users/set-active/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Lets the picked people sign in, or stops them: every one or, refusing one, none. */
+        post: operations["users_set_active_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+{%- if not (cookiecutter.legal_documents == "excluded") %}
         /** @description One document an account agreed to: which version, in which language, and when. */
         Acceptance: {
             /** @description The document's slug. */
             document: string;
             /** @description The version agreed to. */
-            number: number;
+            label: string;
             /** @description The language it was read in. */
             language: string;
             /**
@@ -1324,7 +2003,7 @@ export interface components {
             /** @description The document's slug. */
             document: string;
             /** @description The version agreed to. */
-            number: number;
+            label: string;
             /** @description The language it was read in. */
             language: string;
             /**
@@ -1333,15 +2012,19 @@ export interface components {
              */
             accepted_at: string;
         };
+{%- endif %}
         /** @description What deleting the signed-in person's account would do, for the page that asks them. */
         AccountDeletion: {
             /** @description erase: the account and everything of theirs goes. anonymize: the account stays, nameless, so what it did stays attributed to it. */
             deletion_mode: components["schemas"]["DeletionMode"];
             /** @description How many days after asking it happens; signing in cancels it. */
             after_days: number;
+            /** @description Whether people may ask for their own account to be deleted here (ACCOUNTS__SELF_DELETION). */
+            self_deletion: boolean;
         };
         /** @enum {string} */
         Actor: "self" | "staff" | "other";
+{%- if not (cookiecutter.oauth_provider == "excluded") %}
         /**
          * @description An application somebody registered, as its owner sees it. It reaches nobody's account until it is
          *     approved and that person consents.
@@ -1416,31 +2099,93 @@ export interface components {
             /** @description A subset of what it requested - empty approves signing people in and nothing beyond it. */
             approved_scopes: string[];
         };
-        /** @description An image a document shows, stored once however many show it. */
+{%- endif %}
         Attachment: {
-            /**
-             * Format: uuid
-             * @description The row's identifier, assigned when it's created.
-             */
             readonly id: string;
-            /** @description The file's media type. */
+            /** @description Its file name. */
+            readonly name: string;
+            /** @description Its alt text. */
+            readonly alt: string;
             readonly content_type: string;
-            /** @description The file's size in bytes. */
+            /** @description Its size in bytes. */
             readonly size: number;
+            /** @description Where its storage serves it. */
+            readonly url: string;
+            /** @description The libraries holding it. */
+            readonly libraries: string[];
             /**
              * Format: date-time
-             * @description When the row was created, by the database's clock. Never changes.
+             * @description Since when nothing shows it - null while something does.
              */
+            readonly unused_since: string | null;
+            /** Format: date-time */
             readonly created_at: string;
+            /** @description What shows it - in a detail alone. */
+            readonly uses: components["schemas"]["AttachmentUse"][];
         };
-        /** @description An image a document shows, stored once however many show it. */
-        AttachmentRequest: {
-            /**
-             * Format: binary
-             * @description The image, at most 10 MB: PNG, JPEG, GIF or WebP.
-             */
-            file: string;
+        AttachmentHistory: {
+            readonly event_id: number;
+            /** Format: date-time */
+            readonly event_created_at: string;
+            readonly action: string;
+            readonly changes: unknown;
+            readonly id: string;
+            /** @description Its file name. */
+            readonly name: string;
+            /** @description Its alt text. */
+            readonly alt: string;
+            readonly content_type: string;
+            /** @description Its size in bytes. */
+            readonly size: number;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly actor_id: string | null;
         };
+        /** @description A declared library: its rules, which live in code, and what it holds now. */
+        AttachmentLibrary: {
+            key: string;
+            label: string;
+            /** @description Who may add to it; null for anybody. */
+            add_permission: string | null;
+            /** @description The types it takes; null for any. */
+            content_types: string[] | null;
+            /** @description The largest file it takes, in bytes. */
+            max_size: number | null;
+            /** @description Seconds a file it holds may go unused before it's swept; null to keep it. */
+            sweep_after: number | null;
+            /** @description How many files it holds. */
+            files: number;
+            /** @description Their size together, in bytes. */
+            size: number;
+        };
+        AttachmentLibraryRequest: {
+            /** @description A declared library's key. */
+            library: string;
+        };
+        /** @description A 412's body: the object as it is now, in `current`. */
+        AttachmentPreconditionFailed: {
+            detail: string;
+            /** @description Always precondition_failed. */
+            code: string;
+            current: components["schemas"]["Attachment"];
+        };
+        AttachmentUse: {
+            /** @description The model of the row showing it - app_label.Model. */
+            model: string;
+            /** @description The primary key of the row showing it. */
+            id: string;
+            /** @description The field showing it. */
+            field: string;
+        };
+        AttachmentUseRequest: {
+            /** @description The model of the row showing it - app_label.Model. */
+            model: string;
+            /** @description The primary key of the row showing it. */
+            id: string;
+            /** @description The field showing it. */
+            field: string;
+        };
+{%- if not (cookiecutter.oauth_provider == "excluded") %}
         /** @description One application holding access to this account, not one token. */
         AuthorizedApplication: {
             /** @description The application's own id, which revoking names. */
@@ -1455,6 +2200,7 @@ export interface components {
              */
             readonly granted_at: string;
         };
+{%- endif %}
         /** @description A setting holding a bool value, or None. */
         BoolOrNullSetting: {
             /** @description The setting's name - the key it's changed by. */
@@ -1592,12 +2338,15 @@ export interface components {
             /** @description What it may be - None among them, with its label, where it may be None. */
             choices: components["schemas"]["Choice"][];
         };
+{%- if not (cookiecutter.legal_documents == "excluded") %}
         /** @description The version of a document in force, in the language asked for or the nearest one it has. */
         CurrentDocument: {
             /** @description The document's slug. */
             key: string;
-            /** @description Which version is in force. */
-            number: number;
+            /** @description Which version is in force: 3, or 2.1.0. */
+            label: string;
+            /** @description Whether people who agreed to an earlier version agree to it again. */
+            requires_reacceptance: boolean;
             /**
              * Format: date-time
              * @description When it came into force; null if on publishing.
@@ -1613,6 +2362,7 @@ export interface components {
             /** @description The text as Markdown; an image reads attachment:<id>. */
             markdown: string;
         };
+{%- endif %}
         /** @description A setting holding a decimal value, or None. */
         DecimalOrNullSetting: {
             /** @description The setting's name - the key it's changed by. */
@@ -1685,6 +2435,15 @@ export interface components {
             /** Format: decimal */
             maximum: string | null;
         };
+        /** @description A feature the project declares, and how many people hold it now. */
+        DeclaredFeature: {
+            name: string;
+            label: string;
+            description: string;
+            /** @description How many people hold it through a grant in force. */
+            holders: number;
+        };
+{%- if not ((cookiecutter.oauth_provider == "excluded" and cookiecutter.personal_access_tokens == "excluded")) %}
         /** @description A scope a token may be given, and what it lets the token do. */
         DelegatableScope: {
             /** @description The scope, as a token is given it. */
@@ -1692,6 +2451,7 @@ export interface components {
             /** @description What it lets the token do. */
             readonly label: string;
         };
+{%- endif %}
         /** @enum {string} */
         DeletionMode: "anonymize" | "erase";
         DeletionScheduled: {
@@ -1701,7 +2461,7 @@ export interface components {
              */
             deletes_at: string;
         };
-{%- if cookiecutter.webhooks != "none" %}
+{%- if not (cookiecutter.webhooks == "excluded") %}
         Delivery: {
             /**
              * Format: uuid
@@ -1781,6 +2541,7 @@ export interface components {
              */
             readonly last_seen_at: string | null;
         };
+{%- if not (cookiecutter.oauth_provider == "excluded") %}
         /** @description A device waiting for somebody to let it in, as the page asking them shows it. */
         DeviceAuthorization: {
             /** @description The code the device shows, as stored. */
@@ -1792,6 +2553,7 @@ export interface components {
             /** @description What it asks for, as OAuth scopes - the sign-in ones and permissions it may act with. */
             readonly scopes: string[];
         };
+{%- endif %}
         /** @enum {string} */
         DeviceEnvironment: "production" | "sandbox";
         /** @enum {string} */
@@ -1806,6 +2568,7 @@ export interface components {
             /** @description The app's bundle identifier, where it isn't the project's one. */
             app_id?: string;
         };
+{%- if not (cookiecutter.legal_documents == "excluded") %}
         /** @description One draft version's text in one language: the editor's document, or Markdown read into one. */
         DocumentText: {
             /**
@@ -1821,6 +2584,8 @@ export interface components {
             language: components["schemas"]["DocumentTextLanguage"];
             /** @description The editor's document, tagged with its format. */
             body?: unknown;
+            /** @description What the body may name, each with its value or where it comes from. */
+            readonly variables: components["schemas"]["RichTextVariable"][];
             /**
              * Format: date-time
              * @description When the row was created, by the database's clock. Never changes.
@@ -1854,7 +2619,7 @@ export interface components {
             /** @description Markdown to read into the body, instead of giving the body itself. */
             markdown?: string;
         };
-        /** @description A numbered version of a legal document: a draft until it's published, frozen from then on. */
+        /** @description A labelled version of a legal document: a draft until it's published, frozen from then on. */
         DocumentVersion: {
             /**
              * Format: uuid
@@ -1863,8 +2628,10 @@ export interface components {
             readonly id: string;
             /** @description The document's slug: terms-of-service. */
             document: string;
-            /** @description Which version of its document it is. */
-            readonly number: number;
+            /** @description Which version of its document it is: 3, or 2.1.0. Given as the draft starts, or left to its document where it labels its own; never changed after. */
+            label?: string;
+            /** @description Whether people who agreed to an earlier version agree to it again. */
+            requires_reacceptance?: boolean;
             /** @description What changed in it. */
             note?: string;
             /** @description Whether it's a draft or published. */
@@ -1893,10 +2660,14 @@ export interface components {
             code: string;
             current: components["schemas"]["DocumentVersion"];
         };
-        /** @description A numbered version of a legal document: a draft until it's published, frozen from then on. */
+        /** @description A labelled version of a legal document: a draft until it's published, frozen from then on. */
         DocumentVersionRequest: {
             /** @description The document's slug: terms-of-service. */
             document: string;
+            /** @description Which version of its document it is: 3, or 2.1.0. Given as the draft starts, or left to its document where it labels its own; never changed after. */
+            label?: string;
+            /** @description Whether people who agreed to an earlier version agree to it again. */
+            requires_reacceptance?: boolean;
             /** @description What changed in it. */
             note?: string;
             /**
@@ -1904,8 +2675,8 @@ export interface components {
              * @description When it comes into force; empty for as soon as it's published.
              */
             effective_at?: string | null;
-            /** @description Starts the draft from a copy of this version's texts, by its number; unset, it starts empty. */
-            from_version?: number;
+            /** @description Starts the draft from a copy of this version's texts, by its label; unset, it starts empty. */
+            from_version?: string;
         };
         /** @enum {string} */
         DocumentVersionStatus: "draft" | "published";
@@ -1915,6 +2686,7 @@ export interface components {
             readonly id: string;
             readonly language: string;
         };
+{%- endif %}
         /** @description A setting holding a duration value, or None. */
         DurationOrNullSetting: {
             /** @description The setting's name - the key it's changed by. */
@@ -1968,8 +2740,8 @@ export interface components {
             default: string;
             /** @description Your own choice, or none yet. */
             chosen: string | null;
-{%- if cookiecutter.webhooks != "none" %}
         };
+{%- if not (cookiecutter.webhooks == "excluded") %}
         Endpoint: {
             /**
              * Format: uuid
@@ -2024,8 +2796,8 @@ export interface components {
             /** @description Whether deliveries are sent to it. */
             is_active?: boolean;
             kinds?: components["schemas"]["EndpointKindRequest"][];
-{%- endif %}
         };
+{%- endif %}
         Feature: {
             /** @description The feature's name - the key everything names it by. */
             name: string;
@@ -2037,6 +2809,62 @@ export interface components {
             held: boolean;
             /** @description Its grants in force now or to come. */
             grants: components["schemas"]["Grant"][];
+        };
+        /** @description A feature granted to somebody: from which source, in force when, and whether it still is. */
+        FeatureGrant: {
+            /**
+             * Format: uuid
+             * @description Identifies this record. A UUIDv7, so ids sort roughly by when they were created.
+             */
+            readonly id: string;
+            /**
+             * Format: uuid
+             * @description Who the feature is granted to.
+             */
+            readonly holder: string;
+            /**
+             * Format: email
+             * @description Whom it's granted to.
+             */
+            readonly holder_email: string;
+            /** @description The feature's name. */
+            readonly feature: string;
+            /** @description Where the grant came from - a subscription, a trial, by hand. */
+            readonly source: string;
+            /** @description What the source knows the grant by - an invoice, say. */
+            readonly reference: string;
+            /**
+             * Format: date-time
+             * @description When it comes into force.
+             */
+            readonly starts_at: string;
+            /**
+             * Format: date-time
+             * @description When it ends, or none for never.
+             */
+            readonly expires_at: string | null;
+            /** @description Whether it stands, or was revoked. */
+            readonly status: components["schemas"]["FeatureGrantStatus"];
+            /**
+             * Format: date-time
+             * @description When it was granted.
+             */
+            readonly created_at: string;
+        };
+        /** @enum {string} */
+        FeatureGrantStatus: "active" | "revoked";
+        /** @description One of somebody's settings as it stands: its value, why it's that, and who forced it and why if forced. */
+        FeatureSetting: {
+            name: string;
+            label: string;
+            description: string;
+            value: unknown;
+            /** @description default, own, limited, feature_missing or forced. */
+            origin: string;
+            /** @description Who forced it, while forced. */
+            source: string | null;
+            /** @description Why it was forced, while forced. */
+            reason: string | null;
         };
         /** @description A setting holding a float value, or None. */
         FloatOrNullSetting: {
@@ -2110,6 +2938,16 @@ export interface components {
             /** Format: double */
             maximum: number | null;
         };
+        /** @description A setting staff force on somebody, with the reason they're shown. */
+        ForceRequestRequest: {
+            /** Format: uuid */
+            holder: string;
+            /** @description A declared setting's name. */
+            name: string;
+            value: unknown;
+            /** @default  */
+            reason: string;
+        };
         Grant: {
             /**
              * Format: date-time
@@ -2125,6 +2963,23 @@ export interface components {
             source: string | null;
             /** @description The source's reference, where shown. */
             reference: string | null;
+        };
+        /** @description What staff grant: a declared feature, to somebody, until a time or for good. */
+        GrantRequestRequest: {
+            /**
+             * Format: uuid
+             * @description The account it's granted to.
+             */
+            holder: string;
+            /** @description A declared feature's name. */
+            feature: string;
+            /**
+             * Format: date-time
+             * @description When it ends; empty for never.
+             */
+            expires_at?: string | null;
+            /** @default  */
+            reference: string;
         };
         /** @description A named set of permissions, which everybody in it holds. */
         Group: {
@@ -2177,6 +3032,15 @@ export interface components {
             /** @description Always idempotency_key_reused. */
             code: string;
         };
+{%- if not (cookiecutter.impersonation == "excluded") %}
+        /** @description Who from support is signed in as the person, while they are. */
+        Impersonator: {
+            /** @description The staff member's id. */
+            id: string;
+            /** @description What to call them. */
+            label: string;
+        };
+{%- endif %}
         /** @description Who acted, as one of ACTORS - never their id or name, which a staff member's would give away. */
         InboxItem: {
             /**
@@ -2208,15 +3072,15 @@ export interface components {
              */
             readonly created_at: string;
             readonly actor: components["schemas"]["Actor"] | null;
-{%- if cookiecutter.webhooks != "none" %}
         };
+{%- if not (cookiecutter.webhooks == "excluded") %}
         /** @description One of an endpoint's subscriptions its kind's policy leaves inert: the kind isn't sent on webhook now. */
         InertKind: {
             readonly kind: string;
             readonly label: string | null;
             readonly variant: string | null;
-{%- endif %}
         };
+{%- endif %}
         /** @description A setting holding a int value, or None. */
         IntOrNullSetting: {
             /** @description The setting's name - the key it's changed by. */
@@ -2317,8 +3181,10 @@ export interface components {
              * @description When this person last signed in, or empty if they never have.
              */
             readonly last_login: string | null;
+{%- if not (cookiecutter.legal_documents == "excluded") %}
             /** @description The legal documents they agreed to. */
             readonly acceptances: components["schemas"]["Acceptance"][];
+{%- endif %}
             /**
              * Format: date-time
              * @description When the row was created, by the database's clock. Never changes.
@@ -2340,6 +3206,15 @@ export interface components {
         Marked: {
             marked: number;
         };
+{%- if not (cookiecutter.legal_documents == "excluded") %}
+        /** @description The label a document's next draft takes unless it's given one. */
+        NextLabel: {
+            /** @description The document's slug. */
+            document: string;
+            /** @description The label the next draft takes; null where its document's labels are typed in. */
+            next_label: string | null;
+        };
+{%- endif %}
         /** @description A kind of notification as a person sees it: what it is, and on each channel what they get and may do. */
         NoticeKind: {
             /** @description The kind's name - the key everything else names it by. */
@@ -2357,8 +3232,26 @@ export interface components {
                 [key: string]: components["schemas"]["ChannelState"];
             };
         };
+        /** @description A notification kind as declared in code: who gets it on each channel, and what writes it. */
+        NoticeKindPolicy: {
+            /** @description The kind's name, as its declaration gives it. */
+            readonly name: string;
+            readonly label: string;
+            readonly description: string;
+            /** @description Each channel the kind is declared on, and who gets it there: everyone its audience names, opted-out aside, only the opted-in, or no one. */
+            readonly channels: unknown;
+            /** @description What writes the kind's notices: a trigger, the application, or record_email(). */
+            readonly source: components["schemas"]["NoticeKindPolicySource"];
+            /** @description Whether the kind still writes notices. A retired kind writes no more. */
+            readonly status: components["schemas"]["NoticeKindPolicyStatus"];
+        };
+        /** @enum {string} */
+        NoticeKindPolicySource: "trigger" | "application" | "recorded";
+        /** @enum {string} */
+        NoticeKindPolicyStatus: "active" | "retired";
         /** @enum {string} */
         Origin: "forced" | "feature_missing" | "limited" | "own" | "default";
+{%- if not (cookiecutter.oauth_provider == "excluded") %}
         PaginatedApplicationList: {
             /**
              * @description Total number of items available.
@@ -2377,7 +3270,44 @@ export interface components {
             total_pages: number;
             results: components["schemas"]["Application"][];
         };
-{%- if cookiecutter.webhooks != "none" %}
+{%- endif %}
+        PaginatedAttachmentHistoryList: {
+            /**
+             * @description Total number of items available.
+             * @example 1102
+             */
+            count: number;
+            /**
+             * @description Number of results to return per page.
+             * @example 100
+             */
+            page_size: number;
+            /**
+             * @description Total number of pages.
+             * @example 17
+             */
+            total_pages: number;
+            results: components["schemas"]["AttachmentHistory"][];
+        };
+        PaginatedAttachmentList: {
+            /**
+             * @description Total number of items available.
+             * @example 1102
+             */
+            count: number;
+            /**
+             * @description Number of results to return per page.
+             * @example 100
+             */
+            page_size: number;
+            /**
+             * @description Total number of pages.
+             * @example 17
+             */
+            total_pages: number;
+            results: components["schemas"]["Attachment"][];
+        };
+{%- if not (cookiecutter.webhooks == "excluded") %}
         PaginatedDeliveryList: {
             /**
              * @description Total number of items available.
@@ -2415,6 +3345,7 @@ export interface components {
             total_pages: number;
             results: components["schemas"]["Device"][];
         };
+{%- if not (cookiecutter.legal_documents == "excluded") %}
         PaginatedDocumentTextList: {
             /**
              * @description Total number of items available.
@@ -2451,7 +3382,8 @@ export interface components {
             total_pages: number;
             results: components["schemas"]["DocumentVersion"][];
         };
-{%- if cookiecutter.webhooks != "none" %}
+{%- endif %}
+{%- if not (cookiecutter.webhooks == "excluded") %}
         PaginatedEndpointList: {
             /**
              * @description Total number of items available.
@@ -2471,6 +3403,24 @@ export interface components {
             results: components["schemas"]["Endpoint"][];
         };
 {%- endif %}
+        PaginatedFeatureGrantList: {
+            /**
+             * @description Total number of items available.
+             * @example 1102
+             */
+            count: number;
+            /**
+             * @description Number of results to return per page.
+             * @example 100
+             */
+            page_size: number;
+            /**
+             * @description Total number of pages.
+             * @example 17
+             */
+            total_pages: number;
+            results: components["schemas"]["FeatureGrant"][];
+        };
         PaginatedGroupList: {
             /**
              * @description Total number of items available.
@@ -2525,6 +3475,7 @@ export interface components {
             total_pages: number;
             results: components["schemas"]["ManagedUser"][];
         };
+{%- if not (cookiecutter.personal_access_tokens == "excluded") %}
         PaginatedPersonalAccessTokenList: {
             /**
              * @description Total number of items available.
@@ -2543,6 +3494,8 @@ export interface components {
             total_pages: number;
             results: components["schemas"]["PersonalAccessToken"][];
         };
+{%- endif %}
+{%- if not (cookiecutter.oauth_provider == "excluded") %}
         PaginatedReviewedApplicationList: {
             /**
              * @description Total number of items available.
@@ -2561,6 +3514,7 @@ export interface components {
             total_pages: number;
             results: components["schemas"]["ReviewedApplication"][];
         };
+{%- endif %}
         PaginatedScheduledTaskList: {
             /**
              * @description Total number of items available.
@@ -2579,6 +3533,84 @@ export interface components {
             total_pages: number;
             results: components["schemas"]["ScheduledTask"][];
         };
+{%- if not (cookiecutter.personal_access_tokens == "excluded") %}
+        PaginatedStaffPersonalAccessTokenList: {
+            /**
+             * @description Total number of items available.
+             * @example 1102
+             */
+            count: number;
+            /**
+             * @description Number of results to return per page.
+             * @example 100
+             */
+            page_size: number;
+            /**
+             * @description Total number of pages.
+             * @example 17
+             */
+            total_pages: number;
+            results: components["schemas"]["StaffPersonalAccessToken"][];
+        };
+{%- endif %}
+{%- if not (cookiecutter.impersonation == "excluded") %}
+        PaginatedStaffSupportSessionList: {
+            /**
+             * @description Total number of items available.
+             * @example 1102
+             */
+            count: number;
+            /**
+             * @description Number of results to return per page.
+             * @example 100
+             */
+            page_size: number;
+            /**
+             * @description Total number of pages.
+             * @example 17
+             */
+            total_pages: number;
+            results: components["schemas"]["StaffSupportSession"][];
+        };
+{%- endif %}
+{%- if not (cookiecutter.webhooks == "excluded") %}
+        PaginatedStaffWebhookDeliveryList: {
+            /**
+             * @description Total number of items available.
+             * @example 1102
+             */
+            count: number;
+            /**
+             * @description Number of results to return per page.
+             * @example 100
+             */
+            page_size: number;
+            /**
+             * @description Total number of pages.
+             * @example 17
+             */
+            total_pages: number;
+            results: components["schemas"]["StaffWebhookDelivery"][];
+        };
+        PaginatedStaffWebhookEndpointList: {
+            /**
+             * @description Total number of items available.
+             * @example 1102
+             */
+            count: number;
+            /**
+             * @description Number of results to return per page.
+             * @example 100
+             */
+            page_size: number;
+            /**
+             * @description Total number of pages.
+             * @example 17
+             */
+            total_pages: number;
+            results: components["schemas"]["StaffWebhookEndpoint"][];
+        };
+{%- endif %}
         PaginatedSubscriptionList: {
             /**
              * @description Total number of items available.
@@ -2615,6 +3647,7 @@ export interface components {
             total_pages: number;
             results: components["schemas"]["UserHistory"][];
         };
+{%- if not (cookiecutter.oauth_provider == "excluded") %}
         /**
          * @description An application somebody registered, as its owner sees it. It reaches nobody's account until it is
          *     approved and that person consents.
@@ -2632,6 +3665,13 @@ export interface components {
             redirect_uris?: string[];
             /** @description What it asks to do on somebody's behalf, beyond signing them in. Each person it signs in is asked again, and a token can only ever do what that person can. */
             requested_scopes?: string[];
+        };
+{%- endif %}
+        PatchedAttachmentChangeRequest: {
+            /** @description Its new name. */
+            name?: string;
+            /** @description Its new alt text. */
+            alt?: string;
         };
         /** @description What a PATCH names, whatever the setting's type - each type's own serializer adds its typed value. */
         PatchedBoolOrNullSettingValueRequest: {
@@ -2696,6 +3736,7 @@ export interface components {
             /** Format: decimal */
             value?: string;
         };
+{%- if not (cookiecutter.legal_documents == "excluded") %}
         /** @description One draft version's text in one language: the editor's document, or Markdown read into one. */
         PatchedDocumentTextRequest: {
             /**
@@ -2709,10 +3750,14 @@ export interface components {
             /** @description Markdown to read into the body, instead of giving the body itself. */
             markdown?: string;
         };
-        /** @description A numbered version of a legal document: a draft until it's published, frozen from then on. */
+        /** @description A labelled version of a legal document: a draft until it's published, frozen from then on. */
         PatchedDocumentVersionRequest: {
             /** @description The document's slug: terms-of-service. */
             document?: string;
+            /** @description Which version of its document it is: 3, or 2.1.0. Given as the draft starts, or left to its document where it labels its own; never changed after. */
+            label?: string;
+            /** @description Whether people who agreed to an earlier version agree to it again. */
+            requires_reacceptance?: boolean;
             /** @description What changed in it. */
             note?: string;
             /**
@@ -2720,9 +3765,10 @@ export interface components {
              * @description When it comes into force; empty for as soon as it's published.
              */
             effective_at?: string | null;
-            /** @description Starts the draft from a copy of this version's texts, by its number; unset, it starts empty. */
-            from_version?: number;
+            /** @description Starts the draft from a copy of this version's texts, by its label; unset, it starts empty. */
+            from_version?: string;
         };
+{%- endif %}
         /** @description What a PATCH names, whatever the setting's type - each type's own serializer adds its typed value. */
         PatchedDurationOrNullSettingValueRequest: {
             /**
@@ -2740,8 +3786,8 @@ export interface components {
              */
             type: "duration";
             value?: string;
-{%- if cookiecutter.webhooks != "none" %}
         };
+{%- if not (cookiecutter.webhooks == "excluded") %}
         PatchedEndpointRequest: {
             /**
              * Format: uri
@@ -2751,8 +3797,8 @@ export interface components {
             /** @description Whether deliveries are sent to it. */
             is_active?: boolean;
             kinds?: components["schemas"]["EndpointKindRequest"][];
-{%- endif %}
         };
+{%- endif %}
         /** @description What a PATCH names, whatever the setting's type - each type's own serializer adds its typed value. */
         PatchedFloatOrNullSettingValueRequest: {
             /**
@@ -2868,6 +3914,13 @@ export interface components {
             /** @description The language this user chose for the interface, or blank to follow their browser's. */
             language?: components["schemas"]["UserLanguage"];
         };
+        /** @description Several people let sign in, or stopped from it, at once. */
+        PeopleActivityRequest: {
+            /** @description The people, by id. */
+            ids: string[];
+            /** @description Whether they may sign in. */
+            is_active: boolean;
+        };
         /** @description A permission this project declares. */
         PermissionDeclaration: {
             /** @description The permission, as `where:action:what`. */
@@ -2880,7 +3933,24 @@ export interface components {
             readonly requires: string[];
         };
         /** @enum {string} */
-        Permissions: "documents:manage:legal" | {% if cookiecutter.webhooks == "staff" %}"notifications:manage:webhook_endpoint" | {% endif %}"scheduling:manage:scheduled_task" | "users:grant:rights" | "users:manage:site_settings" | "users:manage:user";
+{%- if cookiecutter.impersonation == "excluded" and cookiecutter.legal_documents == "excluded" and cookiecutter.webhooks == "staff" %}
+        Permissions: "attachments:manage:attachment" | "features:grant:feature" | "notifications:manage:webhook_endpoint" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:manage:site_settings" | "users:manage:user";
+{%- elif cookiecutter.impersonation == "excluded" and cookiecutter.legal_documents == "excluded" %}
+        Permissions: "attachments:manage:attachment" | "features:grant:feature" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:manage:site_settings" | "users:manage:user";
+{%- elif cookiecutter.impersonation == "excluded" and cookiecutter.webhooks == "staff" %}
+        Permissions: "attachments:manage:attachment" | "documents:manage:legal" | "features:grant:feature" | "notifications:manage:webhook_endpoint" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:manage:site_settings" | "users:manage:user";
+{%- elif cookiecutter.legal_documents == "excluded" and cookiecutter.webhooks == "staff" %}
+        Permissions: "attachments:manage:attachment" | "features:grant:feature" | "notifications:manage:webhook_endpoint" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:impersonate:user" | "users:manage:site_settings" | "users:manage:user";
+{%- elif cookiecutter.impersonation == "excluded" %}
+        Permissions: "attachments:manage:attachment" | "documents:manage:legal" | "features:grant:feature" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:manage:site_settings" | "users:manage:user";
+{%- elif cookiecutter.legal_documents == "excluded" %}
+        Permissions: "attachments:manage:attachment" | "features:grant:feature" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:impersonate:user" | "users:manage:site_settings" | "users:manage:user";
+{%- elif cookiecutter.webhooks == "staff" %}
+        Permissions: "attachments:manage:attachment" | "documents:manage:legal" | "features:grant:feature" | "notifications:manage:webhook_endpoint" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:impersonate:user" | "users:manage:site_settings" | "users:manage:user";
+{%- else %}
+        Permissions: "attachments:manage:attachment" | "documents:manage:legal" | "features:grant:feature" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:impersonate:user" | "users:manage:site_settings" | "users:manage:user";
+{%- endif %}
+{%- if not (cookiecutter.personal_access_tokens == "excluded") %}
         /** @description A token somebody made for themselves; the secret appears only in the answer to making it. */
         PersonalAccessToken: {
             /**
@@ -2894,9 +3964,9 @@ export interface components {
             scopes?: string[];
             /**
              * Format: date-time
-             * @description When it stops working: no later than your token lifetime allows, which is also when one you leave it out for stops.
+             * @description When it stops working: no later than your longest token lifetime allows. Null, or left out, it never expires where you have no limit, and lasts the limit where you have one.
              */
-            expires_at?: string;
+            expires_at?: string | null;
             /**
              * Format: date-time
              * @description When a request last presented it, or empty if none has.
@@ -2923,10 +3993,16 @@ export interface components {
             scopes?: string[];
             /**
              * Format: date-time
-             * @description When it stops working: no later than your token lifetime allows, which is also when one you leave it out for stops.
+             * @description When it stops working: no later than your longest token lifetime allows. Null, or left out, it never expires where you have no limit, and lasts the limit where you have one.
              */
-            expires_at?: string;
+            expires_at?: string | null;
         };
+        /** @description Several tokens, by id. */
+        PickedTokensRequest: {
+            /** @description The tokens, by id. */
+            ids: string[];
+        };
+{%- endif %}
         /** @enum {string} */
         Policy: "mandatory" | "default_on" | "default_off" | "never";
         PreconditionRequired: {
@@ -2934,6 +4010,8 @@ export interface components {
             /** @description Always precondition_required. */
             code: string;
         };
+        /** @enum {string} */
+        Reason: "policy" | "setting";
         /** @description One way to prove it is you. Only the fields its flow carries are sent. */
         ReauthenticationFlow: {
             id: string;
@@ -2953,6 +4031,14 @@ export interface components {
             email?: string;
             phone?: string;
         };
+        /** @description A forced setting staff lift, so the person's own value decides again. */
+        ReleaseRequestRequest: {
+            /** Format: uuid */
+            holder: string;
+            /** @description A declared setting's name. */
+            name: string;
+        };
+{%- if not (cookiecutter.oauth_provider == "excluded") %}
         /**
          * @description An application as a superuser reviewing it sees it: whose it is, where it signs people in to, and
          *     what it asks for beside what it was let have.
@@ -2998,6 +4084,42 @@ export interface components {
             code: string;
             current: components["schemas"]["ReviewedApplication"];
         };
+{%- endif %}
+{%- if not (cookiecutter.legal_documents == "excluded") %}
+        RichTextVariable: {
+            /** @description The name a document shows it by. */
+            name: string;
+            label: string;
+            /** @description Whether its value freezes. */
+            snapshot: boolean;
+            /** @description Its value - null where its source says where it comes from. */
+            value: unknown;
+            /** @description Where its value comes from, given for a document no row holds. */
+            source: string | null;
+            /**
+             * Format: date-time
+             * @description When its value froze.
+             */
+            frozen_at: string | null;
+        };
+        RichTextVariableRequest: {
+            /** @description The name a document shows it by. */
+            name: string;
+            label: string;
+            /** @description Whether its value freezes. */
+            snapshot: boolean;
+            /** @description Its value - null where its source says where it comes from. */
+            value: unknown;
+            /** @description Where its value comes from, given for a document no row holds. */
+            source: string | null;
+            /**
+             * Format: date-time
+             * @description When its value froze.
+             */
+            frozen_at: string | null;
+        };
+{%- endif %}
+{%- if not (cookiecutter.oauth_provider == "excluded") %}
         /** @description Whether the tokens already handed out go down with the old secret. */
         RotateSecretRequest: {
             /**
@@ -3011,8 +4133,13 @@ export interface components {
             /** @description Shown once, here. It is stored hashed, so this is the only copy. */
             readonly client_secret: string;
         };
+{%- endif %}
         ScheduledTask: {
             readonly name: string;
+            /** @description What staff see it as. */
+            readonly title: string | null;
+            /** @description What it does, in a sentence. */
+            readonly description: string | null;
             /** @description The Celery task it sends. */
             readonly task: string;
             /** @description What its declaration says - what reset/ sets back. */
@@ -3030,6 +4157,20 @@ export interface components {
              * @description When beat last sent it on its schedule.
              */
             readonly last_run_at: string | null;
+            /**
+             * Format: date-time
+             * @description When a worker last started it.
+             */
+            readonly last_started_at: string | null;
+            /**
+             * Format: date-time
+             * @description When its last run ended - null while it runs.
+             */
+            readonly last_finished_at: string | null;
+            /** @description How its last run ended - null while it runs. */
+            readonly last_outcome: components["schemas"]["ScheduledTaskStateLastOutcome"] | null;
+            /** @description What its last run raised: its class and message. */
+            readonly last_error: string | null;
         };
         /** @description A 412's body: the object as it is now, in `current`. */
         ScheduledTaskPreconditionFailed: {
@@ -3039,7 +4180,23 @@ export interface components {
             current: components["schemas"]["ScheduledTask"];
         };
         /** @enum {string} */
+        ScheduledTaskStateLastOutcome: "succeeded" | "failed" | "retried" | "ignored" | "rejected";
+        /** @enum {string} */
         ScheduledTaskStateOnRestart: "code" | "database";
+        /** @description Whether somebody must have a second factor, from when, and whether they have one. */
+        SecondFactor: {
+            /** @description Whether they must have a TOTP authenticator or a passkey, now or from `required_from`. */
+            readonly required: boolean;
+            /**
+             * Format: date
+             * @description The day it starts to be required, while that is still ahead; null once it applies, or if it never does.
+             */
+            readonly required_from: string | null;
+            /** @description Why it is required: `policy` is the site's rule (MFA__REQUIRED), `setting` their own two_factor_required (which staff may force). Null when it isn't. */
+            readonly reason: components["schemas"]["Reason"] | null;
+            /** @description Whether they have a TOTP authenticator or a passkey. Recovery codes alone don't count. */
+            readonly has: boolean;
+        };
         Setting: components["schemas"]["BoolSetting"] | components["schemas"]["IntSetting"] | components["schemas"]["DecimalSetting"] | components["schemas"]["FloatSetting"] | components["schemas"]["DurationSetting"] | components["schemas"]["TextSetting"] | components["schemas"]["ChoiceSetting"] | components["schemas"]["BoolOrNullSetting"] | components["schemas"]["IntOrNullSetting"] | components["schemas"]["DecimalOrNullSetting"] | components["schemas"]["FloatOrNullSetting"] | components["schemas"]["DurationOrNullSetting"] | components["schemas"]["TextOrNullSetting"] | components["schemas"]["ChoiceOrNullSetting"];
         /** @description A 400's body: the type named isn't the setting's, or the value isn't one it takes. */
         SettingInvalidValue: {
@@ -3094,6 +4251,183 @@ export interface components {
             code: string;
             current: components["schemas"]["SiteSettings"];
         };
+{%- if not (cookiecutter.personal_access_tokens == "excluded") %}
+        /** @description Somebody's token as staff see it: whose, what it may do, until when, and when it was last used. */
+        StaffPersonalAccessToken: {
+            /**
+             * Format: uuid
+             * @description Identifies this record. A UUIDv7, so ids sort roughly by when they were created.
+             */
+            readonly id: string;
+            /**
+             * Format: uuid
+             * @description Whose it is, and whom it acts as.
+             */
+            readonly user: string;
+            /** Format: email */
+            readonly owner: string;
+            /** @description What its owner called it, to tell it from their others. */
+            readonly name: string;
+            /** @description What it may do. */
+            readonly scopes: string[];
+            /**
+             * Format: date-time
+             * @description When it stops working, or empty if it works until it is deleted.
+             */
+            readonly expires_at: string | null;
+            /**
+             * Format: date-time
+             * @description When a request last presented it, or empty if none has.
+             */
+            readonly last_used_at: string | null;
+            /**
+             * Format: date-time
+             * @description When the row was created, by the database's clock. Never changes.
+             */
+            readonly created_at: string;
+        };
+{%- endif %}
+{%- if not (cookiecutter.impersonation == "excluded") %}
+        /** @description A time support signed in as somebody, as staff review it: who, as whom, from when until when. */
+        StaffSupportSession: {
+            /**
+             * Format: uuid
+             * @description Identifies this record. A UUIDv7, so ids sort roughly by when they were created.
+             */
+            readonly id: string;
+            /**
+             * Format: uuid
+             * @description The person support signed in as.
+             */
+            readonly user: string;
+            /** Format: email */
+            readonly person: string;
+            /**
+             * Format: uuid
+             * @description Who from support signed in, while their account exists.
+             */
+            readonly impersonator: string | null;
+            /** @description What the person from support was called then, kept after their account goes. */
+            readonly impersonator_label: string;
+            /**
+             * Format: date-time
+             * @description When the row was created, by the database's clock. Never changes.
+             */
+            readonly created_at: string;
+            /**
+             * Format: date-time
+             * @description When support stopped or signed out; empty while it goes on.
+             */
+            readonly ended_at: string | null;
+        };
+{%- endif %}
+{%- if not (cookiecutter.webhooks == "excluded") %}
+        /** @description A webhook delivery as staff see it: the endpoint it went to, beside what isik shows its owner. */
+        StaffWebhookDelivery: {
+            /**
+             * Format: uuid
+             * @description Identifies this record. A UUIDv7, so ids sort roughly by when they were created.
+             */
+            readonly id: string;
+            readonly kind: string;
+            readonly variant: string;
+            /** @description The channel it goes out on. */
+            readonly channel: string;
+            /** @description Its target, as one key - what keeps a notice from reaching one target twice. */
+            readonly target_key: string;
+            /** @description pending, sending, sent or abandoned. */
+            readonly state: components["schemas"]["DeliveryState"];
+            /** @description How many times it's been tried. */
+            readonly attempt_count: number;
+            /**
+             * Format: date-time
+             * @description When it's next due.
+             */
+            readonly next_attempt_at: string;
+            /**
+             * Format: date-time
+             * @description When it was sent.
+             */
+            readonly sent_at: string | null;
+            /**
+             * Format: date-time
+             * @description When it was written.
+             */
+            readonly created_at: string;
+            readonly attempts: components["schemas"]["DeliveryAttempt"][];
+            readonly endpoint: string;
+        };
+        /**
+{%- endif %}
+{%- if cookiecutter.webhooks == "staff" %}
+         * @description An endpoint as staff see it: its standing and when it was last sent anything,
+{%- endif %}
+{%- if not (cookiecutter.webhooks == "staff" or cookiecutter.webhooks == "excluded") %}
+         * @description An endpoint as staff see it: whose it is, its standing and when it was last sent anything,
+{%- endif %}
+{%- if not (cookiecutter.webhooks == "excluded") %}
+         *     never its secret.
+         */
+        StaffWebhookEndpoint: {
+            /**
+             * Format: uuid
+             * @description Identifies this record. A UUIDv7, so ids sort roughly by when they were created.
+             */
+            readonly id: string;
+            /**
+             * Format: uri
+             * @description Where deliveries are POSTed.
+             */
+            readonly url: string;
+            /** @description Whether deliveries are sent to it. */
+            readonly is_active: boolean;
+            kinds?: components["schemas"]["EndpointKind"][];
+            /** @description The endpoint's subscriptions its kind isn't sent on webhook now: kept, inert, and sent again when it is. */
+            readonly inert_kinds: components["schemas"]["InertKind"][];
+            /** @description How many deliveries in a row have failed. */
+            readonly consecutive_failures: number;
+            /**
+             * Format: date-time
+             * @description When it was parked for failing - nothing is sent to it until it's unparked.
+             */
+            readonly parked_at: string | null;
+            /**
+             * Format: date-time
+             * @description When the row last changed, by the database's clock.
+             */
+            readonly updated_at: string;
+{%- endif %}
+{%- if not (cookiecutter.webhooks == "staff" or cookiecutter.webhooks == "excluded") %}
+            /**
+             * Format: uuid
+             * @description The user who registered it, and whose notices it receives.
+             */
+            readonly owner: string;
+            /** Format: email */
+            readonly owner_email: string;
+{%- endif %}
+{%- if not (cookiecutter.webhooks == "excluded") %}
+            readonly standing: components["schemas"]["Standing"];
+            /** Format: date-time */
+            readonly last_delivery_at: string | null;
+            /**
+             * Format: date-time
+             * @description When the row was created, by the database's clock. Never changes.
+             */
+            readonly created_at: string;
+        };
+        /** @enum {string} */
+        Standing: "parked" | "active" | "paused";
+{%- endif %}
+{%- if not (cookiecutter.impersonation == "excluded") %}
+        StartRequest: {
+            /**
+             * Format: uuid
+             * @description Whom to sign in as.
+             */
+            user: string;
+        };
+{%- endif %}
         State: {
             /** @description Seconds between runs - null at a crontab. */
             every: number | null;
@@ -3102,6 +4436,15 @@ export interface components {
             paused: boolean;
             on_restart: components["schemas"]["ScheduledTaskStateOnRestart"] | null;
         };
+{%- if not (cookiecutter.impersonation == "excluded") %}
+        Stopped: {
+            /**
+             * Format: uuid
+             * @description Whom support was signed in as, so the admin can go back to them.
+             */
+            user: string;
+        };
+{%- endif %}
         Subscription: {
             /**
              * Format: uuid
@@ -3131,6 +4474,30 @@ export interface components {
             /** @description Whether the user gets the kind. */
             enabled?: boolean;
         };
+{%- if not (cookiecutter.impersonation == "excluded") %}
+        /** @description A time support signed in as the person, as they see it in their sessions list. */
+        SupportSession: {
+            /**
+             * Format: uuid
+             * @description Identifies this record. A UUIDv7, so ids sort roughly by when they were created.
+             */
+            readonly id: string;
+            /** @description What the person from support was called then, kept after their account goes. */
+            readonly impersonator_label: string;
+            /** @description The id of the session it ran in, as the sessions list names it, while that session lasts. */
+            readonly session: number | null;
+            /**
+             * Format: date-time
+             * @description When the row was created, by the database's clock. Never changes.
+             */
+            readonly created_at: string;
+            /**
+             * Format: date-time
+             * @description When support stopped or signed out; empty while it goes on.
+             */
+            readonly ended_at: string | null;
+        };
+{%- endif %}
         /** @description A setting holding a text value, or None. */
         TextOrNullSetting: {
             /** @description The setting's name - the key it's changed by. */
@@ -3217,6 +4584,12 @@ export interface components {
             readonly is_superuser: boolean;
             /** @description Everything they may do, as permission names - what was granted and what that implies. */
             readonly permissions: string[];
+            /** @description Whether they must have a second factor, from when, and whether they have one. */
+            readonly second_factor: components["schemas"]["SecondFactor"];
+{%- if not (cookiecutter.impersonation == "excluded") %}
+            /** @description Who from support is signed in as them right now, or null - what the web app's banner names. */
+            readonly impersonated_by: components["schemas"]["Impersonator"] | null;
+{%- endif %}
             /**
              * Format: date-time
              * @description When the row was created, by the database's clock. Never changes.
@@ -3228,7 +4601,17 @@ export interface components {
              */
             readonly updated_at: string;
         };
+{%- if not (cookiecutter.impersonation == "excluded") %}
+        /**
+         * @description Mixed into the account history: the name of whoever from support made a change while signed in as the
+         *     person, which the history context's `impersonator` names (apps.common.middleware.history).
+         */
+{%- endif %}
         UserHistory: {
+{%- if not (cookiecutter.impersonation == "excluded") %}
+            /** @description Who from support made this change while signed in as the person, or null. */
+            readonly support_by: string | null;
+{%- endif %}
             readonly event_id: number;
             /** Format: date-time */
             readonly event_created_at: string;
@@ -3267,19 +4650,9 @@ export interface components {
             is_superuser?: boolean;
             /**
              * Format: date-time
-             * @description When this person last signed in, or empty if they never have.
-             */
-            readonly last_login: string | null;
-            /**
-             * Format: date-time
              * @description When the row was created, by the database's clock. Never changes.
              */
             readonly created_at: string;
-            /**
-             * Format: date-time
-             * @description When the row last changed, by the database's clock.
-             */
-            readonly updated_at: string;
             readonly actor_id: string | null;
         };
         /** @enum {string} */
@@ -3293,20 +4666,282 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    attachments_create: {
+    attachment_libraries_list: {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentLibrary"][];
+                };
+            };
+        };
+    };
+    attachments_list: {
+        parameters: {
+            query?: {
+                /** @description Only this type, or a family of them: image/*. */
+                content_type?: string;
+                /** @description Only the files a library holds, by its key. */
+                library?: string;
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+                /** @description Only the files nothing shows, or only those something does. */
+                unused?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedAttachmentList"];
+                };
+            };
+        };
+    };
+    attachments_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Attachment"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
+    attachments_retrieve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The ETag of the version already held - a 304 with no body if it's still current. */
+                "If-None-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Attachment"];
+                };
+            };
+            /** @description The version If-None-Match named is still current. */
+            304: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    attachments_destroy: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+                /** @description The ETag of the version this request was made against, or * for whatever is current. */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            412: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentPreconditionFailed"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreconditionRequired"];
+                };
+            };
+        };
+    };
+    attachments_partial_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+                /** @description The ETag of the version this request was made against, or * for whatever is current. */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
             content: {
-                "multipart/form-data": components["schemas"]["AttachmentRequest"];
+                "multipart/form-data": components["schemas"]["PatchedAttachmentChangeRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedAttachmentChangeRequest"];
+                "application/json": components["schemas"]["PatchedAttachmentChangeRequest"];
             };
         };
         responses: {
-            201: {
+            200: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Attachment"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            412: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentPreconditionFailed"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreconditionRequired"];
+                };
+            };
+        };
+    };
+    attachments_add_library_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["AttachmentLibraryRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AttachmentLibraryRequest"];
+                "application/json": components["schemas"]["AttachmentLibraryRequest"];
+            };
+        };
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3314,9 +4949,25 @@ export interface operations {
                     "application/json": components["schemas"]["Attachment"];
                 };
             };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
         };
     };
-    attachments_retrieve: {
+    attachments_file_retrieve: {
         parameters: {
             query?: never;
             header?: never;
@@ -3332,11 +4983,118 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Attachment"];
+                    "*/*": string;
                 };
             };
         };
     };
+    attachments_history: {
+        parameters: {
+            query?: {
+                action?: "delete" | "insert" | "update";
+                actor?: string;
+                created_after?: string;
+                created_before?: string;
+                object_id?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedAttachmentHistoryList"];
+                };
+            };
+        };
+    };
+    attachments_remove_library_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["AttachmentLibraryRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AttachmentLibraryRequest"];
+                "application/json": components["schemas"]["AttachmentLibraryRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Attachment"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
+    attachments_history_list: {
+        parameters: {
+            query?: {
+                action?: "delete" | "insert" | "update";
+                actor?: string;
+                created_after?: string;
+                created_before?: string;
+                object_id?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedAttachmentHistoryList"];
+                };
+            };
+        };
+    };
+{%- if not (cookiecutter.oauth_provider == "excluded") %}
     authorized_applications_list: {
         parameters: {
             query?: never;
@@ -3498,6 +5256,8 @@ export interface operations {
             };
         };
     };
+{%- endif %}
+{%- if not (cookiecutter.legal_documents == "excluded") %}
     document_texts_list: {
         parameters: {
             query?: {
@@ -4092,6 +5852,32 @@ export interface operations {
             };
         };
     };
+    document_versions_next_label_retrieve: {
+        parameters: {
+            query: {
+                /** @description The document, by its slug. */
+                document: string;
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NextLabel"];
+                };
+            };
+        };
+    };
     documents_retrieve: {
         parameters: {
             query?: {
@@ -4101,6 +5887,31 @@ export interface operations {
             header?: never;
             path: {
                 key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrentDocument"];
+                };
+            };
+        };
+    };
+    documents_versions_retrieve: {
+        parameters: {
+            query?: {
+                /** @description The language wanted; unset, the request's. */
+                language?: string;
+            };
+            header?: never;
+            path: {
+                key: string;
+                label: string;
             };
             cookie?: never;
         };
@@ -4127,7 +5938,7 @@ export interface operations {
             header?: never;
             path: {
                 key: string;
-                number: string;
+                label: string;
             };
             cookie?: never;
         };
@@ -4139,6 +5950,295 @@ export interface operations {
                 };
                 content: {
                     "*/*": string;
+                };
+            };
+        };
+    };
+{%- endif %}
+    feature_grants_list: {
+        parameters: {
+            query?: {
+                /** @description Identifies this record. A UUIDv7, so ids sort roughly by when they were created. */
+                holder?: string;
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+                /** @description Whether it stands, or was revoked. */
+                status?: "active" | "revoked";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedFeatureGrantList"];
+                };
+            };
+        };
+    };
+    feature_grants_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrantRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["GrantRequestRequest"];
+                "multipart/form-data": components["schemas"]["GrantRequestRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureGrant"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
+    feature_grants_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureGrant"];
+                };
+            };
+        };
+    };
+    feature_grants_destroy: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
+    feature_grants_declared_list: {
+        parameters: {
+            query?: {
+                /** @description Identifies this record. A UUIDv7, so ids sort roughly by when they were created. */
+                holder?: string;
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+                /** @description Whether it stands, or was revoked. */
+                status?: "active" | "revoked";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeclaredFeature"][];
+                };
+            };
+        };
+    };
+    feature_settings_list: {
+        parameters: {
+            query: {
+                /** @description The account whose settings to read. */
+                holder: string;
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureSetting"][];
+                };
+            };
+        };
+    };
+    feature_settings_force_create: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForceRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ForceRequestRequest"];
+                "multipart/form-data": components["schemas"]["ForceRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureSetting"][];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyConflict"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
+    feature_settings_release_create: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleaseRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReleaseRequestRequest"];
+                "multipart/form-data": components["schemas"]["ReleaseRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureSetting"][];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyConflict"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
                 };
             };
         };
@@ -4172,6 +6272,8 @@ export interface operations {
             query?: {
                 /** @description Drop these fields from the response - applied last, wins over only=/include=. */
                 exclude?: string[];
+                /** @description Multiple values may be separated by commas. */
+                id__in?: string[];
                 /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
                 only?: string[];
                 /** @description Which field to use when ordering the results. */
@@ -4427,7 +6529,90 @@ export interface operations {
             };
         };
     };
-{%- if cookiecutter.webhooks != "none" %}
+{%- if not (cookiecutter.impersonation == "excluded") %}
+    impersonation_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["StartRequest"];
+                "multipart/form-data": components["schemas"]["StartRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyConflict"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
+    impersonation_current_destroy: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stopped"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyConflict"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
+{%- endif %}
+{%- if not (cookiecutter.webhooks == "excluded") %}
     notifications_deliveries_list: {
         parameters: {
             query?: {
@@ -4590,10 +6775,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-{%- if cookiecutter.webhooks != "none" %}
             };
         };
     };
+{%- if not (cookiecutter.webhooks == "excluded") %}
     notifications_endpoints_list: {
         parameters: {
             query?: {
@@ -5081,10 +7266,10 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PreconditionRequired"];
                 };
-{%- endif %}
             };
         };
     };
+{%- endif %}
     notifications_inbox_list: {
         parameters: {
             query?: {
@@ -5221,6 +7406,51 @@ export interface operations {
             };
         };
     };
+    notifications_policies_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticeKindPolicy"][];
+                };
+            };
+        };
+    };
+    notifications_policies_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticeKindPolicy"];
+                };
+            };
+        };
+    };
     notifications_subscriptions_list: {
         parameters: {
             query?: {
@@ -5294,6 +7524,7 @@ export interface operations {
             };
         };
     };
+{%- if not (cookiecutter.oauth_provider == "excluded") %}
     oauth_application_reviews_list: {
         parameters: {
             query?: {
@@ -5979,6 +8210,8 @@ export interface operations {
             };
         };
     };
+{%- endif %}
+{%- if not (cookiecutter.personal_access_tokens == "excluded") %}
     personal_access_tokens_list: {
         parameters: {
             query?: {
@@ -6174,6 +8407,7 @@ export interface operations {
             };
         };
     };
+{%- endif %}
     scheduled_tasks_list: {
         parameters: {
             query?: {
@@ -6721,6 +8955,468 @@ export interface operations {
             };
         };
     };
+{%- if not (cookiecutter.personal_access_tokens == "excluded") %}
+    staff_personal_access_tokens_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+                /** @description Identifies this record. A UUIDv7, so ids sort roughly by when they were created. */
+                user?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedStaffPersonalAccessTokenList"];
+                };
+            };
+        };
+    };
+    staff_personal_access_tokens_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffPersonalAccessToken"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
+    staff_personal_access_tokens_retrieve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The ETag of the version already held - a 304 with no body if it's still current. */
+                "If-None-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffPersonalAccessToken"];
+                };
+            };
+            /** @description The version If-None-Match named is still current. */
+            304: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    staff_personal_access_tokens_destroy: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
+    staff_personal_access_tokens_revoke_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickedTokensRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PickedTokensRequest"];
+                "multipart/form-data": components["schemas"]["PickedTokensRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
+{%- endif %}
+{%- if not (cookiecutter.webhooks == "excluded") %}
+    staff_webhook_deliveries_list: {
+        parameters: {
+            query?: {
+                endpoint?: string;
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+                /** @description pending, sending, sent or abandoned. */
+                state?: "abandoned" | "pending" | "sending" | "sent";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedStaffWebhookDeliveryList"];
+                };
+            };
+        };
+    };
+    staff_webhook_deliveries_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffWebhookDelivery"];
+                };
+            };
+        };
+    };
+    staff_webhook_deliveries_retry_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffWebhookDelivery"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
+    staff_webhook_endpoints_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+{%- endif %}
+{%- if not (cookiecutter.webhooks == "staff" or cookiecutter.webhooks == "excluded") %}
+                /** @description Identifies this record. A UUIDv7, so ids sort roughly by when they were created. */
+                owner?: string;
+{%- endif %}
+{%- if not (cookiecutter.webhooks == "excluded") %}
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+                standing?: "active" | "parked" | "paused";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedStaffWebhookEndpointList"];
+                };
+            };
+        };
+    };
+    staff_webhook_endpoints_retrieve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The ETag of the version already held - a 304 with no body if it's still current. */
+                "If-None-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffWebhookEndpoint"];
+                };
+            };
+            /** @description The version If-None-Match named is still current. */
+            304: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    staff_webhook_endpoints_unpark_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffWebhookEndpoint"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
+{%- endif %}
+{%- if not (cookiecutter.impersonation == "excluded") %}
+    support_sessions_list: {
+        parameters: {
+            query?: {
+                /** @description Identifies this record. A UUIDv7, so ids sort roughly by when they were created. */
+                impersonator?: string;
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+                /** @description Identifies this record. A UUIDv7, so ids sort roughly by when they were created. */
+                user?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedStaffSupportSessionList"];
+                };
+            };
+        };
+    };
+    support_sessions_retrieve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The ETag of the version already held - a 304 with no body if it's still current. */
+                "If-None-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffSupportSession"];
+                };
+            };
+            /** @description The version If-None-Match named is still current. */
+            304: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+{%- endif %}
     users_list: {
         parameters: {
             query?: {
@@ -6869,6 +9565,50 @@ export interface operations {
             };
         };
     };
+    users_account_destroy: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyConflict"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
     users_history: {
         parameters: {
             query?: {
@@ -6896,6 +9636,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaginatedUserHistoryList"];
+                };
+            };
+        };
+    };
+    users_second_factor_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecondFactor"];
+                };
+            };
+        };
+    };
+    users_second_factor_destroy: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyConflict"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
                 };
             };
         };
@@ -7126,6 +9926,39 @@ export interface operations {
             };
         };
     };
+{%- if not (cookiecutter.impersonation == "excluded") %}
+    users_me_support_sessions_list: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                is_active?: boolean;
+                is_staff?: boolean;
+                is_superuser?: boolean;
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportSession"][];
+                };
+            };
+        };
+    };
+{%- endif %}
     users_permissions_list: {
         parameters: {
             query?: {
@@ -7153,6 +9986,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PermissionDeclaration"][];
+                };
+            };
+        };
+    };
+    users_set_active_create: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PeopleActivityRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PeopleActivityRequest"];
+                "multipart/form-data": components["schemas"]["PeopleActivityRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagedUser"][];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyConflict"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
                 };
             };
         };

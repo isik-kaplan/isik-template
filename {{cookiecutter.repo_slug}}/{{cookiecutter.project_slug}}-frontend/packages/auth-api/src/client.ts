@@ -8,7 +8,9 @@ type Body<P extends keyof paths> = paths[P] extends {
   ? B
   : never
 export type SignupBody = Body<'/v0/browser/auth/signup'>
+{%- if cookiecutter.social_login != "excluded" %}
 export type ProviderSignupBody = Body<'/v0/browser/auth/provider/signup'>
+{%- endif %}
 
 export type AuthApiOptions = {
   csrfCookieName?: string
@@ -17,10 +19,12 @@ export type AuthApiOptions = {
 }
 
 export const SESSION_PATH = '/v0/browser/auth/session'
+{%- if cookiecutter.social_login != "excluded" %}
 // Submitted as a real HTML form, not fetch(), so the browser follows the 302 to the provider.
 export const PROVIDER_REDIRECT_PATH = '/v0/browser/auth/provider/redirect'
 // Also a form submission: sends a signed-in person back to their provider to prove it is them.
 export const PROVIDER_REAUTHENTICATE_PATH = '/v0/browser/auth/provider/reauthenticate'
+{%- endif %}
 
 export class AuthApi {
   client: ReturnType<typeof createOpenApiClient<paths>>
@@ -49,7 +53,7 @@ export class AuthApi {
   async signup(data: SignupBody) {
     return this.client.POST('/v0/browser/auth/signup', { body: data })
   }
-{%- if cookiecutter.phone != "none" %}
+{%- if cookiecutter.phone != "excluded" %}
 
   async verifyPhone(code: string) {
     return this.client.POST('/v0/browser/auth/phone/verify', { body: { code } })
@@ -121,6 +125,8 @@ export class AuthApi {
     return this.client.PUT('/v0/browser/account/email', { body: { email } })
   }
 
+{%- if cookiecutter.social_login != "excluded" %}
+
   async providers() {
     return this.client.GET('/v0/browser/account/providers')
   }
@@ -128,6 +134,7 @@ export class AuthApi {
   async disconnectProvider(provider: string, account: string) {
     return this.client.DELETE('/v0/browser/account/providers', { body: { provider, account } })
   }
+{%- endif %}
 
   async sessions() {
     return this.client.GET('/v0/browser/auth/sessions')
@@ -213,6 +220,8 @@ export class AuthApi {
     return this.client.DELETE('/v0/browser/account/authenticators/webauthn', { body: { authenticators } })
   }
 
+{%- if cookiecutter.social_login != "excluded" %}
+
   async pendingProviderSignup() {
     return this.client.GET('/v0/browser/auth/provider/signup')
   }
@@ -220,4 +229,5 @@ export class AuthApi {
   async completeProviderSignup(data: ProviderSignupBody) {
     return this.client.POST('/v0/browser/auth/provider/signup', { body: data })
   }
+{%- endif %}
 }

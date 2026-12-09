@@ -24,6 +24,16 @@ mutmut's per-test attribution has anywhere to attach a hit, and the mutmut versi
 still reports "no tests" when a test calls it again - a tooling limitation with Django settings modules,
 not a real coverage gap. Revisit if a mutmut upgrade changes this."""
 
+["{{ cookiecutter.project_slug }}.settings.x__published_port"]
+reason = """Genuinely covered, not equivalent: tests/test_settings.py calls this function directly for each
+pair of ports (both default, either published elsewhere, each scheme's port on the other) and checks
+_origins with a published port. Manually breaking it (answering "" whatever the port) makes four of
+those tests fail, confirmed by hand.
+
+It is the same tooling limitation as _origins above: its call sites run during Django's settings import,
+before mutmut's per-test attribution has anywhere to attach a hit. Revisit if a mutmut upgrade changes
+this."""
+
 ["{{ cookiecutter.project_slug }}.celery_task.xǁOnCommitTaskǁworker_history_context"]
 reason = """Genuinely covered, not equivalent: the two mutants rename the "version" key ("XXversionXX",
 "VERSION"), and test_celery_task.py's test_the_worker_writes_inside_the_context_it_was_given asserts

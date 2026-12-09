@@ -311,7 +311,7 @@ def test_the_middleware_reads_the_context_history_opened(client, logged):
     assert "pgh_context" in line
     middleware = settings.MIDDLEWARE
     assert middleware.index("apps.common.middleware.request_log.RequestLogMiddleware") == (
-        middleware.index("isik.django.apps.common.middleware.HistoryContextMiddleware") + 1
+        middleware.index("{% if cookiecutter.impersonation != "excluded" %}apps.common.middleware.history{% else %}isik.django.apps.common.middleware{% endif %}.HistoryContextMiddleware") + 1
     )
 
 

@@ -16,7 +16,10 @@ const maySeeWebhooks = ((access as Record<string, unknown>).maySeeWebhooks ?? ((
 const config = vi.hoisted(() => ({
   DOMAIN: 'test-project.test',
   OAUTH_PROVIDER: { MODE: 'approval' },
-  SOCIAL_LOGIN: { PROVIDERS: [], ICONS: [], ADMIN_ONLY: [] },
+  WEBHOOKS: { ENABLED: true },
+{%- if cookiecutter.social_login != "excluded" %}
+  SOCIAL_LOGIN: { ENABLED: true, PROVIDERS: [], ICONS: [], ADMIN_ONLY: [] },
+{%- endif %}
 }))
 vi.mock('@/config/public', () => ({ CONFIG: config }))
 
@@ -24,21 +27,32 @@ const t = ((key: string) => key) as unknown as Translate
 
 const mode = fc.constantFrom('off', 'approval', 'auto')
 
-function withLocation(href: string) {
+function withLocation(href: string, pathname = '/here') {
   Object.defineProperty(window, 'location', {
     configurable: true,
-    value: { href, pathname: '/here', search: '?a=1', origin: 'http://test-project.test' },
+    value: { href, pathname, search: '?a=1', origin: 'http://test-project.test' },
   })
 }
 
 describe('a client the browser talks to the backend through', () => {
-  test.prop([
-    fc.constantFrom('X-Session-Cleared', 'X-Reauthentication-Required', 'X-Other'),
-    fc.integer({ min: 200, max: 499 }).filter((status) => ![204, 205, 304].includes(status)),
-  ])(
-    'leaves for login when the session died, for the proof page when asked to prove it, and answers otherwise',
-    async (header, status) => {
-      withLocation('http://test-project.test/here?a=1')
+  test.prop(
+    [
+      fc.constantFrom('X-Session-Cleared', 'X-Reauthentication-Required', 'X-Second-Factor-Required', 'X-Other'),
+      fc.integer({ min: 200, max: 499 }).filter((status) => ![204, 205, 304].includes(status)),
+      fc.boolean(),
+    ],
+    {
+      // Owing a second factor, elsewhere and on the setup page itself: pinned, so each is tried every run.
+      examples: [
+        ['X-Second-Factor-Required', 403, false],
+        ['X-Second-Factor-Required', 403, true],
+      ],
+    }
+  )(
+    'leaves for login when the session died, for the proof page when asked to prove it, for the setup page when a second factor is owed (unless there already), and answers otherwise',
+    async (header, status, onSetup) => {
+      const owing = header === 'X-Second-Factor-Required'
+      withLocation('http://test-project.test/here?a=1', owing && onSetup ? '/profile/two-factor' : '/here')
       const answer = new Response('{}', { status, headers: { [header]: '1', 'Content-Type': 'application/json' } })
       vi.stubGlobal(
         'fetch',
@@ -56,6 +70,9 @@ describe('a client the browser talks to the backend through', () => {
       } else if (header === 'X-Reauthentication-Required') {
         expect(window.location.href).toBe('/auth/prove?next=%2Fhere%3Fa%3D1')
         // Never settles, so no error flashes before the page leaves.
+        expect(settled).not.toHaveBeenCalled()
+      } else if (owing && !onSetup) {
+        expect(window.location.href).toBe('/profile/two-factor')
         expect(settled).not.toHaveBeenCalled()
       } else {
         expect(window.location.href).toBe('http://test-project.test/here?a=1')
@@ -91,8 +108,13 @@ describe('the command palette', () => {
         const keys = resources.map((resource) => resource.key)
 
         expect(keys.includes('users')).toBe(maySeePeople(me))
+{%- if cookiecutter.oauth_provider == "excluded" %}
+        // Generated without the provider: nothing to search, whatever the switch says.
+        expect(keys.filter((key) => key.startsWith('application'))).toEqual([])
+{%- else %}
         expect(keys.includes('applications')).toBe(applicationsAreOn())
         expect(keys.includes('applicationReviews')).toBe(mayReviewApplications(me))
+{%- endif %}
         expect(keys.includes('webhooks')).toBe(maySeeWebhooks(me))
         expect(keys).toContain('notifications')
 
@@ -131,3 +153,37 @@ describe('the command palette', () => {
     }
   )
 })
+
+describe('the attachments in the admin', () => {
+  // A permission holder who isn't staff is one draw in eight: pinned, so that branch is always tried.
+  test.prop([fc.boolean(), fc.boolean(), fc.boolean()], { examples: [[false, false, true]] })(
+    'are read by staff and changed by whoever holds the permission',
+    (staff, superuser, holds) => {
+      const me = {
+        is_staff: staff,
+        is_superuser: superuser,
+        permissions: holds ? ['attachments:manage:attachment'] : [],
+      } as never
+      expect(access.mayManageAttachments(me)).toBe(superuser || holds)
+      expect(access.maySeeAttachments(me)).toBe(staff || superuser || holds)
+    }
+  )
+})
+{%- if cookiecutter.legal_documents != "excluded" %}
+
+describe('the legal documents in the admin', () => {
+  // A permission holder who isn't staff is one draw in eight: pinned, so that branch is always tried.
+  test.prop([fc.boolean(), fc.boolean(), fc.boolean()], { examples: [[false, false, true]] })(
+    'are read by staff and changed by whoever holds the permission',
+    (staff, superuser, holds) => {
+      const me = {
+        is_staff: staff,
+        is_superuser: superuser,
+        permissions: holds ? ['documents:manage:legal'] : [],
+      } as never
+      expect(access.mayManageDocuments(me)).toBe(superuser || holds)
+      expect(access.maySeeDocuments(me)).toBe(staff || superuser || holds)
+    }
+  )
+})
+{%- endif %}

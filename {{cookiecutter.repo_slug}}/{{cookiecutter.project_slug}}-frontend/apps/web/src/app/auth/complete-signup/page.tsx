@@ -3,11 +3,16 @@ import { redirect } from 'next/navigation'
 
 import { AuthCard } from '@/components/app-auth/AuthCard'
 import { CompleteSignupForm } from '@/components/app-auth/CompleteSignupForm'
+{%- if cookiecutter.legal_documents != "excluded" %}
 import { LegalConsentNotice } from '@/components/app-legal/LegalConsentNotice'
+{%- endif %}
 
 import { sUseTranslation } from '@/i18n'
 import { siblingOrigin } from '@/lib/hosts'
-import { requestOrigin } from '@/lib/requestOrigin'
+{%- if cookiecutter.legal_documents != "excluded" %}
+import { legalDocuments } from '@/lib/legalDocuments'
+{%- endif %}
+import { fetchOrigin } from '@/lib/requestOrigin'
 import { visitorFetch } from '@/lib/visitor'
 
 import { AuthApi } from '@{{ cookiecutter.repo_slug }}/auth-api'
@@ -16,7 +21,7 @@ import { AuthApi } from '@{{ cookiecutter.repo_slug }}/auth-api'
 // which looped with /auth/login's pending-signup check.
 export default async function CompleteSignupPage() {
   const requestHeaders = await headers()
-  const authOrigin = siblingOrigin(requestOrigin(requestHeaders), 'auth')
+  const authOrigin = siblingOrigin(fetchOrigin(requestHeaders), 'auth')
   const authApi = new AuthApi(authOrigin, {
     cookieHeader: requestHeaders.get('cookie') ?? undefined,
     baseFetch: visitorFetch(requestHeaders),
@@ -30,7 +35,9 @@ export default async function CompleteSignupPage() {
   return (
     <AuthCard title={t('auth:completeSignupTitle')}>
       <CompleteSignupForm email={data.data.user.email} suggestedUsername={data.data.user.username} />
-      <LegalConsentNotice />
+{%- if cookiecutter.legal_documents != "excluded" %}
+      <LegalConsentNotice documents={legalDocuments()} />
+{%- endif %}
     </AuthCard>
   )
 }

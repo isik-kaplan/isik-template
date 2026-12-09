@@ -1,9 +1,12 @@
 from django.utils.translation import gettext_lazy as _
 from isik.django.drf.viewsets.request_policies import RequestPolicy
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import {% if cookiecutter.impersonation != "excluded" %}PermissionDenied, {% endif %}ValidationError
 from rest_framework.permissions import SAFE_METHODS
 
 from apps.common.logging import REAUTHENTICATION_DEMANDED, log
+{%- if cookiecutter.impersonation != "excluded" %}
+from apps.users.impersonation import REFUSED_CODE, REFUSED_MESSAGE, impersonator_pk
+{%- endif %}
 from apps.users.reauthentication.gate import REAUTHENTICATION_REQUIRED_HEADER
 from apps.users.reauthentication.proof import has_proven_who_they_are, spend_the_proof
 
@@ -33,6 +36,10 @@ class RecentlyProvedWhoTheyAre(RequestPolicy):
     def allows(self, request, view):
         if not self.names_a_serious_field(request, view):
             return True
+{%- if cookiecutter.impersonation != "excluded" %}
+        if impersonator_pk(request) is not None:
+            raise PermissionDenied(REFUSED_MESSAGE, code=REFUSED_CODE)
+{%- endif %}
         # Only ever a second chance to say no, never a way through.
         refusal = view.refuse_before_proving(request) if hasattr(view, "refuse_before_proving") else None
         if refusal is not None:

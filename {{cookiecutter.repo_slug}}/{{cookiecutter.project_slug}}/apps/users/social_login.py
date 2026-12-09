@@ -81,8 +81,14 @@ def social_account_providers(entries: list[str], environ, prefix: str) -> dict:
     return providers
 
 
-def social_login_only(only: bool, provider_ids: list[str], debug: bool) -> bool:
-    """Fails startup when nobody could sign in at all; in development a superuser still can, in the admin."""
+def social_login_only(only: bool, provider_ids: list[str], debug: bool, *, enabled: bool = True) -> bool:
+    """Fails startup when nobody could sign in at all; in development a superuser still can, in the admin. Social
+    login switched off is refused outright, development too: it is a setting to fix, not a provider to add."""
+    if only and not enabled:
+        raise ImproperlyConfigured(
+            "SOCIAL_LOGIN__ONLY needs SOCIAL_LOGIN__ENABLED on: passwords are off, so nobody could sign in. "
+            "Turn SOCIAL_LOGIN__ENABLED on, or SOCIAL_LOGIN__ONLY off."
+        )
     if only and not provider_ids and not debug:
         raise ImproperlyConfigured("SOCIAL_LOGIN__ONLY needs at least one provider in SOCIAL_LOGIN__PROVIDERS")
     return only

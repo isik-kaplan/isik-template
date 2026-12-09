@@ -5,24 +5,26 @@ from allauth.core import context as allauth_context
 from django.conf import settings
 from django.core.exceptions import PermissionDenied
 from django.utils import translation
-{%- if cookiecutter.phone != "none" %}
+{%- if cookiecutter.phone != "excluded" %}
 from django.utils.translation import gettext
 {%- endif %}
 from isik.django.apps.notifications.kinds import raise_notice
-{%- if cookiecutter.phone != "none" %}
+{%- if cookiecutter.phone != "excluded" %}
 from isik.django.sms import SMSError, send_sms
 {%- endif %}
 
 from apps.common.client_ip import client_ip
 from apps.common.email import mjml_template, text_template
 from apps.common.language import saved_language
-{%- if cookiecutter.phone != "none" %}
+{%- if cookiecutter.phone != "excluded" %}
 from apps.common.logging import SMS_FAILED, log
 {%- endif %}
+{%- if cookiecutter.legal_documents != "excluded" %}
 from apps.documents.acceptances import accept_once_saved
+{%- endif %}
 from apps.notifications.kinds import ACCOUNT_CHANGED
 from apps.users.login_policy import admits
-{%- if cookiecutter.phone != "none" %}
+{%- if cookiecutter.phone != "excluded" %}
 from apps.users.models import User
 {%- endif %}
 from apps.users.models.site_settings import SiteSettings
@@ -60,10 +62,13 @@ class AccountAdapter(DefaultAccountAdapter):
     def populate_username(self, request, user):
         """Never invent a handle out of the name and the address: having none is allowed."""
 
+{%- if cookiecutter.legal_documents != "excluded" %}
+
     def save_user(self, request, user, form, commit=True):
         user = super().save_user(request, user, form, commit=commit)
         accept_once_saved(user)
         return user
+{%- endif %}
 
     # send_mail() gets no request; allauth's request ContextVar is the only way to reach it.
     def send_mail(self, template_prefix, email, context):
@@ -83,7 +88,7 @@ class AccountAdapter(DefaultAccountAdapter):
         variant = posixpath.basename(prefix)
         if user is not None and user.pk and variant in ACCOUNT_CHANGED.variants:
             raise_notice(ACCOUNT_CHANGED, variant=variant, snapshot={"user": str(user.pk)})
-{%- if cookiecutter.phone != "none" %}
+{%- if cookiecutter.phone != "excluded" %}
 
     # allauth leaves where a phone number lives to the project; here it's two columns on User.
     def get_phone(self, user):

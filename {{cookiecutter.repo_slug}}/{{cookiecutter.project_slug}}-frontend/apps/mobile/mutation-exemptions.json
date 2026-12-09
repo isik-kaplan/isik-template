@@ -35,6 +35,7 @@
       ]
     }
   ],
+{%- if cookiecutter.social_login != "excluded" %}
   "app/(authenticated)/profile/connections.tsx": [
     {
       "mutator": "ConditionalExpression",
@@ -53,6 +54,7 @@
       ]
     }
   ],
+{%- endif %}
   "app/(authenticated)/profile/details.tsx": [
     {
       "mutator": "ArrayDeclaration",
@@ -107,6 +109,66 @@
       ]
     }
   ],
+  "app/(authenticated)/profile/two-factor.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "fe46519c184b",
+      "reason": [
+        "Equivalent: a deps array of one constant runs the effect once at mount, exactly as an empty one does."
+      ]
+    },
+    {
+      "mutator": "ConditionalExpression",
+      "fingerprint": "bb64640fd47f",
+      "reason": [
+        "Equivalent mutant either way, both the guard and the deps array - see lib/useAuthenticated.ts's own",
+        "copy of this same effect for why."
+      ]
+    },
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "1cf406907db3",
+      "reason": [
+        "Equivalent mutant either way, both the guard and the deps array - see lib/useAuthenticated.ts's own",
+        "copy of this same effect for why."
+      ]
+    }
+  ],
+  "lib/secondFactor.ts": [
+    {
+      "mutator": "ConditionalExpression",
+      "fingerprint": "7e4d6cc0da76",
+      "reason": [
+        "Equivalent mutant either way, both the guard and the deps array - see lib/useAuthenticated.ts's own",
+        "copy of this same effect for why."
+      ]
+    },
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "1cf406907db3",
+      "reason": [
+        "Equivalent mutant either way, both the guard and the deps array - see lib/useAuthenticated.ts's own",
+        "copy of this same effect for why."
+      ]
+    },
+    {
+      "mutator": "ConditionalExpression",
+      "fingerprint": "a5a501c6cf7f",
+      "reason": [
+        "Equivalent mutant either way, both the guard and the deps array - see lib/useAuthenticated.ts's own",
+        "copy of this same effect for why."
+      ]
+    },
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "1cf406907db3",
+      "reason": [
+        "Equivalent mutant either way, both the guard and the deps array - see lib/useAuthenticated.ts's own",
+        "copy of this same effect for why."
+      ]
+    }
+  ],
+{%- if cookiecutter.social_login != "excluded" %}
   "app/complete-signup.tsx": [
     {
       "mutator": "StringLiteral",
@@ -127,6 +189,8 @@
       ]
     }
   ],
+{%- endif %}
+{%- if cookiecutter.social_login != "excluded" %}
   "components/SocialLoginButtons.tsx": [
     {
       "mutator": "ConditionalExpression",
@@ -138,6 +202,7 @@
       ]
     }
   ],
+{%- endif %}
   "lib/appearance.ts": [
     {
       "mutator": "ArrayDeclaration",
@@ -328,7 +393,7 @@
         "below is equivalent too."
       ]
     }
-  ]{% if not cookiecutter.social_login_only %},
+  ]{% if not cookiecutter.social_login_only and cookiecutter.social_login != "excluded" %},
   "lib/socialProviders.ts": [
     {
       "mutator": "StringLiteral",
@@ -338,7 +403,7 @@
         "an unset EXPO_PUBLIC_SOCIAL_LOGIN_ONLY keeps passwords either way."
       ]
     }
-  ]{% endif %}{% if cookiecutter.phone != "none" %},
+  ]{% endif %}{% if cookiecutter.phone != "excluded" %},
   "app/(authenticated)/profile/phone.tsx": [
     {
       "mutator": "ConditionalExpression",

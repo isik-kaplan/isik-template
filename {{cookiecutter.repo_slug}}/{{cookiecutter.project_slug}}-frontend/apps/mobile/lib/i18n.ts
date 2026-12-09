@@ -22,6 +22,8 @@ function deviceLanguage(): Language {
 i18next.use(initReactI18next).init({
   lng: deviceLanguage(),
   fallbackLng: 'en',
+  // A string left blank is not translated yet: English shows, or the key without English.
+  returnEmptyString: false,
   resources: { en: { translation: en } },
   interpolation: { escapeValue: false },
 })

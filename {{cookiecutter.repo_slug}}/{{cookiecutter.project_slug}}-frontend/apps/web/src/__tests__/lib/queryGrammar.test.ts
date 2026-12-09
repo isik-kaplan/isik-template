@@ -5,7 +5,9 @@ import { describe, expect, it } from 'vitest'
 describe('queryGrammar', () => {
   it("reads a resource's declared fields, and none for a resource it does not know", () => {
     expect(Object.keys(fieldsOf('users'))).toEqual(['is_active', 'is_staff', 'is_superuser'])
+{%- if cookiecutter.oauth_provider != "excluded" %}
     expect(fieldsOf('applicationReviews').approval.values).toEqual(['approved', 'disabled', 'pending', 'withdrawn'])
+{%- endif %}
     expect(fieldsOf('nothing')).toEqual({})
   })
 

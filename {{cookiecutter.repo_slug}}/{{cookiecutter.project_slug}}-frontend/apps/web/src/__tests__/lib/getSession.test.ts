@@ -8,7 +8,7 @@ const requestOriginMock = vi.fn((_headers: Headers) => 'http://api.example.test'
 
 vi.mock('next/headers', () => ({ headers: () => headersMock() }))
 vi.mock('next/navigation', () => ({ redirect: vi.fn(), unstable_rethrow: vi.fn() }))
-vi.mock('@/lib/requestOrigin', () => ({ requestOrigin: (headers: Headers) => requestOriginMock(headers) }))
+vi.mock('@/lib/requestOrigin', () => ({ fetchOrigin: (headers: Headers) => requestOriginMock(headers) }))
 vi.mock('@{{ cookiecutter.repo_slug }}/auth-api', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   AuthApi: vi.fn().mockImplementation(() => ({ session: sessionMock })),
@@ -34,7 +34,9 @@ describe('getSession', () => {
 
     expect(await getSessionState()).toEqual({
       session: { user: { id: '1', username: 'jane', email: 'j@test.test' } },
+{%- if cookiecutter.social_login != "excluded" %}
       pendingProviderSignup: false,
+{%- endif %}
       pendingMfaTypes: null,
       language: 'en',
     })
@@ -101,6 +103,8 @@ describe('getSession', () => {
     expect(await getSession()).toBeNull()
   })
 
+{%- if cookiecutter.social_login != "excluded" %}
+
   it('reports a pending provider signup from the refusal flows', async () => {
     sessionMock.mockResolvedValue({
       error: { data: { flows: [{ id: 'login' }, { id: 'provider_signup' }] } },
@@ -109,11 +113,16 @@ describe('getSession', () => {
 
     expect(await getSessionState()).toEqual({
       session: null,
+{%- if cookiecutter.social_login != "excluded" %}
       pendingProviderSignup: true,
+{%- endif %}
       pendingMfaTypes: null,
       language: 'en',
     })
   })
+{%- endif %}
+
+{%- if cookiecutter.social_login != "excluded" %}
 
   it('does not report a pending provider signup for an unrelated flow', async () => {
     sessionMock.mockResolvedValue({ error: { data: { flows: [{ id: 'something_else' }] } } })
@@ -121,11 +130,16 @@ describe('getSession', () => {
 
     expect(await getSessionState()).toEqual({
       session: null,
+{%- if cookiecutter.social_login != "excluded" %}
       pendingProviderSignup: false,
+{%- endif %}
       pendingMfaTypes: null,
       language: 'en',
     })
   })
+{%- endif %}
+
+{%- if cookiecutter.social_login != "excluded" %}
 
   it('does not report a pending provider signup when there is no error at all', async () => {
     sessionMock.mockResolvedValue({ error: undefined })
@@ -133,11 +147,16 @@ describe('getSession', () => {
 
     expect(await getSessionState()).toEqual({
       session: null,
+{%- if cookiecutter.social_login != "excluded" %}
       pendingProviderSignup: false,
+{%- endif %}
       pendingMfaTypes: null,
       language: 'en',
     })
   })
+{%- endif %}
+
+{%- if cookiecutter.social_login != "excluded" %}
 
   it('does not report a pending provider signup when the refusal has no data', async () => {
     sessionMock.mockResolvedValue({ error: {} })
@@ -145,11 +164,16 @@ describe('getSession', () => {
 
     expect(await getSessionState()).toEqual({
       session: null,
+{%- if cookiecutter.social_login != "excluded" %}
       pendingProviderSignup: false,
+{%- endif %}
       pendingMfaTypes: null,
       language: 'en',
     })
   })
+{%- endif %}
+
+{%- if cookiecutter.social_login != "excluded" %}
 
   it('does not report a pending provider signup when the refusal has no flows', async () => {
     sessionMock.mockResolvedValue({ error: { data: {} } })
@@ -157,11 +181,14 @@ describe('getSession', () => {
 
     expect(await getSessionState()).toEqual({
       session: null,
+{%- if cookiecutter.social_login != "excluded" %}
       pendingProviderSignup: false,
+{%- endif %}
       pendingMfaTypes: null,
       language: 'en',
     })
   })
+{%- endif %}
 
   it('reports the factors a login still owes when a second-factor challenge is pending', async () => {
     sessionMock.mockResolvedValue({
@@ -171,7 +198,9 @@ describe('getSession', () => {
 
     expect(await getSessionState()).toEqual({
       session: null,
+{%- if cookiecutter.social_login != "excluded" %}
       pendingProviderSignup: false,
+{%- endif %}
       pendingMfaTypes: ['totp', 'recovery_codes'],
       language: 'en',
     })
@@ -183,7 +212,9 @@ describe('getSession', () => {
 
     expect(await getSessionState()).toEqual({
       session: null,
+{%- if cookiecutter.social_login != "excluded" %}
       pendingProviderSignup: false,
+{%- endif %}
       pendingMfaTypes: null,
       language: 'en',
     })
@@ -191,15 +222,6 @@ describe('getSession', () => {
   })
 
   describe('redirectIfAuthenticated', () => {
-    it('redirects to complete-signup when a provider signup is pending', async () => {
-      sessionMock.mockResolvedValue({ error: { data: { flows: [{ id: 'provider_signup' }] } } })
-      const { redirectIfAuthenticated } = await freshGetSession()
-
-      await redirectIfAuthenticated()
-
-      expect(redirect).toHaveBeenCalledWith('/auth/complete-signup')
-    })
-
     it('redirects to "/" by default when already logged in', async () => {
       sessionMock.mockResolvedValue({ data: { data: { user: { id: '1', username: 'jane', email: 'j@test.test' } } } })
       const { redirectIfAuthenticated } = await freshGetSession()
@@ -226,6 +248,17 @@ describe('getSession', () => {
 
       expect(redirect).not.toHaveBeenCalled()
     })
+{%- if cookiecutter.social_login != "excluded" %}
+
+    it('redirects to complete-signup when a provider signup is pending', async () => {
+      sessionMock.mockResolvedValue({ error: { data: { flows: [{ id: 'provider_signup' }] } } })
+      const { redirectIfAuthenticated } = await freshGetSession()
+
+      await redirectIfAuthenticated()
+
+      expect(redirect).toHaveBeenCalledWith('/auth/complete-signup')
+    })
+{%- endif %}
   })
 
   describe('requireSession', () => {
@@ -236,6 +269,7 @@ describe('getSession', () => {
       expect(await requireSession()).toEqual({ user: { id: '1', username: 'jane', email: 'j@test.test' } })
       expect(redirect).not.toHaveBeenCalled()
     })
+{%- if cookiecutter.social_login != "excluded" %}
 
     it('redirects to complete-signup, not the login page, when a provider signup is pending', async () => {
       sessionMock.mockResolvedValue({ error: { data: { flows: [{ id: 'provider_signup' }] } } })
@@ -245,6 +279,7 @@ describe('getSession', () => {
 
       expect(redirect).toHaveBeenCalledWith('/auth/complete-signup')
     })
+{%- endif %}
 
     it('redirects to the default login path when not logged in', async () => {
       sessionMock.mockResolvedValue({ error: { data: {} } })

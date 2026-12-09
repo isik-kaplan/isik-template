@@ -90,6 +90,23 @@
       "draggable": true,
       "group": "block",
       "inline": false
+    },
+    "variable": {
+      "atom": true,
+      "attrs": {
+        "name": {
+          "default": null
+        },
+        "source": {
+          "default": null
+        },
+        "value": {
+          "default": null
+        }
+      },
+      "group": "inline",
+      "inline": true,
+      "selectable": true
     }
   },
   "marks": {

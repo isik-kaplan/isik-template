@@ -9,9 +9,46 @@ export function applicationsAreOn(): boolean {
   return CONFIG.OAUTH_PROVIDER.MODE !== 'off'
 }
 
-/** Who reads everybody's account - the backend's `may_see_every_account`, for a person in a session. */
+{% if cookiecutter.personal_access_tokens != "excluded" %}/** Whether people may make personal access tokens - the backend's PERSONAL_ACCESS_TOKENS__ENABLED. */
+export function personalAccessTokensAreOn(): boolean {
+  return CONFIG.PERSONAL_ACCESS_TOKENS.ENABLED
+}
+
+{% endif %}/** Whether people are asked for a second factor at all - the backend's MFA__ENABLED. */
+export function mfaIsOn(): boolean {
+  return CONFIG.MFA.ENABLED
+}
+
+{% if cookiecutter.impersonation != "excluded" %}/** Whether `me` may sign in as `person` - the backend's MayImpersonate and the plain half of its refusals: never
+ *  themselves, the deactivated or a superuser. Whom else they may not, the backend says before asking for proof. */
+export function mayImpersonate(me: Me, person: ApiType<'ManagedUser'>): boolean {
+  return (
+    CONFIG.IMPERSONATION.ENABLED &&
+    me.permissions.includes('users:impersonate:user') &&
+    person.id !== me.id &&
+    person.is_active === true &&
+    person.is_superuser !== true
+  )
+}
+
+{% endif %}/** Who reads everybody's account - the backend's `may_see_every_account`, for a person in a session. */
 export function maySeePeople(me: Me): boolean {
   return me.is_staff || me.permissions.includes('users:manage:user')
+}
+
+/** Holders of `users:manage:user` - the backend's MayManageUsers, for a change. */
+export function mayManagePeople(me: Me): boolean {
+  return me.is_superuser || me.permissions.includes('users:manage:user')
+}
+
+/** Whether `me` may delete `person`'s account - the backend's MayDeleteUsers and its refusals: never their own, and
+ *  a superuser's only by a superuser. */
+export function mayDeletePerson(me: Me, person: ApiType<'ManagedUser'>): boolean {
+  return (
+    (me.is_superuser || me.permissions.includes('users:delete:user')) &&
+    person.id !== me.id &&
+    (person.is_superuser !== true || me.is_superuser)
+  )
 }
 
 /** Superusers, while there are applications - the backend's MayReviewApplications. */
@@ -39,7 +76,7 @@ export function maySeeScheduledTasks(me: Me): boolean {
   return me.is_staff || mayRunScheduledTasks(me)
 }
 
-/** Holders of `documents:manage:legal` - the backend's MayManageDocuments, for a change. */
+{% if cookiecutter.legal_documents != "excluded" %}/** Holders of `documents:manage:legal` - the backend's MayManageDocuments, for a change. */
 export function mayManageDocuments(me: Me): boolean {
   return me.is_superuser || me.permissions.includes('documents:manage:legal')
 }
@@ -49,10 +86,54 @@ export function maySeeDocuments(me: Me): boolean {
   return me.is_staff || mayManageDocuments(me)
 }
 
+{% endif %}/** Holders of `attachments:manage:attachment` - the backend's MayManageAttachments, for a change. */
+export function mayManageAttachments(me: Me): boolean {
+  return me.is_superuser || me.permissions.includes('attachments:manage:attachment')
+}
+
+/** Staff read every file and library without the permission to change one. */
+export function maySeeAttachments(me: Me): boolean {
+  return me.is_staff || mayManageAttachments(me)
+}
+
 /** Changing a group is a grant to everybody in it - the backend's may_grant. */
 export function mayChangeGroups(me: Me): boolean {
   return me.is_superuser || (me.is_staff && me.permissions.includes('users:grant:rights'))
 }
+
+/** Staff, superusers and holders of `features:grant:feature` - the backend's MayGrantFeatures, for reading. */
+export function maySeeFeatures(me: Me): boolean {
+  return me.is_staff || me.is_superuser || me.permissions.includes('features:grant:feature')
+}
+
+/** Holders of `features:grant:feature` - the backend's MayGrantFeatures, for a grant, a revoke, a force. */
+export function mayGrantFeatures(me: Me): boolean {
+  return me.is_superuser || me.permissions.includes('features:grant:feature')
+}
+
+/** Staff and superusers - the backend's StaffOnly, which the notification policies and support sessions use. */
+export function isStaff(me: Me): boolean {
+  return me.is_staff || me.is_superuser
+}
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
+
+/** Staff, and whoever manages accounts, while there are tokens - the backend's MayRevokeTokens, for reading. */
+export function maySeeEveryToken(me: Me): boolean {
+  return personalAccessTokensAreOn() && (isStaff(me) || me.permissions.includes('users:manage:user'))
+}
+
+/** Whoever manages accounts - the backend's MayRevokeTokens, for a revoke. */
+export function mayRevokeTokens(me: Me): boolean {
+  return me.is_superuser || me.permissions.includes('users:manage:user')
+}
+{%- endif %}
+{%- if cookiecutter.impersonation != "excluded" %}
+
+/** Staff, while support may sign in as people at all - the backend's StaffOnly on support sessions. */
+export function maySeeSupportSessions(me: Me): boolean {
+  return CONFIG.IMPERSONATION.ENABLED && isStaff(me)
+}
+{%- endif %}
 
 /** Whoever has any part of the admin to see. */
 export function mayEnterAdmin(me: Me): boolean {
@@ -61,28 +142,63 @@ export function mayEnterAdmin(me: Me): boolean {
     mayReviewApplications(me) ||
     maySeeSiteSettings(me) ||
     maySeeScheduledTasks(me) ||
-    maySeeDocuments(me)
+{%- if cookiecutter.legal_documents != "excluded" %}
+    maySeeDocuments(me) ||
+{%- endif %}
+    maySeeAttachments(me) ||
+    maySeeFeatures(me){% if cookiecutter.webhooks != "excluded" %} ||
+    maySeeEveryWebhook(me){% endif %}
   )
 }
+{%- if cookiecutter.webhooks != "excluded" %}
+
+/** Whether there are webhooks at all - the backend's WEBHOOKS__ENABLED. */
+export function webhooksAreOn(): boolean {
+  return CONFIG.WEBHOOKS.ENABLED
+}
+{%- endif %}
 {%- if cookiecutter.webhooks == "staff" %}
 
 /** Holders of `notifications:manage:webhook_endpoint` - the backend's MayManageEndpoints, for a change. */
 export function mayChangeWebhooks(me: Me): boolean {
-  return me.is_superuser || me.permissions.includes('notifications:manage:webhook_endpoint')
+  return webhooksAreOn() && (me.is_superuser || me.permissions.includes('notifications:manage:webhook_endpoint'))
 }
 
 /** Staff see the deployment's endpoints, which receive everybody's notices, without the permission to change them. */
 export function maySeeWebhooks(me: Me): boolean {
-  return me.is_staff || mayChangeWebhooks(me)
+  return webhooksAreOn() && (me.is_staff || mayChangeWebhooks(me))
 }
 {%- elif cookiecutter.webhooks == "users" %}
 
-/** Anybody signed in: each person's endpoints receive only their own notices. */
+/** Anybody signed in, while there are webhooks: each person's endpoints receive only their own notices. */
 export function mayChangeWebhooks(_me: Me): boolean {
-  return true
+  return webhooksAreOn()
 }
 
 export function maySeeWebhooks(_me: Me): boolean {
-  return true
+  return webhooksAreOn()
+}
+{%- endif %}
+{%- if cookiecutter.webhooks == "staff" %}
+
+/** The deployment's endpoints in the admin: whoever sees them on their own page - the backend's MayManageEndpoints. */
+export function maySeeEveryWebhook(me: Me): boolean {
+  return maySeeWebhooks(me)
+}
+
+/** Holders of `notifications:manage:webhook_endpoint` unpark an endpoint and retry a delivery. */
+export function mayTendWebhooks(me: Me): boolean {
+  return mayChangeWebhooks(me)
+}
+{%- elif cookiecutter.webhooks == "users" %}
+
+/** Staff, while there are webhooks - the backend's StaffReadSuperusersChange, for reading everybody's endpoints. */
+export function maySeeEveryWebhook(me: Me): boolean {
+  return webhooksAreOn() && isStaff(me)
+}
+
+/** Superusers alone unpark somebody else's endpoint or retry what it was sent. */
+export function mayTendWebhooks(me: Me): boolean {
+  return webhooksAreOn() && me.is_superuser
 }
 {%- endif %}

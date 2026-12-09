@@ -177,8 +177,12 @@ describe('SettingsList', () => {
       />
     )
 
-    expect(screen.getByText('Your settings')).toBeTruthy()
-    expect(screen.getByText('Your features')).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Your settings' }).textContent).toContain(
+      'These apply to your account only.'
+    )
+    expect(screen.getByRole('region', { name: 'Your features' }).textContent).toContain(
+      'Extras staff have given your account.'
+    )
     // Each in its own line, not run into the label.
     expect(screen.getByText('How many days a new token works for.').className).toContain('text-muted-foreground')
     expect(

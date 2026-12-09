@@ -36,6 +36,7 @@ describe('ProfileDetails', () => {
     expect(valueOf('First name')).toBe('Jane')
     expect(valueOf('Last name')).toBe('Not set')
     expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.getByRole('region', { name: 'Profile' }).textContent).toContain("How you're named and reached.")
   })
 
   it('shows the form on Edit and the saved names once it saves', async () => {

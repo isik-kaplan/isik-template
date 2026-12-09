@@ -1,6 +1,6 @@
 import { SessionsList } from '@/components/app-auth/SessionsList'
 
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import Cookies from 'js-cookie'
 import { toast } from 'sonner'
@@ -48,6 +48,9 @@ describe('SessionsList', () => {
     expect(within(firstRow).getByText('This device')).toBeTruthy()
     expect(within(secondRow).getByText('Unknown device')).toBeTruthy()
     expect(within(secondRow).queryByText('This device')).toBeNull()
+    expect(screen.getByRole('region', { name: 'Signed-in devices' }).textContent).toContain(
+      "Sign out anywhere you don't recognise."
+    )
   })
 
   it('titles the device name with the raw user agent string, when there is one', () => {
@@ -95,6 +98,26 @@ describe('SessionsList', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(1)
     const [request] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls.at(-1) as [Request]
     expect(await (request as Request).json()).toEqual({ sessions: [otherSession.id] })
+  })
+
+  it('ends, on the way back from proving it is them, exactly the session the person asked for, and once', async () => {
+    globalThis.fetch = vi.fn(async () => jsonResponse(200, { status: 200, data: [currentSession] }))
+    const pending = { token: 't', name: 'sessions:end', path: '/profile/sessions', at: Date.now() }
+    sessionStorage.setItem(
+      'pending-act',
+      JSON.stringify({ ...pending, args: { ids: [otherSession.id], others: false } })
+    )
+    window.history.replaceState(null, '', '/profile/sessions?resume=t')
+
+    render(<SessionsList initialSessions={[currentSession, otherSession]} />)
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Signed out of that device.'))
+    const ends = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls
+      .map(([request]) => request as Request)
+      .filter((request) => request.method === 'DELETE')
+    expect(ends).toHaveLength(1)
+    expect(await ends[0].json()).toEqual({ sessions: [otherSession.id] })
+    window.history.replaceState(null, '', '/')
   })
 
   it('shows a pending, disabled state on the row being revoked and disables the others-button too', async () => {
@@ -161,4 +184,14 @@ describe('SessionsList', () => {
 
     expect(toast.error).toHaveBeenCalledWith('Unable to sign out of that device.')
   })
+{%- if cookiecutter.impersonation != "excluded" %}
+
+  it('marks the session support is signed in as them in, with who', () => {
+    const supportBy = { 2: 'Alice' }
+    render(<SessionsList initialSessions={[currentSession, otherSession]} supportBy={supportBy} />)
+
+    expect(screen.getByText('Support session by Alice').closest('li')?.textContent).toContain('10.0.0.1')
+    expect(screen.getAllByText(/Support session by/)).toHaveLength(1)
+  })
+{%- endif %}
 })

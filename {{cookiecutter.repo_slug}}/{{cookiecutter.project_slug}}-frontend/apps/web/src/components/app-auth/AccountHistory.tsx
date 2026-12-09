@@ -3,6 +3,7 @@ import { filtersFor } from '@/components/app/Filters/filterSpec'
 import type { Asked } from '@/components/app/Filters/filterSpec'
 import { emptyLine, pagedQueryFrom } from '@/components/app/Filters/paging'
 import { ResourcePaginator } from '@/components/app/ResourcePaginator'
+import { SettingsPanel, SettingsPanelBody, SettingsRows } from '@/components/app/SettingsPanel'
 
 import { sUseTranslation } from '@/i18n'
 import { getLanguage } from '@/lib/getSession'
@@ -40,20 +41,24 @@ export async function AccountHistory({ userId, asked }: { userId: string; asked:
   const when = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })
 
   return (
-    <section className="flex flex-col gap-4 border-t border-border pt-6">
-      <h2 className="text-sm font-semibold">{t('auth:profileHistoryTitle')}</h2>
-      <ResourceFilters specs={specs} />
+    <SettingsPanel
+      title={t('auth:profileHistoryTitle')}
+      description={t('auth:profileHistoryPanelHint')}
+      actions={<ResourceFilters specs={specs} />}
+    >
       {events.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {emptyLine(specs, asked, t('auth:profileHistoryEmpty'), t('auth:profileHistoryNoMatches'))}
-        </p>
+        <SettingsPanelBody>
+          <p className="text-sm text-muted-foreground">
+            {emptyLine(specs, asked, t('auth:profileHistoryEmpty'), t('auth:profileHistoryNoMatches'))}
+          </p>
+        </SettingsPanelBody>
       ) : (
-        <ul className="divide-y divide-border text-sm">
+        <SettingsRows className="text-sm">
           {events.map((event) => {
             // The API document types `changes` and `action` as plain JSON and string.
             const changed = changedFields(event.changes as Record<string, unknown> | null, fields)
             return (
-              <li key={event.event_id} className="flex flex-col gap-0.5 py-3 first:pt-0 last:pb-0">
+              <li key={event.event_id} className="flex flex-col gap-0.5 px-5 py-3">
                 <div className="flex justify-between gap-4">
                   <span className="font-medium">{actions[event.action as keyof typeof actions]}</span>
                   <time dateTime={event.event_created_at} className="text-muted-foreground">
@@ -63,12 +68,19 @@ export async function AccountHistory({ userId, asked }: { userId: string; asked:
                 {event.action === 'update' && changed.length > 0 && (
                   <span className="text-muted-foreground">{changed.join(', ')}</span>
                 )}
+{%- if cookiecutter.impersonation != "excluded" %}
+                {event.support_by && (
+                  <span className="text-muted-foreground">
+                    {t('auth:profileHistoryBySupport', { name: event.support_by })}
+                  </span>
+                )}
+{%- endif %}
               </li>
             )
           })}
-        </ul>
+        </SettingsRows>
       )}
-      {paginator}
-    </section>
+      {paginator && <div className="border-t border-border px-5 py-3">{paginator}</div>}
+    </SettingsPanel>
   )
 }

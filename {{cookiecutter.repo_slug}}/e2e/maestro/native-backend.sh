@@ -50,7 +50,7 @@ export {{ cookiecutter.config_prefix }}__EMAIL__BACKEND=smtp
 export {{ cookiecutter.config_prefix }}__EMAIL__SMTP__HOST=127.0.0.1
 export {{ cookiecutter.config_prefix }}__EMAIL__SMTP__PORT=1025
 export {{ cookiecutter.config_prefix }}__EMAIL__SMTP__USE_TLS=false
-{%- if cookiecutter.phone != "none" %}
+{%- if cookiecutter.phone != "excluded" %}
 export {{ cookiecutter.config_prefix }}__SMS__BACKEND=file
 export {{ cookiecutter.config_prefix }}__SMS__FILE_PATH="$state/sms/messages.jsonl"
 {%- endif %}

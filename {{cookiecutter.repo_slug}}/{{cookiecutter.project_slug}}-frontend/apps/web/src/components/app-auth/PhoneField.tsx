@@ -5,7 +5,7 @@ import type React from 'react'
 import { Input } from '@/components/base/input'
 import { Label } from '@/components/base/label'
 
-import { PHONE } from '@/config/phone'
+import { phoneRequirement } from '@/config/phone'
 import { useClientTranslation } from '@/i18n/client'
 import type { Translate } from '@/i18n/config'
 import { E164 } from '@/lib/phone'
@@ -15,7 +15,7 @@ import { z } from 'zod'
 /** Required, optional, or never shown and so always empty, as the project's phone option says. */
 export function phoneSchema(t: Translate) {
   const phone = z.string().regex(E164, t('auth:validationPhoneInvalid'))
-  return PHONE === 'required' ? phone : phone.or(z.literal(''))
+  return phoneRequirement() === 'required' ? phone : phone.or(z.literal(''))
 }
 
 /** Only what the form should send: an empty optional number is no number. */
@@ -31,11 +31,11 @@ export type PhoneFieldProps = {
 
 export function PhoneField({ value, error, onChange }: PhoneFieldProps) {
   const { t } = useClientTranslation(['auth'])
-  if (PHONE === 'none') return null
+  if (phoneRequirement() === 'none') return null
   return (
     <div className="flex flex-col gap-2">
       <Label htmlFor="phone">
-        {PHONE === 'required' ? t('auth:signupPhoneLabel') : t('auth:signupPhoneOptionalLabel')}
+        {phoneRequirement() === 'required' ? t('auth:signupPhoneLabel') : t('auth:signupPhoneOptionalLabel')}
       </Label>
       <Input
         id="phone"

@@ -1,5 +1,8 @@
+import { useState } from 'react'
+
 import { CommandPalette } from '@/components/app-search/CommandPalette'
-import { RemoteCombobox, type RemotePage, pageOf } from '@/components/app/RemoteCombobox'
+import { RemoteCombobox, type RemoteOption, type RemotePage, pageOf } from '@/components/app/RemoteCombobox'
+import { RemoteMultiPicker } from '@/components/app/RemoteMultiPicker'
 
 import { backend, world } from '../../support/backend'
 import { freshDom } from '../../support/dom'
@@ -13,7 +16,10 @@ vi.mock('@/config/public', () => ({
   CONFIG: {
     DOMAIN: 'test-project.test',
     OAUTH_PROVIDER: { MODE: 'approval' },
-    SOCIAL_LOGIN: { PROVIDERS: [], ICONS: [], ADMIN_ONLY: [] },
+    WEBHOOKS: { ENABLED: true },
+{%- if cookiecutter.social_login != "excluded" %}
+    SOCIAL_LOGIN: { ENABLED: true, PROVIDERS: [], ICONS: [], ADMIN_ONLY: [] },
+{%- endif %}
   },
 }))
 
@@ -192,6 +198,50 @@ describe('a combobox that searches the server', () => {
     await settle(200)
     expect(screen.queryByRole('listbox')).toBeNull()
   })
+})
+
+// Holds what is chosen, as a form would.
+function Picker({ held, search }: { held: RemoteOption[]; search: (term: string) => Promise<RemotePage> }) {
+  const [chosen, setChosen] = useState(held)
+  return (
+    <RemoteMultiPicker
+      label="Groups"
+      chosen={chosen}
+      onChange={setChosen}
+      search={search}
+      addLabel="Add a group"
+      removeLabel={(name) => `Take out of ${name}`}
+      labels={MULTI_LABELS}
+    />
+  )
+}
+const MULTI_LABELS = { placeholder: 'Search', searching: 'Searching', empty: 'None', more: 'More' }
+
+describe('a field holding several rows the server is searched for', () => {
+  // One property per pick: nothing, a row not yet held, or one held already.
+  for (const pick of ['nothing', 'a new row', 'a held row'] as const)
+    test.prop([someOptions, someOptions])(
+      `adds a row picked once, under the name it was offered by, keeping the rest: ${pick}`,
+      async (held, offered) => {
+        freshDom()
+        const fresh = offered.filter((option) => !held.some((each) => each.value === option.value))
+        // A row nobody holds, made up where every one offered is held already.
+        const unheld = fresh.length ? fresh : [{ value: 'n1', label: 'Nova' }]
+        const found = pick === 'a held row' ? [held[0], ...fresh] : unheld
+        render(<Picker held={held} search={async () => ({ options: found, hasMore: false })} />)
+        fireEvent.focus(screen.getByRole('combobox'))
+        await settle(300)
+        const choice = screen.getAllByRole('option')[pick === 'nothing' ? 0 : 1]
+        fireEvent.mouseDown(choice)
+        fireEvent.click(choice)
+
+        const chips = screen
+          .getAllByRole('button', { name: /^Take out of / })
+          .map((chip) => chip.getAttribute('aria-label'))
+        const expected = pick === 'a new row' ? [...held, found[0]] : held
+        expect(chips).toEqual(expected.map((option) => `Take out of ${option.label}`))
+      }
+    )
 })
 
 describe('the command palette', () => {

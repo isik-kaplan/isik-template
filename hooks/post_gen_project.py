@@ -17,6 +17,11 @@ ICON = {{ cookiecutter.icon|tojson }}
 INCLUDE_MOBILE = {{ cookiecutter.include_mobile }}
 WEBHOOKS = {{ cookiecutter.webhooks|tojson }}
 PHONE = {{ cookiecutter.phone|tojson }}
+OAUTH_PROVIDER = {{ cookiecutter.oauth_provider|tojson }}
+PERSONAL_ACCESS_TOKENS = {{ cookiecutter.personal_access_tokens|tojson }}
+IMPERSONATION = {{ cookiecutter.impersonation|tojson }}
+SOCIAL_LOGIN = {{ cookiecutter.social_login|tojson }}
+CONFIG_PREFIX = {{ cookiecutter.config_prefix|tojson }}
 # Which legal documents signing up agrees to, by the answer that chose them, each with its title.
 LEGAL_TITLES = {"terms-of-service": "Terms of Service", "privacy-policy": "Privacy Policy"}
 LEGAL_CHOICES = {
@@ -24,8 +29,10 @@ LEGAL_CHOICES = {
     "terms": ["terms-of-service"],
     "privacy": ["privacy-policy"],
     "none": [],
+    "excluded": [],
 }
-LEGAL_SLUGS = LEGAL_CHOICES[{{ cookiecutter.legal_documents|tojson }}]
+LEGAL_DOCUMENTS = {{ cookiecutter.legal_documents|tojson }}
+LEGAL_SLUGS = LEGAL_CHOICES[LEGAL_DOCUMENTS]
 
 
 AUTHOR_NAME = {{ cookiecutter.author_name|tojson }}
@@ -142,6 +149,8 @@ def regenerate_web_i18n_config(web_namespaces: list[str]) -> None:
         + "export function getConfig(ns?: Namespace[], lng: Language = 'en'): InitOptions {\n"
         + "  return {\n"
         + "    fallbackLng: 'en',\n"
+        + "    // A string left blank is not translated yet: English shows, or the key without English.\n"
+        + "    returnEmptyString: false,\n"
         + "    lng,\n"
         + "    ns: ns ?? namespaces,\n"
         + "    resources,\n"
@@ -190,6 +199,8 @@ def regenerate_mobile_i18n() -> None:
         + "i18next.use(initReactI18next).init({\n"
         + "  lng: deviceLanguage(),\n"
         + "  fallbackLng: 'en',\n"
+        + "  // A string left blank is not translated yet: English shows, or the key without English.\n"
+        + "  returnEmptyString: false,\n"
         + "  resources: {\n"
         + resources_entries
         + "\n  },\n"
@@ -220,7 +231,9 @@ def launch_checklist() -> str:
         title = step[len("- [ ] [") : step.index("](")]
         lines.append(f"  [ ] {title}{step[step.index(')') + 1 :]}")
         if title == "Legal documents":
-            if not LEGAL_SLUGS:
+            if LEGAL_DOCUMENTS == "excluded":
+                lines[-1] += " - excluded: there is no documents app"
+            elif not LEGAL_SLUGS:
                 lines[-1] += " - none: signup asks no one to agree to anything"
             for slug in LEGAL_SLUGS:
                 lines.append(
@@ -260,8 +273,80 @@ def generate_lock_files() -> list[str]:
     return warnings
 
 
+def write_development_signing_key() -> str | None:
+    """A provider generated on needs a key to sign id_tokens before it starts at all: .env.example gets one for
+    development, as it has its other local-insecure secrets, and setup.sh makes a fresh one for a real deployment.
+    Returns a warning when openssl isn't there to make it."""
+    if OAUTH_PROVIDER in ("off", "excluded"):
+        return None
+    if shutil.which("openssl") is None:
+        return "openssl not found - set OAUTH_PROVIDER__SIGNING_KEY in .env before starting the backend."
+    made = subprocess.run(
+        ["openssl", "genpkey", "-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:2048"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    # One line, its breaks spelled \n, which the backend reads back.
+    key = made.stdout.strip().replace("\n", "\\n")
+    name = f"{CONFIG_PREFIX}__OAUTH_PROVIDER__SIGNING_KEY"
+    example = Path(".env.example")
+    written = f'# Development only: setup.sh makes a new one for a real deployment.\n{name}="{key}"\n'
+    example.write_text(example.read_text().replace(f"#{name}=\n", written, 1))
+    return None
+
+
+def remove_legal_documents() -> None:
+    """The documents app whole, and everything that shows, writes or agrees to a document. The attachments, the
+    storage disclosure and its page stay."""
+    shutil.rmtree(f"{PROJECT_SLUG}/apps/documents")
+    shutil.rmtree(f"{PROJECT_SLUG}/properties/documents")
+    web = f"{PROJECT_SLUG}-frontend/apps/web/src"
+    for screen in ("app/docs/legal", "app/admin/documents"):
+        shutil.rmtree(f"{web}/{screen}")
+        shutil.rmtree(f"{web}/__tests__/{screen}")
+    for module in (
+        "components/app-legal/LegalConsentNotice",
+        "components/app-legal/LegalTabsList",
+        "components/app-admin/LegalVersionEditor",
+        "components/app-admin/NewDraftButton",
+        "components/app-admin/VariablesPanel",
+    ):
+        os.remove(f"{web}/{module}.tsx")
+        os.remove(f"{web}/__tests__/{module}.test.tsx")
+    os.remove(f"{web}/components/app-legal/legalDocumentPage.tsx")
+    # The documents' pages alone render Markdown.
+    for module in ("components/app/Markdown.tsx", "lib/markdownHeadings.ts"):
+        os.remove(f"{web}/{module}")
+    os.remove(f"{web}/__tests__/components/app/Markdown.test.tsx")
+    os.remove(f"{web}/__tests__/lib/markdownHeadings.test.ts")
+    os.remove(f"{web}/lib/legalDocuments.ts")
+    os.remove(f"{web}/__tests__/lib/legalDocuments.test.ts")
+    os.remove(f"{web}/__tests__/support/legalDocuments.json")
+    os.remove("e2e/playwright/tests/legal/legal-pages.spec.ts")
+    if INCLUDE_MOBILE:
+        mobile = f"{PROJECT_SLUG}-frontend/apps/mobile"
+        for module in (
+            "lib/legalDocuments.ts",
+            "components/LegalConsentNotice.tsx",
+            "jest/legalDocuments.js",
+            "__tests__/lib/legalDocuments.test.ts",
+            "__tests__/components/LegalConsentNotice.test.tsx",
+            "__tests__/components/LegalConsentNotice.none.test.tsx",
+            "__tests__/components/LegalConsentNotice.longer-list.test.tsx",
+            "properties/components/legalList.property.tsx",
+        ):
+            os.remove(f"{mobile}/{module}")
+        # Its only test left is the documents' switch where phone and social login are excluded too.
+        if PHONE == "excluded" and SOCIAL_LOGIN == "excluded":
+            os.remove(f"{mobile}/properties/lib/switches.property.ts")
+
+
 def main() -> None:
-    write_legal_documents()
+    if LEGAL_DOCUMENTS == "excluded":
+        remove_legal_documents()
+    else:
+        write_legal_documents()
     # The one source every icon is drawn from; without one, the placeholder stays.
     if ICON:
         shutil.copyfile(os.path.expanduser(ICON), f"{PROJECT_SLUG}-frontend/packages/brand/icon.png")
@@ -269,18 +354,32 @@ def main() -> None:
     if not INCLUDE_MOBILE:
         shutil.rmtree(f"{PROJECT_SLUG}-frontend/apps/mobile")
     notification_api = f"{PROJECT_SLUG}/apps/notifications/api"
-    if WEBHOOKS == "none":
-        for module in ("viewsets/endpoint.py", "viewsets/delivery.py"):
+    if WEBHOOKS == "excluded":
+        for module in (
+            "viewsets/endpoint.py",
+            "viewsets/delivery.py",
+            "viewsets/staff_webhook_endpoint.py",
+            "viewsets/staff_webhook_delivery.py",
+            "serializers/staff_webhook_endpoint.py",
+            "serializers/staff_webhook_delivery.py",
+            "webhooks_switch.py",
+        ):
             os.remove(f"{notification_api}/{module}")
         os.remove(f"{PROJECT_SLUG}/apps/notifications/tests/test_webhooks.py")
+        os.remove(f"{PROJECT_SLUG}/apps/notifications/tests/test_staff_webhooks.py")
+        os.remove(f"{PROJECT_SLUG}/properties/notifications/test_staff_webhooks.py")
         web = f"{PROJECT_SLUG}-frontend/apps/web/src"
-        for screen in ("app/webhooks", "components/app-webhooks"):
+        for screen in ("app/webhooks", "app/admin/webhooks", "components/app-webhooks"):
             shutil.rmtree(f"{web}/{screen}")
             shutil.rmtree(f"{web}/__tests__/{screen}")
         os.remove(f"{PROJECT_SLUG}-frontend/apps/web/properties/browser/components/webhooks.property.tsx")
-    if PHONE == "none":
+    if PHONE == "excluded":
         os.remove(f"{PROJECT_SLUG}/apps/users/reauthentication/views/manage_phone.py")
+        os.remove(f"{PROJECT_SLUG}/apps/users/phone_switch.py")
+        os.remove(f"{PROJECT_SLUG}/apps/users/phone_check.py")
+        os.remove(f"{PROJECT_SLUG}/apps/users/tests/test_phone_check.py")
         os.remove(f"{PROJECT_SLUG}/apps/users/tests/test_phone.py")
+        os.remove(f"{PROJECT_SLUG}/apps/users/tests/test_phone_switch.py")
         os.remove(f"{PROJECT_SLUG}/properties/users/test_phone_adapter.py")
         web = f"{PROJECT_SLUG}-frontend/apps/web/src"
         for screen in ("app/auth/verify-phone", "app/profile/(tabs)/phone"):
@@ -308,11 +407,215 @@ def main() -> None:
                 "properties/app/signedIn/phone.property.tsx",
             ):
                 os.remove(f"{mobile}/{module}")
-    # The per-person endpoint limit is a feature only where each person registers their own.
+    if OAUTH_PROVIDER == "excluded":
+        shutil.rmtree(f"{PROJECT_SLUG}/apps/oauth_provider")
+        shutil.rmtree(f"{PROJECT_SLUG}/properties/oauth_provider")
+        # The reviewers are the applications' audience alone.
+        os.remove(f"{PROJECT_SLUG}/apps/notifications/audiences.py")
+        if PERSONAL_ACCESS_TOKENS == "excluded":
+            # A scope is what a token or an application is given; with neither, nothing names one.
+            shutil.rmtree(f"{PROJECT_SLUG}/apps/users/api/fields")
+            os.remove(f"{PROJECT_SLUG}/apps/users/api/serializers/delegatable_scope.py")
+            # MFA__PAUSE_TOKENS has no token to pause.
+            os.remove(f"{PROJECT_SLUG}/apps/users/token_pause.py")
+            os.remove(f"{PROJECT_SLUG}/apps/users/tests/test_token_pause.py")
+            # Its field class styles the token and application forms alone.
+            os.remove(f"{PROJECT_SLUG}-frontend/apps/web/src/components/app-applications/fieldClass.ts")
+        web = f"{PROJECT_SLUG}-frontend/apps/web"
+        for screen in (
+            "app/applications",
+            "app/admin/app-approvals",
+            "app/device",
+            "app/auth/oauth",
+            "app/profile/(tabs)/applications",
+            "components/app-device",
+        ):
+            shutil.rmtree(f"{web}/src/{screen}")
+            shutil.rmtree(f"{web}/src/__tests__/{screen}")
+        # The scope checklist stays: tokens, groups and people use it.
+        modules = [
+            *(
+                f"components/app-applications/{name}"
+                for name in (
+                    "ApplicationLifecycle",
+                    "ApplicationStatusBadge",
+                    "ApprovalPanel",
+                    "EditApplicationForm",
+                    "IssuedSecret",
+                    "RegisterApplication",
+                    "RegisterApplicationForm",
+                    "RotateSecretPanel",
+                )
+            ),
+            "components/app-auth/AuthorizedApplicationsList",
+            "components/app-auth/ConsentSignOut",
+        ]
+        for module in modules:
+            os.remove(f"{web}/src/{module}.tsx")
+            os.remove(f"{web}/src/__tests__/{module}.test.tsx")
+        for module in ("applicationGrant", "applicationApproval", "redirectUris"):
+            os.remove(f"{web}/src/lib/{module}.ts")
+            os.remove(f"{web}/src/__tests__/lib/{module}.test.ts")
+        os.remove(f"{web}/properties/browser/components/applications.property.tsx")
+        for spec in ("oauth-provider", "device-authorization"):
+            os.remove(f"e2e/playwright/tests/auth/{spec}.spec.ts")
+    # The per-person endpoint limit is a feature only where each person registers their own: the only feature there
+    # is to grant, so to sweep.
     if WEBHOOKS != "users":
         os.remove(f"{PROJECT_SLUG}/properties/notifications/test_endpoint_limit.py")
+        os.remove(f"{PROJECT_SLUG}/apps/features/tests/test_sweep.py")
+    # What hides a switched-off feature's grant or setting: webhooks' per person, and personal access tokens' lifetime.
+    if WEBHOOKS != "users" and PERSONAL_ACCESS_TOKENS == "excluded":
+        os.remove(f"{PROJECT_SLUG}/apps/features/visible.py")
+        os.remove(f"{PROJECT_SLUG}/apps/features/tests/test_visible.py")
+    if PERSONAL_ACCESS_TOKENS == "excluded":
+        users = f"{PROJECT_SLUG}/apps/users"
+        web = f"{PROJECT_SLUG}-frontend/apps/web"
+        # The tokens' own app holds their models and migrations: gone whole.
+        shutil.rmtree(f"{PROJECT_SLUG}/apps/tokens")
+        for module in (
+            "api/serializers/personal_access_token",
+            "api/viewsets/personal_access_token",
+            "api/serializers/staff_personal_access_token",
+            "api/serializers/picked_tokens",
+            "api/viewsets/staff_personal_access_token",
+            "api/permissions/may_revoke_tokens",
+            "tests/test_staff_personal_access_tokens_api",
+            "authentication",
+            "personal_access_tokens",
+            "schema",
+            "tests/test_personal_access_token_authentication",
+            "tests/test_personal_access_tokens_api",
+            "tests/test_token_lifetime",
+        ):
+            os.remove(f"{users}/{module}.py")
+        shutil.rmtree(f"{web}/src/app/profile/(tabs)/tokens")
+        shutil.rmtree(f"{web}/src/__tests__/app/profile/(tabs)/tokens")
+        # Staff's view of everybody's tokens goes with them.
+        shutil.rmtree(f"{web}/src/app/admin/tokens")
+        shutil.rmtree(f"{web}/src/__tests__/app/admin/tokens")
+        os.remove(f"{web}/src/components/app-admin/RevokeTokenButton.tsx")
+        os.remove(f"{web}/src/__tests__/components/app-admin/RevokeTokenButton.test.tsx")
+        os.remove(f"{web}/src/components/app-admin/TokensBulkActions.tsx")
+        for module in ("PersonalAccessTokenForm", "PersonalAccessTokensList"):
+            os.remove(f"{web}/src/components/app-auth/{module}.tsx")
+            os.remove(f"{web}/src/__tests__/components/app-auth/{module}.test.tsx")
+        os.remove(f"{web}/properties/browser/components/tokens.property.tsx")
+        os.remove("e2e/playwright/tests/profile/personal-access-tokens.spec.ts")
+    if SOCIAL_LOGIN == "excluded":
+        users = f"{PROJECT_SLUG}/apps/users"
+        for module in (
+            "social_login",
+            "adapters/social_account",
+            "backends/superusers_only_without_passwords",
+            "reauthentication/forms/prove_with_provider",
+            "reauthentication/views/manage_providers",
+            "reauthentication/views/prove_with_provider",
+            "reauthentication/views/provider_token",
+            "reauthentication/views/redirect_to_provider",
+            "tests/test_social_login",
+            "tests/test_social_login_only",
+            "tests/test_social_login_switch",
+            "tests/test_reauthentication_provider",
+        ):
+            os.remove(f"{users}/{module}.py")
+        # test_reauthentication_proof covers with_query, which only the provider redirect uses.
+        for module in ("test_proving_with_a_provider", "test_social_login_only", "test_reauthentication_proof"):
+            os.remove(f"{PROJECT_SLUG}/properties/users/{module}.py")
+        shutil.rmtree(f"{PROJECT_SLUG}/templates/socialaccount")
+        web = f"{PROJECT_SLUG}-frontend/apps/web"
+        for screen in (
+            "app/auth/callback-complete",
+            "app/auth/complete-signup",
+            "app/auth/provider-error",
+            "app/profile/(tabs)/connections",
+        ):
+            shutil.rmtree(f"{web}/src/{screen}")
+            os.remove(f"{web}/src/__tests__/{screen}.test.tsx")
+        for name in (
+            "SocialLoginButtons",
+            "SocialLoginSection",
+            "SeparatorWithText",
+            "ConnectionsList",
+            "ProviderIcon",
+            "CompleteSignupForm",
+        ):
+            os.remove(f"{web}/src/components/app-auth/{name}.tsx")
+            os.remove(f"{web}/src/__tests__/components/app-auth/{name}.test.tsx")
+        os.remove(f"{web}/src/components/app-auth/icons/brands.tsx")
+        # The divider above the providers was the only use of the base separator.
+        os.remove(f"{web}/src/components/base/separator.tsx")
+        os.remove(f"{web}/src/__tests__/components/base/separator.test.tsx")
+        for module in ("socialProviders", "passwords"):
+            os.remove(f"{web}/src/lib/{module}.ts")
+            os.remove(f"{web}/src/__tests__/lib/{module}.test.ts")
+        os.remove(f"{web}/properties/browser/components/socialLogin.property.tsx")
+        mobile = f"{PROJECT_SLUG}-frontend/apps/mobile"
+        if os.path.isdir(mobile):
+            for module in (
+                "lib/socialProviders.ts",
+                "lib/nativeSignIn.ts",
+                "components/SocialLoginButtons.tsx",
+                "app/complete-signup.tsx",
+                "app/(authenticated)/profile/connections.tsx",
+                "__tests__/lib/socialProviders.test.ts",
+                "__tests__/lib/nativeSignIn.test.ts",
+                "__tests__/components/SocialLoginButtons.test.tsx",
+                "__tests__/app/complete-signup.test.tsx",
+                "__tests__/app/(authenticated)/profile/connections.test.tsx",
+                "properties/app/auth/complete-signup.property.tsx",
+                "properties/app/auth/social-login.property.tsx",
+                "properties/app/signedIn/connections.property.tsx",
+            ):
+                os.remove(f"{mobile}/{module}")
+        for spec in ("auth/social-login", "profile/connections", "profile/reauthentication-social"):
+            os.remove(f"e2e/playwright/tests/{spec}.spec.ts")
+        # The test identity provider those specs signed in at.
+        os.remove("e2e/docker-compose.authentik-for-e2e.yml")
+        shutil.rmtree("e2e/authentik-blueprints")
+    if IMPERSONATION == "excluded":
+        for module in (
+            "apps/users/impersonation",
+            "apps/users/history_actor",
+            "apps/users/api/permissions/may_impersonate",
+            "apps/users/api/serializers/support_session",
+            "apps/users/api/serializers/impersonator",
+            "apps/users/api/serializers/impersonation_start",
+            "apps/users/api/serializers/impersonation_stopped",
+            "apps/users/api/viewsets/impersonation",
+            "apps/users/api/serializers/staff_support_session",
+            "apps/users/api/viewsets/staff_support_session",
+            "apps/users/tests/test_support_sessions_api",
+            "apps/users/tests/test_impersonation",
+            "properties/users/test_impersonation",
+            "apps/common/middleware/history",
+        ):
+            os.remove(f"{PROJECT_SLUG}/{module}.py")
+        # The support sessions' own app holds their model and migrations: gone whole.
+        shutil.rmtree(f"{PROJECT_SLUG}/apps/impersonation")
+        shutil.rmtree(f"{PROJECT_SLUG}/templates/notifications/support_session_started")
+        web = f"{PROJECT_SLUG}-frontend/apps/web"
+        for module in (
+            "lib/impersonation.ts",
+            "components/app-auth/ImpersonationBanner.tsx",
+            "components/app-auth/SupportSessionsList.tsx",
+            "components/app-admin/ImpersonateButton.tsx",
+            "__tests__/lib/impersonation.test.ts",
+            "__tests__/components/app-auth/ImpersonationBanner.test.tsx",
+            "__tests__/components/app-auth/SupportSessionsList.test.tsx",
+            "__tests__/components/app-admin/ImpersonateButton.test.tsx",
+        ):
+            os.remove(f"{web}/src/{module}")
+        os.remove(f"{web}/properties/browser/app/impersonation.property.tsx")
+        shutil.rmtree(f"{web}/src/app/admin/support-sessions")
+        shutil.rmtree(f"{web}/src/__tests__/app/admin/support-sessions")
     if WEBHOOKS != "staff":
         os.remove(f"{notification_api}/deployment.py")
+        os.remove(f"{notification_api}/permissions/may_manage_endpoints.py")
+    # Staff read everybody's endpoints, and only a superuser changes somebody else's.
+    if WEBHOOKS != "users":
+        os.remove(f"{notification_api}/permissions/staff_read_superusers_change.py")
+    if WEBHOOKS == "excluded":
         shutil.rmtree(f"{notification_api}/permissions")
 
     translation_files, web_namespaces = scaffold_translation_files()
@@ -322,6 +625,9 @@ def main() -> None:
             regenerate_mobile_i18n()
 
     lock_warnings = generate_lock_files()
+    key_warning = write_development_signing_key()
+    if key_warning:
+        lock_warnings.append(key_warning)
 
     subprocess.run(["git", "init", "-q"], check=True)
 

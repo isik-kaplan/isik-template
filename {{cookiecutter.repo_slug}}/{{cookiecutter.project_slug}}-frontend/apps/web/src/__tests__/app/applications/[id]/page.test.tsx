@@ -9,26 +9,24 @@ vi.mock('next/navigation', () => ({
     throw new Error('NEXT_NOT_FOUND')
   },
 }))
-vi.mock('@/components/app/PageShell', () => ({
-  PageShell: ({
-    title,
+vi.mock('@/components/app/PageTitle', () => ({
+  PageTitle: ({
     description,
-    backHref,
-    backLabel,
+    back,
+    badge,
     children,
   }: {
-    title: string
-    description?: string
-    backHref: string
-    backLabel: string
+    description?: React.ReactNode
+    back?: { href: string; label: string }
+    badge?: React.ReactNode
     children: React.ReactNode
   }) => (
-    <main>
-      <h1>{title}</h1>
+    <header>
+      <h1>{children}</h1>
+      {badge}
       <p data-testid="description">{description}</p>
-      <a href={backHref}>{backLabel}</a>
-      {children}
-    </main>
+      {back && <a href={back.href}>{back.label}</a>}
+    </header>
   ),
 }))
 vi.mock('@/components/app-applications/EditApplicationForm', () => ({
@@ -102,6 +100,7 @@ describe('ApplicationPage', () => {
     )
     expect(screen.getByText('Approved to ask for').nextElementSibling?.textContent).toBe('Manage people')
     expect(screen.getByText('Waiting for a superuser before it can ask for: Grant')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Overview' })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Settings' })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Client secret' })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Switching it off' })).toBeTruthy()

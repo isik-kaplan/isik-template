@@ -57,6 +57,15 @@ repos:
         pass_filenames: false
         files: ^({{ cookiecutter.project_slug }}-frontend/apps/web/src/lib/richTextExtensions\.ts|{{ cookiecutter.project_slug }}-frontend/package-lock\.json|{{ cookiecutter.project_slug }}/richtext/)
 
+      # A warning, never a failure: says how much of each language is translated whenever a catalog changes.
+      - id: translations
+        name: translations
+        entry: npm --prefix {{ cookiecutter.project_slug }}-frontend/apps/web run --silent translations
+        language: system
+        pass_filenames: false
+        verbose: true
+        files: ^{{ cookiecutter.project_slug }}-frontend/apps/(web/src/locales|mobile/lib/locales)/
+
       - id: lint-frontend
         name: lint-frontend
         entry: scripts/pre-commit/lint_frontend.sh

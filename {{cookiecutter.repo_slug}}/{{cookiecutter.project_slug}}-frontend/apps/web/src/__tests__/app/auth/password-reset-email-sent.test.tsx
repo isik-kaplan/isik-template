@@ -9,8 +9,10 @@ vi.mock('next/navigation', () => ({
     throw new Error('not found')
   },
 }))
+{%- if cookiecutter.social_login != "excluded" %}
 const passwords = vi.hoisted(() => ({ signIn: true }))
 vi.mock('@/lib/passwords', () => ({ passwordsSignIn: () => passwords.signIn }))
+{%- endif %}
 
 describe('PasswordResetEmailSentPage', () => {
   it('renders the title and body', async () => {
@@ -21,6 +23,7 @@ describe('PasswordResetEmailSentPage', () => {
       screen.getByText("If an account exists for that address, we've sent a link to reset your password.")
     ).toBeTruthy()
   })
+{%- if cookiecutter.social_login != "excluded" %}
 
   it('is not found when nobody signs in with a password', async () => {
     passwords.signIn = false
@@ -29,4 +32,5 @@ describe('PasswordResetEmailSentPage', () => {
 
     passwords.signIn = true
   })
+{%- endif %}
 })

@@ -1,9 +1,9 @@
-import { signInProviders, socialProviders } from '@/lib/socialProviders'
+import { signInProviders, socialLoginIsUsable, socialProviders } from '@/lib/socialProviders'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const CONFIG = vi.hoisted(() => ({
-  SOCIAL_LOGIN: { PROVIDERS: [] as string[], ICONS: [] as string[], ADMIN_ONLY: [] as string[] },
+  SOCIAL_LOGIN: { ENABLED: true, PROVIDERS: [] as string[], ICONS: [] as string[], ADMIN_ONLY: [] as string[] },
 }))
 vi.mock('@/config/public', () => ({ CONFIG }))
 
@@ -12,6 +12,23 @@ describe('socialProviders', () => {
     CONFIG.SOCIAL_LOGIN.PROVIDERS = []
     CONFIG.SOCIAL_LOGIN.ICONS = []
     CONFIG.SOCIAL_LOGIN.ADMIN_ONLY = []
+    CONFIG.SOCIAL_LOGIN.ENABLED = true
+  })
+
+  it('offers none of the configured providers while social login is switched off', () => {
+    CONFIG.SOCIAL_LOGIN.PROVIDERS = ['github', 'google']
+    CONFIG.SOCIAL_LOGIN.ENABLED = false
+
+    expect(socialProviders()).toEqual([])
+    expect(signInProviders(true)).toEqual([])
+  })
+
+  it('is usable only while switched on with at least one provider configured', () => {
+    expect(socialLoginIsUsable()).toBe(false)
+    CONFIG.SOCIAL_LOGIN.PROVIDERS = ['github']
+    expect(socialLoginIsUsable()).toBe(true)
+    CONFIG.SOCIAL_LOGIN.ENABLED = false
+    expect(socialLoginIsUsable()).toBe(false)
   })
 
   it('is empty when the deployment names no provider', () => {

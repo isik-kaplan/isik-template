@@ -6,6 +6,7 @@ import { kept } from '../../support/store'
 import { fireEvent, render, waitFor } from '@testing-library/react-native'
 import fc from 'fast-check'
 
+{% if cookiecutter.social_login != "excluded" -%}
 // The build's EXPO_PUBLIC_SOCIAL_LOGIN_ONLY, unset meaning the answer given at generation.
 function build(only: string | undefined): boolean {
   if (only === undefined) delete process.env.EXPO_PUBLIC_SOCIAL_LOGIN_ONLY
@@ -13,6 +14,7 @@ function build(only: string | undefined): boolean {
   return (only ?? '{{ cookiecutter.social_login_only|lower }}') === 'true'
 }
 
+{% endif -%}
 describe('the forgot-password screen', () => {
   it('asks for a link to the typed address and says it was sent whatever allauth answers', async () => {
     await fc.assert(
@@ -43,6 +45,8 @@ describe('the forgot-password screen', () => {
     )
   })
 
+{%- if cookiecutter.social_login != "excluded" %}
+
   it('sends anybody who reaches it back to log in when nobody signs in with a password', async () => {
     try {
       await fc.assert(
@@ -63,4 +67,5 @@ describe('the forgot-password screen', () => {
       process.env.EXPO_PUBLIC_SOCIAL_LOGIN_ONLY = 'false'
     }
   })
+{%- endif %}
 })

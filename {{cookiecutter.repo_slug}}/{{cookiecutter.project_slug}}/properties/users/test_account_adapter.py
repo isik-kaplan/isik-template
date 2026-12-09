@@ -9,8 +9,8 @@ from django.test import RequestFactory
 from hypothesis import given
 from hypothesis import strategies as st
 
-from apps.documents.tests.conftest import published
-from apps.notifications.kinds import ACCOUNT_CHANGED
+{% if cookiecutter.legal_documents != "excluded" %}from apps.documents.tests.conftest import published
+{% endif %}from apps.notifications.kinds import ACCOUNT_CHANGED
 from apps.notifications.models import Notice
 from apps.users.adapters.account import AccountAdapter
 from apps.users.models.user import User
@@ -36,12 +36,18 @@ def test_a_request_with_no_address_at_all_is_refused(junk):
 
 
 @pytest.mark.django_db
+{%- if cookiecutter.legal_documents != "excluded" %}
 @pytest.mark.parametrize("in_force", [False, True])
 @given(email=EMAILS, password=st.text(min_size=8, max_size=20))
 def test_a_signup_agrees_exactly_when_something_is_in_force(in_force, email, password):
     with transaction.atomic():
         if in_force:
             published()
+{%- else %}
+@given(email=EMAILS, password=st.text(min_size=8, max_size=20))
+def test_a_signup_is_saved_with_its_address_and_password(email, password):
+    with transaction.atomic():
+{%- endif %}
         form = SimpleNamespace(cleaned_data={"email": email, "password1": password})
 
         user = AccountAdapter().save_user(RequestFactory().get("/"), User(), form)
@@ -50,7 +56,9 @@ def test_a_signup_agrees_exactly_when_something_is_in_force(in_force, email, pas
         assert user.email == email
         assert user.check_password(password)
         assert user.username is None
+{%- if cookiecutter.legal_documents != "excluded" %}
         assert user.acceptances.count() == int(in_force)
+{%- endif %}
         transaction.set_rollback(True)
 
 

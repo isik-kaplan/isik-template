@@ -32,5 +32,16 @@ class UsersConfig(AppConfig):
         # Imported for their side effects (signal receivers, schema extensions); nothing else imports them.
         import_module("apps.users.receivers")
         import_module("apps.users.account_deletion")
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
         import_module("apps.users.schema")
+{%- endif %}
         import_module("apps.users.headless_spec")
+        # Registers the system check on MFA__REQUIRED and MFA__REQUIRED_FROM.
+        import_module("apps.users.second_factor_requirement")
+{%- if cookiecutter.impersonation != "excluded" %}
+        import_module("apps.users.impersonation")
+{%- endif %}
+{%- if cookiecutter.phone != "excluded" %}
+        # Refuses switching numbers on as required while accounts have none.
+        import_module("apps.users.phone_check")
+{%- endif %}

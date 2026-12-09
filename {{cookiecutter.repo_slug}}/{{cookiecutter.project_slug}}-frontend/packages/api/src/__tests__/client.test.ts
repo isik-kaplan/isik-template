@@ -37,7 +37,18 @@ describe('Api', () => {
   )
 
   it.each([
+{%- if cookiecutter.oauth_provider != "excluded" %}
     ['oauthApplications', (api: Api) => api.oauthApplications(), 'GET', '/v0/oauth-applications/'],
+{%- endif %}
+{%- if cookiecutter.legal_documents != "excluded" %}
+    [
+      'publishedDocumentVersion',
+      (api: Api) => api.publishedDocumentVersion('terms-of-service', '2', 'tr'),
+      'GET',
+      '/v0/documents/terms-of-service/versions/2/?language=tr',
+    ],
+{%- endif %}
+{%- if cookiecutter.oauth_provider != "excluded" %}
     [
       'oauthApplications, searched',
       (api: Api) => api.oauthApplications({ search: 'acme' }),
@@ -66,11 +77,80 @@ describe('Api', () => {
       'DELETE',
       '/v0/oauth-application-reviews/7/',
     ],
+{%- endif %}
+    [
+      'attachments',
+      (api: Api) => api.attachments({ library: 'legal', search: 'logo' }),
+      'GET',
+      '/v0/attachments/?library=legal&search=logo',
+    ],
+    ['attachment', (api: Api) => api.attachment('a1'), 'GET', '/v0/attachments/a1/'],
+    ['attachmentHistory', (api: Api) => api.attachmentHistory('a1'), 'GET', '/v0/attachments/a1/history/'],
+    [
+      'changeAttachment',
+      (api: Api) => api.changeAttachment('a1', { alt: 'Logo' }, WRITE),
+      'PATCH',
+      '/v0/attachments/a1/',
+    ],
+    ['deleteAttachment', (api: Api) => api.deleteAttachment('a1', WRITE), 'DELETE', '/v0/attachments/a1/'],
+    [
+      'addAttachmentToLibrary',
+      (api: Api) => api.addAttachmentToLibrary('a1', 'shared', KEY),
+      'POST',
+      '/v0/attachments/a1/add-library/',
+    ],
+    [
+      'removeAttachmentFromLibrary',
+      (api: Api) => api.removeAttachmentFromLibrary('a1', 'shared', KEY),
+      'POST',
+      '/v0/attachments/a1/remove-library/',
+    ],
+    ['attachmentLibraries', (api: Api) => api.attachmentLibraries(), 'GET', '/v0/attachment-libraries/'],
     ['groups', (api: Api) => api.groups(), 'GET', '/v0/groups/'],
     ['group', (api: Api) => api.group('g1'), 'GET', '/v0/groups/g1/'],
     ['createGroup', (api: Api) => api.createGroup({ name: 'ops' }, KEY), 'POST', '/v0/groups/'],
     ['updateGroup', (api: Api) => api.updateGroup('g1', { name: 'ops' }, WRITE), 'PATCH', '/v0/groups/g1/'],
     ['deleteGroup', (api: Api) => api.deleteGroup('g1', WRITE), 'DELETE', '/v0/groups/g1/'],
+    ['featureGrants', (api: Api) => api.featureGrants({ holder: 'u1' }), 'GET', '/v0/feature-grants/?holder=u1'],
+    ['declaredFeatures', (api: Api) => api.declaredFeatures(), 'GET', '/v0/feature-grants/declared/'],
+    [
+      'grantFeature',
+      (api: Api) => api.grantFeature({ holder: 'u1', feature: 'webhooks', reference: '' }, KEY),
+      'POST',
+      '/v0/feature-grants/',
+    ],
+    ['revokeFeatureGrant', (api: Api) => api.revokeFeatureGrant('g1', KEY), 'DELETE', '/v0/feature-grants/g1/'],
+    ['featureSettings', (api: Api) => api.featureSettings('u1'), 'GET', '/v0/feature-settings/?holder=u1'],
+    [
+      'forceFeatureSetting',
+      (api: Api) => api.forceFeatureSetting({ holder: 'u1', name: 'n', value: true, reason: 'r' }, KEY),
+      'POST',
+      '/v0/feature-settings/force/',
+    ],
+    [
+      'releaseFeatureSetting',
+      (api: Api) => api.releaseFeatureSetting({ holder: 'u1', name: 'n' }, KEY),
+      'POST',
+      '/v0/feature-settings/release/',
+    ],
+    ['noticeKindPolicies', (api: Api) => api.noticeKindPolicies(), 'GET', '/v0/notifications/policies/'],
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
+    [
+      'staffPersonalAccessTokens',
+      (api: Api) => api.staffPersonalAccessTokens({ search: 'ci' }),
+      'GET',
+      '/v0/staff-personal-access-tokens/?search=ci',
+    ],
+    [
+      'revokeStaffPersonalAccessToken',
+      (api: Api) => api.revokeStaffPersonalAccessToken('t1', KEY),
+      'DELETE',
+      '/v0/staff-personal-access-tokens/t1/',
+    ],
+{%- endif %}
+{%- if cookiecutter.impersonation != "excluded" %}
+    ['everySupportSession', (api: Api) => api.everySupportSession(), 'GET', '/v0/support-sessions/'],
+{%- endif %}
     ['siteSettings', (api: Api) => api.siteSettings(), 'GET', '/v0/site-settings/'],
     [
       'updateSiteSettings',
@@ -78,6 +158,7 @@ describe('Api', () => {
       'PATCH',
       '/v0/site-settings/',
     ],
+{%- if cookiecutter.oauth_provider != "excluded" %}
     ['oauthApplication', (api: Api) => api.oauthApplication(7), 'GET', '/v0/oauth-applications/7/'],
     [
       'updateOAuthApplication',
@@ -118,7 +199,26 @@ describe('Api', () => {
       'POST',
       '/v0/oauth-application-reviews/7/withdraw/',
     ],
+{%- endif %}
     ['scheduledTasks', (api: Api) => api.scheduledTasks(), 'GET', '/v0/scheduled-tasks/'],
+    [
+      'scheduledTask',
+      (api: Api) => api.scheduledTask('clear_expired_tokens'),
+      'GET',
+      '/v0/scheduled-tasks/clear_expired_tokens/',
+    ],
+    [
+      'rescheduleScheduledTask',
+      (api: Api) => api.rescheduleScheduledTask('clear_expired_tokens', { crontab: '30 4 * * *' }, WRITE),
+      'PATCH',
+      '/v0/scheduled-tasks/clear_expired_tokens/',
+    ],
+    [
+      'resetScheduledTask',
+      (api: Api) => api.resetScheduledTask('clear_expired_tokens', KEY),
+      'POST',
+      '/v0/scheduled-tasks/clear_expired_tokens/reset/',
+    ],
     [
       'pauseScheduledTask',
       (api: Api) => api.pauseScheduledTask('clear_expired_tokens', KEY),
@@ -140,7 +240,11 @@ describe('Api', () => {
     ['users', (api: Api) => api.users(), 'GET', '/v0/users/'],
     ['permissions', (api: Api) => api.permissions(), 'GET', '/v0/users/permissions/'],
     ['user', (api: Api) => api.user('u1'), 'GET', '/v0/users/u1/'],
+    ['secondFactorOf', (api: Api) => api.secondFactorOf('u1'), 'GET', '/v0/users/u1/second-factor/'],
+    ['resetSecondFactor', (api: Api) => api.resetSecondFactor('u1', KEY), 'DELETE', '/v0/users/u1/second-factor/'],
+    ['deleteAccountOf', (api: Api) => api.deleteAccountOf('u1', KEY), 'DELETE', '/v0/users/u1/account/'],
     ['updateUser', (api: Api) => api.updateUser('u1', { is_active: false }, WRITE), 'PATCH', '/v0/users/u1/'],
+{%- if cookiecutter.oauth_provider != "excluded" %}
     ['authorizedApplications', (api: Api) => api.authorizedApplications(), 'GET', '/v0/authorized-applications/'],
     [
       'revokeAuthorizedApplication',
@@ -161,6 +265,8 @@ describe('Api', () => {
       '/v0/device-authorizations/BCDFGHJK/approve/',
     ],
     ['denyDevice', (api: Api) => api.denyDevice('BCDFGHJK', KEY), 'POST', '/v0/device-authorizations/BCDFGHJK/deny/'],
+{%- endif %}
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
     ['personalAccessTokens', (api: Api) => api.personalAccessTokens(), 'GET', '/v0/personal-access-tokens/'],
     [
       'deletePersonalAccessToken',
@@ -174,6 +280,7 @@ describe('Api', () => {
       'GET',
       '/v0/personal-access-tokens/scopes/',
     ],
+{%- endif %}
     ['notifications', (api: Api) => api.notifications(), 'GET', '/v0/notifications/inbox/'],
     [
       'notifications, unread only',
@@ -203,7 +310,7 @@ describe('Api', () => {
       '/v0/notifications/devices/',
     ],
     ['forgetDevice', (api: Api) => api.forgetDevice('d1'), 'DELETE', '/v0/notifications/devices/d1/'],
-{%- if cookiecutter.webhooks != "none" %}
+{%- if cookiecutter.webhooks != "excluded" %}
     ['notificationEndpoints', (api: Api) => api.notificationEndpoints(), 'GET', '/v0/notifications/endpoints/'],
     [
       'registerNotificationEndpoint',
@@ -240,6 +347,31 @@ describe('Api', () => {
       (api: Api) => api.unparkNotificationEndpoint('e1', WRITE),
       'POST',
       '/v0/notifications/endpoints/e1/unpark/',
+    ],
+    [
+      'staffWebhookEndpoints',
+      (api: Api) => api.staffWebhookEndpoints({ standing: 'parked' }),
+      'GET',
+      '/v0/staff-webhook-endpoints/?standing=parked',
+    ],
+    ['staffWebhookEndpoint', (api: Api) => api.staffWebhookEndpoint('e1'), 'GET', '/v0/staff-webhook-endpoints/e1/'],
+    [
+      'unparkStaffWebhookEndpoint',
+      (api: Api) => api.unparkStaffWebhookEndpoint('e1', KEY),
+      'POST',
+      '/v0/staff-webhook-endpoints/e1/unpark/',
+    ],
+    [
+      'staffWebhookDeliveries',
+      (api: Api) => api.staffWebhookDeliveries({ endpoint: 'e1' }),
+      'GET',
+      '/v0/staff-webhook-deliveries/?endpoint=e1',
+    ],
+    [
+      'retryStaffWebhookDelivery',
+      (api: Api) => api.retryStaffWebhookDelivery('d1', KEY),
+      'POST',
+      '/v0/staff-webhook-deliveries/d1/retry/',
     ],
 {%- endif %}
     ['features', (api: Api) => api.features(), 'GET', '/v0/features/'],
@@ -281,6 +413,7 @@ describe('Api', () => {
     expect(String((request as Request).url)).toBe('https://api.example.test/v0/settings/token_lifetime_days/')
     expect(await (request as Request).json()).toEqual({ type: 'int', value: 60 })
   })
+{%- if cookiecutter.oauth_provider != "excluded" %}
 
   it('sends the application to register as its body, under the idempotency key it was given', async () => {
     const baseFetch = vi.fn<typeof fetch>(async () => new Response('{}', { status: 201 }))
@@ -290,8 +423,9 @@ describe('Api', () => {
     expect(await (request as Request).json()).toEqual(data)
     expect(new Headers(init?.headers).get('Idempotency-Key')).toBe('the-key')
   })
+{%- endif %}
 
-{%- if cookiecutter.webhooks != "none" %}
+{%- if cookiecutter.webhooks != "excluded" %}
 
   it('sends the endpoint to register, and a change to one, as the body', async () => {
     const baseFetch = vi.fn<typeof fetch>(async () => new Response('{}', { status: 201 }))
@@ -314,6 +448,8 @@ describe('Api', () => {
     expect([ask.method, ask.url]).toEqual(['POST', 'https://api.example.test/v0/users/me/deletion/'])
   })
 
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
+
   it('sends the token to make as its body, under the idempotency key it was given', async () => {
     const baseFetch = vi.fn<typeof fetch>(async () => new Response('{}', { status: 201 }))
     const data = { name: 'CI', scopes: ['users:manage:user'], expires_at: '2026-12-01T00:00:00Z' }
@@ -324,32 +460,78 @@ describe('Api', () => {
     expect(await (request as Request).json()).toEqual(data)
     expect(new Headers(init?.headers).get('Idempotency-Key')).toBe('the-key')
   })
+{%- endif %}
+
+{%- if cookiecutter.impersonation != "excluded" %}
+
+  it("starts with whom in the body and stops at the current one, and lists the person's support sessions", async () => {
+    const baseFetch = vi.fn<typeof fetch>(async () => new Response('{}', { status: 200 }))
+    const api = new Api('https://api.example.test', { baseFetch })
+    await api.startImpersonation('u2', KEY)
+    await api.stopImpersonation(KEY)
+    await api.supportSessions()
+    const [start, stop, list] = baseFetch.mock.calls.map(([request]) => request as Request)
+    expect([start.method, start.url]).toEqual(['POST', 'https://api.example.test/v0/impersonation/'])
+    expect(await start.json()).toEqual({ user: 'u2' })
+    expect([stop.method, stop.url]).toEqual(['DELETE', 'https://api.example.test/v0/impersonation/current/'])
+    expect([list.method, list.url]).toEqual(['GET', 'https://api.example.test/v0/users/me/support-sessions/'])
+  })
+{%- endif %}
 
   it.each([
+{%- if cookiecutter.oauth_provider != "excluded" %}
     ['approveDevice', (api: Api) => api.approveDevice('BCDFGHJK', KEY)],
     ['denyDevice', (api: Api) => api.denyDevice('BCDFGHJK', KEY)],
     ['revokeAuthorizedApplication', (api: Api) => api.revokeAuthorizedApplication(7, KEY)],
+{%- endif %}
     ['requestAccountDeletion', (api: Api) => api.requestAccountDeletion(KEY)],
+    ['grantFeature', (api: Api) => api.grantFeature({ holder: 'u1', feature: 'webhooks', reference: '' }, KEY)],
+    ['revokeFeatureGrant', (api: Api) => api.revokeFeatureGrant('g1', KEY)],
+    ['resetSecondFactor', (api: Api) => api.resetSecondFactor('u1', KEY)],
+    ['deleteAccountOf', (api: Api) => api.deleteAccountOf('u1', KEY)],
+    [
+      'forceFeatureSetting',
+      (api: Api) => api.forceFeatureSetting({ holder: 'u1', name: 'n', value: 1, reason: 'r' }, KEY),
+    ],
+    ['releaseFeatureSetting', (api: Api) => api.releaseFeatureSetting({ holder: 'u1', name: 'n' }, KEY)],
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
+    ['revokeStaffPersonalAccessToken', (api: Api) => api.revokeStaffPersonalAccessToken('t1', KEY)],
+{%- endif %}
+{%- if cookiecutter.impersonation != "excluded" %}
+    ['startImpersonation', (api: Api) => api.startImpersonation('u2', KEY)],
+    ['stopImpersonation', (api: Api) => api.stopImpersonation(KEY)],
+{%- endif %}
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
     ['deletePersonalAccessToken', (api: Api) => api.deletePersonalAccessToken('t1', KEY)],
+{%- endif %}
     ['updateMe', (api: Api) => api.updateMe({ language: 'en' }, WRITE)],
     ['updateUser', (api: Api) => api.updateUser('u1', { is_active: false }, WRITE)],
+{%- if cookiecutter.oauth_provider != "excluded" %}
     ['updateOAuthApplication', (api: Api) => api.updateOAuthApplication(7, { name: 'Acme' }, WRITE)],
     ['deleteOAuthApplication', (api: Api) => api.deleteOAuthApplication(7, WRITE)],
     ['deleteReviewedOAuthApplication', (api: Api) => api.deleteReviewedOAuthApplication(7, WRITE)],
+{%- endif %}
     ['createGroup', (api: Api) => api.createGroup({ name: 'ops' }, KEY)],
     ['updateGroup', (api: Api) => api.updateGroup('g1', { name: 'ops' }, WRITE)],
     ['deleteGroup', (api: Api) => api.deleteGroup('g1', WRITE)],
     ['updateSiteSettings', (api: Api) => api.updateSiteSettings({ mail_the_people_signed_out: false }, WRITE)],
+    ['resetScheduledTask', (api: Api) => api.resetScheduledTask('clear_expired_tokens', KEY)],
+    [
+      'rescheduleScheduledTask',
+      (api: Api) => api.rescheduleScheduledTask('clear_expired_tokens', { every: 60 }, WRITE),
+    ],
     ['pauseScheduledTask', (api: Api) => api.pauseScheduledTask('clear_expired_tokens', KEY)],
     ['resumeScheduledTask', (api: Api) => api.resumeScheduledTask('clear_expired_tokens', KEY)],
     ['runScheduledTask', (api: Api) => api.runScheduledTask('clear_expired_tokens', KEY)],
-{%- if cookiecutter.webhooks != "none" %}
+{%- if cookiecutter.webhooks != "excluded" %}
     ['registerNotificationEndpoint', (api: Api) => api.registerNotificationEndpoint({ url: 'https://a.test' }, KEY)],
     ['updateNotificationEndpoint', (api: Api) => api.updateNotificationEndpoint('e1', { is_active: false }, WRITE)],
     ['deleteNotificationEndpoint', (api: Api) => api.deleteNotificationEndpoint('e1', WRITE)],
     ['rotateNotificationEndpointSecret', (api: Api) => api.rotateNotificationEndpointSecret('e1', WRITE)],
     ['finishNotificationEndpointRotation', (api: Api) => api.finishNotificationEndpointRotation('e1', WRITE)],
     ['unparkNotificationEndpoint', (api: Api) => api.unparkNotificationEndpoint('e1', WRITE)],
+    ['unparkStaffWebhookEndpoint', (api: Api) => api.unparkStaffWebhookEndpoint('e1', KEY)],
+    ['retryStaffWebhookDelivery', (api: Api) => api.retryStaffWebhookDelivery('d1', KEY)],
 {%- endif %}
   ])('%s answers under the idempotency key it was given', async (_name, call) => {
     const baseFetch = vi.fn<typeof fetch>(async () => new Response(null, { status: 204 }))
@@ -359,17 +541,23 @@ describe('Api', () => {
   })
 
   it.each([
+    [
+      'rescheduleScheduledTask',
+      (api: Api) => api.rescheduleScheduledTask('clear_expired_tokens', { every: 60 }, WRITE),
+    ],
     ['updateMe', (api: Api) => api.updateMe({ language: 'en' }, WRITE)],
     ['updateUser', (api: Api) => api.updateUser('u1', { is_active: false }, WRITE)],
+{%- if cookiecutter.oauth_provider != "excluded" %}
     ['updateOAuthApplication', (api: Api) => api.updateOAuthApplication(7, { name: 'Acme' }, WRITE)],
     ['deleteOAuthApplication', (api: Api) => api.deleteOAuthApplication(7, WRITE)],
     ['approveOAuthApplication', (api: Api) => api.approveOAuthApplication(7, [], KEY, READ)],
     ['deleteReviewedOAuthApplication', (api: Api) => api.deleteReviewedOAuthApplication(7, WRITE)],
+{%- endif %}
     ['updateGroup', (api: Api) => api.updateGroup('g1', { name: 'ops' }, WRITE)],
     ['deleteGroup', (api: Api) => api.deleteGroup('g1', WRITE)],
     ['updateSiteSettings', (api: Api) => api.updateSiteSettings({ mail_the_people_signed_out: false }, WRITE)],
     ['changeSetting', (api: Api) => api.changeSetting('theme', { type: 'bool', value: true }, READ)],
-{%- if cookiecutter.webhooks != "none" %}
+{%- if cookiecutter.webhooks != "excluded" %}
     ['updateNotificationEndpoint', (api: Api) => api.updateNotificationEndpoint('e1', { is_active: false }, WRITE)],
     ['deleteNotificationEndpoint', (api: Api) => api.deleteNotificationEndpoint('e1', WRITE)],
     ['rotateNotificationEndpointSecret', (api: Api) => api.rotateNotificationEndpointSecret('e1', WRITE)],
@@ -382,6 +570,7 @@ describe('Api', () => {
     const [, init] = baseFetch.mock.calls[0]
     expect(new Headers(init?.headers).get('If-Match')).toBe('"3"')
   })
+{%- if cookiecutter.oauth_provider != "excluded" %}
 
   it('approves under both its idempotency key and the version it was made against', async () => {
     const baseFetch = vi.fn<typeof fetch>(async () => new Response('{}', { status: 200 }))
@@ -392,6 +581,7 @@ describe('Api', () => {
     const [, init] = baseFetch.mock.calls[0]
     expect(new Headers(init?.headers).get('Idempotency-Key')).toBe('the-key')
   })
+{%- endif %}
 
   it("asks for one user's history through the path and passes its query through", async () => {
     const baseFetch = vi.fn<typeof fetch>(async () => new Response('{}', { status: 200 }))
@@ -409,12 +599,21 @@ describe('Api', () => {
     const api = new Api('https://api.example.test', { baseFetch })
     // @ts-expect-error - a hand-built If-Match is not ifMatch() or anyVersion()
     await api.updateMe({ language: 'en' }, { 'If-Match': '"3"' })
+{%- if cookiecutter.oauth_provider == "excluded" %}
+    // @ts-expect-error - nor are headers with no version at all
+    await api.deleteGroup('g1', {})
+    // @ts-expect-error - a version without a key is refused too
+    await api.updateGroup('g1', { name: 'ops' }, READ)
+    // @ts-expect-error - a plain string is no idempotency key
+    await api.pauseScheduledTask('clear_expired_tokens', 'the-key')
+{%- else %}
     // @ts-expect-error - nor are headers with no version at all
     await api.deleteOAuthApplication(7, {})
     // @ts-expect-error - a version without a key is refused too
     await api.updateOAuthApplication(7, { name: 'Acme' }, READ)
     // @ts-expect-error - a plain string is no idempotency key
     await api.withdrawOAuthApplication(7, 'the-key')
+{%- endif %}
     expect(baseFetch).toHaveBeenCalledTimes(4)
   })
 })

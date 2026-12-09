@@ -5,8 +5,8 @@ from django.conf import settings
 from django.shortcuts import redirect
 from isik.django.apps.common.db.orm import with_python_defaults
 
-from apps.documents.acceptances import accept_once_saved
-from apps.users.login_policy import admits_signing_in
+{% if cookiecutter.legal_documents != "excluded" %}from apps.documents.acceptances import accept_once_saved
+{% endif %}from apps.users.login_policy import admits_signing_in
 from apps.users.reauthentication.proof import is_proving, proof_outcome_url, record_a_fresh_assertion, with_query
 
 
@@ -38,8 +38,10 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
     def populate_user(self, request, sociallogin, data):
         # The pending signup serializes this unsaved user into the session, which can't encode a db_default.
         return with_python_defaults(super().populate_user(request, sociallogin, data))
+{%- if cookiecutter.legal_documents != "excluded" %}
 
     def save_user(self, request, sociallogin, form=None):
         user = super().save_user(request, sociallogin, form=form)
         accept_once_saved(user)
         return user
+{%- endif %}

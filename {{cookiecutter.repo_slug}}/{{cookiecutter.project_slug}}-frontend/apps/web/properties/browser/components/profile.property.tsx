@@ -1,4 +1,6 @@
+{% if cookiecutter.oauth_provider != "excluded" -%}
 import { ConsentSignOut } from '@/components/app-auth/ConsentSignOut'
+{% endif -%}
 import { LogoutButton } from '@/components/app-auth/LogoutButton'
 import { ProfileDetails } from '@/components/app-auth/ProfileDetails'
 import { ProveContent } from '@/components/app-auth/ProveContent'
@@ -6,7 +8,7 @@ import { ProveContent } from '@/components/app-auth/ProveContent'
 import type { NameRequirement } from '@/config/names'
 import { editableNames, offeredNames } from '@/lib/names'
 
-import { address, drfRefusal, sitePath, words } from '../../support/arbitraries'
+import { address, drfRefusal, sitePath{% if cookiecutter.oauth_provider != "excluded" %}, words{% endif %} } from '../../support/arbitraries'
 import { freshDom } from '../../support/dom'
 import { calls, navigation } from '../../support/requests'
 import { test } from '@fast-check/vitest'
@@ -122,6 +124,9 @@ describe('proving with a second factor', () => {
   for (const flow of [{ id: 'mfa_reauthenticate', types: ['recovery_codes'] }, { id: 'mfa_reauthenticate' }])
     test.prop([sitePath])(`offers a recovery code: ${flow.types ? 'typed' : 'untyped'}`, (next) => {
       freshDom()
+{%- if cookiecutter.social_login == "excluded" %}
+      render(<ProveContent flows={[flow] as never} next={next} />)
+{%- else %}
       render(
         <ProveContent
           flows={[flow] as never}
@@ -130,6 +135,7 @@ describe('proving with a second factor', () => {
           callbackUrl="http://test-project.test/y"
         />
       )
+{%- endif %}
       expect(screen.getByLabelText('Recovery code')).toBeTruthy()
     })
 })
@@ -144,6 +150,7 @@ describe('signing out', () => {
     await vi.waitFor(() => expect(navigation.push).toHaveBeenCalledWith('/'))
     expect(calls(sent).some(([input]) => input instanceof Request && input.method === 'DELETE')).toBe(true)
   })
+{%- if cookiecutter.oauth_provider != "excluded" %}
 
   test.prop([words, fc.webUrl()])(
     'from a consent page signs in again for the same request',
@@ -161,10 +168,12 @@ describe('signing out', () => {
       )
     }
   )
+{%- endif %}
 })
 
 const flow = fc.oneof(
   fc.constant({ id: 'reauthenticate' }),
+{%- if cookiecutter.social_login != "excluded" %}
   fc.record({
     id: fc.constant('provider_reauthenticate'),
     providers: fc.uniqueArray(
@@ -172,6 +181,7 @@ const flow = fc.oneof(
       { selector: (provider) => provider.id, minLength: 1, maxLength: 2 }
     ),
   }),
+{%- endif %}
   // allauth's flow may leave its types out, which still offers the recovery code.
   fc.constantFrom({ id: 'mfa_reauthenticate', types: ['recovery_codes'] }, { id: 'mfa_reauthenticate' }),
   fc.record({ id: fc.constant('set_password_by_email'), email: address }),
@@ -179,6 +189,22 @@ const flow = fc.oneof(
 )
 
 describe('the ways to prove who you are', () => {
+{%- if cookiecutter.social_login == "excluded" %}
+  test.prop([fc.uniqueArray(flow, { selector: (each) => each.id, maxLength: 4 }), sitePath])(
+    'are each offered as the backend lists them, and none is said to be none',
+    (flows, next) => {
+      freshDom()
+      render(<ProveContent flows={flows as never} next={next} />)
+      if (flows.length === 0) expect(screen.getByText(/no way to confirm/)).toBeTruthy()
+      const ids = flows.map((each) => each.id)
+      expect(screen.queryByLabelText('Password') !== null).toBe(ids.includes('reauthenticate'))
+      expect(screen.queryByLabelText('Recovery code') !== null).toBe(ids.includes('mfa_reauthenticate'))
+      expect(screen.queryByRole('button', { name: 'Email me a link to set a password' }) !== null).toBe(
+        ids.includes('set_password_by_email')
+      )
+    }
+  )
+{%- else %}
   test.prop([
     fc.uniqueArray(flow, { selector: (each) => each.id, maxLength: 4 }),
     sitePath,
@@ -207,6 +233,7 @@ describe('the ways to prove who you are', () => {
     for (const provider of viaProvider?.providers ?? [])
       expect(screen.getByRole('button', { name: `Confirm with ${provider.name}` })).toBeTruthy()
   })
+{%- endif %}
 })
 
 describe('proving with a code', () => {
@@ -219,6 +246,9 @@ describe('proving with a code', () => {
         const flow = withRecipients
           ? { id: 'reauthenticate_by_code', recipients: [{ email }] }
           : { id: 'reauthenticate_by_code' }
+{%- if cookiecutter.social_login == "excluded" %}
+        render(<ProveContent flows={[flow] as never} next={next} />)
+{%- else %}
         render(
           <ProveContent
             flows={[flow] as never}
@@ -227,6 +257,7 @@ describe('proving with a code', () => {
             callbackUrl="http://test-project.test/y"
           />
         )
+{%- endif %}
         expect(screen.queryAllByRole('button').map((button) => button.textContent)).toEqual(
           withRecipients ? [`Send a code to ${email}`] : []
         )

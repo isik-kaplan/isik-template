@@ -96,6 +96,10 @@ def test_me_returns_the_logged_in_user(client):
         "is_staff",
         "is_superuser",
         "permissions",
+        "second_factor",
+{%- if cookiecutter.impersonation != "excluded" %}
+        "impersonated_by",
+{%- endif %}
         "created_at",
         "updated_at",
     }
@@ -172,7 +176,6 @@ def test_a_users_history_records_its_creation(client):
     user = User.objects.create_user(username="alice", email="alice@example.test", password="x")
     client.force_login(user)
 
-    # Signing in stamps last_login, so the creation isn't the only event.
     response = client.get(f"/v0/users/{user.id}/history/?action=insert")
 
     assert response.status_code == 200
@@ -192,7 +195,7 @@ def test_a_users_history_lists_a_hidden_change_without_its_values(client):
 
     response = client.get(f"/v0/users/{user.id}/history/?action=update")
 
-    (_sign_in, event) = response.json()["results"]  # newest first
+    (event,) = response.json()["results"]
     assert event["changes"]["first_name"] == ["", "Alice"]
     assert event["changes"]["is_staff"] == [False, True]
     assert event["changes"]["password"] == [None, None]
@@ -200,15 +203,14 @@ def test_a_users_history_lists_a_hidden_change_without_its_values(client):
 
 
 @pytest.mark.django_db
-def test_a_sign_in_is_listed_as_a_last_login_change(client):
+def test_signing_in_leaves_no_trace_in_the_history(client):
     user = User.objects.create_user(username="alice", email="alice@example.test", password="x")
     client.force_login(user)
+    client.force_login(user)
 
-    response = client.get(f"/v0/users/{user.id}/history/?action=update")
-
-    (event,) = response.json()["results"]
-    assert event["changes"]["last_login"][0] is None
-    assert event["changes"]["last_login"][1] is not None
+    user.refresh_from_db()
+    assert user.last_login is not None
+    assert client.get(f"/v0/users/{user.id}/history/?action=update").json()["results"] == []
 
 
 @pytest.mark.django_db

@@ -14,7 +14,7 @@ is and how to run it; [SETUP.md](../SETUP.md) what to do before launch.
   (isik's `HistoryContextTask` default), and `AccountAdapter.send_mail` uses `transaction.on_commit`. Account mail
   is rendered in the request and sent by the `worker`, which retries an SMTP outage, so under DEBUG
   the console backend prints it in the worker's log rather than the backend's.
-{%- if cookiecutter.phone != "none" %}
+{%- if cookiecutter.phone != "excluded" %}
 - **A phone number is allauth's**: two columns on `User`, read and written only by `AccountAdapter`'s phone
   methods, and texted through isik's `send_sms` (`ISIK["DJANGO"]["SMS"]`). Under DEBUG a text is printed in the
   backend's log; a test reads `isik.django.sms.outbox`, and e2e reads `/sms/messages.jsonl` (`SMS__FILE_PATH`). A text the provider
@@ -58,9 +58,9 @@ is and how to run it; [SETUP.md](../SETUP.md) what to do before launch.
 - **No column repeats what the history log records.** A tracked model gets no `*_at`/`*_by` field for a
   fact its event table already holds - a second source of truth that can disagree with the first. The
   exceptions are a column read in a hot-path `WHERE` (keep a status field, take the timestamp from
-  history), and one that is a live authorization input rather than an audit record. A legal document's
+  history), and one that is a live authorization input rather than an audit record.{% if cookiecutter.legal_documents != "excluded" %} A legal document's
   `Acceptance` is a row of its own rather than history: a later version asks whoever agreed to an older one again,
-  which makes it an input to that rather than a record of it.
+  which makes it an input to that rather than a record of it.{% endif %}
 - **The permission catalog is protected in the database**: `auth_permission` refuses a delete or an
   identity change, and `django_content_type` a delete. Retire one on purpose inside `pgtrigger.ignore(...)`.
 

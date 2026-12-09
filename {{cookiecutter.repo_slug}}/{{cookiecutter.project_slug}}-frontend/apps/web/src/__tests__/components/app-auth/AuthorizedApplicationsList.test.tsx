@@ -29,7 +29,9 @@ describe('AuthorizedApplicationsList', () => {
   it('says when no application can see the account', () => {
     render(<AuthorizedApplicationsList initialApplications={[]} />)
 
-    expect(screen.getByText('Apps you let in')).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Apps you let in' }).textContent).toContain(
+      'Each can act for you within the access you gave it, until you revoke it.'
+    )
     expect(screen.getByText('No app can see your account.')).toBeTruthy()
   })
 

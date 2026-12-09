@@ -2,12 +2,14 @@ import json
 
 import pytest
 from allauth.account.models import EmailAddress
+{%- if cookiecutter.social_login != "excluded" %}
 from allauth.socialaccount.providers import registry
 from allauth.socialaccount.providers.github.provider import GitHubProvider
 from allauth.socialaccount.providers.google.provider import GoogleProvider
 from allauth.socialaccount.providers.google.views import GoogleOAuth2Adapter
 from allauth.socialaccount.providers.openid_connect.provider import OpenIDConnectProvider
 from allauth.socialaccount.providers.openid_connect.views import OpenIDConnectOAuth2Adapter
+{%- endif %}
 from django.conf import settings
 
 from apps.common.links import auth_path
@@ -17,10 +19,12 @@ from apps.users.names import NameRequirement
 
 AUTH_URLCONF = "{{ cookiecutter.project_slug }}.urls.auth"
 PASSWORD = "correct-horse-battery-staple"
+{%- if cookiecutter.social_login != "excluded" %}
 OIDC_PROVIDER_ID = "test-idp"
 AUTHORIZATION_ENDPOINT = "https://idp.example.test/authorize"
 TOKEN_ENDPOINT = "https://idp.example.test/token"
 CALLBACK_URL = "https://auth.example.test/callback"
+{%- endif %}
 {%- if cookiecutter.phone == "required" %}
 # allauth turns away a login by an account with no number and texts one whose number is unverified.
 SIGNS_IN = {"phone": "+14155550101", "phone_verified": True}
@@ -86,6 +90,8 @@ def signed_in(client, alice):
     client.force_login(alice)
     return alice
 
+{%- if cookiecutter.social_login != "excluded" %}
+
 
 @pytest.fixture
 def providers(settings, monkeypatch):
@@ -114,3 +120,4 @@ def providers(settings, monkeypatch):
     # Their callback routes only exist where the project enables those providers itself.
     for adapter in (OpenIDConnectOAuth2Adapter, GoogleOAuth2Adapter):
         monkeypatch.setattr(adapter, "get_callback_url", lambda self, request, app: CALLBACK_URL)
+{%- endif %}

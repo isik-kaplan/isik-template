@@ -1,9 +1,18 @@
 from io import StringIO
+{%- if cookiecutter.phone == "required" %}
+from types import SimpleNamespace
+{%- endif %}
 
 import pytest
 from allauth.account.models import EmailAddress
 from django.core.management import call_command
+{%- if cookiecutter.phone == "required" %}
+from django.core.management.base import CommandError
+{%- endif %}
 
+{% if cookiecutter.phone == "required" -%}
+from apps.users.management.commands import setup
+{% endif -%}
 from apps.users.models.user import User
 from apps.users.names import NameRequirement
 
@@ -42,6 +51,28 @@ def test_setup_creates_a_superuser_with_the_configured_credentials():
     assert user.check_password(config.SETUP.SUPERUSER.PASSWORD)
 {%- if cookiecutter.phone == "required" %}
     assert (user.phone, user.phone_verified) == (config.SETUP.SUPERUSER.PHONE, True)
+{%- endif %}
+{%- if cookiecutter.phone == "required" %}
+
+
+@pytest.mark.django_db
+def test_setup_gives_the_superuser_no_number_while_numbers_are_switched_off(phone_off):
+    call_command("setup")
+
+    user = User.objects.get(is_superuser=True)
+    assert (user.phone, user.phone_verified) == (None, False)
+
+
+@pytest.mark.django_db
+def test_setup_refuses_an_empty_number_while_every_account_needs_one(monkeypatch):
+    superuser = SimpleNamespace(
+        EMAIL="admin@example.test", PASSWORD=config.SETUP.SUPERUSER.PASSWORD, USERNAME="", PHONE=""
+    )
+    monkeypatch.setattr(setup, "config", SimpleNamespace(SETUP=SimpleNamespace(SUPERUSER=superuser)))
+
+    with pytest.raises(CommandError, match="SETUP__SUPERUSER__PHONE"):
+        call_command("setup")
+    assert not User.objects.filter(is_superuser=True).exists()
 {%- endif %}
 
 

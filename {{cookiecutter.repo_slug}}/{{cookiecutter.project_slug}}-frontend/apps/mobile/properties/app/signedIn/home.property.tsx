@@ -1,9 +1,11 @@
 import Home from '@/app/(authenticated)/home'
+import i18n from '@/lib/i18n'
+import { formatDay } from '@/lib/secondFactor'
 
 import { forgetNavigation, navigation } from '../../support/navigation'
-import { email, held, json, ok, serve } from '../../support/signedIn/server'
+import { SECOND_FACTOR_EXAMPLES, email, held, json, ok, secondFactor, serve } from '../../support/signedIn/server'
 import { kept } from '../../support/store'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import fc from 'fast-check'
 
 const DEVICE = '/v0/notifications/devices/'
@@ -24,11 +26,12 @@ describe('the home screen', () => {
   it('shows nothing it hears after the screen has gone', async () => {
     await fc.assert(
       fc.asyncProperty(email, async (address) => {
-        const answer = held<Response>()
-        serve(() => answer.promise)
+        // A response per call: the screen asks for the session and users/me, and a body reads once.
+        const answer = held<string>()
+        serve(() => answer.promise.then((heard) => ok({ user: { email: heard } })))
         const view = await render(<Home />)
         await view.unmount()
-        answer.release(ok({ user: { email: address } }))
+        answer.release(address)
         await new Promise((settle) => setTimeout(settle, 0))
         expect(screen.queryByTestId('home-heading')).toBeNull()
       })
@@ -78,6 +81,32 @@ describe('the home screen', () => {
           await view.unmount()
         }
       )
+    )
+  })
+
+  it('sends them to set up a second factor exactly when one is required now and missing, and warns while it is ahead', async () => {
+    await fc.assert(
+      fc.asyncProperty(secondFactor, async (drawn) => {
+        forgetNavigation()
+        const calls = serve(({ path }) =>
+          path === '/v0/users/me/' ? json(200, { id: 1, second_factor: drawn }) : ok({ user: { email: 'a@b.cd' } })
+        )
+        const view = await render(<Home />)
+        await waitFor(() => expect(calls.map((call) => call.path)).toContain('/v0/users/me/'))
+        await act(() => new Promise((settle) => setTimeout(settle, 0)))
+        const missing = drawn.required && !drawn.has
+        expect(navigation.replace.mock.calls).toEqual(missing && !drawn.required_from ? [['/profile/two-factor']] : [])
+        const from = missing ? drawn.required_from : null
+        expect(screen.queryByTestId('home-two-factor-notice')?.props.children ?? null).toBe(
+          from && i18n.t('homeTwoFactorNotice', { date: formatDay(from, 'en') })
+        )
+        if (from) {
+          await fireEvent.press(screen.getByTestId('home-two-factor-link'))
+          expect(navigation.push.mock.calls).toEqual([['/profile/two-factor']])
+        }
+        await view.unmount()
+      }),
+      { examples: SECOND_FACTOR_EXAMPLES.map((drawn) => [drawn]) }
     )
   })
 })

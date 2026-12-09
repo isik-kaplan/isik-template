@@ -33,7 +33,8 @@ class AddressedUserManager(UserManager):
         return super().create_superuser(extra_fields.pop("username", None), email, password, **extra_fields)
 
 
-@track_events()
+# Signing in moves last_login every time: in the history that is noise, and the sessions list shows it anyway.
+@track_events(exclude=["last_login", "updated_at"])
 class User(DeletableAccount, AbstractUser, BaseModel):
     password = redeclare(
         AbstractUser.password,
@@ -91,7 +92,7 @@ class User(DeletableAccount, AbstractUser, BaseModel):
         help_text="A handle this user chose, or empty if they have none.",
         db_comment="Optional and unique; null for no handle. Never derived from the name or the address.",
     )
-{%- if cookiecutter.phone != "none" %}
+{%- if cookiecutter.phone != "excluded" %}
     # Null, not blank, for no number, as with the handle. allauth reads and writes it through AccountAdapter.
     phone = models.CharField(
         verbose_name=_("phone"),
@@ -125,8 +126,8 @@ class User(DeletableAccount, AbstractUser, BaseModel):
     USERNAME_FIELD = "email"
     # AbstractUser lists email here, which auth.E002 refuses once it is the identifier.
 {%- if cookiecutter.phone == "required" %}
-    # So createsuperuser asks: allauth turns away a login by an account with no number.
-    REQUIRED_FIELDS = ["phone"]
+    # So createsuperuser asks while numbers are on: allauth turns away a login by an account with no number.
+    REQUIRED_FIELDS = ["phone"] if settings.PHONE == "required" else []
 {%- else %}
     REQUIRED_FIELDS = []
 {%- endif %}
@@ -144,7 +145,7 @@ class User(DeletableAccount, AbstractUser, BaseModel):
     def save(self, **kwargs):
         # allauth and forms write "" for no handle.
         self.username = self.username or None
-{%- if cookiecutter.phone != "none" %}
+{%- if cookiecutter.phone != "excluded" %}
         self.phone = self.phone or None
 {%- endif %}
         super().save(**kwargs)

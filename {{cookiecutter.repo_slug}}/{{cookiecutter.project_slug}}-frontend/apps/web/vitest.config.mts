@@ -55,7 +55,14 @@ export default defineConfig({
       all: true,
       include: ['src/**/*.ts', 'src/**/*.tsx'],
       // The Sentry entry points hand it options and call nothing of ours; Next runs them, no test does.
-      exclude: ['src/**/*.d.ts', 'src/__tests__/**', 'src/instrumentation*.ts', 'src/sentry.*.config.ts'],
+      exclude: [
+        'src/**/*.d.ts',
+        'src/__tests__/**',
+        'src/instrumentation*.ts',
+        'src/sentry.*.config.ts',
+        // Read by the Next compiler at build, never executed; tests stand in for next/font entirely.
+        'src/app/fonts.ts',
+      ],
       // No threshold: packages/mutation-check/check-coverage.mjs enforces it against coverage-exemptions.json.
       reporter: ['text', 'html', 'json'],
     },

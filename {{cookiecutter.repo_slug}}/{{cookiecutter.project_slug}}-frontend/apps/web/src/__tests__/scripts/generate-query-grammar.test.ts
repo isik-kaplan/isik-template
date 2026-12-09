@@ -57,6 +57,6 @@ describe('generate-query-grammar', () => {
   })
 
   it('names every resource the palette searches', () => {
-    expect(Object.keys(RESOURCES)).toEqual(['users', 'applications', 'applicationReviews', 'notifications'{% if cookiecutter.webhooks != "none" %}, 'webhooks'{% endif %}])
+    expect(Object.keys(RESOURCES)).toEqual(['users'{% if cookiecutter.oauth_provider != "excluded" %}, 'applications', 'applicationReviews'{% endif %}, 'notifications'{% if cookiecutter.webhooks != "excluded" %}, 'webhooks'{% endif %}])
   })
 })

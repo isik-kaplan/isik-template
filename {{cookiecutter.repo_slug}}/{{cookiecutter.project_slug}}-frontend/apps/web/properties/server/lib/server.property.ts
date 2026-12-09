@@ -19,7 +19,8 @@ describe("a rich text document's links", () => {
 
       expect(url).toBe(attachmentUrl(api, id))
       expect(url.startsWith(`${api}/v0/attachments/`)).toBe(true)
-      expect(url.slice(`${api}/v0/attachments/`.length, -1)).not.toMatch(/[/?#]/)
+      expect(url.slice(`${api}/v0/attachments/`.length, -'/file/'.length)).not.toMatch(/[/?#]/)
+      expect(url.endsWith('/file/')).toBe(true)
     }
   )
 

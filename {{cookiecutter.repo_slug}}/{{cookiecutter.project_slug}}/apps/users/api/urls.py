@@ -3,8 +3,22 @@ from django.urls import path
 from apps.common.api.routers import AppRouter
 from apps.users.api.viewsets.account_deletion import AccountDeletionViewSet
 from apps.users.api.viewsets.group import GroupViewSet
+{%- if cookiecutter.impersonation != "excluded" %}
+from apps.users.api.viewsets.impersonation import ImpersonationViewSet
+{%- endif %}
+from apps.users.api.viewsets.people_activity import PeopleActivityViewSet
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
 from apps.users.api.viewsets.personal_access_token import PersonalAccessTokenViewSet
+{%- endif %}
 from apps.users.api.viewsets.site_settings import SiteSettingsViewSet
+from apps.users.api.viewsets.staff_account_deletion import StaffAccountDeletionViewSet
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
+from apps.users.api.viewsets.staff_personal_access_token import StaffPersonalAccessTokenViewSet
+{%- endif %}
+from apps.users.api.viewsets.staff_second_factor import StaffSecondFactorViewSet
+{%- if cookiecutter.impersonation != "excluded" %}
+from apps.users.api.viewsets.staff_support_session import StaffSupportSessionViewSet
+{%- endif %}
 from apps.users.api.viewsets.user import UserViewSet
 
 
@@ -14,9 +28,28 @@ router = AppRouter()
 # Ahead of users/, so no route of theirs is tried on it first.
 router.register("users/me", AccountDeletionViewSet, basename=AccountDeletionViewSet.endpoint)
 # Explicit basename: BaseModelViewSet has no class-level `.queryset` to derive one from.
+# Only users/<id>/second-factor/, which no route of UserViewSet's matches.
+router.register("users", StaffSecondFactorViewSet, basename=StaffSecondFactorViewSet.endpoint)
+# Only users/set-active/, ahead of UserViewSet's users/<id>/ like the one above.
+router.register("users", PeopleActivityViewSet, basename=PeopleActivityViewSet.endpoint)
+# Only users/<id>/account/, likewise.
+router.register("users", StaffAccountDeletionViewSet, basename=StaffAccountDeletionViewSet.endpoint)
 router.register("users", UserViewSet, basename=UserViewSet.endpoint)
 router.register("groups", GroupViewSet, basename=GroupViewSet.endpoint)
+{%- if cookiecutter.impersonation != "excluded" %}
+router.register("impersonation", ImpersonationViewSet, basename=ImpersonationViewSet.endpoint)
+{%- endif %}
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
 router.register("personal-access-tokens", PersonalAccessTokenViewSet, basename=PersonalAccessTokenViewSet.endpoint)
+router.register(
+    "staff-personal-access-tokens",
+    StaffPersonalAccessTokenViewSet,
+    basename=StaffPersonalAccessTokenViewSet.endpoint,
+)
+{%- endif %}
+{%- if cookiecutter.impersonation != "excluded" %}
+router.register("support-sessions", StaffSupportSessionViewSet, basename=StaffSupportSessionViewSet.endpoint)
+{%- endif %}
 
 urlpatterns = [
     *router.urls,

@@ -5,6 +5,8 @@ import { fireEvent, render, screen } from '@testing-library/react-native'
 
 const mockPush = jest.fn()
 jest.mock('expo-router', () => ({ router: { push: (...args: unknown[]) => mockPush(...args), back: jest.fn() } }))
+const mockTotpSupported = jest.fn(() => true)
+jest.mock('@/lib/secondFactor', () => ({ useTotpSupported: () => mockTotpSupported() }))
 
 describe('Profile', () => {
   beforeEach(() => jest.clearAllMocks())
@@ -17,11 +19,14 @@ describe('Profile', () => {
   it.each([
     ['profile-details-link', '/profile/details', 'Account details'],
     ['profile-emails-link', '/profile/emails', 'Email addresses'],
-{%- if cookiecutter.phone != "none" %}
+{%- if cookiecutter.phone != "excluded" %}
     ['profile-phone-link', '/profile/phone', 'Phone number'],
 {%- endif %}
     ['profile-password-link', '/profile/password', 'Change password'],
+{%- if cookiecutter.social_login != "excluded" %}
     ['profile-connections-link', '/profile/connections', 'Connected accounts'],
+{%- endif %}
+    ['profile-two-factor-link', '/profile/two-factor', 'Two-factor authentication'],
     ['profile-sessions-link', '/profile/sessions', 'Active sessions'],
     ['profile-delete-link', '/profile/delete', 'Delete account'],
   ])('shows the right label for %s and navigates to %s', async (testID, href, label) => {
@@ -29,6 +34,34 @@ describe('Profile', () => {
     expect(screen.getByText(label)).toBeTruthy()
     await fireEvent.press(screen.getByTestId(testID))
     expect(mockPush).toHaveBeenCalledWith(href)
+  })
+})
+
+describe('Profile without two-factor', () => {
+  beforeEach(() => mockTotpSupported.mockReturnValue(false))
+  afterEach(() => mockTotpSupported.mockReturnValue(true))
+
+  it('offers no two-factor setup when allauth supports no authenticator app', async () => {
+    await render(<Profile />)
+
+    expect(screen.queryByTestId('profile-two-factor-link')).toBeNull()
+    expect(screen.getByTestId('profile-sessions-link')).toBeTruthy()
+  })
+})
+
+describe('Profile without self-deletion', () => {
+  beforeEach(() => {
+    process.env.EXPO_PUBLIC_SELF_DELETION = 'false'
+  })
+  afterEach(() => {
+    delete process.env.EXPO_PUBLIC_SELF_DELETION
+  })
+
+  it('offers no way to delete the account', async () => {
+    await render(<Profile />)
+
+    expect(screen.queryByTestId('profile-delete-link')).toBeNull()
+    expect(screen.getByTestId('profile-sessions-link')).toBeTruthy()
   })
 })
 
@@ -52,6 +85,8 @@ describe('Profile appearance', () => {
   })
 })
 
+{%- if cookiecutter.social_login != "excluded" %}
+
 describe('Profile without passwords', () => {
   beforeEach(() => {
     process.env.EXPO_PUBLIC_SOCIAL_LOGIN_ONLY = 'true'
@@ -67,3 +102,23 @@ describe('Profile without passwords', () => {
     expect(screen.getByTestId('profile-emails-link')).toBeTruthy()
   })
 })
+{%- endif %}
+
+{%- if cookiecutter.social_login != "excluded" %}
+
+describe('Profile with social login switched off', () => {
+  beforeEach(() => {
+    process.env.EXPO_PUBLIC_SOCIAL_LOGIN_ENABLED = 'false'
+  })
+  afterEach(() => {
+    process.env.EXPO_PUBLIC_SOCIAL_LOGIN_ENABLED = 'true'
+  })
+
+  it('offers no connected accounts to manage', async () => {
+    await render(<Profile />)
+
+    expect(screen.queryByTestId('profile-connections-link')).toBeNull()
+    expect(screen.getByTestId('profile-sessions-link')).toBeTruthy()
+  })
+})
+{%- endif %}

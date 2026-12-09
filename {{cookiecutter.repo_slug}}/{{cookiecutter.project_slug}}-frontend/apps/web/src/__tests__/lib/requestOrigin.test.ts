@@ -1,4 +1,4 @@
-import { requestOrigin } from '@/lib/requestOrigin'
+import { fetchOrigin, requestOrigin } from '@/lib/requestOrigin'
 
 import { describe, expect, it, vi } from 'vitest'
 
@@ -34,5 +34,20 @@ describe('requestOrigin', () => {
 
   it('falls back when the request names no host at all', () => {
     expect(originOf({})).toBe('http://example.test')
+  })
+})
+
+describe('fetchOrigin', () => {
+  it("drops the port a browser came in on, which is the host's and not nginx's inside the network", () => {
+    expect(fetchOrigin(new Headers({ host: 'admin.example.test:8090', 'x-forwarded-proto': 'http' }))).toBe(
+      'http://admin.example.test'
+    )
+    expect(fetchOrigin(new Headers({ host: 'example.test:8453', 'x-forwarded-proto': 'https' }))).toBe(
+      'https://example.test'
+    )
+  })
+
+  it('is the request origin as it is when there is no port', () => {
+    expect(fetchOrigin(new Headers({ host: 'example.test' }))).toBe('http://example.test')
   })
 })

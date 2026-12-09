@@ -3,7 +3,10 @@
 import { usePathname, useRouter } from 'next/navigation'
 
 import { useEffect, useState } from 'react'
+import type React from 'react'
 
+import { EmptyState } from '@/components/app/EmptyState'
+import { SettingsPanel, SettingsRows } from '@/components/app/SettingsPanel'
 import { Badge } from '@/components/base/badge'
 import { Button } from '@/components/base/button'
 
@@ -78,20 +81,25 @@ export function ConnectionsList({ initialProviders, connectAction, callbackUrl, 
   }
 
   const providers = socialProviders()
+  const panel = (children: React.ReactNode) => (
+    <SettingsPanel title={t('auth:profileConnectionsPanelTitle')} description={t('auth:profileConnectionsPanelHint')}>
+      {children}
+    </SettingsPanel>
+  )
   if (providers.length === 0) {
-    return <p className="text-sm text-muted-foreground">{t('auth:profileConnectionsEmpty')}</p>
+    return panel(<EmptyState>{t('auth:profileConnectionsEmpty')}</EmptyState>)
   }
 
-  return (
-    <div className="flex flex-col gap-4">
-      {errorMessage && <p className="text-destructive text-sm">{errorMessage}</p>}
-      <ul className="divide-y divide-border">
+  return panel(
+    <>
+      {errorMessage && <p className="text-destructive border-b border-border px-5 py-3 text-sm">{errorMessage}</p>}
+      <SettingsRows>
         {providers.map((provider) => {
           const account = connected.find((connectedAccount) => connectedAccount.provider.id === provider.id)
           const connectPayload = { provider: provider.id, callback_url: callbackUrl, process: 'connect' }
 
           return (
-            <li key={provider.id} className="flex items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
+            <li key={provider.id} className="flex items-center justify-between gap-2 px-5 py-4">
               <div className="flex items-center gap-2">
                 <ProviderIcon providerId={provider.id} name={provider.name} iconUrl={provider.icon} />
                 <span>{provider.name}</span>
@@ -100,18 +108,18 @@ export function ConnectionsList({ initialProviders, connectAction, callbackUrl, 
                 </Badge>
               </div>
               {account ? (
-                <Button variant="outline" onClick={() => handleDisconnect(provider.id, account.uid)}>
+                <Button variant="outline" size="sm" onClick={() => handleDisconnect(provider.id, account.uid)}>
                   {t('auth:profileConnectionsDisconnectAction')}
                 </Button>
               ) : (
-                <AutoFormButton variant="outline" action={connectAction} payload={connectPayload}>
+                <AutoFormButton variant="outline" size="sm" action={connectAction} payload={connectPayload}>
                   {t('auth:profileConnectionsConnectAction')}
                 </AutoFormButton>
               )}
             </li>
           )
         })}
-      </ul>
-    </div>
+      </SettingsRows>
+    </>
   )
 }

@@ -3,7 +3,7 @@ import { askedOf, destinationsFor, searchableResources } from '@/lib/searchableR
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const CONFIG = vi.hoisted(() => ({ OAUTH_PROVIDER: { MODE: 'approval' } }))
+const CONFIG = vi.hoisted(() => ({ OAUTH_PROVIDER: { MODE: 'approval' }, WEBHOOKS: { ENABLED: true } }))
 vi.mock('@/config/public', () => ({ CONFIG }))
 
 type Me = Parameters<typeof searchableResources>[0]
@@ -27,7 +27,7 @@ const ROWS: Record<string, unknown[]> = {
     { id: 'n1', kind: 'token_created', message: 'A token was made.' },
     { id: 'n2', kind: 'token_revoked', message: null },
   ],
-{%- if cookiecutter.webhooks != "none" %}
+{%- if cookiecutter.webhooks != "excluded" %}
   '/v0/notifications/endpoints/': [{ id: 'e1', url: 'https://a.test/hook' }],
 {%- endif %}
 }
@@ -42,7 +42,10 @@ function asked(index = 0) {
 const keys = (resources: { key: string }[]) => resources.map((resource) => resource.key)
 
 const forAnybody: string[] = {% if cookiecutter.webhooks == "users" %}['webhooks']{% else %}[]{% endif %}
-const forStaff: string[] = {% if cookiecutter.webhooks != "none" %}['webhooks']{% else %}[]{% endif %}
+const forStaff: string[] = {% if cookiecutter.webhooks != "excluded" %}['webhooks']{% else %}[]{% endif %}
+// Generated without the OAuth provider, there is no application to search for.
+const forApps: string[] = {% if cookiecutter.oauth_provider != "excluded" %}['applications']{% else %}[]{% endif %}
+const forReviewers: string[] = {% if cookiecutter.oauth_provider != "excluded" %}['applicationReviews']{% else %}[]{% endif %}
 
 describe('searchableResources', () => {
   const originalFetch = globalThis.fetch
@@ -58,11 +61,11 @@ describe('searchableResources', () => {
   })
 
   it('searches only what a person may read', () => {
-    expect(keys(searchableResources(me(), t))).toEqual(['applications', 'notifications', ...forAnybody])
+    expect(keys(searchableResources(me(), t))).toEqual([...forApps, 'notifications', ...forAnybody])
     expect(keys(searchableResources(me({ is_staff: true, is_superuser: true }), t))).toEqual([
       'users',
-      'applications',
-      'applicationReviews',
+      ...forApps,
+      ...forReviewers,
       'notifications',
       ...forStaff,
     ])
@@ -77,8 +80,8 @@ describe('searchableResources', () => {
   it('heads each group with what it is', () => {
     expect(searchableResources(me({ is_staff: true, is_superuser: true }), t).map((each) => each.label)).toEqual([
       'auth:homePeopleLink',
-      'auth:homeApplicationsLink',
-      'auth:homeApplicationReviewsLink',
+      ...forApps.map(() => 'auth:homeApplicationsLink'),
+      ...forReviewers.map(() => 'auth:homeApplicationReviewsLink'),
       'auth:profileNotificationsTab',
       ...forStaff.map(() => 'auth:homeWebhooksLink'),
     ])
@@ -86,6 +89,7 @@ describe('searchableResources', () => {
 
   it.each([
     ['users', '/v0/users/', [{ id: 'u1', title: 'ada', subtitle: 'ada@a.test', href: '/admin/people/u1' }]],
+{%- if cookiecutter.oauth_provider != "excluded" %}
     [
       'applications',
       '/v0/oauth-applications/',
@@ -96,6 +100,7 @@ describe('searchableResources', () => {
       '/v0/oauth-application-reviews/',
       [{ id: '8', title: 'Beta', subtitle: 'bob', href: '/admin/app-approvals/8' }],
     ],
+{%- endif %}
     [
       'notifications',
       '/v0/notifications/inbox/',
@@ -104,7 +109,7 @@ describe('searchableResources', () => {
         { id: 'n2', title: 'token_revoked', href: '/profile/notifications' },
       ],
     ],
-{%- if cookiecutter.webhooks != "none" %}
+{%- if cookiecutter.webhooks != "excluded" %}
     ['webhooks', '/v0/notifications/endpoints/', [{ id: 'e1', title: 'https://a.test/hook', href: '/webhooks' }]],
 {%- endif %}
   ])('finds %s through %s, a glance at a time, narrowed as asked', async (key, path, hits) => {
@@ -152,6 +157,9 @@ describe('destinationsFor', () => {
     ])
     CONFIG.OAUTH_PROVIDER.MODE = 'off'
     expect(hrefs(me())).toEqual(['/', '/profile', '/profile/notifications', ...forAnybody.map(() => '/webhooks')])
+    CONFIG.WEBHOOKS.ENABLED = false
+    expect(hrefs(me({ is_staff: true }))).toEqual(['/', '/profile', '/profile/notifications', '/admin/people'])
+    CONFIG.WEBHOOKS.ENABLED = true
   })
 
   it('names each as the home page does', () => {
@@ -175,9 +183,11 @@ describe('askedOf', () => {
 
     expect(asking.map(({ resource, query, problem }) => [resource.key, query, problem?.field])).toEqual([
       ['users', { is_staff: 'true', search: 'ada' }, undefined],
+{%- if cookiecutter.oauth_provider != "excluded" %}
       ['applications', null, 'is_staff'],
+{%- endif %}
       ['notifications', null, 'is_staff'],
-{%- if cookiecutter.webhooks != "none" %}
+{%- if cookiecutter.webhooks != "excluded" %}
       ['webhooks', null, 'is_staff'],
 {%- endif %}
     ])

@@ -57,7 +57,12 @@ describe('ConnectionsList', () => {
     expect(within(googleRow).getByText('Connected').className).toContain('bg-primary')
     expect(within(githubRow).getByText('Not connected')).toBeTruthy()
     expect(within(githubRow).getByText('Not connected').className).toContain('border-border')
+    expect(within(googleRow).getByText('Connected').getAttribute('data-variant')).toBe('default')
+    expect(within(githubRow).getByText('Not connected').getAttribute('data-variant')).toBe('outline')
     expect(within(githubRow).getByRole('button', { name: 'Connect' })).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Sign-in providers' }).textContent).toContain(
+      'Link one to sign in with it; unlink it to stop.'
+    )
   })
 
   it('submits the connect form with the provider, callback URL, and process fields', async () => {

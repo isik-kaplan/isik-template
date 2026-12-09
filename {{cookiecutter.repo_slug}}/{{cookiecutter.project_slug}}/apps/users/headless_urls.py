@@ -1,29 +1,39 @@
+{% set gated = cookiecutter.social_login != "excluded" or cookiecutter.phone != "excluded" -%}
 """allauth's headless routes without the v1/ allauth puts under each client; v0/ versions this API already."""
+{%- if gated %}
 
 import copy
 import functools
+{%- endif %}
 
 from allauth.headless import app_settings
 from allauth.headless.constants import Client
 from allauth.headless.urls import build_urlpatterns
+{%- if gated %}
 from django.conf import settings
+{%- endif %}
 from django.core.exceptions import ImproperlyConfigured
+{%- if gated %}
 from django.http import Http404
+{%- endif %}
 from django.urls import URLResolver, include, path
 
 from apps.users.headless_spec import ALLAUTH_VERSION
 
 
 app_name = "headless"
-{%- if cookiecutter.phone == "none" %}
 
 # allauth mounts these whatever the login methods; with no phone number on an account, its adapter raises.
 PHONE_ROUTES = frozenset({"manage_phone", "verify_phone", "resend_phone_verification_code"})
-{%- endif %}
+
+{%- if cookiecutter.social_login != "excluded" %}
 
 # Everything a password is typed or set through but login, which the admin's sign-in page needs: with
 # SOCIAL_LOGIN_ONLY each is not found, and the backends let a superuser's password alone through login.
 PASSWORD_ROUTES = frozenset({"signup", "reauthenticate", "request_password_reset", "reset_password", "change_password"})
+
+# allauth's socialaccount routes, which answer only while SOCIAL_LOGIN__ENABLED is on.
+SOCIAL_ROUTES = frozenset({"manage_providers", "provider_signup", "redirect_to_provider", "provider_token"})
 
 
 def with_passwords_only(view):
@@ -39,6 +49,38 @@ def with_passwords_only(view):
     # So a gated replacement (apps.users.reauthentication.routing) keeps the setting too.
     answer.needs_passwords = True
     return answer
+{%- endif %}
+{%- if cookiecutter.phone != "excluded" %}
+
+
+def while_phones_are_on(view):
+    """Not found while ACCOUNTS__PHONE__ENABLED is off, asked per request like the passwords' setting."""
+
+    @functools.wraps(view)
+    def answer(request, *args, **kwargs):
+        if not settings.PHONE_ENABLED:
+            raise Http404
+        return view(request, *args, **kwargs)
+
+    answer.needs_phones = True
+    return answer
+{%- endif %}
+
+{%- if cookiecutter.social_login != "excluded" %}
+
+
+def while_social_login_is_on(view):
+    """Not found while SOCIAL_LOGIN__ENABLED is off, asked per request like the passwords' setting."""
+
+    @functools.wraps(view)
+    def answer(request, *args, **kwargs):
+        if not settings.SOCIAL_LOGIN_ENABLED:
+            raise Http404
+        return view(request, *args, **kwargs)
+
+    answer.needs_social_login = True
+    return answer
+{%- endif %}
 
 
 def unversioned(client):
@@ -52,10 +94,14 @@ def unversioned(client):
 
 
 def served(patterns):
-{%- if cookiecutter.phone == "none" %}
+{%- if cookiecutter.phone == "excluded" and cookiecutter.social_login == "excluded" %}
+    """`patterns` without the PHONE_ROUTES, at any depth."""
+{%- elif cookiecutter.phone == "excluded" %}
     """`patterns` without the PHONE_ROUTES and with the PASSWORD_ROUTES behind the setting, at any depth."""
+{%- elif cookiecutter.social_login == "excluded" %}
+    """`patterns` with the PHONE_ROUTES behind their setting, at any depth."""
 {%- else %}
-    """`patterns` with the PASSWORD_ROUTES behind the setting, at any depth."""
+    """`patterns` with the PHONE_ROUTES and PASSWORD_ROUTES each behind its setting, at any depth."""
 {%- endif %}
     kept = []
     for pattern in patterns:
@@ -67,13 +113,21 @@ def served(patterns):
                 pattern.app_name,
                 pattern.namespace,
             )
-{%- if cookiecutter.phone == "none" %}
         elif pattern.name in PHONE_ROUTES:
+{%- if cookiecutter.phone == "excluded" %}
             continue
+{%- else %}
+            pattern = copy.copy(pattern)
+            pattern.callback = while_phones_are_on(pattern.callback)
 {%- endif %}
+{%- if cookiecutter.social_login != "excluded" %}
         elif pattern.name in PASSWORD_ROUTES:
             pattern = copy.copy(pattern)
             pattern.callback = with_passwords_only(pattern.callback)
+        elif pattern.name in SOCIAL_ROUTES:
+            pattern = copy.copy(pattern)
+            pattern.callback = while_social_login_is_on(pattern.callback)
+{%- endif %}
         kept.append(pattern)
     return kept
 

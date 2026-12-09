@@ -2,16 +2,25 @@ import { cleanup } from '@testing-library/react'
 import fc from 'fast-check'
 import { afterEach, beforeEach, vi } from 'vitest'
 
+{% if cookiecutter.legal_documents != "excluded" -%}
 // Whatever documents the bake chose; a test of fewer, none or a moved one mocks @/legal/documents.json itself.
 vi.mock('@/legal/documents.json', async () => await import('@/__tests__/support/legalDocuments.json'))
 
+{% endif -%}
+// next/font is compiled by Next, never run, so every test stands in for the fonts it would build.
+vi.mock('@/app/fonts', () => ({ geist: { variable: 'geist-font' }, newsreader: { variable: 'newsreader-font' } }))
+
 // 25 runs for a developer and for CI alike: a number that differs between the two is one nobody can
 // reason about, and a counterexample found only in a deeper run is one the gate never had.
-fc.configureGlobal({ numRuns: 25 })
+// FC_SEED replays one seed across the whole suite, to check the coverage gate holds whatever the draws.
+fc.configureGlobal({ numRuns: 25, ...(process.env.FC_SEED ? { seed: Number(process.env.FC_SEED) } : {}) })
 
-// Whatever SOCIAL_LOGIN__ONLY the environment holds; a test without passwords mocks @/lib/passwords.
+{% if cookiecutter.social_login != "excluded" -%}
+// Whatever SOCIAL_LOGIN__ONLY and __ENABLED the environment holds; a test without passwords mocks @/lib/passwords.
 process.env.{{ cookiecutter.config_prefix }}__SOCIAL_LOGIN__ONLY = 'false'
+process.env.{{ cookiecutter.config_prefix }}__SOCIAL_LOGIN__ENABLED = 'true'
 
+{% endif -%}
 // With globals: false testing-library's auto-cleanup never registers. Once per property, not per example.
 afterEach(() => {
   cleanup()

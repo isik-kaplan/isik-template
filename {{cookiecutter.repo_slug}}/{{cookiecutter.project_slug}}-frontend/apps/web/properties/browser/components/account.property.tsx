@@ -1,19 +1,28 @@
+{% if cookiecutter.oauth_provider != "excluded" -%}
 import { AuthorizedApplicationsList } from '@/components/app-auth/AuthorizedApplicationsList'
+{% endif -%}
+{% if cookiecutter.social_login != "excluded" -%}
 import { ConnectionsList } from '@/components/app-auth/ConnectionsList'
+{% endif -%}
 import { DeleteAccount } from '@/components/app-auth/DeleteAccount'
+import { SecondFactorBanner } from '@/components/app-auth/SecondFactorBanner'
 import { SessionsList } from '@/components/app-auth/SessionsList'
 
+{% if cookiecutter.oauth_provider != "excluded" -%}
 import { words } from '../../support/arbitraries'
+{% endif -%}
 import { freshDom } from '../../support/dom'
 import { calls, navigation, toast } from '../../support/requests'
 import { test } from '@fast-check/vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor{% if cookiecutter.oauth_provider != "excluded" %}, within{% endif %} } from '@testing-library/react'
 import fc from 'fast-check'
 import { describe, expect, vi } from 'vitest'
 
 const config = vi.hoisted(() => ({
   DOMAIN: 'test-project.test',
-  SOCIAL_LOGIN: { PROVIDERS: [] as string[], ICONS: [] as string[], ADMIN_ONLY: [] as string[] },
+{%- if cookiecutter.social_login != "excluded" %}
+  SOCIAL_LOGIN: { ENABLED: true, PROVIDERS: [] as string[], ICONS: [] as string[], ADMIN_ONLY: [] as string[] },
+{%- endif %}
 }))
 vi.mock('@/config/public', () => ({ CONFIG: config }))
 
@@ -36,6 +45,78 @@ const sessions = fc
       .nat(list.length - 1)
       .map((current) => list.map((session, index) => ({ ...session, is_current: index === current })))
   )
+
+const secondFactor = fc.record({
+  required: fc.boolean(),
+  required_from: fc.option(
+    fc
+      .date({ min: new Date('2026-01-01T00:00:00Z'), max: new Date('2035-12-31T00:00:00Z'), noInvalidDate: true })
+      .map((date) => date.toISOString().slice(0, 10)),
+    { nil: null }
+  ),
+  reason: fc.constantFrom('policy', 'setting', null),
+  has: fc.boolean(),
+})
+
+describe('the second-factor reminder', () => {
+  test.prop([fc.option(secondFactor, { nil: undefined })], {
+    // Unread, and due: the draws reach each only sometimes.
+    examples: [[undefined], [{ required: true, required_from: '2027-01-15', reason: 'policy', has: false }]],
+  })('shows only while one is required from a day ahead, of somebody without one, naming that day', async (drawn) => {
+    freshDom()
+    const asked = vi.fn(async () => (drawn ? json(200, { second_factor: drawn }) : json(503, {})))
+    vi.stubGlobal('fetch', asked)
+    render(<SecondFactorBanner />)
+    const due = drawn?.required && !drawn.has ? drawn.required_from : null
+    if (due) {
+      const day = new Date(due)
+      // Read in UTC, so the day named is the day given, never the one before.
+      const banner = await screen.findByRole('status')
+      expect(banner.textContent).toContain(`${day.getUTCDate()}, ${day.getUTCFullYear()}`)
+      expect(screen.getByRole('link').getAttribute('href')).toBe('/profile/two-factor')
+    } else {
+      await waitFor(() => expect(asked).toHaveBeenCalled())
+      await new Promise((resolve) => setTimeout(resolve, 5))
+      expect(screen.queryByRole('status')).toBeNull()
+    }
+  })
+})
+
+describe('a person the backend turns away until they set up a second factor', () => {
+  // Under one of the pages it may stay on, or anywhere else; '/auth' without its slash is elsewhere.
+  const page = fc
+    .tuple(fc.constantFrom('', '/profile/two-factor', '/auth', '/docs'), fc.stringMatching(/^(\/[a-z]{0,8}){1,2}$/))
+    .map(([under, rest]) => `${under}${rest}`)
+  test.prop([page], { examples: [['/auth/login'], ['/dashboard'], ['/docs/legal'], ['/authx']] })(
+    'is sent to set one up from any page but setting one up, signing in or out, and the public docs',
+    async (at) => {
+      freshDom()
+      const assign = vi.fn()
+      const real = window.location
+      // The API client still reads where it is from.
+      const { href, origin, protocol, host, hostname, port } = real
+      Object.defineProperty(window, 'location', {
+        value: { href, origin, protocol, host, hostname, port, pathname: at, assign },
+        writable: true,
+      })
+      navigation.pathname = at
+      const factor = { required: true, required_from: null, reason: 'policy', has: false }
+      const asked = vi.fn(async () => json(200, { second_factor: factor }))
+      vi.stubGlobal('fetch', asked)
+      try {
+        render(<SecondFactorBanner />)
+        await waitFor(() => expect(asked).toHaveBeenCalled())
+        const ungated = ['/profile/two-factor', '/auth/', '/docs/'].some((start) => at.startsWith(start))
+        if (ungated) await new Promise((resolve) => setTimeout(resolve, 5))
+        else await waitFor(() => expect(assign).toHaveBeenCalled())
+        expect(assign.mock.calls).toEqual(ungated ? [] : [['/profile/two-factor']])
+        expect(screen.queryByRole('status')).toBeNull()
+      } finally {
+        Object.defineProperty(window, 'location', { value: real, writable: true })
+      }
+    }
+  )
+})
 
 describe("this person's sessions", () => {
   test.prop([sessions])(
@@ -98,6 +179,7 @@ describe("this person's sessions", () => {
       }
     )
 })
+{%- if cookiecutter.social_login != "excluded" %}
 
 const providerId = fc.stringMatching(/^[a-z]{3,8}$/)
 
@@ -210,6 +292,8 @@ describe("this person's connected accounts", () => {
     }
   )
 })
+{%- endif %}
+{%- if cookiecutter.oauth_provider != "excluded" %}
 
 const applications = fc
   .uniqueArray(
@@ -268,10 +352,12 @@ describe('the apps this person let in', () => {
       }
     )
 })
+{%- endif %}
 
 const deletion = fc.record({
   deletion_mode: fc.constantFrom('erase' as const, 'anonymize' as const),
   after_days: fc.integer({ min: 1, max: 60 }),
+  self_deletion: fc.constant(true),
 })
 const deletesAt = fc
   .date({ min: new Date('2026-01-01T00:00:00Z'), max: new Date('2030-12-31T00:00:00Z'), noInvalidDate: true })

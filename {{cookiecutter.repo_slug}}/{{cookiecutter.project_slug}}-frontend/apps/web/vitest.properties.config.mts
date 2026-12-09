@@ -46,7 +46,14 @@ export default defineConfig({
       // Every branch too: a property picks the case it tests and draws only its inputs, so no run misses one.
       thresholds: { lines: 100, functions: 100, branches: 100, statements: 100 },
       // The example suite's own exclusions, and its test code, which isn't this suite's to cover.
-      exclude: ['src/**/*.d.ts', 'src/__tests__/**', 'src/instrumentation*.ts', 'src/sentry.*.config.ts'],
+      exclude: [
+        'src/**/*.d.ts',
+        'src/__tests__/**',
+        'src/instrumentation*.ts',
+        'src/sentry.*.config.ts',
+        // Read by the Next compiler at build, never executed; tests stand in for next/font entirely.
+        'src/app/fonts.ts',
+      ],
       reportsDirectory: 'coverage-properties',
       reporter: ['text', 'json-summary'],
     },

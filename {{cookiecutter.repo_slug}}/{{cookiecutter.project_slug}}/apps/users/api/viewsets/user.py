@@ -11,7 +11,13 @@ from apps.users.api.permissions.may_manage_users import MayManageUsers
 from apps.users.api.serializers.managed_user import ManagedUserSerializer
 from apps.users.api.serializers.permission_declaration import PermissionDeclarationSerializer
 from apps.users.api.serializers.reauthentication_flow import ReauthenticationFlowSerializer
+{%- if cookiecutter.impersonation != "excluded" %}
+from apps.users.api.serializers.support_session import SupportSessionSerializer
+{%- endif %}
 from apps.users.api.serializers.user import UserSerializer
+{%- if cookiecutter.impersonation != "excluded" %}
+from apps.users.history_actor import SupportActorSerializer
+{%- endif %}
 from apps.users.models.user import User
 from apps.users.permissions import VOCABULARY
 from apps.users.reauthentication.proof import ways_to_prove
@@ -46,6 +52,10 @@ class UserViewSet(ProvesWhoTheyAre, HistoryMixin, BaseModelViewSet):
     history_list_permission_classes = [IsAuthenticated]
     history_list_scoped_to_queryset = True
     reauthentication_acts = {"partial_update": None}
+{%- if cookiecutter.impersonation != "excluded" %}
+    # Each row says who from support made it, where somebody did.
+    history_serializer_bases = (SupportActorSerializer,)
+{%- endif %}
     # An application holding `users:manage:user` for somebody who has it may read the accounts they can.
     token_actions = frozenset({"list", "retrieve"})
     # Read actions are the only ones that send the version as ETag.
@@ -57,11 +67,15 @@ class UserViewSet(ProvesWhoTheyAre, HistoryMixin, BaseModelViewSet):
         return super().get_serializer_class()
 
     def get_queryset(self):
+{%- if cookiecutter.legal_documents != "excluded" %}
         queryset = (
             super()
             .get_queryset()
             .prefetch_related("user_permissions", "groups", "acceptances__text__version__document")
         )
+{%- else %}
+        queryset = super().get_queryset().prefetch_related("user_permissions", "groups")
+{%- endif %}
         # Narrowed rather than refused, so somebody else's id is a 404, not a hint it exists.
         if not getattr(self.request.user, "may_see_every_account", False):
             return queryset.filter(pk=self.request.user.pk)
@@ -104,3 +118,17 @@ class UserViewSet(ProvesWhoTheyAre, HistoryMixin, BaseModelViewSet):
         """Every permission there is to grant, with what it lets somebody do."""
         declarations = sorted(VOCABULARY.by_name.values())
         return Response(PermissionDeclarationSerializer(declarations, many=True).data)
+{%- if cookiecutter.impersonation != "excluded" %}
+
+    @extend_schema(responses=SupportSessionSerializer(many=True))
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path="me/support-sessions",
+        permission_classes=[IsAuthenticated],
+        pagination_class=None,
+    )
+    def support_sessions(self, request):
+        """Every time support signed in as the signed-in person, newest first."""
+        return Response(SupportSessionSerializer(request.user.support_sessions.all(), many=True).data)
+{%- endif %}

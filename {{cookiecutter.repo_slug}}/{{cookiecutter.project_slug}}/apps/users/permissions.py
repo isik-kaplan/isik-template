@@ -77,6 +77,14 @@ class Permission:
         requires=("users:manage:user",),
     )
 
+    # Deleting is for good. Non-delegatable: an application could empty the site. Needs the account to be seen.
+    USERS_DELETE_USER = Declaration(
+        "users:delete:user",
+        label="Delete other people's accounts",
+        delegatable=False,
+        requires=("users:manage:user",),
+    )
+
     # Raising who may sign in signs everybody else out. Non-delegatable: an application could lock the site.
     USERS_MANAGE_SITE_SETTINGS = Declaration(
         "users:manage:site_settings",
@@ -91,12 +99,38 @@ class Permission:
         delegatable=False,
     )
 
+{%- if cookiecutter.legal_documents != "excluded" %}
+
     # What every signup agrees to. Non-delegatable: an application could rewrite the terms.
     DOCUMENTS_MANAGE_LEGAL = Declaration(
         "documents:manage:legal",
         label="Draft, publish and delete versions of the legal documents",
         delegatable=False,
     )
+{%- endif %}
+
+    # The libraries' images, which published pages show. Non-delegatable, like the documents that show them.
+    ATTACHMENTS_MANAGE_ATTACHMENT = Declaration(
+        "attachments:manage:attachment",
+        label="Upload, rename, move and delete the images in the attachment libraries",
+        delegatable=False,
+    )
+
+    # Features change what somebody may use, and a forced setting overrides their own choice. Non-delegatable.
+    FEATURES_GRANT_FEATURE = Declaration(
+        "features:grant:feature",
+        label="Grant and revoke people's features, and force their settings",
+        delegatable=False,
+    )
+{%- if cookiecutter.impersonation != "excluded" %}
+
+    # Acting as anybody below you, for support. Non-delegatable: no application or token may ever hold it.
+    USERS_IMPERSONATE_USER = Declaration(
+        "users:impersonate:user",
+        label="Sign in as another person, for support",
+        delegatable=False,
+    )
+{%- endif %}
 {%- if cookiecutter.webhooks == "staff" %}
 
     # Every notice the deployment sends goes where these point. Non-delegatable: an application could take them all.

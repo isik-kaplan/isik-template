@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react'
 import { MoreHorizontalIcon } from 'lucide-react'
 
 import { Overlay, OverlayContent, OverlayTrigger } from '@/components/app/Overlay'
+import { SettingsPanel, SettingsRow, SettingsRows } from '@/components/app/SettingsPanel'
 import { Badge } from '@/components/base/badge'
 import { Button } from '@/components/base/button'
 import { Input } from '@/components/base/input'
@@ -12,6 +13,7 @@ import { Input } from '@/components/base/input'
 import { useClientTranslation } from '@/i18n/client'
 import { createAuthApi } from '@/lib/apiClients'
 import { authOrigin } from '@/lib/authOrigin'
+import { useResumableAct } from '@/lib/pendingAct'
 import { useAuthValidatedFormState } from '@/lib/submit'
 import type { EmailAddress } from '@/lib/useEmailRowActions'
 import { useEmailRowActions } from '@/lib/useEmailRowActions'
@@ -28,7 +30,11 @@ export function EmailsList({ initialEmails }: EmailsListProps) {
   const [emails, setEmails] = useState(initialEmails)
   const { formState, handleFormStateEvent, formErrors, isSubmitting, submit, resetFormState } =
     useAuthValidatedFormState(addEmailSchema, { email: '' })
-  const { makePrimary, resendVerification, remove } = useEmailRowActions(t, setEmails)
+  const actions = useEmailRowActions(t, setEmails)
+  const { resendVerification } = actions
+  // Resumed after a proof for the same address.
+  const makePrimary = useResumableAct('emails:primary', actions.makePrimary)
+  const remove = useResumableAct('emails:remove', actions.remove)
 
   async function handleAddEmail(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -44,21 +50,44 @@ export function EmailsList({ initialEmails }: EmailsListProps) {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <ul className="divide-y divide-border">
+    <SettingsPanel
+      title={t('auth:profileEmailsPanelTitle')}
+      description={t('auth:profileEmailsPanelHint')}
+      footer={
+        <form method="post" onSubmit={handleAddEmail} className="flex w-full items-start gap-2">
+          <Input
+            type="email"
+            placeholder={t('auth:emailLabel')}
+            value={formState.email}
+            onChange={handleFormStateEvent('email')}
+            errorText={(formErrors?.email ?? formErrors?.non_field_errors)?.join('\n')}
+          />
+          <Button type="submit" disabled={isSubmitting}>
+            {t('auth:profileEmailAddAction')}
+          </Button>
+        </form>
+      }
+    >
+      <SettingsRows>
         {emails.map((emailAddress) => {
           // A verified primary has no actions: the trigger stays for layout but must not open empty.
           const hasActions = !emailAddress.primary || !emailAddress.verified
 
           return (
-            <li key={emailAddress.email} className="flex items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
-              <div className="flex min-w-0 items-center gap-2">
-                <span className="truncate">{emailAddress.email}</span>
-                {emailAddress.primary && <Badge variant="secondary">{t('auth:profileEmailPrimaryBadge')}</Badge>}
-                <Badge variant={emailAddress.verified ? 'default' : 'outline'}>
-                  {emailAddress.verified ? t('auth:profileEmailVerifiedBadge') : t('auth:profileEmailUnverifiedBadge')}
-                </Badge>
-              </div>
+            <SettingsRow
+              key={emailAddress.email}
+              label={<span className="truncate">{emailAddress.email}</span>}
+              badges={
+                <>
+                  {emailAddress.primary && <Badge variant="secondary">{t('auth:profileEmailPrimaryBadge')}</Badge>}
+                  <Badge variant={emailAddress.verified ? 'default' : 'outline'}>
+                    {emailAddress.verified
+                      ? t('auth:profileEmailVerifiedBadge')
+                      : t('auth:profileEmailUnverifiedBadge')}
+                  </Badge>
+                </>
+              }
+            >
               {hasActions ? (
                 <Overlay breakpoint="md">
                   <OverlayTrigger>
@@ -104,22 +133,10 @@ export function EmailsList({ initialEmails }: EmailsListProps) {
                   <span className="sr-only">{t('auth:profileEmailActionsLabel')}</span>
                 </Button>
               )}
-            </li>
+            </SettingsRow>
           )
         })}
-      </ul>
-      <form method="post" onSubmit={handleAddEmail} className="flex items-start gap-2">
-        <Input
-          type="email"
-          placeholder={t('auth:emailLabel')}
-          value={formState.email}
-          onChange={handleFormStateEvent('email')}
-          errorText={(formErrors?.email ?? formErrors?.non_field_errors)?.join('\n')}
-        />
-        <Button type="submit" disabled={isSubmitting}>
-          {t('auth:profileEmailAddAction')}
-        </Button>
-      </form>
-    </div>
+      </SettingsRows>
+    </SettingsPanel>
   )
 }

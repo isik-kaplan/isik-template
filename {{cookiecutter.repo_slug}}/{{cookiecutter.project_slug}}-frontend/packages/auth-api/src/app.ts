@@ -1,4 +1,4 @@
-import type { ProviderSignupBody, SignupBody } from './client'
+import type { {% if cookiecutter.social_login != "excluded" %}ProviderSignupBody, {% endif %}SignupBody } from './client'
 import { createOpenApiClient } from './httpClient'
 import type { paths } from './schema'
 
@@ -79,7 +79,7 @@ export class AppAuthApi {
   async signup(data: SignupBody) {
     return this.client.POST('/v0/app/auth/signup', { body: data })
   }
-{%- if cookiecutter.phone != "none" %}
+{%- if cookiecutter.phone != "excluded" %}
 
   async verifyPhone(code: string) {
     return this.client.POST('/v0/app/auth/phone/verify', { body: { code } })
@@ -108,6 +108,18 @@ export class AppAuthApi {
 
   async completeMfaChallenge(code: string) {
     return this.client.POST('/v0/app/auth/2fa/authenticate', { body: { code } })
+  }
+
+  async totpStatus() {
+    return this.client.GET('/v0/app/account/authenticators/totp')
+  }
+
+  async activateTotp(code: string) {
+    return this.client.POST('/v0/app/account/authenticators/totp', { body: { code } })
+  }
+
+  async recoveryCodes() {
+    return this.client.GET('/v0/app/account/authenticators/recovery-codes')
   }
 
   async reauthenticate(password: string) {
@@ -158,6 +170,8 @@ export class AppAuthApi {
     return this.client.PUT('/v0/app/account/email', { body: { email } })
   }
 
+{%- if cookiecutter.social_login != "excluded" %}
+
   async providers() {
     return this.client.GET('/v0/app/account/providers')
   }
@@ -165,6 +179,7 @@ export class AppAuthApi {
   async disconnectProvider(provider: string, account: string) {
     return this.client.DELETE('/v0/app/account/providers', { body: { provider, account } })
   }
+{%- endif %}
 
   async sessions() {
     return this.client.GET('/v0/app/auth/sessions')
@@ -185,6 +200,8 @@ export class AppAuthApi {
     return this.endSessions(others.map((session) => session.id))
   }
 
+{%- if cookiecutter.social_login != "excluded" %}
+
   async pendingProviderSignup() {
     return this.client.GET('/v0/app/auth/provider/signup')
   }
@@ -196,4 +213,5 @@ export class AppAuthApi {
   async loginWithProviderToken(provider: string, token: Record<string, unknown>) {
     return this.client.POST('/v0/app/auth/provider/token', { body: { provider, process: 'login', token } })
   }
+{%- endif %}
 }

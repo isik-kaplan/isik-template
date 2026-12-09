@@ -7,19 +7,23 @@ dependencies = [
     # Below 6.1 until mail settings move to its MAILERS.
     "django>=6.0,<6.1",
     "psycopg[binary]>=3.2.0",
-    "isik[django,drf,sentry,celery,notifications,push{{ ",sms" if cookiecutter.phone != "none" }},scheduling,richtext]>={{ cookiecutter.isik_version }}",
+    "isik[django,drf,sentry,celery,notifications,push{{ ",sms" if cookiecutter.phone != "excluded" }},scheduling,richtext]>={{ cookiecutter.isik_version }}",
     "pyuwsgi>=2.0.28",
     "python-dotenv>=1.0.0",
     "drf-spectacular>=0.27.0",
     "django-hosts>=6.0",
     # "mfa" pulls in fido2 (passkeys) and qrcode, which allauth.mfa imports but does not require.
     "django-allauth[mfa]>=65.22.0",
+{%- if cookiecutter.social_login != "excluded" %}
     # For openid_connect's id_token verification; allauth only pulls it in with an extra.
     "pyjwt[crypto]>=2.13.0",
+{%- endif %}
     "django-cors-headers>=4.4.0",
+{%- if cookiecutter.oauth_provider != "excluded" %}
     "django-oauth-toolkit>=3.4.1",
     # 4.0.1 dropped the scope argument django-oauth-toolkit 3.4.1 passes to DeviceCodeResponse.
     "oauthlib<4.0.1",
+{%- endif %}
     "django-msgspec>=1.0.1",
     "cryptography>=49.0.0",
     "requests>=2.32.0",
@@ -115,7 +119,7 @@ exclude_lines = [
     "if not config\\.RATE_LIMITS\\.ENABLED:",
     # No test environment configures SENTRY__DSN.
     "if config\\.SENTRY\\.DSN:",
-{%- if cookiecutter.phone != "none" %}
+{%- if cookiecutter.phone != "excluded" %}
     # Only the e2e stack sends SMS to a file.
     "if config\\.SMS\\.BACKEND == \"file\":",
 {%- endif %}

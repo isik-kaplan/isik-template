@@ -4,26 +4,21 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/getSession', () => ({ getLanguage: async () => 'en' }))
-vi.mock('@/components/app/PageShell', () => ({
-  PageShell: ({
-    title,
+vi.mock('@/components/app/PageTitle', () => ({
+  PageTitle: ({
     description,
-    backHref,
-    backLabel,
+    back,
     children,
   }: {
-    title: string
-    description?: string
-    backHref: string
-    backLabel: string
+    description?: React.ReactNode
+    back?: { href: string; label: string }
     children: React.ReactNode
   }) => (
-    <main>
-      <h1>{title}</h1>
+    <header>
+      <h1>{children}</h1>
       <p data-testid="description">{description}</p>
-      <a href={backHref}>{backLabel}</a>
-      {children}
-    </main>
+      {back && <a href={back.href}>{back.label}</a>}
+    </header>
   ),
 }))
 vi.mock('@/components/app-applications/RegisterApplication', () => ({
@@ -38,7 +33,8 @@ describe('NewApplicationPage', () => {
 
     render(await NewApplicationPage())
 
-    expect(screen.getByRole('heading').textContent).toBe('Register an app')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Register an app')
+    expect(screen.getByRole('region', { name: 'The app' })).toBeTruthy()
     expect(screen.getByTestId('description').textContent).toBe(
       'It can sign people in once it is approved, and only ever asks each of them first.'
     )

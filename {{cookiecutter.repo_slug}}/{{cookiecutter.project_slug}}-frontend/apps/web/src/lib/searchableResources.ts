@@ -2,7 +2,7 @@ import type { Translate } from '@/i18n/config'
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
 
-import { applicationsAreOn, mayReviewApplications, maySeePeople{% if cookiecutter.webhooks != "none" %}, maySeeWebhooks{% endif %} } from './access'
+import { applicationsAreOn, mayReviewApplications, maySeePeople{% if cookiecutter.webhooks != "excluded" %}, maySeeWebhooks{% endif %} } from './access'
 import { createApi } from './apiClients'
 import { apiOrigin } from './apiOrigin'
 import { personLabel } from './names'
@@ -42,7 +42,7 @@ export function destinationsFor(me: Me | undefined, t: Translate): Destination[]
     ...(me && mayReviewApplications(me)
       ? [{ href: '/admin/app-approvals', label: t('auth:homeApplicationReviewsLink') }]
       : []),
-{%- if cookiecutter.webhooks != "none" %}
+{%- if cookiecutter.webhooks != "excluded" %}
     ...(me && maySeeWebhooks(me) ? [{ href: '/webhooks', label: t('auth:homeWebhooksLink') }] : []),
 {%- endif %}
   ]
@@ -70,6 +70,7 @@ export function searchableResources(me: Me, t: Translate): SearchableResource[] 
       },
     })
   }
+{%- if cookiecutter.oauth_provider != "excluded" %}
   if (applicationsAreOn()) {
     resources.push({
       key: 'applications',
@@ -100,6 +101,7 @@ export function searchableResources(me: Me, t: Translate): SearchableResource[] 
       },
     })
   }
+{%- endif %}
   resources.push({
     key: 'notifications',
     label: t('auth:profileNotificationsTab'),
@@ -113,7 +115,7 @@ export function searchableResources(me: Me, t: Translate): SearchableResource[] 
       }))
     },
   })
-{%- if cookiecutter.webhooks != "none" %}
+{%- if cookiecutter.webhooks != "excluded" %}
   if (maySeeWebhooks(me)) {
     resources.push({
       key: 'webhooks',

@@ -213,11 +213,32 @@ services:
     environment:
 {%- set server_sentry_dsn = cookiecutter.config_prefix + '_SERVER__SENTRY__DSN' %}
       {{ cookiecutter.config_prefix }}__DOMAIN: {{ '${' + cookiecutter.config_prefix + '__DOMAIN}' }}
-      {{ cookiecutter.config_prefix }}__OAUTH_PROVIDER__MODE: {{ '${' + cookiecutter.config_prefix + '__OAUTH_PROVIDER__MODE:-off}' }}
+{%- if cookiecutter.oauth_provider != "excluded" %}
+      {{ cookiecutter.config_prefix }}__OAUTH_PROVIDER__MODE: {{ '${' + cookiecutter.config_prefix + '__OAUTH_PROVIDER__MODE:-' }}{{ cookiecutter.oauth_provider }}{{ '}' }}
+{%- endif %}
+{%- if cookiecutter.phone != "excluded" %}
+      {{ cookiecutter.config_prefix }}__ACCOUNTS__PHONE__ENABLED: {{ '${' + cookiecutter.config_prefix + '__ACCOUNTS__PHONE__ENABLED:-' }}{{ "true" if cookiecutter.phone_enabled == "on" else "false" }}{{ '}' }}
+{%- endif %}
+{%- if cookiecutter.legal_documents not in ("none", "excluded") %}
+      {{ cookiecutter.config_prefix }}__LEGAL_DOCUMENTS__ENABLED: {{ '${' + cookiecutter.config_prefix + '__LEGAL_DOCUMENTS__ENABLED:-' }}{{ "true" if cookiecutter.legal_documents_enabled == "on" else "false" }}{{ '}' }}
+{%- endif %}
+{%- if cookiecutter.impersonation != "excluded" %}
+      {{ cookiecutter.config_prefix }}__IMPERSONATION__ENABLED: {{ '${' + cookiecutter.config_prefix + '__IMPERSONATION__ENABLED:-' }}{{ "true" if cookiecutter.impersonation == "on" else "false" }}{{ '}' }}
+{%- endif %}
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
+      {{ cookiecutter.config_prefix }}__PERSONAL_ACCESS_TOKENS__ENABLED: {{ '${' + cookiecutter.config_prefix + '__PERSONAL_ACCESS_TOKENS__ENABLED:-' }}{{ "true" if cookiecutter.personal_access_tokens == "on" else "false" }}{{ '}' }}
+{%- endif %}
+{%- if cookiecutter.webhooks != "excluded" %}
+      {{ cookiecutter.config_prefix }}__WEBHOOKS__ENABLED: {{ '${' + cookiecutter.config_prefix + '__WEBHOOKS__ENABLED:-' }}{{ "true" if cookiecutter.webhooks_enabled == "on" else "false" }}{{ '}' }}
+{%- endif %}
+{%- if cookiecutter.social_login != "excluded" %}
+      {{ cookiecutter.config_prefix }}__SOCIAL_LOGIN__ENABLED: {{ '${' + cookiecutter.config_prefix + '__SOCIAL_LOGIN__ENABLED:-' }}{{ "true" if cookiecutter.social_login == "on" else "false" }}{{ '}' }}
       {{ cookiecutter.config_prefix }}__SOCIAL_LOGIN__PROVIDERS: {{ '${' + cookiecutter.config_prefix + '__SOCIAL_LOGIN__PROVIDERS:-}' }}
       {{ cookiecutter.config_prefix }}__SOCIAL_LOGIN__ICONS: {{ '${' + cookiecutter.config_prefix + '__SOCIAL_LOGIN__ICONS:-}' }}
       {{ cookiecutter.config_prefix }}__SOCIAL_LOGIN__ONLY: {{ '${' + cookiecutter.config_prefix + '__SOCIAL_LOGIN__ONLY:-' }}{{ cookiecutter.social_login_only|lower }}{{ '}' }}
+{%- endif %}
       {{ cookiecutter.config_prefix }}__ACCOUNTS__NAME_REQUIREMENT: {{ '${' + cookiecutter.config_prefix + '__ACCOUNTS__NAME_REQUIREMENT:-' }}{{ cookiecutter.name_requirement }}{{ '}' }}
+      {{ cookiecutter.config_prefix }}__MFA__ENABLED: {{ '${' + cookiecutter.config_prefix + '__MFA__ENABLED:-true}' }}
       {{ server_sentry_dsn }}: {{ '${' + server_sentry_dsn + ':-}' }}
       {{ cookiecutter.config_prefix }}_SERVER__SENTRY__TRACES_SAMPLE_RATE: {{ '${' + cookiecutter.config_prefix + '__SENTRY__TRACES_SAMPLE_RATE:-0}' }}
       # A secret, so under the server-only prefix.
@@ -257,6 +278,9 @@ services:
       {{ cookiecutter.config_prefix }}__TRUSTED_PROXY_COUNT: {{ '${' + cookiecutter.config_prefix + '__TRUSTED_PROXY_COUNT:-}' }}
       {{ cookiecutter.config_prefix }}__RATE_LIMITS__ENABLED: {{ '${' + cookiecutter.config_prefix + '__RATE_LIMITS__ENABLED:-true}' }}
       {{ cookiecutter.config_prefix }}__RATE_LIMITS__REQUESTS_PER_SECOND: {{ '${' + cookiecutter.config_prefix + '__RATE_LIMITS__REQUESTS_PER_SECOND:-20}' }}
+      # The ports browsers use, so links keep them when they are not 80 and 443.
+      {{ cookiecutter.config_prefix }}__HTTP_PORT: {{ '${' + cookiecutter.config_prefix + '__HTTP_PORT:-80}' }}
+      {{ cookiecutter.config_prefix }}__HTTPS_PORT: {{ '${' + cookiecutter.config_prefix + '__HTTPS_PORT:-443}' }}
     volumes:
       # Read-only: nginx sends stored files once the backend has said who may have one.
       - media:/media:ro

@@ -6,10 +6,15 @@ from django.contrib.contenttypes.models import ContentType
 from isik.django.apps.common.db.concurrency import assert_concurrency_field_changes
 
 from apps.common.links import api_path
-from apps.users.models import Group, PersonalAccessToken, SiteSettings
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
+from apps.tokens.models import PersonalAccessToken
+{%- endif %}
+from apps.users.models import Group, SiteSettings
 from apps.users.models.user import User
 from apps.users.permissions import Permission
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
 from apps.users.personal_access_tokens import make_token
+{%- endif %}
 from conftest import versioned
 
 
@@ -34,10 +39,12 @@ def _patch(client, path, data, headers):
 
 @pytest.mark.django_db
 # User names its relations, so it has its own test below.
-@pytest.mark.parametrize("model", [PersonalAccessToken, SiteSettings])
+@pytest.mark.parametrize("model", [{% if cookiecutter.personal_access_tokens != "excluded" %}PersonalAccessToken, {% endif %}SiteSettings])
 def test_every_version_moves_on_with_every_write_however_it_is_made(model, bob):
     instance = {
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
         PersonalAccessToken: lambda: make_token(user=bob, scopes=[], name="ci"),
+{%- endif %}
         SiteSettings: SiteSettings.objects.create,
     }[model]()
 
@@ -137,6 +144,8 @@ def test_reading_yourself_carries_the_version_to_send_back(client, signed_in):
 def test_reading_somebody_carries_the_version_to_send_back(client, manager, bob):
     assert client.get(api_path("users:users-detail", bob.pk))["ETag"] == versioned(bob)["If-Match"]
 
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
+
 
 @pytest.mark.django_db
 def test_deleting_a_token_needs_no_version(client, signed_in, headless):
@@ -146,6 +155,7 @@ def test_deleting_a_token_needs_no_version(client, signed_in, headless):
     response = client.delete(api_path("users:personal-access-tokens-detail", token.pk))
 
     assert response.status_code == 204
+{%- endif %}
 
 
 @pytest.mark.django_db

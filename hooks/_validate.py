@@ -223,6 +223,15 @@ def validate_requested_languages(requested_languages: list[str]) -> None:
         )
 
 
+def validate_social_login(social_login: str, social_login_only: bool) -> None:
+    """Signing in through providers alone needs the providers: without them nobody but a superuser could."""
+    if social_login != "on" and social_login_only:
+        raise AnswersInvalid(
+            f"'social_login_only' needs social login on: with 'social_login' {social_login} nobody could sign in. "
+            "Answer social_login_only false, or social_login on."
+        )
+
+
 def validate_answers(
     *,
     project_name: str,
@@ -234,6 +243,8 @@ def validate_answers(
     domain: str,
     languages: str = "en",
     icon: str = "",
+    social_login: str = "on",
+    social_login_only: bool = False,
 ) -> None:
     validate_required_fields(
         project_name=project_name,
@@ -250,3 +261,4 @@ def validate_answers(
     validate_domain(domain)
     validate_requested_languages(parse_requested_languages(languages))
     validate_icon(icon)
+    validate_social_login(social_login, social_login_only)

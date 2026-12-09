@@ -21,6 +21,12 @@ describe('i18n', () => {
     expect(i18n.t('homeHeadingWithEmail', { email: 'jane@test.test' })).toBe("You're logged in as jane@test.test")
   })
 
+  it('shows English for a string another language left blank, as a bake scaffolds them', () => {
+    const { default: i18n } = loadWithLocales([{ languageCode: 'en' }])
+    i18n.addResourceBundle('xx', 'translation', { loginHeading: '' })
+    expect(i18n.t('loginHeading', { lng: 'xx' })).toBe('Log in')
+  })
+
   it('falls back to the key itself for an unknown key', () => {
     const { default: i18n } = loadWithLocales([{ languageCode: 'en' }])
     expect(i18n.t('thisKeyDoesNotExist')).toBe('thisKeyDoesNotExist')
@@ -63,15 +69,15 @@ describe('i18n', () => {
   })
 
   it("loads that language's own resource bundle rather than silently falling back to English", () => {
-    const { default: english, SUPPORTED_LANGUAGES } = loadWithLocales([{ languageCode: 'en' }])
+    const { SUPPORTED_LANGUAGES } = loadWithLocales([{ languageCode: 'en' }])
     const other = SUPPORTED_LANGUAGES.find((code: string) => code !== 'en')
     if (!other) return
-    const englishHeading = english.t('loginHeading')
 
     const { default: i18n } = loadWithLocales([{ languageCode: other }])
 
-    // Blank until translated, then the translation; English here would mean fallbackLng served it instead.
-    expect(i18n.t('loginHeading')).not.toBe(englishHeading)
+    // Its own catalog, every key of it, blank until translated: what shows for a blank one is English.
+    expect(i18n.language).toBe(other)
+    expect(i18n.getResource(other, 'translation', 'loginHeading')).toBeDefined()
   })
 
   describe('setLanguage', () => {

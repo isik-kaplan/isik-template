@@ -32,6 +32,7 @@ const listed = (entries: string[]) => entries.map((entry) => entry.trim()).filte
 // The backend's SOCIAL_LOGIN__PROVIDERS, read per request, so adding one needs no rebuild. An OpenID Connect
 // issuer is listed as openid_connect:<issuer>, and is that issuer to allauth.
 export function socialProviders(): SocialProvider[] {
+  if (!socialLoginIsOn()) return []
   const icons = iconsOf(CONFIG.SOCIAL_LOGIN.ICONS)
   const adminOnly = new Set(listed(CONFIG.SOCIAL_LOGIN.ADMIN_ONLY))
   const unlisted = [...adminOnly].filter((entry) => !listed(CONFIG.SOCIAL_LOGIN.PROVIDERS).includes(entry))
@@ -43,6 +44,16 @@ export function socialProviders(): SocialProvider[] {
     const id = issuer || provider
     return { id, name: nameOf(id), icon: icons.get(id) ?? '', adminOnly: adminOnly.has(entry) }
   })
+}
+
+/** Whether the backend's SOCIAL_LOGIN__ENABLED is on: off, no provider is offered or linked. */
+export function socialLoginIsOn(): boolean {
+  return CONFIG.SOCIAL_LOGIN.ENABLED
+}
+
+/** Whether there is anything to sign in with or link: social login on, and at least one provider configured. */
+export function socialLoginIsUsable(): boolean {
+  return socialLoginIsOn() && socialProviders().length > 0
 }
 
 /** The providers offered for signing in on this page: an admin-only one on the admin's alone. */

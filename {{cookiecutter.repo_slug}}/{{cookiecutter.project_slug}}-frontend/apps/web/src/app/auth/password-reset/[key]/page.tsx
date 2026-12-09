@@ -1,13 +1,19 @@
+{% if cookiecutter.social_login != "excluded" -%}
 import { notFound } from 'next/navigation'
 
+{% endif -%}
 import { AuthCard } from '@/components/app-auth/AuthCard'
 import { ResetPasswordForm } from '@/components/app-auth/ResetPasswordForm'
 
 import { sUseTranslation } from '@/i18n'
+{%- if cookiecutter.social_login != "excluded" %}
 import { passwordsSignIn } from '@/lib/passwords'
+{%- endif %}
 
 export default async function PasswordResetPage({ params }: { params: Promise<{ key: string }> }) {
+{%- if cookiecutter.social_login != "excluded" %}
   if (!passwordsSignIn()) notFound()
+{%- endif %}
   const { key } = await params
   const { t } = await sUseTranslation(['auth'])
 

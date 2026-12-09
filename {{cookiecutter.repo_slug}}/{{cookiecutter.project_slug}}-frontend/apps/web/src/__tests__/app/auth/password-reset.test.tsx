@@ -16,8 +16,10 @@ vi.mock('next/navigation', () => ({
     throw new Error('not found')
   },
 }))
+{%- if cookiecutter.social_login != "excluded" %}
 const passwords = vi.hoisted(() => ({ signIn: true }))
 vi.mock('@/lib/passwords', () => ({ passwordsSignIn: () => passwords.signIn }))
+{%- endif %}
 
 describe('PasswordResetPage', () => {
   it('renders the title', async () => {
@@ -31,6 +33,7 @@ describe('PasswordResetPage', () => {
 
     expect(resetKeyProp).toHaveBeenCalledWith('abc:def')
   })
+{%- if cookiecutter.social_login != "excluded" %}
 
   it('is not found when nobody signs in with a password', async () => {
     passwords.signIn = false
@@ -39,4 +42,5 @@ describe('PasswordResetPage', () => {
 
     passwords.signIn = true
   })
+{%- endif %}
 })

@@ -7,7 +7,9 @@ import { personLabel } from '@/lib/names'
 import { describedScopes, scopeLabel } from '@/lib/oauthScopes'
 import { fieldsOf, parseQuery, queryFrom } from '@/lib/queryGrammar'
 import { QUERY_GRAMMAR } from '@/lib/queryGrammar.generated'
+{%- if cookiecutter.oauth_provider != "excluded" %}
 import { redirectUrisFrom } from '@/lib/redirectUris'
+{%- endif %}
 import { resolveLanguage } from '@/lib/resolveLanguage'
 import { STORAGE_ITEMS, storageKindLabels, storagePurposeLabels } from '@/lib/storageDisclosure'
 import { cn, getInitials } from '@/lib/utils'
@@ -144,6 +146,7 @@ describe('a scope', () => {
     ])
   })
 })
+{%- if cookiecutter.oauth_provider != "excluded" %}
 
 describe('redirect addresses typed one a line', () => {
   test.prop([fc.array(fc.webUrl(), { maxLength: 4 }), fc.array(fc.stringMatching(/^[ \t]*$/), { maxLength: 3 })])(
@@ -154,6 +157,7 @@ describe('redirect addresses typed one a line', () => {
     }
   )
 })
+{%- endif %}
 
 describe('initials', () => {
   test.prop([

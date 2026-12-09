@@ -1,11 +1,22 @@
-import { UNREACHABLE_STATUS, answered, createAuthApi, getAuthApi, holdsSession, signedInFetch } from '@/lib/session'
+import {
+  UNREACHABLE_STATUS,
+  answered,
+  createAuthApi,
+  getAuthApi,
+  holdsSession,
+  markSecondFactorSetup,
+  signedInFetch,
+} from '@/lib/session'
 
 import { AppAuthApi } from '@{{ cookiecutter.repo_slug }}/auth-api/app'
 
 import * as SecureStore from 'expo-secure-store'
 
 const mockPush = jest.fn()
-jest.mock('expo-router', () => ({ router: { push: (...args: unknown[]) => mockPush(...args) } }))
+const mockReplace = jest.fn()
+jest.mock('expo-router', () => ({
+  router: { push: (...args: unknown[]) => mockPush(...args), replace: (...args: unknown[]) => mockReplace(...args) },
+}))
 jest.mock('expo-secure-store', () => ({
   getItemAsync: jest.fn(),
   setItemAsync: jest.fn(),
@@ -54,6 +65,36 @@ describe('session', () => {
     mockFetch({ status: 200, data: {}, meta: {} })
     await createAuthApi('http://auth.example.test').session()
     expect(mockPush).not.toHaveBeenCalled()
+    expect(mockReplace).not.toHaveBeenCalled()
+  })
+
+  function refuseForSecondFactor() {
+    global.fetch = jest.fn(
+      async () =>
+        new Response('{"code": "second_factor_required"}', {
+          status: 403,
+          headers: { 'X-Second-Factor-Required': '1' },
+        })
+    ) as unknown as typeof fetch
+  }
+
+  it('sends a person who must set up two-factor to the setup screen, from either API', async () => {
+    refuseForSecondFactor()
+    const { response } = await createAuthApi('http://auth.example.test').emails()
+    await signedInFetch('http://api.example.test/v0/notifications/')
+    expect(mockReplace.mock.calls).toEqual([['/profile/two-factor'], ['/profile/two-factor']])
+    expect(response.status).toBe(403)
+    expect(mockPush).not.toHaveBeenCalled()
+  })
+
+  it('stays put while the setup screen is open, and sends again once it is left', async () => {
+    refuseForSecondFactor()
+    markSecondFactorSetup(true)
+    await signedInFetch('http://api.example.test/v0/notifications/')
+    expect(mockReplace).not.toHaveBeenCalled()
+    markSecondFactorSetup(false)
+    await signedInFetch('http://api.example.test/v0/notifications/')
+    expect(mockReplace).toHaveBeenCalledWith('/profile/two-factor')
   })
 
   it("signs the backend's own API calls with the stored session token", async () => {

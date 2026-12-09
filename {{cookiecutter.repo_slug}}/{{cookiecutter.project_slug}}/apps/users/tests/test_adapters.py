@@ -1,12 +1,16 @@
 import time
+{%- if cookiecutter.social_login != "excluded" %}
 from datetime import datetime
 from datetime import timezone as dt_timezone
+{%- endif %}
 from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
 from allauth.core.context import request_context
+{%- if cookiecutter.social_login != "excluded" %}
 from django.contrib.auth import get_user_model
+{%- endif %}
 from django.contrib.sessions.backends.db import SessionStore
 from django.core import mail
 from django.test import RequestFactory
@@ -14,7 +18,9 @@ from django.utils import translation
 
 from apps.notifications.models import Notice
 from apps.users.adapters.account import AccountAdapter
+{%- if cookiecutter.social_login != "excluded" %}
 from apps.users.adapters.social_account import SocialAccountAdapter
+{%- endif %}
 from conftest import give_authentication_records
 
 
@@ -121,6 +127,8 @@ def test_mail_waits_for_the_transaction_that_asked_for_it(django_capture_on_comm
     (sent,) = mail.outbox
     assert sent.to == ["jane@example.test"]
 
+{%- if cookiecutter.social_login != "excluded" %}
+
 
 def test_populate_user_gives_the_unsaved_user_a_real_timestamp_not_the_db_default_sentinel():
     user = get_user_model()()
@@ -133,6 +141,7 @@ def test_populate_user_gives_the_unsaved_user_a_real_timestamp_not_the_db_defaul
     assert result is user
     assert user.created_at == fixed_now
     assert user.updated_at == fixed_now
+{%- endif %}
 
 
 @pytest.mark.django_db

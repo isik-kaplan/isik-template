@@ -81,3 +81,22 @@ export function said(kind: Refused, details: RefusalDetails, fallback: keyof typ
 }
 
 export const ok = (data: unknown, meta: Record<string, unknown> = {}) => json(200, { status: 200, data, meta })
+
+export const day = fc
+  .date({ min: new Date('2000-01-01'), max: new Date('2099-12-31'), noInvalidDate: true })
+  .map((date) => date.toISOString().slice(0, 10))
+
+/** users/me's `second_factor`, drawn freely: the screens decide from its fields alone. */
+export const secondFactor = fc.record({
+  required: fc.boolean(),
+  required_from: fc.option(day, { nil: null }),
+  reason: fc.constantFrom<'policy' | 'setting' | null>('policy', 'setting', null),
+  has: fc.boolean(),
+})
+export type SecondFactor = Drawn<typeof secondFactor>
+
+/** Required now and missing, and required later and missing: one of each, so no run misses either. */
+export const SECOND_FACTOR_EXAMPLES: SecondFactor[] = [
+  { required: true, required_from: null, reason: 'policy', has: false },
+  { required: true, required_from: '2031-05-04', reason: 'setting', has: false },
+]
