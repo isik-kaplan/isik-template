@@ -1,24 +1,28 @@
 import type React from 'react'
 
-/** A PageShell that renders what it was handed and nothing of its own, for the admin's page tests. */
-export function TestPageShell({
+/** An AdminPage that renders what it was handed and nothing of its own, for the admin's page tests. */
+export function TestAdminPage({
   title,
   description,
-  backHref,
-  backLabel,
+  back,
+  badge,
+  actions,
   children,
 }: {
-  title: string
-  description?: string
-  backHref?: string
-  backLabel?: string
+  title: React.ReactNode
+  description?: React.ReactNode
+  back?: { href: string; label: string }
+  badge?: React.ReactNode
+  actions?: React.ReactNode
   children: React.ReactNode
 }) {
   return (
     <main>
       <h1>{title}</h1>
       {description && <p data-testid="description">{description}</p>}
-      {backHref && <a href={backHref}>{backLabel}</a>}
+      {back && <a href={back.href}>{back.label}</a>}
+      {badge}
+      {actions}
       {children}
     </main>
   )

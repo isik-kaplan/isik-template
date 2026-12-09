@@ -1,15 +1,21 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
+import { AdminPage } from '@/components/app-admin/AdminPage'
+import { PeopleBulkActions } from '@/components/app-admin/PeopleBulkActions'
+import { BulkSelection, RowBox, SelectAllBox } from '@/components/app/BulkSelection'
 import { ResourceFilters } from '@/components/app/Filters/ResourceFilters'
 import { type Asked, filtersFor } from '@/components/app/Filters/filterSpec'
 import { emptyLine, pagedQueryFrom } from '@/components/app/Filters/paging'
-import { PageShell } from '@/components/app/PageShell'
+import { ListTable } from '@/components/app/ListTable'
 import { ResourcePaginator } from '@/components/app/ResourcePaginator'
+import { SortableHeader } from '@/components/app/SortableHeader'
+import { TablePanel } from '@/components/app/TablePanel'
 import { Badge } from '@/components/base/badge'
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/base/table'
 
 import { sUseTranslation } from '@/i18n'
-import { maySeePeople } from '@/lib/access'
+import { mayManagePeople, maySeePeople } from '@/lib/access'
 import { personLabel } from '@/lib/names'
 import { serverApi } from '@/lib/serverApi'
 
@@ -22,8 +28,14 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
   const api = await serverApi()
   const { data: me } = await api.me()
   if (!me || !maySeePeople(me)) notFound()
-  const { t } = await sUseTranslation(['auth'])
+  const { t, i18n } = await sUseTranslation(['auth'])
+  const when = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' })
   const specs = [
+    filtersFor<PeopleQuery>().search({
+      name: 'search',
+      label: t('auth:adminSearch'),
+      placeholder: t('auth:peopleSearchPlaceholder'),
+    }),
     filtersFor<PeopleQuery>().boolean({
       name: 'is_active',
       label: t('auth:peopleActiveFilter'),
@@ -38,36 +50,69 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
       yes: t('auth:peopleStaff'),
       no: t('auth:peopleNotStaff'),
     }),
+    filtersFor<PeopleQuery>().ordering({ name: 'ordering', fields: ['username', 'email', 'created_at', 'last_login'] }),
   ]
   const asked = await searchParams
   const { data } = await api.users(pagedQueryFrom(specs, asked))
   const people = data?.results ?? []
   // Awaited rather than nested as an element: an async element only renders under a server renderer.
   const paginator = await ResourcePaginator({ specs, asked, totalPages: data?.total_pages ?? 0 })
+  const manages = mayManagePeople(me)
 
   return (
-    <PageShell title={t('auth:peopleTitle')}>
+    <AdminPage title={t('auth:peopleTitle')}>
       <ResourceFilters specs={specs} />
-      {people.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {emptyLine(specs, asked, t('auth:peopleEmpty'), t('auth:peopleNoMatches'))}
-        </p>
-      ) : (
-        <ul className="divide-y divide-border">
-          {people.map((person) => (
-            <li key={person.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
-              <Link href={`/people/${person.id}`} className="font-medium underline-offset-4 hover:underline">
-                {personLabel(person)}
-              </Link>
-              <span className="text-sm text-muted-foreground">{person.email}</span>
-              {person.is_superuser && <Badge>{t('auth:peopleSuperuser')}</Badge>}
-              {person.is_staff && <Badge variant="secondary">{t('auth:peopleStaff')}</Badge>}
-              {!person.is_active && <Badge variant="outline">{t('auth:peopleInactive')}</Badge>}
-            </li>
-          ))}
-        </ul>
-      )}
+      <TablePanel title={t('auth:peopleTitle')}>
+        <BulkSelection ids={manages ? people.map((person) => person.id) : []}>
+          {manages && <PeopleBulkActions />}
+          <ListTable
+            rows={people.length}
+            empty={emptyLine(specs, asked, t('auth:peopleEmpty'), t('auth:peopleNoMatches'))}
+          >
+            <TableHeader>
+              <TableRow>
+                {manages && (
+                  <TableHead className="w-8">
+                    <SelectAllBox label={t('auth:adminSelectAll')} />
+                  </TableHead>
+                )}
+                <SortableHeader field="username" label={t('auth:adminColumnName')} />
+                <SortableHeader field="email" label={t('auth:adminColumnEmail')} />
+                <TableHead>{t('auth:adminColumnStatus')}</TableHead>
+                <SortableHeader field="last_login" label={t('auth:adminColumnLastLogin')} />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {people.map((person) => (
+                <TableRow key={person.id}>
+                  {manages && (
+                    <TableCell>
+                      <RowBox id={person.id} label={t('auth:adminSelectRow', { name: personLabel(person) })} />
+                    </TableCell>
+                  )}
+                  <TableCell>
+                    <Link href={`/people/${person.id}`} className="font-medium hover:underline">
+                      {personLabel(person)}
+                    </Link>
+                  </TableCell>
+                  <TableCell>{person.email}</TableCell>
+                  <TableCell>
+                    <div className="flex flex-wrap gap-1">
+                      {person.is_superuser && <Badge>{t('auth:peopleSuperuser')}</Badge>}
+                      {person.is_staff && <Badge variant="secondary">{t('auth:peopleStaff')}</Badge>}
+                      {!person.is_active && <Badge variant="outline">{t('auth:peopleInactive')}</Badge>}
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">
+                    {person.last_login ? when.format(new Date(person.last_login)) : t('auth:peopleNeverSignedIn')}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </ListTable>
+        </BulkSelection>
+      </TablePanel>
       {paginator}
-    </PageShell>
+    </AdminPage>
   )
 }

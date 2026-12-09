@@ -1,8 +1,16 @@
+import { isAdminPath } from '@/lib/adminPaths'
 import { adminSections } from '@/lib/adminSections'
 
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/config/public', () => ({ CONFIG: { OAUTH_PROVIDER: { MODE: 'approval' } } }))
+const CONFIG = vi.hoisted(() => ({
+  LEGAL_DOCUMENTS: { ENABLED: true },
+  OAUTH_PROVIDER: { MODE: 'approval' },
+  PERSONAL_ACCESS_TOKENS: { ENABLED: true },
+  IMPERSONATION: { ENABLED: true },
+  WEBHOOKS: { ENABLED: true },
+}))
+vi.mock('@/config/public', () => ({ CONFIG }))
 
 type Me = Parameters<typeof adminSections>[0]
 const me = (fields: Partial<Record<'is_staff' | 'is_superuser', boolean>> & { permissions?: string[] } = {}) =>
@@ -14,28 +22,105 @@ describe('adminSections', () => {
     expect(hrefs(me({ is_staff: true, is_superuser: true }))).toEqual([
       '/people',
       '/groups',
+{%- if cookiecutter.impersonation != "excluded" %}
+      '/support-sessions',
+{%- endif %}
+      '/features',
       '/app-approvals',
-      '/settings',
-      '/scheduled-tasks',
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
+      '/tokens',
+{%- endif %}
+{%- if cookiecutter.legal_documents != "excluded" %}
       '/documents',
+{%- endif %}
+      '/attachments',
+      '/libraries',
+      '/notifications',
+      '/scheduled-tasks',
+{%- if cookiecutter.webhooks != "excluded" %}
+      '/webhooks',
+{%- endif %}
+      '/settings',
     ])
   })
 
-  it('lists the legal documents for whoever may write them, and for nobody when the bake chose none', async () => {
+  it('keeps each group in one run, so every title shows once', () => {
+    const groups = adminSections(me({ is_staff: true, is_superuser: true })).map((section) => section.group)
+    expect(groups.filter((group, at) => group !== groups[at - 1])).toEqual(['people', 'access', 'content', 'system'])
+  })
+
+  it('lists the features for whoever may grant them, and nothing else of the staff pages', () => {
+    expect(hrefs(me({ permissions: ['features:grant:feature'] }))).toEqual(['/features'])
+  })
+
+  it('lists the attachments and their libraries for whoever may change them', () => {
+    expect(hrefs(me({ permissions: ['attachments:manage:attachment'] }))).toEqual(['/attachments', '/libraries'])
+  })
+{%- if cookiecutter.legal_documents != "excluded" %}
+
+  it('lists the legal documents for whoever may write them, and the files even when the bake chose none', async () => {
     expect(hrefs(me({ permissions: ['documents:manage:legal'] }))).toEqual(['/documents'])
 
     vi.resetModules()
     vi.doMock('@/legal/documents.json', () => ({ default: { documents: [] } }))
     const { adminSections: sections } = await import('@/lib/adminSections')
-    expect(sections(me({ is_staff: true })).map((section) => section.href)).not.toContain('/documents')
+    const left = sections(me({ is_staff: true })).map((section) => section.href)
+    expect(left).not.toContain('/documents')
+    expect(left).toContain('/attachments')
     vi.doUnmock('@/legal/documents.json')
   })
 
+  it('lists no legal documents while they are switched off, but still the files', () => {
+    CONFIG.LEGAL_DOCUMENTS.ENABLED = false
+
+    const staff = hrefs(me({ is_staff: true }))
+    expect(staff).not.toContain('/documents')
+    expect(staff).toContain('/attachments')
+    CONFIG.LEGAL_DOCUMENTS.ENABLED = true
+  })
+{%- endif %}
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
+
+  it("lists the people and groups, and everybody's tokens, for whoever only manages people", () => {
+    expect(hrefs(me({ permissions: ['users:manage:user'] }))).toEqual(['/people', '/groups', '/tokens'])
+{%- else %}
+
   it('lists the people and groups alone for whoever only manages people', () => {
     expect(hrefs(me({ permissions: ['users:manage:user'] }))).toEqual(['/people', '/groups'])
+{%- endif %}
   })
 
   it('lists nothing for somebody with no part of it', () => {
     expect(hrefs(me())).toEqual([])
+  })
+{%- if cookiecutter.personal_access_tokens != "excluded" or cookiecutter.impersonation != "excluded" %}
+
+  it('lists no tokens and no support sessions while they are switched off', () => {
+    CONFIG.PERSONAL_ACCESS_TOKENS.ENABLED = false
+    CONFIG.IMPERSONATION.ENABLED = false
+
+    const staff = hrefs(me({ is_staff: true }))
+    expect(staff).not.toContain('/tokens')
+    expect(staff).not.toContain('/support-sessions')
+    CONFIG.PERSONAL_ACCESS_TOKENS.ENABLED = true
+    CONFIG.IMPERSONATION.ENABLED = true
+  })
+{%- endif %}
+
+{%- if cookiecutter.webhooks != "excluded" %}
+
+  it('lists no webhooks while they are switched off', () => {
+    CONFIG.WEBHOOKS.ENABLED = false
+
+    expect(hrefs(me({ is_staff: true, is_superuser: true }))).not.toContain('/webhooks')
+    CONFIG.WEBHOOKS.ENABLED = true
+  })
+{%- endif %}
+
+  it('lists only paths the proxy serves as the admin, so a new section reaches its page', () => {
+    const everything = adminSections(me({ is_staff: true, is_superuser: true }))
+
+    expect(everything.length).toBeGreaterThan(0)
+    for (const { href } of everything) expect(isAdminPath(href)).toBe(true)
   })
 })

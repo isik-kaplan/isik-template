@@ -21,7 +21,7 @@ export default async function ProfileDetailsPage({ searchParams }: { searchParam
       />
       <AccountHistory userId={session.user.id} asked={await searchParams} />
       {/* Without the API's answer there is nothing true to say about what deleting would do. */}
-      {deletion && <DeleteAccount deletion={deletion} />}
+      {deletion?.self_deletion && <DeleteAccount deletion={deletion} />}
     </div>
   )
 }

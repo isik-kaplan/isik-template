@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 import { networkInterfaces } from 'node:os'
 
-import { login, proveWithPassword, signUpAndVerify } from '../helpers'
+import { act, login, signUpAndVerify } from '../helpers'
 
 // What nginx sees as the caller, so the address a session must be recorded under.
 function ownAddress(): string {
@@ -39,19 +39,21 @@ test('revoking a single session and revoking the rest both end those sessions fo
 
   // Signing in is not a proof, so the first revocation asks for one and comes back to finish.
   const others = rows.filter({ hasNotText: 'This device' })
-  await others.first().getByRole('button', { name: 'Sign out' }).click()
-  await proveWithPassword(page, password)
-  await expect(page).toHaveURL('/profile/sessions')
-  await others.first().getByRole('button', { name: 'Sign out' }).click()
-  await expect(page.getByText('Signed out of that device.')).toBeVisible()
+  await act(
+    page,
+    password,
+    () => others.first().getByRole('button', { name: 'Sign out' }).click(),
+    page.getByText('Signed out of that device.')
+  )
   await expect(rows).toHaveCount(2)
 
   // The first revocation spent its proof, so ending the rest asks again.
-  await page.getByRole('button', { name: 'Sign out 1 other device' }).click()
-  await proveWithPassword(page, password)
-  await expect(page).toHaveURL('/profile/sessions')
-  await page.getByRole('button', { name: 'Sign out 1 other device' }).click()
-  await expect(page.getByText('Signed out of all other devices.')).toBeVisible()
+  await act(
+    page,
+    password,
+    () => page.getByRole('button', { name: 'Sign out 1 other device' }).click(),
+    page.getByText('Signed out of all other devices.')
+  )
   await expect(rows).toHaveCount(1)
   await expect(page.getByRole('button', { name: /Sign out \d+ other device/ })).not.toBeVisible()
 

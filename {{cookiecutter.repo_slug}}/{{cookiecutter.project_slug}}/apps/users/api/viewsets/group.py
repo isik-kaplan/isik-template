@@ -13,6 +13,8 @@ class GroupViewSet(ProvesWhoTheyAre, BaseModelViewSet):
     serializer_class = GroupSerializer
     permission_classes = [MayManageGroups]
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]
+    # By id too, so a person's page names the groups they are in without listing every group.
+    filterset_fields = {"id": ["in"]}
     search_fields = ["name"]
     ordering_fields = ["name", "created_at"]
     ordering = ["name"]

@@ -6,6 +6,9 @@ import type React from 'react'
 import { useState } from 'react'
 
 import { type Scope, ScopeChecklist } from '@/components/app-applications/ScopeChecklist'
+import { REMOTE_SOURCES } from '@/components/app/Filters/RemoteFilter'
+import type { RemoteOption } from '@/components/app/RemoteCombobox'
+import { RemoteMultiPicker } from '@/components/app/RemoteMultiPicker'
 import { Button } from '@/components/base/button'
 
 import { useClientTranslation } from '@/i18n/client'
@@ -19,7 +22,6 @@ import { useIdempotencyKey } from '@isikk/core/hooks'
 
 type ManagedUser = ApiType<'ManagedUser'>
 type Flag = 'is_active' | 'is_staff' | 'is_superuser'
-export type GroupChoice = { id: string; name: string }
 
 /** Whether somebody may sign in, their rank and grants; the backend decides what the editor may change. */
 export function ManageUserForm({
@@ -32,8 +34,8 @@ export function ManageUserForm({
   // The read's ETag header: the version this form was opened on.
   etag: string | null
   permissions: Scope[]
-  // Left out where there are none to offer.
-  groups?: GroupChoice[]
+  // The groups they are in now, named; more are found by searching.
+  groups?: RemoteOption[]
 }) {
   const { t } = useClientTranslation(['auth'])
   const router = useRouter()
@@ -45,7 +47,7 @@ export function ManageUserForm({
     is_superuser: user.is_superuser ?? false,
   })
   const [granted, setGranted] = useState<string[]>(user.permissions ?? [])
-  const [memberOf, setMemberOf] = useState<string[]>(user.groups ?? [])
+  const [memberOf, setMemberOf] = useState<RemoteOption[]>(groups)
 
   // Spelled out because i18next-parser only finds a literal key.
   const labels: Record<Flag, string> = {
@@ -54,9 +56,20 @@ export function ManageUserForm({
     is_superuser: t('auth:peopleIsSuperuser'),
   }
 
+  const pickLabels = {
+    placeholder: t('auth:adminPickPlaceholder'),
+    searching: t('auth:adminPickSearching'),
+    empty: t('auth:adminPickEmpty'),
+    more: t('auth:adminPickMore'),
+  }
+
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
-    const changes = { ...flags, permissions: granted as NonNullable<ManagedUser['permissions']>, groups: memberOf }
+    const changes = {
+      ...flags,
+      permissions: granted as NonNullable<ManagedUser['permissions']>,
+      groups: memberOf.map((group) => group.value),
+    }
     await submit(
       (headers) => createApi(apiOrigin()).updateUser(user.id, changes, { ...headers, ...saving.headerFor(changes) }),
       {
@@ -95,25 +108,15 @@ export function ManageUserForm({
         value={granted}
         onChange={setGranted}
       />
-      {groups.length > 0 && (
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 text-sm font-medium">{t('auth:peopleGroupsLegend')}</legend>
-          {groups.map((group) => (
-            <label key={group.id} className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={memberOf.includes(group.id)}
-                onChange={(event) =>
-                  setMemberOf((current) =>
-                    event.target.checked ? [...current, group.id] : current.filter((id) => id !== group.id)
-                  )
-                }
-              />
-              {group.name}
-            </label>
-          ))}
-        </fieldset>
-      )}
+      <RemoteMultiPicker
+        label={t('auth:peopleGroupsLegend')}
+        chosen={memberOf}
+        onChange={setMemberOf}
+        search={REMOTE_SOURCES.groups}
+        addLabel={t('auth:peopleGroupsAdd')}
+        removeLabel={(name) => t('auth:peopleGroupsRemove', { name })}
+        labels={pickLabels}
+      />
       <Button type="submit" className="self-start" disabled={isSubmitting}>
         {t('auth:peopleSave')}
       </Button>

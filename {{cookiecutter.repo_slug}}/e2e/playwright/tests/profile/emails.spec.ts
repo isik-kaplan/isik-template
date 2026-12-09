@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { login, proveWithPassword, signUpAndVerify } from '../helpers'
+import { act, login, signUpAndVerify } from '../helpers'
 import { extractLinkFromEmail } from '../mailpit'
 
 test('adding, verifying, promoting, and removing a secondary email all work end to end', async ({ page }) => {
@@ -18,14 +18,16 @@ test('adding, verifying, promoting, and removing a secondary email all work end 
   await expect(emailsList.getByText(primaryEmail)).toBeVisible()
 
   // Signing in is not a proof, so adding the address asks for one first and comes back to finish.
-  await page.getByPlaceholder('Email').fill(secondaryEmail)
-  await page.getByRole('button', { name: 'Add email' }).click()
-  await proveWithPassword(page, 'correct-horse-battery-staple')
-  await expect(page).toHaveURL('/profile/emails')
-  await page.getByPlaceholder('Email').fill(secondaryEmail)
-  await page.getByRole('button', { name: 'Add email' }).click()
   const secondaryRow = page.getByRole('listitem').filter({ hasText: secondaryEmail })
-  await expect(secondaryRow.getByText('Unverified')).toBeVisible()
+  await act(
+    page,
+    'correct-horse-battery-staple',
+    async () => {
+      await page.getByPlaceholder('Email').fill(secondaryEmail)
+      await page.getByRole('button', { name: 'Add email' }).click()
+    },
+    secondaryRow.getByText('Unverified')
+  )
 
   await secondaryRow.getByRole('button', { name: 'Email actions' }).click()
   await page.getByText('Resend verification').click()
@@ -42,22 +44,27 @@ test('adding, verifying, promoting, and removing a secondary email all work end 
   await expect(secondaryRow.getByText('Verified', { exact: true })).toBeVisible()
 
   // Adding the address spent its proof, so this act asks again.
-  await secondaryRow.getByRole('button', { name: 'Email actions' }).click()
-  await page.getByText('Make primary').click()
-  await proveWithPassword(page, 'correct-horse-battery-staple')
-  await expect(page).toHaveURL('/profile/emails')
-  await secondaryRow.getByRole('button', { name: 'Email actions' }).click()
-  await page.getByText('Make primary').click()
-  await expect(page.getByText('Email set as primary.')).toBeVisible()
+  await act(
+    page,
+    'correct-horse-battery-staple',
+    async () => {
+      await secondaryRow.getByRole('button', { name: 'Email actions' }).click()
+      await page.getByText('Make primary').click()
+    },
+    page.getByText('Email set as primary.')
+  )
   await expect(secondaryRow.getByText('Primary')).toBeVisible()
 
   const primaryRow = page.getByRole('listitem').filter({ hasText: primaryEmail })
-  await primaryRow.getByRole('button', { name: 'Email actions' }).click()
-  await page.getByText('Remove').click()
-  await proveWithPassword(page, 'correct-horse-battery-staple')
-  await primaryRow.getByRole('button', { name: 'Email actions' }).click()
-  await page.getByText('Remove').click()
-  await expect(page.getByText('Email removed.')).toBeVisible()
+  await act(
+    page,
+    'correct-horse-battery-staple',
+    async () => {
+      await primaryRow.getByRole('button', { name: 'Email actions' }).click()
+      await page.getByText('Remove').click()
+    },
+    page.getByText('Email removed.')
+  )
   // Scoped to the list: the header still shows the stale primary until a full navigation.
   await expect(page.getByRole('listitem').filter({ hasText: primaryEmail })).toHaveCount(0)
 })

@@ -9,7 +9,7 @@ vi.mock('next/navigation', () => ({
     throw new Error('NEXT_NOT_FOUND')
   },
 }))
-vi.mock('@/components/app/PageShell', async () => ({ PageShell: (await import('../shell')).TestPageShell }))
+vi.mock('@/components/app-admin/AdminPage', async () => ({ AdminPage: (await import('../shell')).TestAdminPage }))
 vi.mock('@/components/app-admin/SiteSettingsForm', () => ({
   SiteSettingsForm: ({
     settings,
@@ -43,8 +43,13 @@ describe('SiteSettingsPage', () => {
   it('shows staff the settings as they stand, to read only', async () => {
     render(await SiteSettingsPage())
 
-    expect(screen.getByRole('heading').textContent).toBe('Site settings')
-    expect(screen.getByText('staff at "2", staff, reading')).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Site settings')
+    expect(screen.getByTestId('description').textContent).toBe(
+      'Settings that hold for the whole site and everyone on it.'
+    )
+    // The settings sit in a panel named for what they decide.
+    const panel = screen.getByRole('region', { name: 'Sign-in access' })
+    expect(panel.textContent).toContain('staff at "2", staff, reading')
   })
 
   it('offers them for a change, against the version read, to whoever holds the permission', async () => {

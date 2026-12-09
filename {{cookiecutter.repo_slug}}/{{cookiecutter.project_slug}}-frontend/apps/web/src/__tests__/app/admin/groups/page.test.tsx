@@ -8,8 +8,12 @@ vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')
   },
+  // For the sortable headers and the bulk actions, which are client components on the page.
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => '/',
+  useSearchParams: () => new URLSearchParams(),
 }))
-vi.mock('@/components/app/PageShell', async () => ({ PageShell: (await import('../shell')).TestPageShell }))
+vi.mock('@/components/app-admin/AdminPage', async () => ({ AdminPage: (await import('../shell')).TestAdminPage }))
 const ResourcePaginator = vi.fn(async ({ totalPages }: { totalPages: number }) => <p>pages {totalPages}</p>)
 vi.mock('@/components/app/ResourcePaginator', () => ({
   ResourcePaginator: (props: { totalPages: number }) => ResourcePaginator(props),
@@ -53,10 +57,13 @@ describe('GroupsPage', () => {
     render(await page({ page: '2' }))
 
     expect(groups).toHaveBeenCalledWith({ page: 2, page_size: 25 })
-    expect(screen.getByRole('heading').textContent).toBe('Groups')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Groups')
+    // The table sits in a panel named as the page is.
+    expect(screen.getByRole('region', { name: 'Groups' })).toBeTruthy()
     expect(screen.getByTestId('description').textContent).toBe('Everybody in a group holds what it gives.')
-    // No filters on groups, so the pages carry none either.
-    expect(ResourcePaginator).toHaveBeenCalledWith({ specs: [], asked: { page: '2' }, totalPages: 2 })
+    // The pages carry the search and the sorting along.
+    expect(ResourcePaginator).toHaveBeenCalledWith(expect.objectContaining({ asked: { page: '2' }, totalPages: 2 }))
+    expect((screen.getByLabelText('Search') as HTMLInputElement).placeholder).toBe('Group name')
     expect(links()).toEqual([
       ['New group', '/groups/new'],
       ['ops', '/groups/g1'],
@@ -66,7 +73,20 @@ describe('GroupsPage', () => {
     // In the declarations' words, and a name nothing declares as it is.
     expect(screen.getByText('users:grant:rights · Manage people')).toBeTruthy()
     expect(screen.getAllByText('Gives nothing')).toHaveLength(2)
+    expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual(['Name', 'Permissions'])
     expect(screen.getByText('pages 2')).toBeTruthy()
+  })
+
+  it('searches and sorts on the server, and says nothing matched when nothing does', async () => {
+    groups.mockResolvedValue({ data: { total_pages: 0, results: [] } })
+
+    render(await page({ search: ' op ', ordering: '-name' }))
+
+    expect(groups).toHaveBeenCalledWith({ search: 'op', ordering: '-name', page: 1, page_size: 25 })
+    expect(screen.getByText('No group matches.')).toBeTruthy()
+
+    await page({ ordering: 'created_at' })
+    expect(groups).toHaveBeenLastCalledWith({ ordering: 'created_at', page: 1, page_size: 25 })
   })
 
   it('offers no new group to somebody who may only read them', async () => {

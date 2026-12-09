@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 
+import { AdminPage } from '@/components/app-admin/AdminPage'
 import { GroupForm } from '@/components/app-admin/GroupForm'
-import { PageShell } from '@/components/app/PageShell'
 
 import { sUseTranslation } from '@/i18n'
 import { mayChangeGroups } from '@/lib/access'
@@ -14,9 +14,10 @@ export default async function NewGroupPage() {
   if (!me || !mayChangeGroups(me)) notFound()
   const { t } = await sUseTranslation(['auth'])
 
+  const back = { href: '/groups', label: t('auth:groupsBack') }
   return (
-    <PageShell title={t('auth:groupNew')} backHref="/groups" backLabel={t('auth:groupsBack')}>
+    <AdminPage title={t('auth:groupNew')} back={back}>
       <GroupForm permissions={permissions ?? []} />
-    </PageShell>
+    </AdminPage>
   )
 }

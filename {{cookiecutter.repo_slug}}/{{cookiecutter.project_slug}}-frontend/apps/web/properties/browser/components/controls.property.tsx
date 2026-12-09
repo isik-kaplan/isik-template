@@ -1,9 +1,13 @@
 import { AutoFormButton } from '@/components/app-auth/AutoFormButton'
 import { LanguageSwitcher } from '@/components/app-auth/LanguageSwitcher'
 import { PasswordInput } from '@/components/app-auth/PasswordInput'
-import { ProfileTabsList } from '@/components/app-auth/ProfileTabsList'
+{%- if cookiecutter.social_login != "excluded" %}
 import { SocialLoginButtons } from '@/components/app-auth/SocialLoginButtons'
+{%- endif %}
+{%- if cookiecutter.legal_documents != "excluded" %}
 import { LegalTabsList } from '@/components/app-legal/LegalTabsList'
+{%- endif %}
+import { BulkActions, BulkSelection, RowBox, SelectAllBox } from '@/components/app/BulkSelection'
 import {
   EditAction,
   EditModeProvider,
@@ -18,27 +22,37 @@ import { Drawer, DrawerContent } from '@/components/base/drawer'
 
 import { i18next, useClientTranslation } from '@/i18n/client'
 import { LanguageProvider } from '@/lib/LanguageContext'
+{%- if cookiecutter.legal_documents != "excluded" %}
 import { LEGAL_DOCUMENTS, legalHref } from '@/lib/legalDocuments'
+{%- endif %}
+import { profileSections } from '@/lib/profileSections'
 
 import { words } from '../../support/arbitraries'
 import { freshDom } from '../../support/dom'
 import { navigation } from '../../support/requests'
 import { test } from '@fast-check/vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import fc from 'fast-check'
 import { describe, expect, vi } from 'vitest'
 
 const config = vi.hoisted(() => ({
   DOMAIN: 'test-project.test',
   OAUTH_PROVIDER: { MODE: 'approval' },
-  SOCIAL_LOGIN: { PROVIDERS: [] as string[], ICONS: [] as string[], ADMIN_ONLY: [] as string[] },
+  WEBHOOKS: { ENABLED: true },
+  PERSONAL_ACCESS_TOKENS: { ENABLED: true },
+  MFA: { ENABLED: true },
+{%- if cookiecutter.legal_documents != "excluded" %}
+  LEGAL_DOCUMENTS: { ENABLED: true },
+{%- endif %}
+{%- if cookiecutter.social_login != "excluded" %}
+  SOCIAL_LOGIN: { ENABLED: true, PROVIDERS: [] as string[], ICONS: [] as string[], ADMIN_ONLY: [] as string[] },
+{%- endif %}
 }))
 vi.mock('@/config/public', () => ({ CONFIG: config }))
 const project = vi.hoisted(() => ({ phone: 'required' as 'none' | 'optional' | 'required' }))
 vi.mock('@/config/phone', () => ({
-  get PHONE() {
-    return project.phone
-  },
+  phoneRequirement: () => project.phone,
 }))
 
 // A project generated with one language, whatever this one was generated with.
@@ -101,51 +115,86 @@ describe('edit mode', () => {
     )
 })
 
-const TABS: [string, string][] = [
-  ['details', 'Details'],
-  ['notifications', 'Notifications'],
-  ['settings', 'Settings'],
-  ['password', 'Password'],
-  ['emails', 'Emails'],
-  ['phone', 'Phone'],
-  ['connections', 'Links'],
-  ['sessions', 'Sessions'],
-  ['two-factor', '2FA'],
-  ['tokens', 'Tokens'],
-  ['applications', 'Apps'],
-]
-
-describe('the profile tabs', () => {
+{% if cookiecutter.social_login == "excluded" -%}
+describe("the profile's sections", () => {
   test.prop([
     fc.constantFrom(...(['none', 'optional', 'required'] as const)),
-    fc.constantFrom('off', 'approval'),
-    fc.constantFrom(...TABS.map(([segment]) => segment), 'unknown'),
-    fc.nat(),
+    fc.constantFrom('off', 'approval', 'auto'),
+    fc.boolean(),
+    fc.boolean(),
+    fc.boolean(),
   ])(
-    'offer phone and apps only where they exist, mark the page shown, the first when none is, and go to the one chosen',
-    async (phone, mode, here, pick) => {
-      freshDom()
+    'list phone, two-factor, tokens and the applications only where they exist, each group together and in order',
+    (phone, mode, staff, tokens, mfa) => {
       project.phone = phone
       config.OAUTH_PROVIDER.MODE = mode
-      navigation.push.mockClear()
-      navigation.pathname = `/profile/${here}`
-      render(<ProfileTabsList />)
-      const offered = TABS.filter(
-        ([segment]) => (segment !== 'phone' || phone !== 'none') && (segment !== 'applications' || mode !== 'off')
-      )
-      expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(offered.map(([, label]) => label))
-      const shown = offered.find(([segment]) => segment === here) ?? offered[0]
-      expect(screen.getByRole('tab', { name: shown[1] }).getAttribute('aria-selected')).toBe('true')
-      const [chosen, label] = offered[pick % offered.length]
-      fireEvent.click(screen.getByRole('tab', { name: label }))
-      await settle()
-      if (chosen !== shown[0])
-        expect(navigation.push).toHaveBeenCalledWith(
-          `/profile/${here === 'unknown' ? 'unknown' : here}`.replace(/[^/]+$/, chosen)
-        )
+      config.PERSONAL_ACCESS_TOKENS.ENABLED = tokens
+      config.MFA.ENABLED = mfa
+      const me = { is_staff: staff, is_superuser: false, permissions: [] } as never
+      const sections = profileSections(me)
+      const hrefs = sections.map(({ href }) => href)
+
+      expect(hrefs.includes('/profile/phone')).toBe(phone !== 'none')
+      expect(hrefs.includes('/profile/applications')).toBe(mode !== 'off')
+      expect(hrefs.includes('/applications')).toBe(mode !== 'off')
+      expect(hrefs.includes('/profile/tokens')).toBe({% if cookiecutter.personal_access_tokens == "excluded" %}false{% else %}tokens{% endif %})
+      expect(hrefs.includes('/profile/two-factor')).toBe(mfa)
+      // What every account has, whatever was drawn.
+      for (const always of ['/profile/details', '/profile/emails', '/profile/password', '/profile/settings'])
+        expect(hrefs).toContain(always)
+      // A group never comes back after another has started, and a developer may have nothing to see.
+      const order = sections.map(({ group }) => group).filter((group, at, all) => group !== all[at - 1])
+      expect(['account', 'preferences', 'developer'].slice(0, order.length)).toEqual(order)
     }
   )
 })
+{%- else -%}
+const passwords = vi.hoisted(() => ({ signIn: true }))
+vi.mock('@/lib/passwords', () => ({ passwordsSignIn: () => passwords.signIn }))
+
+describe("the profile's sections", () => {
+  test.prop([
+    fc.constantFrom(...(['none', 'optional', 'required'] as const)),
+    fc.constantFrom('off', 'approval', 'auto'),
+    fc.boolean(),
+    fc.boolean(),
+    fc.boolean(),
+    fc.boolean(),
+    fc.boolean(),
+    fc.boolean(),
+  ])(
+    'list phone, password, two-factor, linked accounts, tokens and the applications only where they exist, each group together and in order',
+    (phone, mode, signsIn, staff, tokens, social, providers, mfa) => {
+      project.phone = phone
+      config.OAUTH_PROVIDER.MODE = mode
+      config.PERSONAL_ACCESS_TOKENS.ENABLED = tokens
+      config.MFA.ENABLED = mfa
+      config.SOCIAL_LOGIN.ENABLED = social
+      config.SOCIAL_LOGIN.PROVIDERS = providers ? ['github'] : []
+      passwords.signIn = signsIn
+      const me = { is_staff: staff, is_superuser: false, permissions: [] } as never
+      const sections = profileSections(me)
+      const hrefs = sections.map(({ href }) => href)
+
+      expect(hrefs.includes('/profile/phone')).toBe(phone !== 'none')
+      expect(hrefs.includes('/profile/password')).toBe(signsIn)
+      // Nothing to link without a provider configured, so no section.
+      expect(hrefs.includes('/profile/connections')).toBe(social && providers)
+      expect(hrefs.includes('/profile/applications')).toBe(mode !== 'off')
+      expect(hrefs.includes('/applications')).toBe(mode !== 'off')
+      expect(hrefs.includes('/profile/tokens')).toBe({% if cookiecutter.personal_access_tokens == "excluded" %}false{% else %}tokens{% endif %})
+      expect(hrefs.includes('/profile/two-factor')).toBe(mfa)
+      // What every account has, whatever was drawn.
+      for (const always of ['/profile/details', '/profile/emails', '/profile/settings']) expect(hrefs).toContain(always)
+      // A group never comes back after another has started, and a developer may have nothing to see.
+      const order = sections.map(({ group }) => group).filter((group, at, all) => group !== all[at - 1])
+      expect(['account', 'preferences', 'developer'].slice(0, order.length)).toEqual(order)
+      expect(order.length).toBeGreaterThanOrEqual(2)
+    }
+  )
+})
+{%- endif %}
+{%- if cookiecutter.legal_documents != "excluded" %}
 
 describe('the legal tabs', () => {
   test.prop([fc.option(fc.constantFrom(...LEGAL_DOCUMENTS.map(({ slug }) => slug)), { nil: null }), fc.nat()])(
@@ -154,7 +203,7 @@ describe('the legal tabs', () => {
       freshDom()
       navigation.push.mockClear()
       navigation.pathname = here ? legalHref(here) : '/docs/legal'
-      render(<LegalTabsList />)
+      render(<LegalTabsList documents={LEGAL_DOCUMENTS} />)
       const tabs = screen.getAllByRole('tab')
       expect(tabs.filter((tab) => tab.getAttribute('aria-selected') === 'true').length).toBe(here ? 1 : 0)
       const chosen = LEGAL_DOCUMENTS[pick % LEGAL_DOCUMENTS.length].slug
@@ -164,6 +213,8 @@ describe('the legal tabs', () => {
     }
   )
 })
+{%- endif %}
+{%- if cookiecutter.social_login != "excluded" %}
 
 describe('social login buttons', () => {
   test('are none when no provider is configured', () => {
@@ -175,6 +226,7 @@ describe('social login buttons', () => {
     expect(container.innerHTML).toBe('')
   })
 })
+{%- endif %}
 
 describe('a button that posts a form', () => {
   test.prop([fc.dictionary(fc.stringMatching(/^[a-z]{1,6}$/), fc.stringMatching(/^[a-z0-9]{0,6}$/), { maxKeys: 3 })])(
@@ -221,6 +273,78 @@ describe('a select filter', () => {
       const chosen = values[pick % values.length]
       fireEvent.change(screen.getByLabelText('Kind'), { target: { value: chosen } })
       expect(navigation.push).toHaveBeenCalledWith(`/things?kind=${chosen}`)
+    }
+  )
+})
+
+describe('rows picked to act on several', () => {
+  test('are picked only inside a selection', () => {
+    freshDom()
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect(() => render(<RowBox id="a" label="Pick a" />)).toThrow('Inside a BulkSelection only.')
+  })
+
+  // Each step a row's box by its place, or the header's box (-1).
+  const steps = fc.array(fc.integer({ min: -1, max: 3 }), { maxLength: 6 })
+  test.prop([fc.uniqueArray(fc.stringMatching(/^[a-z]{2,6}$/), { minLength: 1, maxLength: 4 }), steps, fc.boolean()], {
+    // A row picked, then the rest from the header, then one put back, for an action of each kind: every way the boxes
+    // turn and the action reads, every run.
+    examples: [
+      [['ab', 'cd', 'ef'], [0, -1, 1, -1, -1], true],
+      [['ab'], [0], false],
+    ],
+  })(
+    'hold exactly the boxes ticked, and the action runs on those once confirmed, then none',
+    async (ids, clicks, destructive) => {
+      freshDom()
+      const run = vi.fn(async (_ids: string[]) => undefined)
+      const action = { label: 'Archive', confirm: { title: 'Archive them?', description: 'Gone.' }, destructive, run }
+      render(
+        <BulkSelection ids={ids}>
+          <BulkActions count={(picked) => `${picked} picked`} actions={[action]} />
+          <SelectAllBox label="Every row" />
+          {ids.map((id) => (
+            <RowBox key={id} id={id} label={`Pick ${id}`} />
+          ))}
+        </BulkSelection>
+      )
+      const box = (name: string) => screen.getByRole('checkbox', { name }) as HTMLInputElement
+      const picked = new Set<string>()
+      for (const click of clicks) {
+        const id = ids[click]
+        if (click === -1) {
+          const all = picked.size === ids.length
+          picked.clear()
+          if (!all) for (const each of ids) picked.add(each)
+          fireEvent.click(box('Every row'))
+        } else if (id) {
+          if (!picked.delete(id)) picked.add(id)
+          fireEvent.click(box(`Pick ${id}`))
+        }
+        expect(ids.filter((each) => box(`Pick ${each}`).checked)).toEqual(ids.filter((each) => picked.has(each)))
+        expect([box('Every row').checked, box('Every row').indeterminate]).toEqual([
+          picked.size === ids.length,
+          picked.size > 0 && picked.size < ids.length,
+        ])
+        expect(screen.queryByRole('toolbar')?.textContent ?? null).toBe(
+          picked.size ? `${picked.size} pickedArchive` : null
+        )
+      }
+      if (picked.size === 0) return
+
+      // Turned down once first: that runs nothing and keeps every pick.
+      fireEvent.click(screen.getByRole('button', { name: 'Archive' }))
+      fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+      await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      expect(run).not.toHaveBeenCalled()
+      expect(screen.getByRole('toolbar').textContent).toBe(`${picked.size} pickedArchive`)
+      fireEvent.click(screen.getByRole('button', { name: 'Archive' }))
+      fireEvent.click(screen.getAllByRole('button', { name: 'Archive' }).at(-1)!)
+      // The open dialog hides the rest of the page, toolbar included, so its closing is what says the run is over.
+      await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      expect(screen.queryByRole('toolbar')).toBeNull()
+      expect([...run.mock.calls[0][0]].sort()).toEqual([...picked].sort())
+      expect(ids.some((each) => box(`Pick ${each}`).checked)).toBe(false)
     }
   )
 })
@@ -287,37 +411,41 @@ describe('the language switcher', () => {
 
   // Two languages even in a project generated with one, whose switcher would otherwise never show.
   const two = () => (spoken.real.length > 1 ? [...spoken.real] : [spoken.real[0], 'xx'])
-  test.prop([fc.nat(), fc.nat()])(
-    'saves another language and moves the page to it, and does nothing for the same one',
-    async (from, to) => {
-      freshDom()
-      navigation.refresh.mockClear()
-      spoken.only = two()
-      const [current, chosen] = [spoken.only[from % spoken.only.length], spoken.only[to % spoken.only.length]]
-      const sent = vi.fn(
-        async (_input: RequestInfo | URL) =>
-          new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } })
-      )
-      vi.stubGlobal('fetch', sent)
-      render(
-        <LanguageProvider language={current as never}>
-          <LanguageSwitcher />
-        </LanguageProvider>
-      )
-      fireEvent.change(screen.getByRole('combobox', { name: 'Language' }), { target: { value: chosen } })
-      if (chosen === current) {
-        expect(sent).not.toHaveBeenCalled()
-      } else {
-        await vi.waitFor(() => expect(navigation.refresh).toHaveBeenCalled())
-        const patch = sent.mock.calls
-          .map(([input]) => input as Request)
-          .find((request) => request.method === 'PATCH') as Request
-        expect(await patch.json()).toEqual({ language: chosen })
-        expect(patch.headers.get('If-Match')).toBe('*')
-      }
-      spoken.only = null
+  test.prop([fc.nat(), fc.nat()], {
+    // The same language and another, every run.
+    examples: [
+      [0, 0],
+      [0, 1],
+    ],
+  })('saves another language and moves the page to it, and does nothing for the same one', async (from, to) => {
+    freshDom()
+    navigation.refresh.mockClear()
+    spoken.only = two()
+    const [current, chosen] = [spoken.only[from % spoken.only.length], spoken.only[to % spoken.only.length]]
+    const sent = vi.fn(
+      async (_input: RequestInfo | URL) =>
+        new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } })
+    )
+    vi.stubGlobal('fetch', sent)
+    render(
+      <LanguageProvider language={current as never}>
+        <LanguageSwitcher />
+      </LanguageProvider>
+    )
+    await userEvent.click(screen.getByRole('combobox', { name: 'Language' }))
+    await userEvent.click((await screen.findAllByRole('option'))[spoken.only.indexOf(chosen)])
+    if (chosen === current) {
+      expect(sent).not.toHaveBeenCalled()
+    } else {
+      await vi.waitFor(() => expect(navigation.refresh).toHaveBeenCalled())
+      const patch = sent.mock.calls
+        .map(([input]) => input as Request)
+        .find((request) => request.method === 'PATCH') as Request
+      expect(await patch.json()).toEqual({ language: chosen })
+      expect(patch.headers.get('If-Match')).toBe('*')
     }
-  )
+    spoken.only = null
+  })
 })
 
 describe('the translations in the browser', () => {

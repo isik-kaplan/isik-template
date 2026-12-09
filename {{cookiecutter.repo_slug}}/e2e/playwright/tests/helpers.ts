@@ -108,7 +108,8 @@ export async function signInToAdmin(browser: Browser): Promise<Page> {
   return page
 }
 
-/** Proves only if the gate asks: a proof from moments ago may still be unspent. */
+/** Proves only if the gate asks: a proof from moments ago may still be unspent. Back from proving, a resumable act
+ *  finishes by itself; one that doesn't resume is done again. */
 export async function act(page: Page, password: string, perform: () => Promise<void>, done: Locator) {
   await perform()
   await expect
@@ -116,7 +117,11 @@ export async function act(page: Page, password: string, perform: () => Promise<v
     .toBe(true)
   if (page.url().includes('/auth/prove')) {
     await proveWithPassword(page, password)
-    await perform()
+    const resumed = await done
+      .waitFor({ state: 'visible', timeout: 5000 })
+      .then(() => true)
+      .catch(() => false)
+    if (!resumed) await perform()
   }
   await expect(done).toBeVisible()
 }

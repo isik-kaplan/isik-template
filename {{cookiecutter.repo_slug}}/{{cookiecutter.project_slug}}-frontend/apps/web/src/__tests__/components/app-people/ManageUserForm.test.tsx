@@ -155,31 +155,50 @@ describe('ManageUserForm', () => {
     expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true)
   })
 
-  it('offers no groups where there are none', () => {
+  it('shows no group they are in when they are in none', () => {
     render(<ManageUserForm user={BOB} etag={ETAG} permissions={PERMISSIONS} />)
 
-    expect(screen.queryByRole('group', { name: 'Groups' })).toBeNull()
+    expect(screen.getByRole('list', { name: 'Groups' }).children).toHaveLength(0)
   })
 
-  it('puts them in groups and takes them out of others, saved with the rest', async () => {
-    const fetchMock = vi.fn(async () => jsonResponse(200, BOB))
-    globalThis.fetch = fetchMock
+  it('takes them out of a group and puts them in one found by searching, saved with the rest', async () => {
+    const fetchMock = vi.fn(async (request: Request) =>
+      new URL(request.url).pathname === '/v0/groups/'
+        ? jsonResponse(200, { count: 1, total_pages: 1, results: [{ id: 'g2', name: 'support' }] })
+        : jsonResponse(200, BOB)
+    )
+    globalThis.fetch = fetchMock as never
     const groups = [
-      { id: 'g1', name: 'ops' },
-      { id: 'g2', name: 'support' },
-      { id: 'g3', name: 'billing' },
+      { value: 'g1', label: 'ops' },
+      { value: 'g3', label: 'billing' },
     ]
-    const member = { ...BOB, groups: ['g1', 'g3'] }
-    render(<ManageUserForm user={member} etag={ETAG} permissions={PERMISSIONS} groups={groups} />)
+    render(<ManageUserForm user={BOB} etag={ETAG} permissions={PERMISSIONS} groups={groups} />)
 
-    expect(screen.getByRole('group', { name: 'Groups' })).toBeTruthy()
-    expect(box(/ops/).checked).toBe(true)
-    await userEvent.click(box(/ops/))
-    await userEvent.click(box(/support/))
+    await userEvent.click(screen.getByRole('button', { name: 'Take out of ops' }))
+    await userEvent.click(screen.getByRole('combobox', { name: 'Groups' }))
+    await userEvent.click(await screen.findByRole('option', { name: 'support' }))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    const [request] = fetchMock.mock.calls[0] as unknown as [Request]
+    const saved = fetchMock.mock.calls.map(([request]) => request).find((request) => request.method === 'PATCH')!
     // Leaving one keeps the others.
-    expect((await request.json()).groups).toEqual(['g3', 'g2'])
+    expect((await saved.json()).groups).toEqual(['g3', 'g2'])
+  })
+
+  it('offers a group by searching, saying where the search stands', async () => {
+    const answers: ((response: Response) => void)[] = []
+    globalThis.fetch = vi.fn(() => new Promise<Response>((resolve) => answers.push(resolve))) as never
+    render(<ManageUserForm user={BOB} etag={ETAG} permissions={PERMISSIONS} />)
+    const search = screen.getByRole('combobox', { name: 'Groups' }) as HTMLInputElement
+    expect([search.value, search.placeholder]).toEqual(['Add to a group', 'Type to search'])
+
+    await userEvent.click(search)
+    expect(await screen.findByText('Searching...')).toBeTruthy()
+    answers.shift()!(jsonResponse(200, { count: 0, total_pages: 1, results: [] }))
+    expect(await screen.findByText('Nothing matches.')).toBeTruthy()
+
+    await userEvent.type(search, 's')
+    await vi.waitFor(() => expect(answers).toHaveLength(1))
+    answers.shift()!(jsonResponse(200, { count: 2, total_pages: 2, results: [{ id: 'g2', name: 'support' }] }))
+    expect(await screen.findByRole('button', { name: 'Show more' })).toBeTruthy()
   })
 })

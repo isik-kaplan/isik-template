@@ -11,13 +11,29 @@ vi.mock('next/navigation', () => ({
     throw new Error('NEXT_NOT_FOUND')
   },
 }))
-vi.mock('next/headers', () => ({ headers: async () => new Headers({ host: 'admin.example.test' }) }))
-vi.mock('@/config/public', () => ({ CONFIG: { DOMAIN: 'example.test', OAUTH_PROVIDER: { MODE: 'approval' } } }))
+vi.mock('next/headers', () => ({
+  headers: async () => new Headers({ host: 'admin.example.test' }),
+  cookies: async () => ({ get: () => undefined }),
+}))
+vi.mock('@/config/public', () => ({
+  CONFIG: {
+    LEGAL_DOCUMENTS: { ENABLED: true },
+    DOMAIN: 'example.test',
+    OAUTH_PROVIDER: { MODE: 'approval' },
+    PERSONAL_ACCESS_TOKENS: { ENABLED: true },
+    IMPERSONATION: { ENABLED: true },
+    WEBHOOKS: { ENABLED: true },
+  },
+}))
 vi.mock('@/lib/sessionChannel', () => ({ LOGIN_PATH: '/auth/login', onSessionCleared: () => () => {} }))
 const me = vi.fn()
 vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ me }) }))
+const DashboardShell = vi.fn(({ children }: { children: React.ReactNode }) => <main>{children}</main>)
+vi.mock('@/components/app/DashboardShell', () => ({ DashboardShell: (props: never) => DashboardShell(props) }))
 
-const links = () => screen.getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')])
+const shell = () => DashboardShell.mock.calls[0][0] as unknown as Record<string, unknown>
+const nav = (items: { href: string; label: string; icon: React.ReactElement; group: string }[]) =>
+  items.map(({ href, label, icon, group }) => [href, label, (icon.type as { displayName?: string }).displayName, group])
 
 describe('AdminLayout', () => {
   beforeEach(() => {
@@ -25,21 +41,45 @@ describe('AdminLayout', () => {
   })
 
   it('requires a session, then lists the parts of the admin and the way back to the app', async () => {
-    me.mockResolvedValue({ data: { is_staff: true, is_superuser: true, permissions: [] } })
+    me.mockResolvedValue({ data: { is_staff: true, is_superuser: true, permissions: [], username: 'jane' } })
 
     render(await AdminLayout({ children: <p>content</p> }))
 
     expect(requireSession).toHaveBeenCalledOnce()
-    expect(screen.getByRole('navigation', { name: 'Admin' })).toBeTruthy()
-    expect(links()).toEqual([
-      ['People', '/people'],
-      ['Groups', '/groups'],
-      ['App approvals', '/app-approvals'],
-      ['Site settings', '/settings'],
-      ['Scheduled tasks', '/scheduled-tasks'],
-      ['Legal documents', '/documents'],
-      ['Back to the app', 'http://example.test'],
+    const props = shell()
+    expect(nav(props.navItems as never)).toEqual([
+      ['/people', 'People', 'Users', 'People'],
+      ['/groups', 'Groups', 'UsersRound', 'People'],
+{%- if cookiecutter.impersonation != "excluded" %}
+      ['/support-sessions', 'Support sessions', 'Headset', 'People'],
+{%- endif %}
+      ['/features', 'Features', 'Sparkles', 'Access'],
+      ['/app-approvals', 'App approvals', 'AppWindow', 'Access'],
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
+      ['/tokens', 'Tokens', 'KeyRound', 'Access'],
+{%- endif %}
+{%- if cookiecutter.legal_documents != "excluded" %}
+      ['/documents', 'Legal documents', 'FileText', 'Content'],
+{%- endif %}
+      ['/attachments', 'Attachments', 'Images', 'Content'],
+      ['/libraries', 'Libraries', 'Library', 'Content'],
+      ['/notifications', 'Notifications', 'Bell', 'Content'],
+      ['/scheduled-tasks', 'Scheduled tasks', 'CalendarClock', 'System'],
+{%- if cookiecutter.webhooks != "excluded" %}
+      ['/webhooks', 'Webhooks', 'Webhook', 'System'],
+{%- endif %}
     ])
+    // Settings sit apart, in the sidebar's footer.
+    expect(nav([props.settings as never])).toEqual([['/settings', 'Site settings', 'Settings', 'System']])
+    expect(props.app).toEqual({ href: 'http://example.test', label: 'Back to the app' })
+    expect(props.profileHref).toBe('http://example.test/profile')
+    expect(props).toMatchObject({
+      brandName: '{{ cookiecutter.project_name }}',
+      segment: 'Admin',
+      userName: 'jane',
+      labels: { navigation: 'Admin', toggleSidebar: 'Toggle the sidebar', account: 'Your account' },
+      sidebarOpen: true,
+    })
     expect(screen.getByText('content')).toBeTruthy()
   })
 

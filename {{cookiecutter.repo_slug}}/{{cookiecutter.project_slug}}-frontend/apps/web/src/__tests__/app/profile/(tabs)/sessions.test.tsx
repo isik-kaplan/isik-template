@@ -18,6 +18,10 @@ vi.mock('next/headers', () => ({
 }))
 vi.mock('@/config/public', () => ({ CONFIG: { DOMAIN: 'test-project.test' } }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }))
+{%- if cookiecutter.impersonation != "excluded" %}
+const supportSessions = vi.fn(async () => ({ data: [] as unknown[] }))
+vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ supportSessions }) }))
+{%- endif %}
 
 describe('ProfileSessionsPage', () => {
   it("renders the visitor's sessions", async () => {
@@ -32,10 +36,14 @@ describe('ProfileSessionsPage', () => {
 
   it('renders an empty list when the backend returns no data', async () => {
     sessions.mockResolvedValue({ data: undefined })
+{%- if cookiecutter.impersonation != "excluded" %}
+    supportSessions.mockResolvedValueOnce({ data: undefined as unknown as unknown[] })
+{%- endif %}
 
     const { container } = render(await ProfileSessionsPage())
 
     expect(container.querySelectorAll('li')).toHaveLength(0)
+    expect(screen.queryByRole('region', { name: 'Support sessions' })).toBeNull()
   })
 
   it('builds the AuthApi client from the request origin, forwarding the incoming cookie header', async () => {
@@ -61,4 +69,32 @@ describe('ProfileSessionsPage', () => {
     })
     cookieHeader = 'sessionid=abc123'
   })
+{%- if cookiecutter.impersonation != "excluded" %}
+
+  it('marks the session support is signed in as them in, and lists every support session', async () => {
+    sessions.mockResolvedValue({
+      data: { data: [{ id: 7, is_current: true, ip: '10.0.0.1', user_agent: '', created_at: 1700000000 }] },
+    })
+    supportSessions.mockResolvedValueOnce({
+      data: [
+        { id: 's1', impersonator_label: 'Alice', session: 7, created_at: '2026-12-01T10:00:00Z', ended_at: null },
+        {
+          id: 's0',
+          impersonator_label: 'Carol',
+          session: null,
+          created_at: '2026-11-01T10:00:00Z',
+          ended_at: '2026-11-01T11:00:00Z',
+        },
+      ],
+    })
+
+    render(await ProfileSessionsPage())
+
+    expect(screen.getByText('Support session by Alice')).toBeTruthy()
+    const panel = screen.getByRole('region', { name: 'Support sessions' })
+    expect(panel.textContent).toContain('Alice')
+    expect(panel.textContent).toContain('Carol')
+    expect(panel.textContent).toContain('Going on now')
+  })
+{%- endif %}
 })

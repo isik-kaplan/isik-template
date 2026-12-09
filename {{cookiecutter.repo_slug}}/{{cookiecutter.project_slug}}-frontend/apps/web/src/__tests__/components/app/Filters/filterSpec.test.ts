@@ -1,10 +1,10 @@
-import { ANY, filtersFor, queryFrom } from '@/components/app/Filters/filterSpec'
+import { ANY, filtersFor, narrows, queryFrom } from '@/components/app/Filters/filterSpec'
 
 import { test } from '@fast-check/vitest'
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
-type Query = { status?: 'open' | 'closed'; archived?: boolean; owner?: string }
+type Query = { status?: 'open' | 'closed'; archived?: boolean; owner?: string; search?: string; ordering?: string }
 
 const status = filtersFor<Query>().on({
   name: 'status',
@@ -81,4 +81,45 @@ describe('queryFrom', () => {
       if ('archived' in query) expect(typeof query.archived).toBe('boolean')
     }
   )
+})
+
+describe('the controls that take any text, and the sorting', () => {
+  const search = filtersFor<Query>().search({ name: 'search', label: 'Search', placeholder: 'Name' })
+  const owner = filtersFor<Query>().remote({ name: 'owner', label: 'Owner', anyLabel: 'Anyone', source: 'people' })
+  const ordering = filtersFor<Query>().ordering({ name: 'ordering', fields: ['name', 'created_at'] })
+
+  it('declares each as its kind, offering no select options', () => {
+    expect(search).toEqual({
+      name: 'search',
+      label: 'Search',
+      placeholder: 'Name',
+      anyLabel: '',
+      options: [],
+      kind: 'search',
+    })
+    expect(owner).toEqual({
+      name: 'owner',
+      label: 'Owner',
+      anyLabel: 'Anyone',
+      source: 'people',
+      options: [],
+      kind: 'remote',
+    })
+    expect(ordering.kind).toBe('ordering')
+    expect(ordering.options.map((option) => option.value)).toEqual(['name', '-name', 'created_at', '-created_at'])
+  })
+
+  it('sends any text a box or picker holds, trimmed, and nothing for blank or repeated', () => {
+    expect(queryFrom([search, owner], { search: ' ada ', owner: 'u1' })).toEqual({ search: 'ada', owner: 'u1' })
+    expect(queryFrom([search, owner], { search: '  ', owner: ['u1', 'u2'] })).toEqual({})
+  })
+
+  it('sends a sorting only by a declared column, either way', () => {
+    expect(queryFrom([ordering], { ordering: '-created_at' })).toEqual({ ordering: '-created_at' })
+    expect(queryFrom([ordering], { ordering: 'password' })).toEqual({})
+  })
+
+  it('counts every kind as narrowing but the sorting', () => {
+    expect([status, search, owner, ordering].map(narrows)).toEqual([true, true, true, false])
+  })
 })

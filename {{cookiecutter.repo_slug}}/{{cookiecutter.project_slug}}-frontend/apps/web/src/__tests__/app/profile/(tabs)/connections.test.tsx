@@ -5,8 +5,11 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const provider = { id: 'github', name: 'Github', icon: '' }
-const configured = vi.hoisted(() => ({ providers: [] as { id: string; name: string; icon: string }[] }))
-vi.mock('@/lib/socialProviders', () => ({ socialProviders: () => configured.providers }))
+const configured = vi.hoisted(() => ({ providers: [] as { id: string; name: string; icon: string }[], on: true }))
+vi.mock('@/lib/socialProviders', () => ({
+  socialProviders: () => configured.providers,
+  socialLoginIsUsable: () => configured.on && configured.providers.length > 0,
+}))
 
 const providers = vi.fn()
 const AuthApi = vi.hoisted(() => vi.fn())
@@ -27,6 +30,9 @@ vi.mock('next/headers', () => ({
 vi.mock('@/config/public', () => ({ CONFIG: { DOMAIN: '{{ cookiecutter.repo_slug }}.test' } }))
 const replace = vi.hoisted(() => vi.fn())
 vi.mock('next/navigation', () => ({
+  notFound: () => {
+    throw new Error('NEXT_NOT_FOUND')
+  },
   useRouter: () => ({ replace }),
   usePathname: () => '/profile/connections',
 }))
@@ -37,6 +43,15 @@ const connected = { id: 1, provider: { id: provider.id, name: provider.name }, u
 describe('ProfileConnectionsPage', () => {
   beforeEach(() => {
     configured.providers = [provider]
+    configured.on = true
+  })
+
+  it('is not found while social login is switched off, without asking the backend', async () => {
+    configured.on = false
+    providers.mockClear()
+
+    await expect(ProfileConnectionsPage({ searchParams: Promise.resolve({}) })).rejects.toThrow('NEXT_NOT_FOUND')
+    expect(providers).not.toHaveBeenCalled()
   })
 
   afterEach(() => {
@@ -51,26 +66,15 @@ describe('ProfileConnectionsPage', () => {
     expect(screen.getByText(provider.name)).toBeTruthy()
   })
 
-  it('says no provider is configured when the deployment has none', async () => {
+  it('is not found while no provider is configured, since there is nothing to link', async () => {
     configured.providers = []
-    providers.mockResolvedValue({ data: { data: [] } })
+    providers.mockClear()
 
-    render(await ProfileConnectionsPage({ searchParams: Promise.resolve({}) }))
-
-    expect(screen.getByText('No social providers are configured.')).toBeTruthy()
-  })
-
-  it('still says so when the backend returns no data', async () => {
-    configured.providers = []
-    providers.mockResolvedValue({ data: undefined })
-
-    render(await ProfileConnectionsPage({ searchParams: Promise.resolve({}) }))
-
-    expect(screen.getByText('No social providers are configured.')).toBeTruthy()
+    await expect(ProfileConnectionsPage({ searchParams: Promise.resolve({}) })).rejects.toThrow('NEXT_NOT_FOUND')
+    expect(providers).not.toHaveBeenCalled()
   })
 
   it('still clears a repeated error param off the address', async () => {
-    configured.providers = []
     providers.mockResolvedValue({ data: { data: [] } })
 
     render(await ProfileConnectionsPage({ searchParams: Promise.resolve({ error: ['cancelled', 'other'] }) }))

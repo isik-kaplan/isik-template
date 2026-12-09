@@ -11,28 +11,7 @@ vi.mock('next/navigation', () => ({
     throw new Error('NEXT_NOT_FOUND')
   },
 }))
-vi.mock('@/components/app/PageShell', () => ({
-  PageShell: ({
-    title,
-    description,
-    backHref,
-    backLabel,
-    children,
-  }: {
-    title: string
-    description?: string
-    backHref: string
-    backLabel: string
-    children: React.ReactNode
-  }) => (
-    <main>
-      <h1>{title}</h1>
-      <p data-testid="description">{description}</p>
-      <a href={backHref}>{backLabel}</a>
-      {children}
-    </main>
-  ),
-}))
+vi.mock('@/components/app-admin/AdminPage', async () => ({ AdminPage: (await import('../../shell')).TestAdminPage }))
 vi.mock('@/components/app-applications/ApprovalPanel', () => ({
   ApprovalPanel: ({ application, scopes }: { application: { id: number }; scopes: { name: string }[] }) => (
     <p>

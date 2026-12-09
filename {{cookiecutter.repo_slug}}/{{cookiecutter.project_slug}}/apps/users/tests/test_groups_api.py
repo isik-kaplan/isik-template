@@ -176,3 +176,12 @@ def test_a_group_is_no_way_around_the_rule_on_granting(ops, existing):
 
     with pytest.raises(PermissionDenied):
         serializer.is_valid()
+
+
+@pytest.mark.django_db
+def test_the_groups_narrow_to_the_ids_asked_for(client, manager, ops):
+    Group.objects.create(name="sales")
+
+    body = client.get(LIST, {"id__in": str(ops.pk)}).json()
+
+    assert [row["name"] for row in body["results"]] == ["ops"]

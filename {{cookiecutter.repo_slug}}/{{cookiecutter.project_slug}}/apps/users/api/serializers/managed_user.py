@@ -4,7 +4,9 @@ from isik.django.drf.serializers.registry import SerializerRegistryExemption
 from rest_framework import serializers
 
 from apps.common.api.serializers import BaseModelSerializer
+{%- if cookiecutter.legal_documents != "excluded" %}
 from apps.documents.api.serializers.acceptance import AcceptanceSerializer
+{%- endif %}
 from apps.users.granting import refuse_a_grant_beyond_the_giver, refuse_a_grant_that_can_never_apply
 from apps.users.models.group import Group
 from apps.users.models.group_permission import GroupPermission
@@ -25,7 +27,9 @@ class ManagedUserSerializer(BaseModelSerializer):
         required=False,
         help_text="What they were granted, as permission names - not what that implies.",
     )
+{%- if cookiecutter.legal_documents != "excluded" %}
     acceptances = AcceptanceSerializer(many=True, read_only=True, help_text="The legal documents they agreed to.")
+{%- endif %}
     groups = serializers.PrimaryKeyRelatedField(
         many=True,
         queryset=Group.objects.all(),
@@ -47,7 +51,9 @@ class ManagedUserSerializer(BaseModelSerializer):
             "permissions",
             "groups",
             "last_login",
+{%- if cookiecutter.legal_documents != "excluded" %}
             "acceptances",
+{%- endif %}
             "created_at",
             "updated_at",
         ]

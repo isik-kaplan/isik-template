@@ -1,4 +1,4 @@
-import { queryFrom } from './filterSpec'
+import { narrows, queryFrom } from './filterSpec'
 import type { Asked, FilterSpec } from './filterSpec'
 
 /** Rows per page for every listing, never in the address bar. */
@@ -23,5 +23,5 @@ export function pagedQueryFrom<Query>(
  * come translated, since the catalog parser can't read a key held in a variable.
  */
 export function emptyLine<Query>(specs: FilterSpec<Query>[], asked: Asked, empty: string, noMatches: string): string {
-  return Object.keys(queryFrom(specs, asked) as object).length > 0 ? noMatches : empty
+  return Object.keys(queryFrom(specs.filter(narrows), asked) as object).length > 0 ? noMatches : empty
 }

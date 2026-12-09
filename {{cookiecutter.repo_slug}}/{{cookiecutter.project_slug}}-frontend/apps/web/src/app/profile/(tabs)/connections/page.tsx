@@ -1,9 +1,11 @@
 import { headers } from 'next/headers'
+import { notFound } from 'next/navigation'
 
 import { ConnectionsList } from '@/components/app-auth/ConnectionsList'
 
 import { siblingOrigin } from '@/lib/hosts'
-import { requestOrigin } from '@/lib/requestOrigin'
+import { fetchOrigin, requestOrigin } from '@/lib/requestOrigin'
+import { socialLoginIsUsable } from '@/lib/socialProviders'
 import { visitorFetch } from '@/lib/visitor'
 
 import { AuthApi, PROVIDER_REDIRECT_PATH } from '@{{ cookiecutter.repo_slug }}/auth-api'
@@ -13,11 +15,12 @@ export default async function ProfileConnectionsPage({
 }: {
   searchParams: Promise<{ error?: string | string[] }>
 }) {
-  // Gating already happened one level up, in profile/layout.tsx.
+  // Gating already happened one level up, in profile/layout.tsx; switched off, there is nothing to link.
+  if (!socialLoginIsUsable()) notFound()
   const requestHeaders = await headers()
   const origin = requestOrigin(requestHeaders)
   const authOrigin = siblingOrigin(origin, 'auth')
-  const authApi = new AuthApi(authOrigin, {
+  const authApi = new AuthApi(siblingOrigin(fetchOrigin(requestHeaders), 'auth'), {
     cookieHeader: requestHeaders.get('cookie') ?? undefined,
     baseFetch: visitorFetch(requestHeaders),
   })

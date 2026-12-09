@@ -9,7 +9,15 @@ vi.mock('next/navigation', () => ({
     throw new Error('NEXT_NOT_FOUND')
   },
 }))
-vi.mock('@/config/public', () => ({ CONFIG: { OAUTH_PROVIDER: { MODE: 'approval' } } }))
+vi.mock('@/config/public', () => ({
+  CONFIG: {
+    LEGAL_DOCUMENTS: { ENABLED: true },
+    OAUTH_PROVIDER: { MODE: 'approval' },
+    PERSONAL_ACCESS_TOKENS: { ENABLED: true },
+    IMPERSONATION: { ENABLED: true },
+    WEBHOOKS: { ENABLED: true },
+  },
+}))
 const me = vi.fn()
 vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ me }) }))
 
@@ -25,9 +33,9 @@ describe('AdminHomePage', () => {
       '/people',
     ],
     [
-      'the app approvals, for a superuser who reads nobody',
+      'the first part a superuser who reads nobody sees',
       { is_staff: false, is_superuser: true, permissions: [] },
-      '/app-approvals',
+      '{% if cookiecutter.impersonation != "excluded" %}/support-sessions{% else %}/features{% endif %}',
     ],
   ])('opens on %s', async (_case, data, to) => {
     me.mockResolvedValue({ data })

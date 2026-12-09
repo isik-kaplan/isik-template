@@ -1,16 +1,25 @@
+import { DeleteAccountButton } from '@/components/app-admin/DeleteAccountButton'
 import { GroupForm } from '@/components/app-admin/GroupForm'
+import { ScheduleEditor } from '@/components/app-admin/ScheduleEditor'
 import { ScheduledTaskActions } from '@/components/app-admin/ScheduledTaskActions'
 import { SiteSettingsForm } from '@/components/app-admin/SiteSettingsForm'
+import { DashboardShell } from '@/components/app/DashboardShell'
 
 import type { Translate } from '@/i18n/config'
-import { scheduleLabel } from '@/lib/scheduledTasks'
+import { mayDeletePerson } from '@/lib/access'
+import { runDuration, runFlag, scheduleLabel } from '@/lib/scheduledTasks'
 
 import { freshDom } from '../../support/dom'
 import { calls, navigation, toast } from '../../support/requests'
 import { test } from '@fast-check/vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import fc from 'fast-check'
-import { describe, expect, vi } from 'vitest'
+import { afterAll, describe, expect, vi } from 'vitest'
+
+// The top bar's widgets fetch and have properties of their own; here they are only furniture.
+vi.mock('@/components/app-search/CommandPalette', () => ({ CommandPalette: () => null }))
+vi.mock('@/components/app-auth/NotificationBell', () => ({ NotificationBell: () => null }))
+vi.mock('@/components/app-auth/LanguageSwitcher', () => ({ LanguageSwitcher: () => null }))
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -200,5 +209,245 @@ describe('a scheduled task', () => {
           }
         )
       )
+  )
+})
+
+describe("a scheduled task run's duration", () => {
+  const START = '2026-01-01T00:00:00.000Z'
+  const run = (seconds: number) => ({
+    last_started_at: START,
+    last_finished_at: new Date(Date.parse(START) + seconds * 1000).toISOString(),
+    last_outcome: 'succeeded' as never,
+  })
+  // Each band pinned: a draw over hours rarely lands under a minute.
+  test.prop([fc.double({ min: 0, max: 20_000, noNaN: true })], {
+    examples: [[4.2], [30], [59.6], [192], [3599], [3600], [3840], [7230]],
+  })('words a run in seconds, minutes and seconds, or hours and minutes, by how long it took', (seconds) => {
+    const words = runDuration(run(seconds), 'en')!
+    const whole = Math.round(seconds)
+    if (seconds < 9.95) expect(words).toMatch(/^\d+(\.\d)? sec$/)
+    else if (whole < 60) expect(words).toMatch(/^\d+ sec$/)
+    else if (whole < 3600) expect(words).toMatch(/^\d+ min( \d+ sec)?$/)
+    else expect(words).toMatch(/^\d+ hr( \d+ min)?$/)
+  })
+})
+
+describe("a scheduled task run's flag", () => {
+  const OUTCOMES = ['succeeded', 'failed', 'rejected', 'retried', 'ignored', null] as const
+  const flagT = ((key: string) => key) as never
+  // Every outcome every run, finished or not: none of them is left to a draw.
+  test.prop([fc.boolean()])(
+    'flags a run that failed or has no end, and says nothing of one that went well',
+    (started) => {
+      for (const outcome of OUTCOMES)
+        for (const finished of [true, false]) {
+          const flag = runFlag(
+            {
+              last_started_at: started ? '2026-01-01T00:00:00Z' : null,
+              last_finished_at: finished ? '2026-01-01T00:00:01Z' : null,
+              last_outcome: outcome as never,
+            },
+            flagT
+          )
+          if (started && !finished) expect(flag?.label).toBe('auth:scheduledTasksNotFinished')
+          else if (outcome === 'failed' || outcome === 'rejected') expect(flag?.failed).toBe(true)
+          else if (outcome === 'retried' || outcome === 'ignored') expect(flag?.failed).toBe(false)
+          else expect(flag).toBeNull()
+        }
+    }
+  )
+})
+
+describe('the admin shell', () => {
+  const SECTIONS = ['/people', '/groups', '/documents']
+  const PATHS = ['/people', '/people/u1', '/groups/new', '/documents', '/settings', '/', '/groupsish']
+  const PRESSES = ['trigger', 'rail', 'keys', 'ctrl keys', 'b alone', 'other keys', 'escape'] as const
+  // The deepest of the sections and the settings the path sits under, or none.
+  const litFor = (path: string) =>
+    [...SECTIONS, '/settings']
+      .filter((href) => path === href || path.startsWith(`${href}/`))
+      .sort((one, other) => other.length - one.length)[0]
+  const SETTINGS = { href: '/settings', label: 'settings', icon: null }
+  const APP = { href: 'http://test-project.test', label: 'app' }
+  const LABELS = { navigation: 'Admin', toggleSidebar: 'Toggle', account: 'Account' }
+  const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+  const width = (pixels: number) => Object.defineProperty(window, 'innerWidth', { configurable: true, value: pixels })
+
+  afterAll(() => width(1024))
+
+  test.prop([fc.constantFrom(...PATHS), fc.boolean(), fc.array(fc.constantFrom(...PRESSES), { maxLength: 7 })], {
+    // Both screens, a section and the settings lit, a collapse and a drawer opened, every one of every run.
+    examples: [
+      ['/people/u1', false, ['trigger', 'rail', 'keys', 'ctrl keys', 'b alone', 'other keys', 'escape']],
+      ['/settings', false, []],
+      ['/groups/new', true, ['trigger', 'other keys']],
+      ['/', true, ['keys', 'escape', 'keys', 'keys']],
+    ],
+  })('lights where the page is, and collapses or opens the sidebar once per toggle', async (path, narrow, presses) => {
+    freshDom()
+    width(narrow ? 500 : 1280)
+    navigation.pathname = path
+    render(
+      <DashboardShell
+        brandName="Brand"
+        segment="Admin"
+        navItems={SECTIONS.map((href) => ({ href, label: href.slice(1), icon: null }))}
+        settings={SETTINGS}
+        app={APP}
+        profileHref={`${APP.href}/profile`}
+        userName="jane"
+        labels={LABELS}
+        sidebarOpen
+      >
+        <p>page</p>
+      </DashboardShell>
+    )
+    const toggles = () => screen.getAllByRole('button', { name: 'Toggle' })
+    // Whether the sidebar is collapsed (wide) or the drawer open (narrow): the model the presses are checked against.
+    let odd = false
+    for (const press of presses) {
+      if (press === 'keys') fireEvent.keyDown(window, { key: 'b', metaKey: true })
+      else if (press === 'ctrl keys') fireEvent.keyDown(window, { key: 'b', ctrlKey: true })
+      else if (press === 'b alone') fireEvent.keyDown(window, { key: 'b' })
+      else if (press === 'other keys') fireEvent.keyDown(window, { key: 'k', metaKey: true })
+      else if (press === 'escape') fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
+      // On a narrow screen the sidebar's edge is inside the drawer, so the trigger stands in for it.
+      else fireEvent.click(toggles()[press === 'rail' && !narrow ? 1 : 0])
+      await settle()
+      if (['trigger', 'rail', 'keys', 'ctrl keys'].includes(press)) odd = !odd
+      // Escape shuts an open drawer; a wide sidebar is no dialog and ignores it.
+      if (press === 'escape' && narrow) odd = false
+    }
+
+    if (!narrow) {
+      const sidebar = document.querySelector('[data-slot="sidebar"]') as HTMLElement
+      expect(sidebar.dataset.state).toBe(odd ? 'collapsed' : 'expanded')
+    } else {
+      expect(screen.queryAllByRole('dialog')).toHaveLength(odd ? 1 : 0)
+    }
+    if (narrow && !odd) return
+    const current = screen.getAllByRole('link').filter((link) => link.getAttribute('aria-current') === 'page')
+    expect(current.map((link) => link.getAttribute('href'))).toEqual(litFor(path) ? [litFor(path)] : [])
+    if (narrow) {
+      // Choosing a page shuts the drawer it was chosen in. jsdom cannot follow the link, so it is not asked to.
+      document.addEventListener('click', (event) => event.preventDefault(), { once: true })
+      fireEvent.click(screen.getByRole('link', { name: 'people' }))
+      await vi.waitFor(() => expect(screen.queryAllByRole('dialog')).toHaveLength(0))
+    }
+  })
+})
+
+describe("a task's schedule", () => {
+  const CODE = { every: null, crontab: '0 3 * * *', paused: false, on_restart: null }
+  const start = fc.constantFrom({ every: 3600, crontab: null }, { every: null, crontab: '15 2 * * *' })
+  const saving = fc.oneof(
+    fc.record({
+      kind: fc.constant('every' as const),
+      amount: fc.integer({ min: 1, max: 99 }),
+      unit: fc.constantFrom(['seconds', 1], ['minutes', 60], ['hours', 3600], ['days', 86400]),
+    }),
+    fc.record({ kind: fc.constant('crontab' as const), crontab: fc.constantFrom('5 4 * * *', '0 */2 * * 1') }),
+    fc.record({ kind: fc.constant('reset' as const) })
+  )
+
+  test.prop([start, saving, fc.constantFrom(200, 412)], {
+    // From a period and from a crontab; to a period, to a crontab and back to the code's; taken and found stale.
+    examples: [
+      [{ every: 3600, crontab: null }, { kind: 'every', amount: 30, unit: ['minutes', 60] }, 200],
+      [{ every: null, crontab: '15 2 * * *' }, { kind: 'every', amount: 2, unit: ['hours', 3600] }, 200],
+      [{ every: null, crontab: '15 2 * * *' }, { kind: 'crontab', crontab: '5 4 * * *' }, 200],
+      [{ every: null, crontab: '15 2 * * *' }, { kind: 'reset' }, 200],
+      [{ every: 3600, crontab: null }, { kind: 'crontab', crontab: '5 4 * * *' }, 412],
+    ],
+  })(
+    'sends exactly what was chosen, against the version shown, and closes once it is taken',
+    async (from, to, status) => {
+      freshDom()
+      navigation.refresh.mockClear()
+      const sent = answering(status, { detail: 'stale', current: {} })
+      const task = {
+        name: 'sweep_unused_attachments',
+        title: 'Sweep',
+        may: ['reschedule'],
+        code: CODE,
+        effective: { ...CODE, ...from },
+      } as never
+      render(<ScheduleEditor task={task} etag='"t-1"' />)
+      fireEvent.click(screen.getByRole('button', { name: 'Change schedule' }))
+      await screen.findByRole('dialog')
+
+      // Moved from the code's 0 3 * * * either way, so setting it back is offered.
+      if (to.kind === 'reset') fireEvent.click(screen.getByRole('button', { name: "Back to the code's schedule" }))
+      else {
+        if (to.kind === 'every') {
+          fireEvent.click(screen.getByRole('radio', { name: 'Every' }))
+          fireEvent.change(screen.getByLabelText('How many'), { target: { value: String(to.amount) } })
+          fireEvent.change(screen.getByLabelText('Unit'), { target: { value: to.unit[0] } })
+        } else {
+          fireEvent.click(screen.getByRole('radio', { name: 'At a crontab' }))
+          fireEvent.change(screen.getByLabelText('Crontab', { exact: true }), { target: { value: to.crontab } })
+        }
+        fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+      }
+      await vi.waitFor(() => expect(sent).toHaveBeenCalled())
+
+      const request = calls(sent)[0][0] as Request
+      const path = '/v0/scheduled-tasks/sweep_unused_attachments/'
+      if (to.kind === 'reset')
+        expect([request.method, new URL(request.url).pathname]).toEqual(['POST', `${path}reset/`])
+      else {
+        expect([request.method, new URL(request.url).pathname]).toEqual(['PATCH', path])
+        expect(request.headers.get('If-Match')).toBe('"t-1"')
+        expect(await request.json()).toEqual(
+          to.kind === 'every' ? { every: to.amount * (to.unit[1] as number) } : { crontab: to.crontab }
+        )
+      }
+      await vi.waitFor(() => expect(navigation.refresh).toHaveBeenCalled())
+      if (status === 200) await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    }
+  )
+})
+
+describe("somebody's account", () => {
+  test.prop([fc.constantFrom('erase' as const, 'anonymize' as const), name, fc.constantFrom(204, 400, 500)])(
+    'is deleted only once confirmed, said to be erased or anonymized, and left for everybody only once gone',
+    async (mode, named, status) => {
+      freshDom()
+      const sent = vi.fn(async () =>
+        status === 204 ? new Response(null, { status }) : json(status, { detail: 'No.' })
+      )
+      vi.stubGlobal('fetch', sent)
+      const person = { id: 'u2', name: named }
+      render(<DeleteAccountButton person={person} mode={mode} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Delete account' }))
+      const dialog = await screen.findByRole('dialog')
+      expect(dialog.textContent).toContain(`Delete ${named}'s account?`)
+      expect(dialog.textContent?.includes('nameless')).toBe(mode === 'anonymize')
+      expect(sent).not.toHaveBeenCalled()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Delete for good' }))
+      await vi.waitFor(() => expect(sent).toHaveBeenCalled())
+
+      const request = calls(sent)[0][0] as Request
+      expect([request.method, new URL(request.url).pathname]).toEqual(['DELETE', '/v0/users/u2/account/'])
+      expect(request.headers.get('Idempotency-Key')).toBeTruthy()
+      if (status === 204) await vi.waitFor(() => expect(navigation.push).toHaveBeenCalledWith('/people'))
+      else {
+        await vi.waitFor(() => expect(toast.error).toHaveBeenCalled())
+        expect(navigation.push).not.toHaveBeenCalled()
+      }
+    }
+  )
+
+  test.prop([fc.boolean(), fc.boolean(), fc.boolean(), fc.boolean()])(
+    'is offered for deletion exactly where the backend would delete it',
+    (superuser, holds, themselves, ofASuperuser) => {
+      const me = { id: 'u1', is_staff: true, is_superuser: superuser, permissions: holds ? ['users:delete:user'] : [] }
+      const person = { id: themselves ? 'u1' : 'u2', is_superuser: ofASuperuser }
+
+      expect(mayDeletePerson(me as never, person as never)).toBe(
+        (superuser || holds) && !themselves && (!ofASuperuser || superuser)
+      )
+    }
   )
 })

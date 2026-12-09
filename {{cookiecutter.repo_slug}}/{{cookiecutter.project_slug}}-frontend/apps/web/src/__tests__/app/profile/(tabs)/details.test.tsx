@@ -15,12 +15,14 @@ vi.mock('@/components/app-auth/AccountHistory', () => ({ AccountHistory: (props:
 const DeleteAccount = vi.fn((_props: object) => <p>delete</p>)
 vi.mock('@/components/app-auth/DeleteAccount', () => ({ DeleteAccount: (props: object) => DeleteAccount(props) }))
 
+const DELETION = { deletion_mode: 'erase', after_days: 14, self_deletion: true }
+
 const valueOf = (label: string) => screen.getByText(label).nextElementSibling?.textContent
 
 describe('ProfileDetailsPage', () => {
   beforeEach(() => {
     requireSession.mockResolvedValue({ user: { id: 'u1', username: 'jane', email: 'jane@test.test' } })
-    accountDeletion.mockResolvedValue({ data: { deletion_mode: 'erase', after_days: 14 } })
+    accountDeletion.mockResolvedValue({ data: DELETION })
   })
 
   it("renders the visitor's details from the API, and their history narrowed by the address bar", async () => {
@@ -35,12 +37,21 @@ describe('ProfileDetailsPage', () => {
     expect(valueOf('Last name')).toBe('Doe')
     expect(screen.getByText('history')).toBeTruthy()
     expect(AccountHistory).toHaveBeenCalledWith({ userId: 'u1', asked: { action: 'update' } })
-    expect(DeleteAccount).toHaveBeenCalledWith({ deletion: { deletion_mode: 'erase', after_days: 14 } })
+    expect(DeleteAccount).toHaveBeenCalledWith({ deletion: DELETION })
   })
 
   it('offers no deletion it could not describe', async () => {
     me.mockResolvedValue({ data: undefined })
     accountDeletion.mockResolvedValue({ data: undefined })
+
+    render(await ProfileDetailsPage({ searchParams: Promise.resolve({}) }))
+
+    expect(screen.queryByText('delete')).toBeNull()
+  })
+
+  it('offers no deletion while people may not delete their own account', async () => {
+    me.mockResolvedValue({ data: undefined })
+    accountDeletion.mockResolvedValue({ data: { ...DELETION, self_deletion: false } })
 
     render(await ProfileDetailsPage({ searchParams: Promise.resolve({}) }))
 

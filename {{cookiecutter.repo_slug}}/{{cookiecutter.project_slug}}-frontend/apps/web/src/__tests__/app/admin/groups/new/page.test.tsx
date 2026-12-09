@@ -9,7 +9,7 @@ vi.mock('next/navigation', () => ({
     throw new Error('NEXT_NOT_FOUND')
   },
 }))
-vi.mock('@/components/app/PageShell', async () => ({ PageShell: (await import('../../shell')).TestPageShell }))
+vi.mock('@/components/app-admin/AdminPage', async () => ({ AdminPage: (await import('../../shell')).TestAdminPage }))
 vi.mock('@/components/app-admin/GroupForm', () => ({
   GroupForm: ({ permissions }: { permissions: unknown }) => <p>new group of {JSON.stringify(permissions)}</p>,
 }))

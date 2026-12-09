@@ -1,7 +1,8 @@
 import { notFound } from 'next/navigation'
 
+import { AdminPage } from '@/components/app-admin/AdminPage'
 import { SiteSettingsForm } from '@/components/app-admin/SiteSettingsForm'
-import { PageShell } from '@/components/app/PageShell'
+import { TablePanel } from '@/components/app/TablePanel'
 
 import { sUseTranslation } from '@/i18n'
 import { mayChangeSiteSettings, maySeeSiteSettings } from '@/lib/access'
@@ -18,14 +19,16 @@ export default async function SiteSettingsPage() {
   const etag = etagOf(response)
 
   return (
-    <PageShell title={t('auth:settingsTitle')}>
-      <SiteSettingsForm
-        key={etag}
-        settings={settings}
-        etag={etag}
-        isSuperuser={me.is_superuser}
-        mayChange={mayChangeSiteSettings(me)}
-      />
-    </PageShell>
+    <AdminPage title={t('auth:settingsTitle')} description={t('auth:settingsDescription')}>
+      <TablePanel title={t('auth:settingsSignInTitle')}>
+        <SiteSettingsForm
+          key={etag}
+          settings={settings}
+          etag={etag}
+          isSuperuser={me.is_superuser}
+          mayChange={mayChangeSiteSettings(me)}
+        />
+      </TablePanel>
+    </AdminPage>
   )
 }

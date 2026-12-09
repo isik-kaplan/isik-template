@@ -10,41 +10,30 @@ vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')
   },
+  // For the sortable headers and the bulk actions, which are client components on the page.
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => '/',
+  useSearchParams: () => new URLSearchParams(),
 }))
-vi.mock('@/components/app/PageShell', () => ({
-  PageShell: ({
-    title,
-    description,
-    backHref,
-    backLabel,
-    children,
-  }: {
-    title: string
-    description?: string
-    backHref?: string
-    backLabel?: string
-    children: React.ReactNode
-  }) => (
-    <main>
-      <h1>{title}</h1>
-      <p data-testid="description">{description}</p>
-      {backHref && <a href={backHref}>{backLabel}</a>}
-      {children}
-    </main>
-  ),
-}))
+vi.mock('@/components/app-admin/AdminPage', async () => ({ AdminPage: (await import('../shell')).TestAdminPage }))
 vi.mock('@/components/app/Filters/ResourceFilters', () => ({
   ResourceFilters: ({
     specs,
   }: {
-    specs: { name: string; label: string; anyLabel: string; options: { value: string; label: string }[] }[]
+    specs: {
+      name: string
+      label: string
+      anyLabel: string
+      placeholder?: string
+      options: { value: string; label: string }[]
+    }[]
   }) => (
     <p>
       filters{' '}
       {specs
         .map(
           (spec) =>
-            `${spec.name}(${spec.label}|${spec.anyLabel})=${spec.options.map((option) => `${option.value}:${option.label}`).join('/')}`
+            `${spec.name}(${spec.label}|${spec.anyLabel}${spec.placeholder ? `|${spec.placeholder}` : ''})=${spec.options.map((option) => `${option.value}:${option.label}`).join('/')}`
         )
         .join(' ')}
     </p>
@@ -58,6 +47,8 @@ const oauthApplicationReviews = vi.fn()
 vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ me, oauthApplicationReviews }) }))
 
 const page = (asked: Record<string, string> = {}) => ApplicationReviewsPage({ searchParams: Promise.resolve(asked) })
+
+const headers = () => screen.getAllByRole('columnheader').map((header) => header.textContent)
 
 describe('ApplicationReviewsPage', () => {
   beforeEach(() => {
@@ -83,7 +74,9 @@ describe('ApplicationReviewsPage', () => {
     render(await page({ approval: 'pending' }))
 
     expect(oauthApplicationReviews).toHaveBeenCalledWith({ approval: 'pending', page: 1, page_size: 25 })
-    expect(screen.getByRole('heading').textContent).toBe('App approvals')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('App approvals')
+    // The table sits in a panel named as the page is.
+    expect(screen.getByRole('region', { name: 'App approvals' })).toBeTruthy()
     expect(screen.getByTestId('description').textContent).toBe(
       'Every app registered here, the ones waiting for an answer first.'
     )
@@ -91,15 +84,18 @@ describe('ApplicationReviewsPage', () => {
     expect(screen.queryByRole('link', { name: 'Back to home' })).toBeNull()
     expect(
       screen.getByText(
-        'filters approval(Standing|Any)=pending:Waiting for approval/approved:Approved/disabled:Switched off/withdrawn:Withdrawn'
+        'filters search(Search||App name or owner)= approval(Standing|Any)=pending:Waiting for approval/approved:Approved/' +
+          'disabled:Switched off/withdrawn:Withdrawn ordering(|)=name:name/-name:-name/approval:approval/' +
+          '-approval:-approval/created:created/-created:-created'
       )
     ).toBeTruthy()
     expect(screen.getByText('pages 2')).toBeTruthy()
     const acme = screen.getByRole('link', { name: 'Acme' })
     expect(acme.getAttribute('href')).toBe('/app-approvals/7')
-    const row = within(acme.closest('li') as HTMLElement)
+    const row = within(acme.closest('tr') as HTMLElement)
     expect(row.getByText('Waiting for approval')).toBeTruthy()
-    expect(row.getByText('by bob')).toBeTruthy()
+    expect(row.getByText('bob')).toBeTruthy()
+    expect(headers()).toEqual(['Name', 'Status', 'Owner'])
   })
 
   it.each([{ data: { total_pages: 0, results: [] } }, { data: undefined }])(

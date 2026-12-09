@@ -1,18 +1,35 @@
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
 
 import {
+  isStaff,
   mayReviewApplications,
+  maySeeAttachments,
+{%- if cookiecutter.legal_documents != "excluded" %}
   maySeeDocuments,
+{%- endif %}
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
+  maySeeEveryToken,
+{%- endif %}
+{%- if cookiecutter.webhooks != "excluded" %}
+  maySeeEveryWebhook,
+{%- endif %}
+  maySeeFeatures,
   maySeePeople,
   maySeeScheduledTasks,
   maySeeSiteSettings,
+{%- if cookiecutter.impersonation != "excluded" %}
+  maySeeSupportSessions,
+{%- endif %}
 } from './access'
-import { LEGAL_DOCUMENTS } from './legalDocuments'
+import { type AdminPath } from './adminPaths'
+{%- if cookiecutter.legal_documents != "excluded" %}
+import { legalDocuments } from './legalDocuments'
+{%- endif %}
 
 type Me = ApiType<'User'>
 
 export type AdminSection = {
-  href: string
+  href: AdminPath
   labelKey:
     | 'auth:adminPeople'
     | 'auth:adminGroups'
@@ -20,23 +37,43 @@ export type AdminSection = {
     | 'auth:adminSettings'
     | 'auth:adminScheduledTasks'
     | 'auth:adminDocuments'
+    | 'auth:adminFeatures'
+    | 'auth:adminNotifications'
+    | 'auth:adminTokens'
+    | 'auth:adminSupportSessions'
+    | 'auth:adminAttachments'
+    | 'auth:adminLibraries'
+    | 'auth:adminWebhooks'
+  // The titled run the navigation lists it under; settings sit apart, in the sidebar's footer.
+  group: 'people' | 'access' | 'content' | 'system'
 }
 
-/** The parts of the admin `me` may see, in the order its navigation lists them. Paths are admin.<domain>'s. */
+/** The parts of the admin `me` may see, in the order its navigation lists them, grouped. Paths are admin.<domain>'s. */
 export function adminSections(me: Me): AdminSection[] {
-  return [
-    ...(maySeePeople(me)
-      ? [
-          { href: '/people', labelKey: 'auth:adminPeople' as const },
-          { href: '/groups', labelKey: 'auth:adminGroups' as const },
-        ]
-      : []),
-    ...(mayReviewApplications(me) ? [{ href: '/app-approvals', labelKey: 'auth:adminApplications' as const }] : []),
-    ...(maySeeSiteSettings(me) ? [{ href: '/settings', labelKey: 'auth:adminSettings' as const }] : []),
-    ...(maySeeScheduledTasks(me) ? [{ href: '/scheduled-tasks', labelKey: 'auth:adminScheduledTasks' as const }] : []),
-    // Only where the bake chose documents: with none there is nothing to write.
-    ...(maySeeDocuments(me) && LEGAL_DOCUMENTS.length > 0
-      ? [{ href: '/documents', labelKey: 'auth:adminDocuments' as const }]
-      : []),
+  const sections: (AdminSection | false)[] = [
+    maySeePeople(me) && { href: '/people', labelKey: 'auth:adminPeople', group: 'people' },
+    maySeePeople(me) && { href: '/groups', labelKey: 'auth:adminGroups', group: 'people' },
+{%- if cookiecutter.impersonation != "excluded" %}
+    maySeeSupportSessions(me) && { href: '/support-sessions', labelKey: 'auth:adminSupportSessions', group: 'people' },
+{%- endif %}
+    maySeeFeatures(me) && { href: '/features', labelKey: 'auth:adminFeatures', group: 'access' },
+    mayReviewApplications(me) && { href: '/app-approvals', labelKey: 'auth:adminApplications', group: 'access' },
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
+    maySeeEveryToken(me) && { href: '/tokens', labelKey: 'auth:adminTokens', group: 'access' },
+{%- endif %}
+{%- if cookiecutter.legal_documents != "excluded" %}
+    // Legal documents only where the bake chose some and they're on: with none there is nothing to write.
+    maySeeDocuments(me) &&
+      legalDocuments().length > 0 && { href: '/documents', labelKey: 'auth:adminDocuments', group: 'content' },
+{%- endif %}
+    maySeeAttachments(me) && { href: '/attachments', labelKey: 'auth:adminAttachments', group: 'content' },
+    maySeeAttachments(me) && { href: '/libraries', labelKey: 'auth:adminLibraries', group: 'content' },
+    isStaff(me) && { href: '/notifications', labelKey: 'auth:adminNotifications', group: 'content' },
+    maySeeScheduledTasks(me) && { href: '/scheduled-tasks', labelKey: 'auth:adminScheduledTasks', group: 'system' },
+{%- if cookiecutter.webhooks != "excluded" %}
+    maySeeEveryWebhook(me) && { href: '/webhooks', labelKey: 'auth:adminWebhooks', group: 'system' },
+{%- endif %}
+    maySeeSiteSettings(me) && { href: '/settings', labelKey: 'auth:adminSettings', group: 'system' },
   ]
+  return sections.filter((section) => section !== false)
 }

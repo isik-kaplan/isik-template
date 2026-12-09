@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 
+import { AdminPage } from '@/components/app-admin/AdminPage'
 import { GroupForm } from '@/components/app-admin/GroupForm'
-import { PageShell } from '@/components/app/PageShell'
 
 import { sUseTranslation } from '@/i18n'
 import { mayChangeGroups, maySeePeople } from '@/lib/access'
@@ -23,8 +23,9 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
   const { t } = await sUseTranslation(['auth'])
   const etag = etagOf(response)
 
+  const back = { href: '/groups', label: t('auth:groupsBack') }
   return (
-    <PageShell title={group.name} backHref="/groups" backLabel={t('auth:groupsBack')}>
+    <AdminPage title={group.name} back={back}>
       {/* Keyed on the version, so a refresh after somebody else's save shows theirs, not its own. */}
       {mayChangeGroups(me) ? (
         <GroupForm key={etag} group={group} etag={etag} permissions={permissions ?? []} />
@@ -33,6 +34,6 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
           {permissionLabels(group.permissions, permissions).join(' · ') || t('auth:groupGivesNothing')}
         </p>
       )}
-    </PageShell>
+    </AdminPage>
   )
 }

@@ -65,3 +65,11 @@ describe('emptyLine', () => {
     expect(emptyLine(specs, asked, 'none', 'no match')).toBe(said)
   })
 })
+
+describe('emptyLine, sorted', () => {
+  it('says nothing is here yet when the address bar only sorts', () => {
+    const specs = [filtersFor<{ ordering?: string }>().ordering({ name: 'ordering', fields: ['name'] })]
+
+    expect(emptyLine(specs, { ordering: 'name' }, 'None yet.', 'Nothing matched.')).toBe('None yet.')
+  })
+})

@@ -20,7 +20,7 @@ export default async function ProfileApplicationsPage() {
         initialApplications={authorized.data ?? []}
         described={describedScopes(scopes.data ?? [])}
       />
-      <p className="border-t border-border pt-6 text-sm text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         {t('auth:profileApplicationsRegisterHint')}{' '}
         <Link href="/applications" className="text-primary underline underline-offset-4">
           {t('auth:profileApplicationsRegisterLink')}

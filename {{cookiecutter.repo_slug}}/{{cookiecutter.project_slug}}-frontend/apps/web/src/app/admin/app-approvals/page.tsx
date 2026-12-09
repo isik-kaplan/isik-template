@@ -1,12 +1,16 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
+import { AdminPage } from '@/components/app-admin/AdminPage'
 import { ApplicationStatusBadge } from '@/components/app-applications/ApplicationStatusBadge'
 import { ResourceFilters } from '@/components/app/Filters/ResourceFilters'
 import { type Asked, filtersFor } from '@/components/app/Filters/filterSpec'
 import { emptyLine, pagedQueryFrom } from '@/components/app/Filters/paging'
-import { PageShell } from '@/components/app/PageShell'
+import { ListTable } from '@/components/app/ListTable'
 import { ResourcePaginator } from '@/components/app/ResourcePaginator'
+import { SortableHeader } from '@/components/app/SortableHeader'
+import { TablePanel } from '@/components/app/TablePanel'
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/base/table'
 
 import { sUseTranslation } from '@/i18n'
 import { mayReviewApplications } from '@/lib/access'
@@ -24,6 +28,11 @@ export default async function ApplicationReviewsPage({ searchParams }: { searchP
   if (!me || !mayReviewApplications(me)) notFound()
   const { t } = await sUseTranslation(['auth'])
   const specs = [
+    filtersFor<ReviewQuery>().search({
+      name: 'search',
+      label: t('auth:adminSearch'),
+      placeholder: t('auth:applicationsSearchPlaceholder'),
+    }),
     filtersFor<ReviewQuery>().on({
       name: 'approval',
       label: t('auth:applicationReviewsFilter'),
@@ -33,6 +42,7 @@ export default async function ApplicationReviewsPage({ searchParams }: { searchP
         label: approvalLabel(approval, t),
       })),
     }),
+    filtersFor<ReviewQuery>().ordering({ name: 'ordering', fields: ['name', 'approval', 'created'] }),
   ]
   const asked = await searchParams
   const { data } = await api.oauthApplicationReviews(pagedQueryFrom(specs, asked))
@@ -41,31 +51,41 @@ export default async function ApplicationReviewsPage({ searchParams }: { searchP
   const paginator = await ResourcePaginator({ specs, asked, totalPages: data?.total_pages ?? 0 })
 
   return (
-    <PageShell title={t('auth:applicationReviewsTitle')} description={t('auth:applicationReviewsHint')}>
+    <AdminPage title={t('auth:applicationReviewsTitle')} description={t('auth:applicationReviewsHint')}>
       <ResourceFilters specs={specs} />
-      {applications.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {emptyLine(specs, asked, t('auth:applicationReviewsEmpty'), t('auth:applicationReviewsNoMatches'))}
-        </p>
-      ) : (
-        <ul className="divide-y divide-border">
-          {applications.map((application) => (
-            <li key={application.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
-              <Link
-                href={`/app-approvals/${application.id}`}
-                className="font-medium underline-offset-4 hover:underline"
-              >
-                {application.name}
-              </Link>
-              <ApplicationStatusBadge approval={application.approval} label={approvalLabel(application.approval, t)} />
-              <span className="text-sm text-muted-foreground">
-                {t('auth:applicationReviewsOwner', { owner: application.owner })}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <TablePanel title={t('auth:applicationReviewsTitle')}>
+        <ListTable
+          rows={applications.length}
+          empty={emptyLine(specs, asked, t('auth:applicationReviewsEmpty'), t('auth:applicationReviewsNoMatches'))}
+        >
+          <TableHeader>
+            <TableRow>
+              <SortableHeader field="name" label={t('auth:adminColumnName')} />
+              <SortableHeader field="approval" label={t('auth:adminColumnStatus')} />
+              <TableHead>{t('auth:adminColumnOwner')}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {applications.map((application) => (
+              <TableRow key={application.id}>
+                <TableCell>
+                  <Link href={`/app-approvals/${application.id}`} className="font-medium hover:underline">
+                    {application.name}
+                  </Link>
+                </TableCell>
+                <TableCell>
+                  <ApplicationStatusBadge
+                    approval={application.approval}
+                    label={approvalLabel(application.approval, t)}
+                  />
+                </TableCell>
+                <TableCell>{application.owner}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </ListTable>
+      </TablePanel>
       {paginator}
-    </PageShell>
+    </AdminPage>
   )
 }

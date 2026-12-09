@@ -1,8 +1,9 @@
 import { notFound } from 'next/navigation'
 
+import { AdminPage } from '@/components/app-admin/AdminPage'
 import { ApplicationStatusBadge } from '@/components/app-applications/ApplicationStatusBadge'
 import { ApprovalPanel } from '@/components/app-applications/ApprovalPanel'
-import { PageShell } from '@/components/app/PageShell'
+import { DetailPanel, DetailRow } from '@/components/app/DetailPanel'
 
 import { sUseTranslation } from '@/i18n'
 import { mayReviewApplications } from '@/lib/access'
@@ -31,37 +32,33 @@ export default async function ApplicationReviewPage({ params }: { params: Promis
       ? t('auth:applicationNoScopes')
       : names.map((scope) => scopeLabel(scope, t, described)).join(' · ')
 
+  const back = { href: '/app-approvals', label: t('auth:applicationReviewsBack') }
   return (
-    <PageShell
+    <AdminPage
       title={application.name}
       description={application.description}
-      backHref="/app-approvals"
-      backLabel={t('auth:applicationReviewsBack')}
+      back={back}
+      badge={<ApplicationStatusBadge approval={application.approval} label={approvalLabel(application.approval, t)} />}
     >
-      <section className="flex flex-col gap-2 text-sm">
-        <ApplicationStatusBadge approval={application.approval} label={approvalLabel(application.approval, t)} />
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-          <dt className="text-muted-foreground">{t('auth:applicationReviewsOwnerLabel')}</dt>
-          <dd>{application.owner}</dd>
-          <dt className="text-muted-foreground">{t('auth:applicationClientId')}</dt>
-          <dd className="font-mono break-all">{application.client_id}</dd>
-          <dt className="text-muted-foreground">{t('auth:registerApplicationGrantLabel')}</dt>
-          <dd>{grantLabel(application.authorization_grant_type, t)}</dd>
-          {application.authorization_grant_type !== DEVICE_GRANT && (
-            <>
-              <dt className="text-muted-foreground">{t('auth:registerApplicationRedirectUrisLabel')}</dt>
-              <dd className="break-all">{application.redirect_uris.join(' · ')}</dd>
-            </>
-          )}
-          <dt className="text-muted-foreground">{t('auth:applicationRequestedScopesLabel')}</dt>
-          <dd>{listed(application.requested_scopes)}</dd>
-          <dt className="text-muted-foreground">{t('auth:applicationApprovedScopes')}</dt>
-          <dd>{listed(application.approved_scopes)}</dd>
-        </dl>
-      </section>
-      <section className="flex flex-col gap-3 border-t border-border pt-6">
+      <DetailPanel>
+        <DetailRow label={t('auth:applicationReviewsOwnerLabel')}>{application.owner}</DetailRow>
+        <DetailRow label={t('auth:applicationClientId')}>
+          <span className="font-mono break-all">{application.client_id}</span>
+        </DetailRow>
+        <DetailRow label={t('auth:registerApplicationGrantLabel')}>
+          {grantLabel(application.authorization_grant_type, t)}
+        </DetailRow>
+        {application.authorization_grant_type !== DEVICE_GRANT && (
+          <DetailRow label={t('auth:registerApplicationRedirectUrisLabel')}>
+            <span className="break-all">{application.redirect_uris.join(' · ')}</span>
+          </DetailRow>
+        )}
+        <DetailRow label={t('auth:applicationRequestedScopesLabel')}>{listed(application.requested_scopes)}</DetailRow>
+        <DetailRow label={t('auth:applicationApprovedScopes')}>{listed(application.approved_scopes)}</DetailRow>
+      </DetailPanel>
+      <section className="flex flex-col gap-3 border border-border bg-card p-4">
         <ApprovalPanel application={application} etag={etagOf(response)} scopes={offered} />
       </section>
-    </PageShell>
+    </AdminPage>
   )
 }

@@ -1,6 +1,8 @@
 import { Editor } from '@/components/app/Editor'
 import { LoadingOverlay } from '@/components/app/LoadingOverlay'
+{% if cookiecutter.legal_documents != "excluded" -%}
 import { Markdown } from '@/components/app/Markdown'
+{% endif -%}
 import {
   Overlay,
   OverlayClose,
@@ -12,6 +14,7 @@ import {
 import { Paginator } from '@/components/app/Paginator'
 import { SessionWatcher } from '@/components/app/SessionWatcher'
 import { ThemeToggle } from '@/components/app/ThemeToggle'
+import { TREES, TREE_NAMES, Tree, TreeType } from '@/components/app/Tree'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/base/avatar'
 import {
   Card,
@@ -50,6 +53,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from '@/components/base/popover'
+import { SidebarMenuButton, SidebarRail, SidebarTrigger } from '@/components/base/sidebar'
 import { Skeleton } from '@/components/base/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/base/tabs'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/base/tooltip'
@@ -61,7 +65,7 @@ import { test } from '@fast-check/vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import fc from 'fast-check'
 import { ThemeProvider } from 'next-themes'
-import { describe, expect } from 'vitest'
+import { describe, expect, vi } from 'vitest'
 
 const settle = (ms = 0) => act(() => new Promise((resolve) => setTimeout(resolve, ms)))
 
@@ -237,7 +241,8 @@ describe('a loading overlay', () => {
     )
 })
 
-describe('markdown and the editor', () => {
+describe('{% if cookiecutter.legal_documents != "excluded" %}markdown and {% endif %}the editor', () => {
+{%- if cookiecutter.legal_documents != "excluded" %}
   test.prop([words, fc.array(words, { minLength: 1, maxLength: 3 })])(
     'render a heading and a list as such',
     (heading, items) => {
@@ -247,7 +252,7 @@ describe('markdown and the editor', () => {
       expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(items)
     }
   )
-
+{% endif %}
   test.prop([words, fc.boolean()])('shows the content it was given, editable or not', async (text, editable) => {
     freshDom()
     const { container } = render(<Editor content={`<p>${text}</p>`} editable={editable} />)
@@ -336,4 +341,70 @@ describe('the theme switch', () => {
       screen.getByRole('button', { name: start === 'dark' ? 'Switch to dark theme' : 'Switch to light theme' })
     ).toBeTruthy()
   })
+})
+
+describe('the sidebar', () => {
+  test.prop([fc.constantFrom('trigger', 'rail', 'entry'), words])(
+    'has no part that works outside its provider',
+    (part, label) => {
+      freshDom()
+      const lone = {
+        trigger: <SidebarTrigger label={label} />,
+        rail: <SidebarRail label={label} />,
+        entry: <SidebarMenuButton>{label}</SidebarMenuButton>,
+      }[part]
+      const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+      expect(() => render(lone)).toThrow('useSidebar must be used within a SidebarProvider.')
+      quiet.mockRestore()
+    }
+  )
+})
+
+describe('a tree', () => {
+  const choice = fc.constantFrom<(typeof TREE_NAMES)[number] | typeof TreeType.RANDOM | undefined>(
+    ...TREE_NAMES,
+    TreeType.RANDOM,
+    undefined
+  )
+  const color = fc.option(fc.constantFrom('red', 'rgb(1, 2, 3)'), { nil: undefined })
+
+  test.prop([choice, fc.boolean(), fc.boolean(), fc.boolean(), color, words], {
+    // Growing and drawn, bare and leafed, chosen and not, and every color given: each branch every run.
+    examples: [
+      ['oak', true, false, true, 'red', 'Loading'],
+      [undefined, false, true, false, undefined, 'x'],
+      [TreeType.RANDOM, false, false, true, undefined, 'x'],
+    ],
+  })(
+    'is a status only while it grows, drops its leaves when bare, and wears the colors it is given',
+    (treeType, loading, bare, sway, given, label) => {
+      freshDom()
+      const { container } = render(
+        <Tree
+          treeType={treeType}
+          loading={loading}
+          bare={bare}
+          sway={sway}
+          label={label}
+          branchColor={given}
+          leafColor={given}
+          groundColor={given}
+        />
+      )
+      const tree = container.firstChild as HTMLElement
+
+      expect(tree.getAttribute('role')).toBe(loading ? 'status' : null)
+      expect(tree.getAttribute('aria-label')).toBe(loading ? label : null)
+      expect(tree.getAttribute('aria-hidden')).toBe(loading ? null : 'true')
+      expect(tree.classList.contains('tree--drawn')).toBe(!loading)
+      expect(tree.classList.contains('tree--no-sway')).toBe(!sway)
+      const leaves = container.querySelectorAll('.tree__leaf').length
+      if (bare || (treeType && treeType !== TreeType.RANDOM && TREES[treeType].leaf === 'none')) expect(leaves).toBe(0)
+      else if (treeType && treeType !== TreeType.RANDOM) expect(leaves).toBeGreaterThan(0)
+      if (given) {
+        expect(container.querySelector('g[stroke]')?.getAttribute('stroke')).toBe(given)
+        expect(container.querySelector('stop')?.getAttribute('stop-color')).toBe(given)
+      }
+    }
+  )
 })

@@ -27,10 +27,7 @@ export function Editor({
     editorProps: {
       attributes: {
         // border-border: Tailwind v4 has no default border color, so a bare border draws dark.
-        class: cn(
-          'prose dark:prose-invert max-w-none min-h-32 rounded-md border border-border p-3 focus:outline-none',
-          className
-        ),
+        class: cn('prose max-w-none min-h-32 rounded-md border border-border p-3 focus:outline-none', className),
       },
     },
   })

@@ -72,4 +72,19 @@ describe('Tabs', () => {
     expect(content.className).toContain('outline-none')
     expect(content.className).toContain('content-class')
   })
+
+  it('sizes each trigger by its own row, so a list that wraps grows instead of spilling over what follows', () => {
+    render(
+      <Tabs defaultValue="a">
+        <TabsList>
+          <TabsTrigger value="a">A</TabsTrigger>
+          <TabsTrigger value="b">B</TabsTrigger>
+        </TabsList>
+      </Tabs>
+    )
+
+    // A height of the whole list would make the first row as tall as every row together.
+    for (const trigger of screen.getAllByRole('tab')) expect(trigger.className).not.toMatch(/(^|\s)h-\[calc\(100%/)
+    expect(screen.getByRole('tablist').className).toContain('flex-wrap')
+  })
 })

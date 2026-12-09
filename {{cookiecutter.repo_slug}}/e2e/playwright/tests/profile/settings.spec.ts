@@ -11,15 +11,17 @@ test('a setting is kept beyond a reload, and one guarding the account asks who i
   await expect(page.getByText(`Signed in as ${username}.`)).toBeVisible()
 
   await page.goto('/profile/settings')
-  const lifetime = page.getByLabel('Token lifetime')
-  await expect(lifetime).toHaveValue('30')
+  // No limit until somebody sets one.
+  await expect(page.getByText('No limit')).toBeVisible()
+  await page.getByRole('button', { name: 'Set a value' }).click()
+  const lifetime = page.getByLabel('Longest token lifetime')
   await lifetime.fill('60')
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText('Saved.')).toBeVisible()
   await page.reload()
-  await expect(page.getByLabel('Token lifetime')).toHaveValue('60')
+  await expect(page.getByLabel('Longest token lifetime')).toHaveValue('60')
 
-  const twoFactor = page.getByLabel('Keep two-factor sign-in')
+  const twoFactor = page.getByLabel('Require two-factor sign-in')
   await act(
     page,
     PASSWORD,
@@ -28,6 +30,7 @@ test('a setting is kept beyond a reload, and one guarding the account asks who i
     },
     page.getByText('Saved.')
   )
+  // Required now, and they have no factor yet: everything but setting one up sends them there.
   await page.reload()
-  await expect(page.getByLabel('Keep two-factor sign-in')).toBeChecked()
+  await expect(page).toHaveURL(/\/profile\/two-factor/)
 })

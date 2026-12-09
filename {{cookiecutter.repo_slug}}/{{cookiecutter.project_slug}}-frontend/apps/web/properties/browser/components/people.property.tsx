@@ -1,6 +1,10 @@
+import { PeopleBulkActions } from '@/components/app-admin/PeopleBulkActions'
+{% if cookiecutter.oauth_provider != "excluded" -%}
 import { DeviceConsent } from '@/components/app-device/DeviceConsent'
+{% endif -%}
 import { StorageDisclosure } from '@/components/app-legal/StorageDisclosure'
 import { ManageUserForm } from '@/components/app-people/ManageUserForm'
+import { BulkSelection, RowBox } from '@/components/app/BulkSelection'
 
 import { STORAGE_ITEMS } from '@/lib/storageDisclosure'
 
@@ -33,21 +37,27 @@ const managed = fc.record({
   is_staff: fc.oneof(fc.constant(undefined), fc.boolean()),
   is_superuser: fc.oneof(fc.constant(undefined), fc.boolean()),
   permissions: fc.oneof(fc.constant(undefined), fc.constant([] as string[])),
-  // In the first group offered or not, so clicking each both joins and leaves.
-  groups: fc.oneof(fc.constant(undefined), fc.constant([] as string[]), fc.constant(['g0'])),
+  groups: fc.oneof(fc.constant(undefined), fc.constant([] as string[])),
   last_login: fc.constant(null),
   created_at: fc.constant(''),
   updated_at: fc.constant(''),
 })
-// Named apart from every permission's label, so a checkbox is found by its group's name alone.
-const offeredGroups = fc
+// The groups they are in, as the page names them; adding one is searching, which the form's own test covers.
+const memberships = fc
   .integer({ min: 0, max: 2 })
-  .map((count) => Array.from({ length: count }, (_, index) => ({ id: `g${index}`, name: `group ${index}` })))
+  .map((count) => Array.from({ length: count }, (_, index) => ({ value: `g${index}`, label: `group ${index}` })))
 
 describe('managing somebody', () => {
-  test.prop([managed, permissions, offeredGroups, fc.subarray([...FLAGS]), fc.constantFrom(200, 412, 400)])(
+  test.prop([
+    managed,
+    permissions,
+    memberships,
+    fc.subarray([0, 1]),
+    fc.subarray([...FLAGS]),
+    fc.constantFrom(200, 412, 400),
+  ])(
     'sends every flag, grant and group as the form holds them, against the version read, under a key',
-    async (user, offered, groups, flipped, status) => {
+    async (user, offered, groups, leaving, flipped, status) => {
       freshDom()
       const sent = vi.fn(async () =>
         json(
@@ -76,7 +86,8 @@ describe('managing somebody', () => {
       const granted = offered.slice(0, 1)
       for (const scope of granted)
         fireEvent.click(screen.getByRole('checkbox', { name: new RegExp(`^${scope.label} `) }))
-      for (const group of groups) fireEvent.click(screen.getByRole('checkbox', { name: group.name }))
+      const left = groups.filter((_, index) => leaving.includes(index))
+      for (const group of left) fireEvent.click(screen.getByRole('button', { name: `Take out of ${group.label}` }))
       fireEvent.click(screen.getByRole('button', { name: 'Save' }))
       await vi.waitFor(() => expect(sent).toHaveBeenCalled())
       const request = calls(sent)[0][0] as Request
@@ -85,16 +96,47 @@ describe('managing somebody', () => {
       expect(await request.json()).toEqual({
         ...Object.fromEntries(FLAGS.map((flag) => [flag, flipped.includes(flag) ? !held[flag] : held[flag]])),
         permissions: granted.map((scope) => scope.name),
-        groups: groups
-          .map((group) => group.id)
-          .filter((id) => !(user.groups ?? []).includes(id))
-          .concat((user.groups ?? []).filter((id) => !groups.some((group) => group.id === id))),
+        groups: groups.filter((group) => !left.includes(group)).map((group) => group.value),
       })
       if (status === 400) await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('Not yours to change.'))
       else await vi.waitFor(() => expect(navigation.refresh).toHaveBeenCalled())
     }
   )
+
+  // One property per way, so each is sent every run.
+  for (const active of [false, true])
+    test.prop([fc.uniqueArray(fc.uuid(), { minLength: 1, maxLength: 3 }), fc.nat(), fc.boolean()])(
+      `lets every picked person sign in or stops them, under one key, reading the page again once done: ${active}`,
+      async (ids, left, works) => {
+        freshDom()
+        const sent = vi.fn(async () => (works ? json(200, {}) : json(400, { detail: 'Not yours to change.' })))
+        vi.stubGlobal('fetch', sent)
+        render(
+          <BulkSelection ids={ids}>
+            <PeopleBulkActions />
+            {ids.map((id) => (
+              <RowBox key={id} id={id} label={`Pick ${id}`} />
+            ))}
+          </BulkSelection>
+        )
+        // One row left unpicked wherever there is more than one.
+        const picked = ids.length > 1 ? ids.filter((_, index) => index !== left % ids.length) : ids
+        for (const id of picked) fireEvent.click(screen.getByRole('checkbox', { name: `Pick ${id}` }))
+        const name = active ? 'Activate' : 'Deactivate'
+        fireEvent.click(screen.getByRole('button', { name }))
+        fireEvent.click(screen.getAllByRole('button', { name }).at(-1)!)
+        await vi.waitFor(() => expect(sent).toHaveBeenCalled())
+
+        const request = calls(sent)[0][0] as Request
+        expect([request.method, new URL(request.url).pathname]).toEqual(['POST', '/v0/users/set-active/'])
+        expect(request.headers.get('Idempotency-Key')).toBeTruthy()
+        expect(await request.json()).toEqual({ ids: picked, is_active: active })
+        await vi.waitFor(() => expect(works ? toast.success : toast.error).toHaveBeenCalled())
+        expect(navigation.refresh).toHaveBeenCalledTimes(works ? 1 : 0)
+      }
+    )
 })
+{%- if cookiecutter.oauth_provider != "excluded" %}
 
 describe("a device's request to sign in", () => {
   test.prop([fc.stringMatching(/^[A-Z]{4}-[A-Z]{4}$/), fc.boolean(), fc.boolean()])(
@@ -120,6 +162,7 @@ describe("a device's request to sign in", () => {
     }
   )
 })
+{%- endif %}
 
 describe('the storage disclosure', () => {
   test('lists every item the site sets, by name, kind and purpose', () => {

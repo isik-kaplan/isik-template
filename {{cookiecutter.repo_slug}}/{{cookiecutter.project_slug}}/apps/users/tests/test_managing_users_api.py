@@ -5,8 +5,10 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
 from apps.common.links import api_path
+{%- if cookiecutter.legal_documents != "excluded" %}
 from apps.documents.models.acceptance import Acceptance
 from apps.documents.tests.conftest import published
+{%- endif %}
 from apps.users.models.group import Group
 from apps.users.models.user import User
 from apps.users.permissions import Permission
@@ -228,8 +230,22 @@ def test_every_permission_there_is_to_grant_is_listed_with_what_it_does(client, 
 
     assert response.json() == [
         {
+            "name": "attachments:manage:attachment",
+            "label": "Upload, rename, move and delete the images in the attachment libraries",
+            "delegatable": False,
+            "requires": [],
+        },
+{%- if cookiecutter.legal_documents != "excluded" %}
+        {
             "name": "documents:manage:legal",
             "label": "Draft, publish and delete versions of the legal documents",
+            "delegatable": False,
+            "requires": [],
+        },
+{%- endif %}
+        {
+            "name": "features:grant:feature",
+            "label": "Grant and revoke people's features, and force their settings",
             "delegatable": False,
             "requires": [],
         },
@@ -248,11 +264,25 @@ def test_every_permission_there_is_to_grant_is_listed_with_what_it_does(client, 
             "requires": [],
         },
         {
+            "name": "users:delete:user",
+            "label": "Delete other people's accounts",
+            "delegatable": False,
+            "requires": [MANAGE],
+        },
+        {
             "name": GRANT,
             "label": "Change what other people may do",
             "delegatable": True,
             "requires": [MANAGE],
         },
+{%- if cookiecutter.impersonation != "excluded" %}
+        {
+            "name": "users:impersonate:user",
+            "label": "Sign in as another person, for support",
+            "delegatable": False,
+            "requires": [],
+        },
+{%- endif %}
         {
             "name": "users:manage:site_settings",
             "label": "Change who may sign in",
@@ -377,6 +407,8 @@ def test_taking_somebody_out_of_a_group_is_not_a_grant(client, manager, bob):
     assert response.status_code == 200
     assert not bob.groups.exists()
 
+{%- if cookiecutter.legal_documents != "excluded" %}
+
 
 @pytest.mark.django_db
 def test_an_account_is_shown_with_the_documents_it_agreed_to(client, manager, bob):
@@ -388,11 +420,12 @@ def test_an_account_is_shown_with_the_documents_it_agreed_to(client, manager, bo
     assert body["acceptances"] == [
         {
             "document": "terms-of-service",
-            "number": 1,
+            "label": "1",
             "language": "en",
             "accepted_at": acceptance.accepted_at.isoformat().replace("+00:00", "Z"),
         }
     ]
+{%- endif %}
 
 
 @pytest.mark.django_db
@@ -415,3 +448,40 @@ def test_listing_people_asks_the_same_whatever_their_number(client, manager):
     person("third")
 
     assert queries() == once
+
+
+SET_ACTIVE = api_path("users:people-activity-set-active")
+
+
+@pytest.mark.django_db
+def test_somebody_holding_the_permission_deactivates_several_at_once(client, manager, bob):
+    carol = User.objects.create_user(username="carol", email="carol@example.test", password="x")
+
+    response = client.post(
+        SET_ACTIVE, {"ids": [str(bob.pk), str(carol.pk)], "is_active": False}, content_type="application/json"
+    )
+
+    assert response.status_code == 200
+    assert sorted(row["email"] for row in response.json()) == ["bob@example.test", "carol@example.test"]
+    assert not User.objects.filter(pk__in=[bob.pk, carol.pk], is_active=True).exists()
+
+
+@pytest.mark.django_db
+def test_setting_activity_names_at_least_one_person(client, manager, bob):
+    response = client.post(SET_ACTIVE, {"ids": [], "is_active": False}, content_type="application/json")
+
+    assert (response.status_code, response.json()) == (
+        400,
+        {"ids": [{"message": "Ensure this field has at least 1 elements.", "code": "min_length"}]},
+    )
+    assert User.objects.get(pk=bob.pk).is_active
+
+
+@pytest.mark.django_db
+def test_one_refused_leaves_every_picked_one_as_it_was(client, manager, bob):
+    response = client.post(
+        SET_ACTIVE, {"ids": [str(bob.pk), str(manager.pk)], "is_active": False}, content_type="application/json"
+    )
+
+    assert response.status_code == 400
+    assert User.objects.filter(pk__in=[bob.pk, manager.pk], is_active=True).count() == 2
