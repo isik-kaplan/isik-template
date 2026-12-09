@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 
+import { EmptyState } from '@/components/app/EmptyState'
+import { SettingsPanel, SettingsRows } from '@/components/app/SettingsPanel'
 import { Button } from '@/components/base/button'
 
 import { useClientTranslation } from '@/i18n/client'
@@ -111,84 +113,127 @@ export function NotificationsList({ initialItems, initialKinds }: { initialItems
   // What a person decides, and what staff decided for them; the rest are neither theirs nor shown.
   const offered = kinds.filter((kind) => offeredChannels(kind).length > 0)
 
+  // Every channel any kind offers, as the table's columns.
+  const columns = [...new Set(offered.flatMap((kind) => offeredChannels(kind).map(([channel]) => channel)))]
+  const grid = { gridTemplateColumns: `minmax(0, 1fr) repeat(${columns.length}, 5.5rem)` }
+
   return (
-    <section className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold">{t('auth:profileNotificationsTitle')}</h3>
-        {unread && (
-          <Button variant="ghost" size="sm" disabled={pending === 'all'} onClick={markAllRead}>
-            {t('auth:profileNotificationsMarkAllRead')}
-          </Button>
+    <>
+      <SettingsPanel
+        title={t('auth:profileNotificationsInboxTitle')}
+        description={t('auth:profileNotificationsInboxHint')}
+        actions={
+          unread && (
+            <Button variant="outline" size="sm" disabled={pending === 'all'} onClick={markAllRead}>
+              {t('auth:profileNotificationsMarkAllRead')}
+            </Button>
+          )
+        }
+      >
+        {items.length === 0 ? (
+          <EmptyState>{t('auth:profileNotificationsEmpty')}</EmptyState>
+        ) : (
+          <SettingsRows>
+            {items.map((item) => {
+              const actor = actorOf(item, t)
+              return (
+                <li key={item.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-4">
+                  <div className="flex min-w-0 flex-1 basis-40 flex-col gap-0.5">
+                    <span className={item.read_at ? 'text-sm' : 'text-sm font-semibold'}>{messageOf(item, t)}</span>
+                    <span className="text-sm text-muted-foreground tabular-nums">
+                      {actor ? `${moment(item.created_at)} · ${actor}` : moment(item.created_at)}
+                    </span>
+                  </div>
+                  {!item.read_at && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={pending === item.id}
+                      onClick={() => markRead(item.id)}
+                    >
+                      {t('auth:profileNotificationsMarkRead')}
+                    </Button>
+                  )}
+                </li>
+              )
+            })}
+          </SettingsRows>
         )}
-      </div>
-      {items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t('auth:profileNotificationsEmpty')}</p>
-      ) : (
-        <ul className="divide-y divide-border">
-          {items.map((item) => {
-            const actor = actorOf(item, t)
-            return (
-              <li key={item.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 first:pt-0 last:pb-0">
-                <div className="flex min-w-0 flex-1 basis-40 flex-col gap-0.5">
-                  <span className={item.read_at ? 'text-sm' : 'text-sm font-semibold'}>{messageOf(item, t)}</span>
-                  <span className="text-sm text-muted-foreground tabular-nums">
-                    {actor ? `${moment(item.created_at)} · ${actor}` : moment(item.created_at)}
-                  </span>
-                </div>
-                {!item.read_at && (
-                  <Button variant="outline" size="sm" disabled={pending === item.id} onClick={() => markRead(item.id)}>
-                    {t('auth:profileNotificationsMarkRead')}
-                  </Button>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-      )}
+      </SettingsPanel>
       {offered.length > 0 && (
-        <div className="flex flex-col gap-2 border-t border-border pt-4">
-          <h3 className="text-sm font-semibold">{t('auth:profileNotificationsSettingsTitle')}</h3>
-          <p className="text-sm text-muted-foreground">{t('auth:profileNotificationsSettingsHint')}</p>
-          {offered.map((kind) => {
-            const channels = offeredChannels(kind)
-            // One line per thing staff said, however many channels they said it of.
-            const forced = [
-              ...new Set(
-                channels
-                  .filter(([, state]) => state.forced)
-                  .map(([, state]) =>
-                    state.forced_reason
-                      ? t('auth:profileNotificationsForcedBecause', { reason: state.forced_reason })
-                      : t('auth:profileNotificationsForced')
-                  )
-              ),
-            ]
-            return (
-              <fieldset key={kind.kind} className="flex flex-col gap-1">
-                <legend className="text-sm">{kind.label ?? kind.kind}</legend>
-                <div className="flex flex-wrap gap-x-4 gap-y-1">
-                  {channels.map(([channel, state]) => (
-                    <label key={channel} className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <input
-                        type="checkbox"
-                        checked={state.enabled}
-                        disabled={state.forced || pending === `${kind.kind}:${channel}`}
-                        onChange={(event) => choose(kind, channel, event.target.checked)}
-                      />
-                      {channelLabel(channel, t)}
-                    </label>
-                  ))}
-                </div>
-                {forced.map((said) => (
-                  <span key={said} className="text-sm text-muted-foreground">
-                    {said}
-                  </span>
-                ))}
-              </fieldset>
-            )
-          })}
-        </div>
+        <SettingsPanel
+          title={t('auth:profileNotificationsSettingsTitle')}
+          description={t('auth:profileNotificationsSettingsHint')}
+        >
+          {/* Read row by row: each kind is a group naming its own checkboxes, so this header is for the eye. */}
+          <div
+            aria-hidden="true"
+            style={grid}
+            className="grid items-center gap-x-2 border-b border-border bg-muted/30 px-5 py-2 text-xs font-medium text-muted-foreground"
+          >
+            <span />
+            {columns.map((channel) => (
+              <span key={channel} className="text-center">
+                {channelLabel(channel, t)}
+              </span>
+            ))}
+          </div>
+          <div className="divide-y divide-border">
+            {offered.map((kind) => {
+              const channels = new Map(offeredChannels(kind))
+              // One line per thing staff said, however many channels they said it of.
+              const forced = [
+                ...new Set(
+                  [...channels.values()]
+                    .filter((state) => state.forced)
+                    .map((state) =>
+                      state.forced_reason
+                        ? t('auth:profileNotificationsForcedBecause', { reason: state.forced_reason })
+                        : t('auth:profileNotificationsForced')
+                    )
+                ),
+              ]
+              return (
+                <fieldset key={kind.kind} style={grid} className="grid items-center gap-x-2 px-5 py-3">
+                  <legend className="sr-only">{kind.label ?? kind.kind}</legend>
+                  <div className="flex min-w-0 flex-col gap-0.5">
+                    {/* The legend names the group for a screen reader; this is its name for the eye. */}
+                    <span className="text-sm font-medium" aria-hidden="true">
+                      {kind.label ?? kind.kind}
+                    </span>
+                    {kind.description && <span className="text-sm text-muted-foreground">{kind.description}</span>}
+                    {forced.map((said) => (
+                      <span key={said} className="text-xs text-muted-foreground">
+                        {said}
+                      </span>
+                    ))}
+                  </div>
+                  {columns.map((channel) => {
+                    const state = channels.get(channel)
+                    if (!state)
+                      return (
+                        <span key={channel} className="text-center text-muted-foreground" aria-hidden="true">
+                          &ndash;
+                        </span>
+                      )
+                    return (
+                      <label key={channel} className="flex justify-center">
+                        <input
+                          type="checkbox"
+                          checked={state.enabled}
+                          disabled={state.forced || pending === `${kind.kind}:${channel}`}
+                          onChange={(event) => choose(kind, channel, event.target.checked)}
+                        />
+                        <span className="sr-only">{channelLabel(channel, t)}</span>
+                      </label>
+                    )
+                  })}
+                </fieldset>
+              )
+            })}
+          </div>
+        </SettingsPanel>
       )}
-    </section>
+    </>
   )
 }

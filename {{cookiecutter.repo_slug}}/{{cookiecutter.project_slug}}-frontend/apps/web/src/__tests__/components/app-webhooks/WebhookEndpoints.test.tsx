@@ -72,7 +72,10 @@ describe('WebhookEndpoints', () => {
   it('says when there are none, and offers every kind by its label, or its name without one', () => {
     render(<WebhookEndpoints endpoints={[]} kinds={KINDS} mayChange />)
 
-    expect(screen.getByText('No endpoints yet.')).toBeTruthy()
+    const list = screen.getByRole('region', { name: 'Endpoints' })
+    expect(list.textContent).toContain('Where your notices are sent now.')
+    expect(list.textContent).toContain('No endpoints yet.')
+    expect(screen.getByRole('region', { name: 'Add an endpoint' }).textContent).toContain('signed with a secret')
     expect(screen.getByRole('group', { name: 'What it is sent' })).toBeTruthy()
     expect(screen.getByRole('checkbox', { name: /Changes to an account/ })).toBeTruthy()
     expect(screen.getAllByText('token_created')).toHaveLength(2)

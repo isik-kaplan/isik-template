@@ -16,9 +16,10 @@ from apps.features.declarations import WEBHOOKS
 {%- if cookiecutter.webhooks == "staff" %}
 from apps.notifications.api.deployment import DeploymentEndpoints
 {%- endif %}
+from apps.notifications.api.webhooks_switch import WhileWebhooksAreOn
 
 
-class EndpointViewSet({% if cookiecutter.webhooks == "staff" %}DeploymentEndpoints, {% endif %}ProvesWhoTheyAre, drf.EndpointViewSet):
+class EndpointViewSet(WhileWebhooksAreOn, {% if cookiecutter.webhooks == "staff" %}DeploymentEndpoints, {% endif %}ProvesWhoTheyAre, drf.EndpointViewSet):
 {%- if cookiecutter.webhooks == "staff" %}
     """The deployment's webhook endpoints, for staff: each is sent the notices of the kinds it wants, signed with its
     secret, which is shown once."""

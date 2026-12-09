@@ -247,7 +247,7 @@ describe('NotificationsList', () => {
   it('names the inbox and, when something may be turned off, what is chosen there', () => {
     render(<NotificationsList initialItems={[]} initialKinds={[ACCOUNT]} />)
 
-    expect(screen.getByText('Notifications')).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Inbox' })).toBeTruthy()
     expect(screen.getByText("What you're told")).toBeTruthy()
     expect(screen.getByText('Security notices always reach you. These you can turn off.')).toBeTruthy()
   })
@@ -390,6 +390,23 @@ describe('NotificationsList', () => {
     expect(box('Changes to your account, in your inbox', 'By email').checked).toBe(false)
   })
 
+  it('marks a channel one kind lacks with a dash under the column another kind offers', () => {
+    const both = kind({ kind: 'both', label: 'Both', channels: { inbox: state(), email: state() } })
+    const inboxOnly = kind({
+      kind: 'inbox_only',
+      label: 'Inbox only',
+      description: 'Only ever in the inbox.',
+      channels: { inbox: state() },
+    })
+    render(<NotificationsList initialItems={[]} initialKinds={[both, inboxOnly]} />)
+
+    const row = screen.getByRole('group', { name: 'Inbox only' })
+    expect(within(row).getAllByRole('checkbox')).toHaveLength(1)
+    const hidden = Array.from(row.querySelectorAll('span[aria-hidden="true"]')).map((span) => span.textContent)
+    expect(hidden).toContain('\u2013')
+    expect(within(row).getByText('Only ever in the inbox.')).toBeTruthy()
+  })
+
   it('changes one channel of one kind, and leaves the rest as they were', async () => {
     const fetchMock = vi.fn(async () => jsonResponse(201, { id: 's1', kind: 'account_changed', channel: 'email' }))
     globalThis.fetch = fetchMock as never
@@ -414,5 +431,28 @@ describe('NotificationsList', () => {
     expect(screen.queryByText('Decided for you by staff.')).toBeNull()
     expect(box('Changes to your account, in your inbox', 'By email').disabled).toBe(true)
     expect(box('Changes to your account, in your inbox', 'On your phone').disabled).toBe(false)
+  })
+
+  it('lays its kinds out under a header naming each channel, each kind by its label and what it is for', () => {
+    const both = kind({ kind: 'both', label: 'Both', channels: { inbox: state(), email: state() } })
+    const inboxOnly = kind({
+      kind: 'inbox_only',
+      label: 'Inbox only',
+      description: 'Only ever in the inbox.',
+      channels: { inbox: state() },
+    })
+    render(<NotificationsList initialItems={[]} initialKinds={[both, inboxOnly]} />)
+
+    expect(screen.getByText('Notices about your account, newest first.')).toBeTruthy()
+    const row = screen.getByRole('group', { name: 'Both' })
+    const header = row.parentElement!.previousElementSibling as HTMLElement
+    expect(Array.from(header.children).map((cell) => cell.textContent)).toEqual(['', 'In your inbox', 'By email'])
+    for (const each of [header, row]) {
+      expect(each.style.gridTemplateColumns).toBe('minmax(0, 1fr) repeat(2, 5.5rem)')
+    }
+    const name = row.querySelector('div')!
+    expect(Array.from(name.children).map((part) => part.textContent)).toEqual(['Both'])
+    const described = screen.getByText('Only ever in the inbox.')
+    expect([described.tagName, described.className]).toEqual(['SPAN', 'text-sm text-muted-foreground'])
   })
 })

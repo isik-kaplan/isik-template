@@ -7,7 +7,7 @@ from isik.django.apps.notifications.kinds import raise_notice
 
 from apps.common.links import api_path
 from apps.features.declarations import STAFF
-from apps.notifications.kinds import ACCOUNT_CHANGED, TOKEN_CREATED
+from apps.notifications.kinds import ACCOUNT_CHANGED, SIGNED_OUT_BY_POLICY
 from apps.notifications.models import InboxItem
 from conftest import deliver_waiting_notices
 
@@ -62,4 +62,4 @@ def test_letting_go_gives_the_person_their_own_choice_back(client, signed_in):
 @pytest.mark.django_db
 def test_a_mandatory_kind_cannot_be_forced_off(signed_in):
     with pytest.raises(ValueError, match="leaves no choice"):
-        force_subscription(signed_in, TOKEN_CREATED, enabled=False, source=STAFF, reason=REASON)
+        force_subscription(signed_in, SIGNED_OUT_BY_POLICY, enabled=False, source=STAFF, reason=REASON)

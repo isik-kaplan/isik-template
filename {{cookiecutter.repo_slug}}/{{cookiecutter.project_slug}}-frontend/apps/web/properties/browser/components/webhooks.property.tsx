@@ -1,4 +1,7 @@
+import { RetryDeliveryButton } from '@/components/app-webhooks/RetryDeliveryButton'
+import { UnparkEndpointButton } from '@/components/app-webhooks/UnparkEndpointButton'
 import { WebhookEndpoints } from '@/components/app-webhooks/WebhookEndpoints'
+import { kindsOf } from '@/components/app-webhooks/standing'
 
 import { freshDom } from '../../support/dom'
 import { navigation, toast } from '../../support/requests'
@@ -165,6 +168,46 @@ describe('the webhook endpoints', () => {
           expect(await screen.findByText('whsec_first')).toBeTruthy()
           expect(screen.queryByRole('button', { name: 'Stop signing with the old secret' })).toBeNull()
         } else expect(await screen.findByText('Unreachable.')).toBeTruthy()
+      }
+    )
+})
+
+describe("somebody's webhooks, as staff tend them", () => {
+  test.prop([
+    fc.option(
+      fc.array(fc.record({ kind: fc.stringMatching(/^[a-z_]{3,10}$/), variant: fc.stringMatching(/^[a-z]{0,6}$/) }), {
+        maxLength: 3,
+      }),
+      { nil: undefined }
+    ),
+  ])('name each kind an endpoint is sent, with its variant when it has one', (sent) => {
+    const endpoint = { kinds: sent } as Parameters<typeof kindsOf>[0]
+    expect(kindsOf(endpoint)).toEqual((sent ?? []).map(({ kind, variant }) => (variant ? `${kind}:${variant}` : kind)))
+  })
+
+  const ACTIONS = [
+    { name: 'Unpark', Button: UnparkEndpointButton, path: (id: string) => `/v0/staff-webhook-endpoints/${id}/unpark/` },
+    { name: 'Retry', Button: RetryDeliveryButton, path: (id: string) => `/v0/staff-webhook-deliveries/${id}/retry/` },
+  ]
+  // One property per action, so each is confirmed every run.
+  for (const { name, Button, path } of ACTIONS)
+    test.prop([fc.uuid(), fc.boolean()])(
+      `send nothing until asked twice, then once under a key, reading the page again only if it went: ${name}`,
+      async (id, works) => {
+        freshDom()
+        const sent = vi.fn(async () => json(works ? 200 : 409, works ? {} : { detail: 'Parked.' }))
+        vi.stubGlobal('fetch', sent)
+        render(<Button id={id} />)
+        fireEvent.click(screen.getByRole('button', { name }))
+        expect(sent).not.toHaveBeenCalled()
+        fireEvent.click(screen.getAllByRole('button', { name }).at(-1)!)
+        await vi.waitFor(() => expect(sent).toHaveBeenCalledTimes(1))
+
+        const request = (sent.mock.calls[0] as unknown as [Request])[0]
+        expect([request.method, new URL(request.url).pathname]).toEqual(['POST', path(id)])
+        expect(request.headers.get('Idempotency-Key')).toBeTruthy()
+        await vi.waitFor(() => expect(works ? toast.success : toast.error).toHaveBeenCalled())
+        expect(navigation.refresh).toHaveBeenCalledTimes(works ? 1 : 0)
       }
     )
 })

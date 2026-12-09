@@ -27,10 +27,11 @@ def sent_on(policy, *channels):
 # happened, and the app shows the rest.
 PRIVATE_PUSH = PushContent(private=True, badge=True)
 
-# What an owner hears of their own tokens and applications{% if cookiecutter.webhooks != "none" %}, which an endpoint may also be sent{% endif %}.
+# What an owner hears of their own tokens and applications{% if cookiecutter.webhooks != "excluded" %}, which an endpoint may also be sent{% endif %}.
 OWNER_CHANNELS = (Channel.INBOX, Channel.EMAIL, Channel.WEBHOOK, Channel.PUSH)
 
 # Trigger-sourced: the database writes these, on the models that declare them.
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
 TOKEN_CREATED = declare_kind(
     "token_created",
     label=_("New personal access tokens"),
@@ -43,6 +44,16 @@ TOKEN_REVOKED = declare_kind(
     description=_("When one of your personal access tokens is revoked."),
     message=_('The personal access token named "%(name)s" was revoked.'),
 )
+{%- endif %}
+{%- if cookiecutter.impersonation != "excluded" %}
+SUPPORT_SESSION_STARTED = declare_kind(
+    "support_session_started",
+    label=_("Support signing in as you"),
+    description=_("When somebody from support signs in as you to help. You can't turn this off."),
+    message=_("%(impersonator_label)s from support signed in as you."),
+)
+{%- endif %}
+{%- if cookiecutter.oauth_provider != "excluded" %}
 APPLICATION_REVIEWED = declare_kind(
     "application_reviewed",
     variants=("approved", "withdrawn"),
@@ -69,6 +80,9 @@ APPLICATION_TAKEN_DOWN = declare_kind(
     % data,
 )
 REVIEWER_KINDS = {APPLICATION_TAKEN_DOWN}
+# What only an OAuth provider sends: with OAUTH_PROVIDER__MODE off, nobody is shown them.
+APPLICATION_KINDS = {APPLICATION_REVIEWED, APPLICATION_TAKEN_DOWN}
+{%- endif %}
 
 # Raised by the application, for changes no row of ours shows.
 SIGNED_OUT_BY_POLICY = declare_kind(
@@ -98,6 +112,31 @@ DELETION_CANCELLED = declare_kind(
     label=_("Account deletion cancelled"),
     description=_("When signing in cancels your account's deletion."),
     message=_("Signing in cancelled your account's deletion, so it stays."),
+)
+# Mandatory: it changes how they sign in, and staff did it.
+SECOND_FACTOR_RESET = declare_kind(
+    "second_factor_reset",
+    audience=Field("user"),
+    channels=sent_on(Policy.MANDATORY, Channel.INBOX, Channel.EMAIL, Channel.PUSH),
+    push=PushContent(badge=True),
+    label=_("Two-factor authentication reset by staff"),
+    description=_("When staff remove your authenticator apps, passkeys and recovery codes. You can't turn this off."),
+    message=_("Staff reset your two-factor authentication. Set it up again from your profile."),
+)
+# Sent ahead of MFA__REQUIRED_FROM: once when the rule starts covering them, a week before, and the day before.
+SECOND_FACTOR_REMINDERS = {
+    "covered": _("Two-factor authentication will be required for your account from %(date)s. Set it up now."),
+    "week": _("In a week, from %(date)s, two-factor authentication will be required for your account."),
+    "day": _("Tomorrow, %(date)s, two-factor authentication will be required for your account."),
+}
+SECOND_FACTOR_REMINDER = declare_kind(
+    "second_factor_reminder",
+    variants=tuple(SECOND_FACTOR_REMINDERS),
+    audience=Field("user"),
+    channels=sent_on(Policy.MANDATORY, Channel.INBOX, Channel.EMAIL),
+    label=_("Two-factor authentication becoming required"),
+    description=_("Before two-factor authentication becomes required for your account. You can't turn this off."),
+    message=lambda data, variant: SECOND_FACTOR_REMINDERS[variant] % data,
 )
 NOTIFICATION_SETTINGS_FORCED = declare_kind(
     "notification_settings_forced",
@@ -159,7 +198,9 @@ RECORDED_MAIL = {
         "mfa/email/totp_deactivated",
         "mfa/email/webauthn_added",
         "mfa/email/webauthn_removed",
+{%- if cookiecutter.social_login != "excluded" %}
         "socialaccount/email/account_connected",
         "socialaccount/email/account_disconnected",
+{%- endif %}
     )
 }

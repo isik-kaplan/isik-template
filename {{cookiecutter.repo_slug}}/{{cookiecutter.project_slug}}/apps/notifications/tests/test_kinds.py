@@ -2,24 +2,43 @@
 it tells the reviewers."""
 
 import pytest
+{%- if cookiecutter.personal_access_tokens != "excluded" or cookiecutter.oauth_provider != "excluded" %}
 from django.core import mail
-from isik.django.apps.notifications.kinds import kinds, rendered, text_of
+{%- endif %}
+from isik.django.apps.notifications.kinds import kinds{% if cookiecutter.oauth_provider != "excluded" %}, rendered, text_of{% endif %}
+{%- if cookiecutter.oauth_provider != "excluded" %}
 from oauth2_provider.models import get_application_model
+{%- endif %}
 
-from apps.notifications.models import InboxItem, Notice, NoticeKindPolicy
+from apps.notifications.models import {% if cookiecutter.personal_access_tokens != "excluded" or cookiecutter.oauth_provider != "excluded" %}InboxItem, Notice, {% endif %}NoticeKindPolicy
+{%- if cookiecutter.oauth_provider != "excluded" %}
 from apps.oauth_provider.services import approve_application, disable_application, withdraw_application
-from apps.users.models import PersonalAccessToken
+{%- endif %}
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
+from apps.tokens.models import PersonalAccessToken
+{%- endif %}
+{%- if cookiecutter.oauth_provider != "excluded" %}
 from apps.users.models.user import User
+{%- endif %}
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
 from apps.users.personal_access_tokens import make_token
+{%- endif %}
+{%- if cookiecutter.personal_access_tokens != "excluded" or cookiecutter.oauth_provider != "excluded" %}
 from conftest import deliver_waiting_notices
+{%- endif %}
+
+{%- if cookiecutter.oauth_provider != "excluded" %}
 
 
 Application = get_application_model()
+{%- endif %}
 
 
 @pytest.mark.django_db
 def test_every_declared_kind_has_its_row():
     assert set(NoticeKindPolicy.objects.values_list("name", flat=True)) == set(kinds())
+
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
 
 
 @pytest.mark.django_db
@@ -44,6 +63,8 @@ def test_a_revoked_token_is_told_by_what_it_was_since_its_row_is_gone(alice):
 
     assert notice.snapshot == {"user": str(alice.pk), "name": "CI"}
     assert not PersonalAccessToken.objects.exists()
+{%- endif %}
+{%- if cookiecutter.oauth_provider != "excluded" %}
 
 
 @pytest.fixture
@@ -104,3 +125,4 @@ def test_approving_tells_the_reviewers_nothing(application, reviewer):
     approve_application(application, [])
 
     assert not Notice.objects.filter(kind__name="application_taken_down").exists()
+{%- endif %}
