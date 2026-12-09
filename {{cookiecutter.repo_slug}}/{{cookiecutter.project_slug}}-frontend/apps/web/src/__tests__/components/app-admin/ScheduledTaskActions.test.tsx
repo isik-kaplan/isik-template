@@ -44,6 +44,17 @@ describe('ScheduledTaskActions', () => {
     expect(screen.queryAllByRole('button')).toEqual([])
   })
 
+  it('offers a schedule change where the declaration allows one', () => {
+    const movable = {
+      ...task(['view', 'reschedule']),
+      code: { every: 60, crontab: null },
+      effective: { every: 60, crontab: null },
+    }
+    render(<ScheduledTaskActions task={movable as Task} etag='"t-1"' />)
+
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Change schedule'])
+  })
+
   it.each([
     [false, 'Pause', '/v0/scheduled-tasks/clear_expired_tokens/pause/'],
     [true, 'Resume', '/v0/scheduled-tasks/clear_expired_tokens/resume/'],

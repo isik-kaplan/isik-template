@@ -41,9 +41,12 @@ def staff(looking):
 def test_staff_see_every_task_with_what_they_may_do_to_it(client, staff):
     tasks = {task["name"]: task for task in client.get(TASKS).json()["results"]}
 
-    assert tasks["clear_expired_tokens"]["code"]["crontab"] == "0 0 * * *"
-    assert tasks["clear_expired_tokens"]["may"] == ["view", "pause", "run_now"]
+    assert tasks["remove_unverified_accounts"]["code"]["crontab"] == "0 0 * * *"
+    assert tasks["remove_unverified_accounts"]["may"] == ["view", "pause", "run_now", "reschedule"]
     assert tasks["isik.features.sweep"]["effective"]["every"] == 3600
+    # Named for people as well as by the name beat knows it by.
+    assert tasks["remove_unverified_accounts"]["title"] == "Remove unverified signups"
+    assert tasks["remove_unverified_accounts"]["description"].startswith("Deletes signups")
 
 
 @pytest.mark.django_db
@@ -84,19 +87,38 @@ def test_running_a_task_now_sends_it_and_says_when(client, staff, monkeypatch):
     sent = []
     monkeypatch.setattr(app, "send_task", lambda name, **options: sent.append(name))
 
-    response = client.post(_action("clear_expired_tokens", "run"))
+    response = client.post(_action("remove_unverified_accounts", "run"))
 
     assert response.status_code == 200
     assert response.json()["run_by_hand_at"] is not None
-    assert sent == ["clear_expired_tokens"]
+    assert sent == ["remove_unverified_accounts"]
+
+
+@pytest.mark.django_db
+def test_staff_move_a_daily_task_to_another_hour_and_back(client, staff):
+    task = client.get(_action("remove_unverified_accounts", "detail"))
+
+    moved = client.patch(
+        _action("remove_unverified_accounts", "detail"),
+        {"crontab": "30 4 * * *"},
+        content_type="application/json",
+        HTTP_IF_MATCH=task["ETag"],
+    )
+    reset = client.post(_action("remove_unverified_accounts", "reset"))
+
+    assert moved.status_code == 200
+    assert (moved.json()["effective"]["crontab"], moved.json()["code"]["crontab"]) == ("30 4 * * *", "0 0 * * *")
+    assert moved.json()["may"] == ["view", "pause", "run_now", "reschedule"]
+    assert reset.json()["effective"]["crontab"] == "0 0 * * *"
 
 
 @pytest.mark.django_db
 def test_what_a_declaration_does_not_allow_is_refused(client, staff):
-    task = client.get(_action("clear_expired_tokens", "detail"))
+    """isik's own keep their pace: staff may pause them, not slow them."""
+    task = client.get(_action("isik.features.sweep", "detail"))
 
     response = client.patch(
-        _action("clear_expired_tokens", "detail"),
+        _action("isik.features.sweep", "detail"),
         {"every": 60},
         content_type="application/json",
         HTTP_IF_MATCH=task["ETag"],

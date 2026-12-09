@@ -3,7 +3,9 @@
 from datetime import timedelta
 
 import pytest
-from isik.django.scheduling import StaffMay, declared_tasks
+from django.conf import settings as django_settings
+from isik.django.apps.common.checks import Check, CheckOption
+from isik.django.scheduling import Source, StaffMay, declared_tasks
 
 from conftest import declare_switched_tasks
 
@@ -13,18 +15,56 @@ def test_a_due_account_is_deleted_within_the_hour_its_grace_period_ends():
     assert declared_tasks()["isik.accounts.sweep_deletions"].every == timedelta(hours=1)
 
 
-def test_staff_may_pause_and_run_the_projects_housekeeping_but_not_reschedule_it(every_switch_on):
-    for name in ("clear_expired_tokens", "remove_unverified_accounts"):
+def test_staff_may_pause_run_and_reschedule_the_projects_housekeeping(every_switch_on):
+    for name in ({% if cookiecutter.oauth_provider != "excluded" %}"clear_expired_tokens", "remove_unverified_accounts"{% else %}"remove_unverified_accounts",{% endif %}):
         task = declared_tasks()[name]
-        assert (task.task, task.staff_may) == (name, StaffMay.VIEW | StaffMay.PAUSE | StaffMay.RUN_NOW)
+        assert (task.task, task.staff_may, task.on_restart) == (
+            name,
+            StaffMay.VIEW | StaffMay.PAUSE | StaffMay.RUN_NOW | StaffMay.RESCHEDULE,
+            # A schedule staff moved stays moved after a deploy.
+            Source.DATABASE,
+        )
+
+
+def test_isiks_own_tasks_keep_the_pace_isik_gives_them():
+    """Delivery, recovery and deletion run on time only at isik's pace: staff may pause them, never slow them."""
+    for name, task in declared_tasks().items():
+        if name.startswith("isik."):
+            assert not task.staff_may & StaffMay.RESCHEDULE, name
+
+
+def test_every_task_says_what_it_is_and_the_check_holds_new_ones_to_it(every_switch_on):
+    """isik.E033 refuses a task with no title or description, so the admin never shows a bare name."""
+    checks = django_settings.ISIK["DJANGO"]["CHECKS"]
+    assert checks[Check.SCHEDULED_TASK_DESCRIPTIONS] == {CheckOption.ENABLED: True}
+    for task in declared_tasks().values():
+        assert task.title and task.description, task.name
+    # The project's own, in the words staff read them in.
+    said = {name: (str(task.title), str(task.description)) for name, task in declared_tasks().items()}
+{%- if cookiecutter.oauth_provider != "excluded" %}
+    assert said["clear_expired_tokens"] == (
+        "Clear expired tokens",
+        "Deletes OAuth access, refresh and grant tokens that have expired.",
+    )
+{%- endif %}
+    assert said["remove_unverified_accounts"] == (
+        "Remove unverified signups",
+        "Deletes signups whose email link expired unused, so their address is free again.",
+    )
 
 
 @pytest.mark.parametrize(
     ("oauth_provider_mode", "signup_open", "declared"),
     [
         ("off", False, set()),
+{%- if cookiecutter.oauth_provider == "excluded" %}
+        # Generated without the provider: no mode brings the token cleanup back.
+        ("approval", False, set()),
+        ("auto", True, {"remove_unverified_accounts"}),
+{%- else %}
         ("approval", False, {"clear_expired_tokens"}),
         ("auto", True, {"clear_expired_tokens", "remove_unverified_accounts"}),
+{%- endif %}
         ("off", True, {"remove_unverified_accounts"}),
     ],
 )
