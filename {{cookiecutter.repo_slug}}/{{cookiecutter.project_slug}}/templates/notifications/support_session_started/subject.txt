@@ -1,0 +1,3 @@
+{% raw -%}
+{% load i18n %}{% blocktrans %}Support signed in as you{% endblocktrans %}
+{%- endraw %}
