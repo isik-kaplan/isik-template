@@ -13,6 +13,7 @@ from hooks._validate import (
     validate_requested_languages,
     validate_required_fields,
     validate_slugs,
+    validate_social_login,
 )
 
 
@@ -299,3 +300,17 @@ def test_rejects_an_icon_smaller_than_512(tmp_path):
 def test_validate_answers_checks_the_icon_too(tmp_path):
     with pytest.raises(AnswersInvalid, match="must be square"):
         validate_answers(**valid_answers(icon=str(_png(tmp_path, 1024, 512))))
+
+
+@pytest.mark.parametrize("social_login", ["off", "excluded"])
+def test_refuses_signing_in_through_providers_alone_without_social_login_on(social_login):
+    refusal = f"'social_login_only' needs social login on: with 'social_login' {social_login}"
+    with pytest.raises(AnswersInvalid, match=refusal):
+        validate_answers(**valid_answers(social_login=social_login, social_login_only=True))
+
+
+@pytest.mark.parametrize(
+    ("social_login", "social_login_only"), [("on", True), ("on", False), ("off", False), ("excluded", False)]
+)
+def test_accepts_every_other_pairing_of_social_login_answers(social_login, social_login_only):
+    validate_social_login(social_login, social_login_only)

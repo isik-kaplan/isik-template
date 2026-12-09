@@ -90,12 +90,14 @@ would not be. `email` picks the provider outgoing mail goes through; `smtp`, any
 only one so far. No credential is asked at bake time: each provider reads its own env vars, which
 `.env.example` lists for the provider chosen, and development prints mail to the log whichever it is.
 
-`phone` puts a phone number on accounts, through allauth's own phone support: `none` (the default)
-leaves it out; `optional` lets a signup add one, verified by a texted code, that never signs anyone
+`phone` puts a phone number on accounts, through allauth's own phone support: `excluded` (the default)
+leaves its code out; `optional` lets a signup add one, verified by a texted code, that never signs anyone
 in; `required` asks every signup for one, and the number then signs in with the password, like the
 address. Either way the email address stays required, and a number is never a second factor or a way
 to reset a password. `sms` picks the provider those codes go through, `twilio` the only one so far;
 like `email`, it reads its credentials from env vars and prints texts to the log in development.
+`phone_enabled` (`on` or `off`) is where `ACCOUNTS__PHONE__ENABLED` starts: switched off, the code stays
+but nobody is asked for, shown or texted a number, and the Twilio credentials are not needed.
 
 `name_requirement` picks what a signup asks people to be called: a full name and a handle, each
 required, optional or not asked for, in the five combinations that always leave somebody a name
@@ -104,6 +106,12 @@ answer the email address is the identifier, unique in the database, and always s
 signs in too where every account must have one. The backend enforces the answer at signup and on the
 profile, and its tests cover all five whichever one a project was generated with, so it needs no
 context of its own in CI.
+
+`mfa_required` is where `MFA__REQUIRED` starts: who must have an authenticator app or a passkey -
+`off` (the default), `superusers`, `staff` (staff and superusers) or `everyone`. Later, the env var also
+takes a dotted path to a rule of the project's own. Somebody it covers who has neither reaches nothing but
+the two-factor setup until they set one up; `MFA__REQUIRED_FROM` gives people a date to do it by, with a
+banner and reminders before it. Like `name_requirement`, its tests cover every preset whichever was chosen.
 
 ## Developing this template
 
@@ -133,6 +141,12 @@ pairwise rather than in every combination: every answer meets every answer of th
 `garage` and `s3` counted as one there, since they render the same code; `PAIRWISE` in
 `tests/conftest.py` does it with all three storage answers for the cheaper bake-and-validate checks in
 `test_docker_compose.py`. The smallest stack is "minimal" (`disk` storage).
+
+Every other answer is paired by `scripts/bake_combinations.py`, which writes
+[docs/bake-combinations.md](docs/bake-combinations.md): every row meeting each answer with each other, the
+ones CI's `unit-suites` job bakes (`test_unit_suites.py`: backend, web and mobile unit suites at 100% each,
+plus the "excluded" context), and why the rest are left out. `test_bake_combinations.py` fails while the doc
+or the CI matrix falls behind the answers.
 
 The "default" context (`include_mobile: true` and two languages - the "everything on"
 configuration, with the OIDC test IdP its `e2e/.env` switches on) has its backend build/coverage, backend-mutation, frontend

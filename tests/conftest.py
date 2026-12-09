@@ -8,14 +8,14 @@ CONTEXTS_DIR = Path(__file__).parent / "contexts"
 
 # Every pair of answers meets in 9 bakes rather than all 36; a bug needing three answers together may slip.
 PAIRWISE = [
-    ("garage", "external", "redis", "none"),
+    ("garage", "external", "redis", "excluded"),
     ("s3", "external", "database", "staff"),
     ("disk", "self", "redis", "users"),
     ("garage", "self", "redis", "staff"),
     ("s3", "external", "redis", "users"),
-    ("disk", "external", "database", "none"),
+    ("disk", "external", "database", "excluded"),
     ("garage", "external", "database", "users"),
-    ("s3", "self", "database", "none"),
+    ("s3", "self", "database", "excluded"),
     ("disk", "external", "redis", "staff"),
 ]
 

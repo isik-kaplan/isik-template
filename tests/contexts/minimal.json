@@ -7,6 +7,6 @@
   "license": "Apache-2.0",
   "storage": "disk",
   "cache": "database",
-  "webhooks": "none",
+  "webhooks": "excluded",
   "legal_documents": "none"
 }

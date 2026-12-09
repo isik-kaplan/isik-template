@@ -1,0 +1,19 @@
+{
+  "project_name": "Excluded Project",
+  "description": "Every optional feature left out of the code, and webhooks for staff.",
+  "author_name": "Test Author",
+  "author_email": "test@example.test",
+  "domain": "excluded.test",
+  "license": "MIT",
+  "include_mobile": true,
+  "languages": "en",
+  "storage": "disk",
+  "cache": "database",
+  "webhooks": "staff",
+  "phone": "excluded",
+  "personal_access_tokens": "excluded",
+  "oauth_provider": "excluded",
+  "social_login": "excluded",
+  "impersonation": "excluded",
+  "legal_documents": "excluded"
+}

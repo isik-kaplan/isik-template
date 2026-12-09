@@ -20,7 +20,7 @@ jobs:
       - run: uv sync
       - run: >-
           uv run pytest tests/test_bake_structure.py tests/test_pre_gen_validate.py tests/test_lockfiles.py
-          tests/test_legal.py
+          tests/test_legal.py tests/test_bake_combinations.py
 
   pre-gen-validate-mutation:
     runs-on: ubuntu-latest
@@ -84,7 +84,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        context: [minimal, self-tls, disk-self-tls, disk-redis, garage-self-tls]
+        context: [minimal, self-tls, disk-self-tls, disk-redis, garage-self-tls, excluded]
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v3
@@ -92,6 +92,40 @@ jobs:
           enable-cache: true
       - run: uv sync
       - run: uv run pytest "tests/test_backend.py::test_the_backend_suite_passes[${{ matrix.context }}]"
+
+  # Each bake leaves out different code; these meet every pair of what does, and every answer once. Which and why:
+  # docs/bake-combinations.md, which tests/test_bake_combinations.py keeps in step with this list.
+  unit-suites:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        context:
+          - excluded
+          - pairwise-01
+          - pairwise-02
+          - pairwise-03
+          - pairwise-04
+          - pairwise-05
+          - pairwise-06
+          - pairwise-07
+          - pairwise-08
+          - pairwise-09
+          - pairwise-10
+          - pairwise-11
+          - pairwise-12
+          - pairwise-13
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: uv sync
+      - run: uv run pytest "tests/test_unit_suites.py::test_the_unit_suites_pass[${{ matrix.context }}]"
 
   # Certbot issues against Pebble through the generated nginx; only the server image is built.
   self-tls-certificate:

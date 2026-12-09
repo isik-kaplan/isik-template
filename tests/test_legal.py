@@ -66,6 +66,16 @@ def test_a_bake_with_no_legal_documents_says_so_in_its_checklist(cookies, capfd)
     assert "/docs/legal/" not in output
 
 
+def test_a_bake_that_left_the_legal_documents_out_says_so_in_its_checklist(cookies, capfd):
+    result = _bake(cookies, "excluded")
+    output = capfd.readouterr().out
+    setup = (result.project_path / "SETUP.md").read_text()
+
+    assert "  [ ] Legal documents - excluded: there is no documents app" in output
+    assert "/docs/legal/" not in output
+    assert "left the legal documents out" in setup and "documents:manage:legal" not in setup
+
+
 def test_no_legal_text_or_generator_ships(cookies):
     result = _bake(cookies, "default")
     slug = result.context["project_slug"]

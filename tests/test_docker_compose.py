@@ -186,7 +186,7 @@ def test_pairwise_meets_every_answer_with_every_other():
         {"garage", "s3", "disk"},
         {"external", "self"},
         {"redis", "database"},
-        {"none", "staff", "users"},
+        {"excluded", "staff", "users"},
     ]
 
 
@@ -317,6 +317,9 @@ def test_only_the_backend_services_receive_the_backends_secrets(cookies, context
         f"{prefix}__TRUSTED_PROXY_COUNT": "" if context_name == "self-tls" else "1",
         f"{prefix}__RATE_LIMITS__ENABLED": "true",
         f"{prefix}__RATE_LIMITS__REQUESTS_PER_SECOND": "20",
+        # The published ports, so a link nginx passes on keeps the browser's port.
+        f"{prefix}__HTTP_PORT": "80",
+        f"{prefix}__HTTPS_PORT": "443",
     }
     assert (
         services["frontend"]["environment"][f"{prefix}_SERVER__FRONTEND_KEY"]

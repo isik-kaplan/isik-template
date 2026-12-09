@@ -13,7 +13,7 @@ pytestmark = [
     pytest.mark.usefixtures("skip_lockfile_generation"),
 ]
 
-CONTEXTS = ["minimal", "self-tls", "disk-self-tls", "disk-redis", "garage-self-tls"]
+CONTEXTS = ["minimal", "self-tls", "disk-self-tls", "disk-redis", "garage-self-tls", "excluded"]
 
 
 def _reclaim_ownership(project_path):
@@ -29,6 +29,11 @@ def _reclaim_ownership(project_path):
 def test_the_backend_suite_passes(cookies, context_name):
     result = cookies.bake(extra_context=load_context(context_name))
     assert result.exit_code == 0
+    run_backend_suite(result)
+
+
+def run_backend_suite(result):
+    """Migrations, the deploy check and the whole suite at its coverage gate, as the generated CI runs them."""
     project_path = result.project_path
     prefix = result.context["config_prefix"]
     subprocess.run(["uv", "lock"], cwd=project_path / result.context["project_slug"], check=True)
@@ -51,7 +56,7 @@ def test_the_backend_suite_passes(cookies, context_name):
         compose("run", "--rm", "--no-deps", "backend", "python", "manage.py", "makemigrations", "--check", "--dry-run")
         # A deployment sets these; empty, isik.E024 refuses to start the texting backend DEBUG off picks.
         stand_ins = []
-        if result.context["phone"] != "none" and result.context["sms"] == "twilio":
+        if result.context["phone"] != "excluded" and result.context["sms"] == "twilio":
             stand_ins = [
                 "-e", f"{prefix}__SMS__TWILIO__ACCOUNT_SID=AC{'0' * 32}",
                 "-e", f"{prefix}__SMS__TWILIO__AUTH_TOKEN={'0' * 32}",

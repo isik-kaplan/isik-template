@@ -251,7 +251,8 @@ def test_a_load_balancer_terminates_tls_without_the_overlay(cookies):
 
 @pytest.mark.parametrize("context_name", ["default", "self-tls"])
 def test_nginx_drops_unknown_hosts_and_sets_the_forwarded_host_itself(cookies, context_name):
-    """The frontend builds its server-side fetch URLs from the forwarded host, so no client may choose it."""
+    """The frontend builds its URLs from the forwarded host, so no client may choose it: nginx's host, with the
+    port only when it is the one published."""
     result = cookies.bake(extra_context=load_context(context_name))
     assert result.exit_code == 0
 
@@ -260,7 +261,12 @@ def test_nginx_drops_unknown_hosts_and_sets_the_forwarded_host_itself(cookies, c
     default_server = nginx_conf.split("listen 80 default_server;")[1].split("server {")[0]
     assert "return 444;" in default_server
     assert 'return 200 "ok";' in default_server
-    assert nginx_conf.count("proxy_set_header X-Forwarded-Host $host;") == nginx_conf.count("http://frontend_app;")
+    assert nginx_conf.count("proxy_set_header X-Forwarded-Host $host$public_port;") == nginx_conf.count(
+        "http://frontend_app;"
+    )
+    port_map = nginx_conf.split("map $http_host $public_port {")[1].split("\n    }")[0]
+    assert 'default "";' in port_map
+    assert "${NGINX_PUBLIC_PORTS}" in port_map
 
 
 def test_self_tls_refuses_unknown_names_and_sends_hsts(cookies):
@@ -538,6 +544,24 @@ def test_each_name_requirement_bakes_into_the_default_it_names(cookies, requirem
     assert f"{prefix}__SETUP__SUPERUSER__EMAIL=admin@" in env_example
 
 
+MFA_PRESETS = json.loads(Path(__file__).parent.parent.joinpath("cookiecutter.json").read_text())["mfa_required"]
+
+
+@pytest.mark.parametrize("required", MFA_PRESETS)
+def test_each_mfa_preset_bakes_into_the_default_it_names(cookies, required):
+    """Who must have a second factor is MFA__REQUIRED's default; the backend's tests cover each whichever is set."""
+    result = cookies.bake(extra_context={**load_context("default"), "mfa_required": required})
+    assert result.exit_code == 0
+
+    slug = result.context["project_slug"]
+    prefix = result.context["config_prefix"]
+    config = (result.project_path / slug / slug / "config.py").read_text()
+    env_example = (result.project_path / ".env.example").read_text()
+
+    assert f'"REQUIRED": string(missing_default="{required}")' in config
+    assert f"#{prefix}__MFA__REQUIRED={required}\n" in env_example
+
+
 def test_an_unknown_name_requirement_is_refused(cookies):
     result = cookies.bake(extra_context={**load_context("default"), "name_requirement": "nickname_only"})
 
@@ -602,3 +626,161 @@ def test_a_shell_on_another_node_is_refused_the_install_not_warned(cookies):
     assert json.loads((frontend / "package.json").read_text())["engines"] == {"node": f"{node}.x"}
     assert "engine-strict=true" in (frontend / ".npmrc").read_text().splitlines()
     assert f"FROM node:{node}-alpine" in (frontend / "apps/web/Dockerfile").read_text()
+
+
+def test_a_project_generated_without_the_oauth_provider_has_none_of_its_code(cookies):
+    """Personal access tokens are their own model, so they stay, as does the scope checklist they share."""
+    result = cookies.bake(extra_context={**load_context("default"), "oauth_provider": "excluded"})
+    assert result.exit_code == 0
+    root, slug = result.project_path, result.context["project_slug"]
+    web = root / f"{slug}-frontend" / "apps" / "web" / "src"
+
+    assert not (root / slug / "apps" / "oauth_provider").exists()
+    assert not (root / slug / "properties" / "oauth_provider").exists()
+    gone = ("app/applications", "app/admin/app-approvals", "app/device", "app/auth/oauth", "components/app-device")
+    for screen in gone:
+        assert not (web / screen).exists(), screen
+    assert not (web / "components" / "app-auth" / "ConsentSignOut.tsx").exists()
+    assert not (root / "e2e" / "playwright" / "tests" / "auth" / "oauth-provider.spec.ts").exists()
+    assert (web / "components" / "app-applications" / "ScopeChecklist.tsx").exists()
+    assert (root / slug / "apps" / "tokens" / "models" / "personal_access_token.py").exists()
+    settings = (root / slug / slug / "settings.py").read_text()
+    assert "oauth2_provider" not in settings
+    assert 'OAUTH_PROVIDER_MODE = "off"' in settings
+    assert "django-oauth-toolkit" not in (root / slug / "pyproject.toml").read_text()
+    assert "OAUTH_PROVIDER__" not in (root / ".env.example").read_text()
+    schema = root / f"{slug}-frontend" / "packages" / "api" / "src" / "schema.ts"
+    assert "/v0/oauth-applications/" not in schema.read_text()
+
+
+def test_a_project_generated_without_personal_access_tokens_has_none_of_their_code(cookies):
+    """The settings page keeps its two-factor setting; long-lived tokens were the only feature to grant."""
+    result = cookies.bake(extra_context={**load_context("default"), "personal_access_tokens": "excluded"})
+    assert result.exit_code == 0
+    root, slug = result.project_path, result.context["project_slug"]
+    users, web = root / slug / "apps" / "users", root / f"{slug}-frontend" / "apps" / "web"
+
+    for module in ("models/personal_access_token.py", "authentication.py", "personal_access_tokens.py", "schema.py"):
+        assert not (users / module).exists(), module
+    assert not (web / "src" / "app" / "profile" / "(tabs)" / "tokens").exists()
+    assert not (web / "src" / "components" / "app-auth" / "PersonalAccessTokensList.tsx").exists()
+    assert not (root / "e2e" / "playwright" / "tests" / "profile" / "personal-access-tokens.spec.ts").exists()
+    settings = (root / slug / slug / "settings.py").read_text()
+    assert "PersonalAccessTokenAuthentication" not in settings
+    assert "PERSONAL_ACCESS_TOKENS_ENABLED = False" in settings
+    assert "two_factor_required" in (root / slug / "apps" / "features" / "declarations.py").read_text()
+    assert "PERSONAL_ACCESS_TOKENS__" not in (root / ".env.example").read_text()
+    schema = root / f"{slug}-frontend" / "packages" / "api" / "src" / "schema.ts"
+    assert "/v0/personal-access-tokens/" not in schema.read_text()
+
+
+def test_a_project_generated_without_legal_documents_has_no_documents_app_and_keeps_the_attachments(cookies):
+    result = cookies.bake(extra_context={**load_context("default"), "legal_documents": "excluded"})
+    assert result.exit_code == 0
+    root, slug = result.project_path, result.context["project_slug"]
+    apps, web = root / slug / "apps", root / f"{slug}-frontend" / "apps" / "web"
+
+    assert not (apps / "documents").exists()
+    assert not (root / slug / "properties" / "documents").exists()
+    for module in ("api/viewsets/attachment.py", "api/viewsets/attachment_library.py", "tasks.py"):
+        assert (apps / "attachments" / module).is_file(), module
+    assert not (web / "src" / "app" / "docs" / "legal").exists()
+    assert not (web / "src" / "app" / "admin" / "documents").exists()
+    assert not (web / "src" / "lib" / "legalDocuments.ts").exists()
+    assert not (web / "src" / "legal" / "documents.json").exists()
+    for kept in ("app/admin/attachments/page.tsx", "app/admin/libraries/page.tsx", "app/docs/storage/page.tsx"):
+        assert (web / "src" / kept).is_file(), kept
+    assert not (root / "e2e" / "playwright" / "tests" / "legal" / "legal-pages.spec.ts").exists()
+    assert not (root / f"{slug}-frontend" / "apps" / "mobile" / "lib" / "legalDocuments.ts").exists()
+    settings = (root / slug / slug / "settings.py").read_text()
+    assert "apps.documents" not in settings and "LEGAL_DOCUMENTS" not in settings
+    assert "apps.attachments.apps.AttachmentsConfig" in settings
+    assert '"attachments:manage:attachment"' in (apps / "users" / "permissions.py").read_text()
+    assert "documents:manage:legal" not in (apps / "users" / "permissions.py").read_text()
+    assert "LEGAL_DOCUMENTS" not in (root / ".env.example").read_text()
+    assert "LEGAL_DOCUMENTS" not in (web / "src" / "config" / "public.ts").read_text()
+    leftovers = [
+        path.relative_to(root)
+        for path in (root / slug).rglob("*.py")
+        if "migrations" not in path.parts and "apps.documents" in path.read_text()
+    ]
+    assert leftovers == []
+
+
+@pytest.mark.parametrize(("answer", "starts"), [("on", "True"), ("off", "False")])
+def test_the_personal_access_tokens_answer_is_where_their_switch_starts(cookies, answer, starts):
+    result = cookies.bake(extra_context={**load_context("default"), "personal_access_tokens": answer})
+    assert result.exit_code == 0
+    root, slug = result.project_path, result.context["project_slug"]
+
+    assert f'"ENABLED": boolean(missing_default={starts})' in (root / slug / slug / "config.py").read_text()
+    assert f"__PERSONAL_ACCESS_TOKENS__ENABLED:-{starts.lower()}}}" in (root / "docker-compose.yml").read_text()
+    public = (root / f"{slug}-frontend" / "apps" / "web" / "src" / "config" / "public.ts").read_text()
+    assert f"PERSONAL_ACCESS_TOKENS: {{ ENABLED: boolean({{ missingDefault: {starts.lower()} }}) }}" in public
+
+
+@pytest.mark.parametrize(("answer", "starts"), [("on", "true"), ("off", "false")])
+def test_the_social_login_answer_is_where_its_switch_starts(cookies, answer, starts):
+    result = cookies.bake(extra_context={**load_context("default"), "social_login": answer})
+    assert result.exit_code == 0
+    root, slug, prefix = result.project_path, result.context["project_slug"], result.context["config_prefix"]
+
+    config = (root / slug / slug / "config.py").read_text()
+    social = config[config.index('"SOCIAL_LOGIN": {') :]
+    assert f'"ENABLED": boolean(missing_default={starts.capitalize()})' in social.split("},")[0]
+    assert f"__SOCIAL_LOGIN__ENABLED:-{starts}}}" in (root / "docker-compose.yml").read_text()
+    assert f"#{prefix}__SOCIAL_LOGIN__ENABLED=\n" in (root / ".env.example").read_text()
+    public = (root / f"{slug}-frontend" / "apps" / "web" / "src" / "config" / "public.ts").read_text()
+    assert f"ENABLED: boolean({{ missingDefault: {starts} }})," in public[public.index("SOCIAL_LOGIN: {") :]
+    mobile = (root / f"{slug}-frontend" / "apps" / "mobile" / "lib" / "socialProviders.ts").read_text()
+    assert f"EXPO_PUBLIC_SOCIAL_LOGIN_ENABLED ?? '{starts}'" in mobile
+
+
+def test_signing_in_only_through_providers_is_refused_with_social_login_off(cookies):
+    result = cookies.bake(extra_context={**load_context("default"), "social_login": "off", "social_login_only": True})
+
+    assert result.exit_code != 0
+
+
+@pytest.mark.parametrize("mode", ["off", "approval", "auto"])
+def test_the_oauth_provider_answer_is_where_its_switch_starts(cookies, mode):
+    """On from the start needs a key to sign with, so development gets one; off needs none until it's switched on."""
+    result = cookies.bake(extra_context={**load_context("default"), "oauth_provider": mode})
+    assert result.exit_code == 0
+    root, slug, prefix = result.project_path, result.context["project_slug"], result.context["config_prefix"]
+
+    assert f'"MODE": string(missing_default="{mode}")' in (root / slug / slug / "config.py").read_text()
+    assert f"__OAUTH_PROVIDER__MODE:-{mode}}}" in (root / "docker-compose.yml").read_text()
+    example = (root / ".env.example").read_text()
+    if mode == "off":
+        assert f"#{prefix}__OAUTH_PROVIDER__SIGNING_KEY=\n" in example
+    else:
+        (line,) = [line for line in example.splitlines() if line.startswith(f"{prefix}__OAUTH_PROVIDER__SIGNING_KEY=")]
+        assert line.startswith(f'{prefix}__OAUTH_PROVIDER__SIGNING_KEY="-----BEGIN PRIVATE KEY-----\\n')
+        assert "\n" not in line
+
+
+@pytest.mark.parametrize(
+    ("documents", "enabled", "starts"),
+    [("terms-and-privacy", "on", "true"), ("terms-and-privacy", "off", "false"), ("none", "on", "false")],
+)
+def test_the_legal_documents_answers_are_where_their_switch_starts(cookies, documents, enabled, starts):
+    context = {**load_context("default"), "legal_documents": documents, "legal_documents_enabled": enabled}
+    result = cookies.bake(extra_context=context)
+    assert result.exit_code == 0
+    root, slug, prefix = result.project_path, result.context["project_slug"], result.context["config_prefix"]
+
+    settings = (root / slug / slug / "settings.py").read_text()
+    public = (root / f"{slug}-frontend" / "apps" / "web" / "src" / "config" / "public.ts").read_text()
+    mobile = (root / f"{slug}-frontend" / "apps" / "mobile" / "lib" / "legalDocuments.ts").read_text()
+    assert f"LEGAL_DOCUMENTS: {{ ENABLED: boolean({{ missingDefault: {starts} }}) }}" in public
+    assert f"EXPO_PUBLIC_LEGAL_DOCUMENTS_ENABLED ?? '{starts}'" in mobile
+    if documents == "none":
+        # Nothing chosen: no switch to turn, and off for good.
+        assert "LEGAL_DOCUMENTS_ENABLED = False" in settings
+        assert "LEGAL_DOCUMENTS__ENABLED" not in (root / ".env.example").read_text()
+        assert "LEGAL_DOCUMENTS__ENABLED" not in (root / "docker-compose.yml").read_text()
+    else:
+        assert "LEGAL_DOCUMENTS_ENABLED = config.LEGAL_DOCUMENTS.ENABLED" in settings
+        assert f"#{prefix}__LEGAL_DOCUMENTS__ENABLED=\n" in (root / ".env.example").read_text()
+        assert f"__LEGAL_DOCUMENTS__ENABLED:-{starts}}}" in (root / "docker-compose.yml").read_text()
