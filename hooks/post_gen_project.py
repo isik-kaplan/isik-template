@@ -416,6 +416,7 @@ def main() -> None:
         if PERSONAL_ACCESS_TOKENS == "excluded":
             # A scope is what a token or an application is given; with neither, nothing names one.
             shutil.rmtree(f"{PROJECT_SLUG}/apps/users/api/fields")
+            os.remove(f"{PROJECT_SLUG}/apps/users/tests/test_scope_field.py")
             os.remove(f"{PROJECT_SLUG}/apps/users/api/serializers/delegatable_scope.py")
             # MFA__PAUSE_TOKENS has no token to pause.
             os.remove(f"{PROJECT_SLUG}/apps/users/token_pause.py")

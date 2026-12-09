@@ -136,6 +136,30 @@
   ],
   "lib/secondFactor.ts": [
     {
+      "mutator": "OptionalChaining",
+      "fingerprint": "7e4d6cc0da76",
+      "reason": [
+        "equivalent mutant. Without data, reading second_factor throws and the catch leaves the factor",
+        "unknown - the undefined the original sets, which it already was."
+      ]
+    },
+    {
+      "mutator": "OptionalChaining",
+      "fingerprint": "a5a501c6cf7f",
+      "reason": [
+        "equivalent mutant. Without data or an mfa section, reading on throws and the catch leaves TOTP",
+        "unsupported - the false the original lands on through ?? false."
+      ]
+    },
+    {
+      "mutator": "OptionalChaining",
+      "fingerprint": "a5a501c6cf7f",
+      "reason": [
+        "equivalent mutant. Without data or an mfa section, reading on throws and the catch leaves TOTP",
+        "unsupported - the false the original lands on through ?? false."
+      ]
+    },
+    {
       "mutator": "ConditionalExpression",
       "fingerprint": "7e4d6cc0da76",
       "reason": [
@@ -310,16 +334,6 @@
         "equivalent mutant, the same way and for the same reason as the fallbackLng entry below - i18next",
         "resolves an unknown lng through fallbackLng regardless of what this placeholder actually is, landing",
         "on \"en\" either way."
-      ]
-    },
-    {
-      "mutator": "StringLiteral",
-      "fingerprint": "b5c23a94532c",
-      "reason": [
-        "equivalent mutant. deviceLanguage() only ever returns a language this app actually bundles resources",
-        "for, so a missing *key* inside that bundle is the only thing fallbackLng could ever catch here - and",
-        "every key that exists in \"en\" exists in every other bundle too (blank until translated, never absent",
-        "- see hooks/post_gen_project.py), so that never happens either."
       ]
     }
   ],

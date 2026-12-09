@@ -68,9 +68,12 @@ describe('ProfileTwoFactor', () => {
     expect(screen.getByTestId('profile-two-factor-heading').props.children).toBe('Two-factor authentication')
     await waitFor(() => expect(screen.getByTestId('profile-two-factor-secret').props.children).toBe('JBSWY3DPEHPK3PXP'))
     expect(screen.getByTestId('profile-two-factor-secret').props.selectable).toBe(true)
-    expect(screen.getByTestId('profile-two-factor-off')).toBeTruthy()
+    expect(screen.getByTestId('profile-two-factor-off').props.children).toBe(
+      'Two-factor authentication is off. Add this key to an authenticator app, then enter the code it shows.'
+    )
     expect(screen.getByText('Key')).toBeTruthy()
     const field = screen.getByTestId('profile-two-factor-code')
+    expect(field.props.value).toBe('')
     expect(field.props.placeholder).toBe('Code from the app')
     expect(field.props.keyboardType).toBe('number-pad')
     expect(field.props.autoComplete).toBe('one-time-code')
@@ -111,6 +114,7 @@ describe('ProfileTwoFactor', () => {
       'Verify first.',
     ],
     ['allauth gives none', undefined, "Two-factor authentication can't be set up right now."],
+    ['allauth lists no error', { status: 500, errors: [] }, "Two-factor authentication can't be set up right now."],
   ])('says it cannot be set up when %s', async (_, error, message) => {
     mockTotpStatus.mockResolvedValue({ data: undefined, error })
     await render(<ProfileTwoFactor />)
@@ -197,6 +201,16 @@ describe('ProfileTwoFactor', () => {
     await waitFor(() => expect(screen.getByTestId('profile-two-factor-error').props.children).toBe(message))
     expect(screen.getByTestId('profile-two-factor-secret')).toBeTruthy()
     expect(mockRecoveryCodes).not.toHaveBeenCalled()
+  })
+
+  it('says the code is not right when allauth refuses it without saying why', async () => {
+    mockActivateTotp.mockResolvedValue({ data: undefined, error: { status: 400 } })
+    await render(<ProfileTwoFactor />)
+    await waitFor(() => expect(screen.getByTestId('profile-two-factor-code')).toBeTruthy())
+    await fireEvent.press(screen.getByTestId('profile-two-factor-activate'))
+    await waitFor(() =>
+      expect(screen.getByTestId('profile-two-factor-error').props.children).toBe('That code is not right.')
+    )
   })
 
   it('sends a stale sign-in to prove it is them first', async () => {
