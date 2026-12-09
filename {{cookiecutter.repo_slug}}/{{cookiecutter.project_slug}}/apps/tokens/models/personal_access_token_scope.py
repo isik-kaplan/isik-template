@@ -8,7 +8,7 @@ class PersonalAccessTokenScope(BaseModel):
     """One scope a personal access token may act with: `PersonalAccessToken.scopes` goes through this."""
 
     token = models.ForeignKey(
-        "users.PersonalAccessToken",
+        "tokens.PersonalAccessToken",
         on_delete=models.CASCADE,
         related_name="+",
         verbose_name=_("token"),

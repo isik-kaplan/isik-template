@@ -3,6 +3,13 @@ import ProfileTokensPage from '@/app/profile/(tabs)/tokens/page'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+const tokensOn = vi.hoisted(() => ({ current: true }))
+vi.mock('@/lib/access', () => ({ personalAccessTokensAreOn: () => tokensOn.current }))
+vi.mock('next/navigation', () => ({
+  notFound: () => {
+    throw new Error('NEXT_NOT_FOUND')
+  },
+}))
 const personalAccessTokens = vi.fn()
 const personalAccessTokenScopes = vi.fn()
 vi.mock('@/lib/serverApi', () => ({
@@ -20,6 +27,7 @@ vi.mock('@/components/app-auth/PersonalAccessTokensList', () => ({
 
 describe('ProfileTokensPage', () => {
   beforeEach(() => {
+    tokensOn.current = true
     personalAccessTokens.mockResolvedValue({ data: { results: [{ name: 'CI' }, { name: 'Cron' }] } })
     personalAccessTokenScopes.mockResolvedValue({ data: [{ name: 'users:manage:user', label: 'Manage people' }] })
   })
@@ -39,5 +47,13 @@ describe('ProfileTokensPage', () => {
 
     expect(screen.getByText('0 tokens')).toBeTruthy()
     expect(screen.getByText('scopes: []')).toBeTruthy()
+  })
+
+  it('is not found while tokens are switched off, without asking the API', async () => {
+    tokensOn.current = false
+    personalAccessTokens.mockClear()
+
+    await expect(ProfileTokensPage()).rejects.toThrow('NEXT_NOT_FOUND')
+    expect(personalAccessTokens).not.toHaveBeenCalled()
   })
 })

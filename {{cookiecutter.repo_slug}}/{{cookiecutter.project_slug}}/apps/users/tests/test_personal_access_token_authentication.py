@@ -10,8 +10,9 @@ from rest_framework.request import Request
 from rest_framework.test import APIRequestFactory
 
 from apps.common.links import api_path
+from apps.tokens.models import PersonalAccessToken
 from apps.users.authentication import PersonalAccessTokenAuthentication
-from apps.users.models import PersonalAccessToken, SiteSettings
+from apps.users.models import SiteSettings
 from apps.users.models.user import User
 from apps.users.personal_access_tokens import make_token
 
@@ -203,3 +204,12 @@ def test_a_view_that_names_no_action_takes_no_token(alice):
 
     with pytest.raises(PermissionDenied):
         PersonalAccessTokenAuthentication().authenticate(request)
+
+
+@pytest.mark.django_db
+def test_switched_off_a_token_made_earlier_is_no_credential_at_all(manager, personal_access_tokens_off):
+    token = _token(manager, [MANAGE])
+
+    assert _with(USERS, token).status_code in (401, 403)
+    request = Request(APIRequestFactory().get("/", HTTP_AUTHORIZATION=f"Bearer {token}"))
+    assert PersonalAccessTokenAuthentication().authenticate(request) is None

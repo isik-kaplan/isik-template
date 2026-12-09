@@ -63,7 +63,7 @@ describe('PersonalAccessTokenForm', () => {
       ['30', 'In 30 days'],
       ['90', 'In 90 days'],
       ['365', 'In a year'],
-      ['lifetime', 'As long as my token lifetime allows'],
+      ['lifetime', 'Never, or as long as my limit allows'],
     ])
     expect(screen.getByRole('group', { name: 'What it may do' })).toBeTruthy()
   })

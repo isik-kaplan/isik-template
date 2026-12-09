@@ -5,7 +5,7 @@ import secrets
 
 from django.db import transaction
 
-from apps.users.models import PersonalAccessToken
+from apps.tokens.models import PersonalAccessToken
 
 
 # Recognisable to secret scanners, and tells it from an application's token.

@@ -121,6 +121,27 @@ describe('PersonalAccessTokensList', () => {
     expect(toast.success).toHaveBeenCalledWith('Token deleted.')
   })
 
+  it('deletes, on the way back from proving it is them, exactly the token the person asked for', async () => {
+    const fetchMock = vi.fn(async () => new Response(null, { status: 204 }))
+    globalThis.fetch = fetchMock
+    const pending = { token: 'r', name: 'tokens:revoke', args: 'b', path: '/profile/tokens', at: Date.now() }
+    sessionStorage.setItem('pending-act', JSON.stringify(pending))
+    window.history.replaceState(null, '', '/profile/tokens?resume=r')
+
+    render(
+      <PersonalAccessTokensList
+        initialTokens={[token({ id: 'a', name: 'Deploys' }), token({ id: 'b', name: 'Cron' })]}
+        scopes={SCOPES}
+      />
+    )
+
+    await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith('Token deleted.'))
+    const [request] = fetchMock.mock.calls[0] as unknown as [Request]
+    expect(new URL(request.url).pathname).toBe('/v0/personal-access-tokens/b/')
+    expect(screen.getByText('Deploys')).toBeTruthy()
+    window.history.replaceState(null, '', '/')
+  })
+
   it('tries a failed delete again under the same key, so a lost answer is not acted on twice', async () => {
     const fetchMock = vi.fn(async () => new Response(null, { status: 500 }))
     globalThis.fetch = fetchMock

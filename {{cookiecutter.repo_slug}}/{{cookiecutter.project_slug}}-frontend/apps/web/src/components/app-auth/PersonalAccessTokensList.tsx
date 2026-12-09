@@ -3,12 +3,15 @@
 import { useState } from 'react'
 
 import type { Scope } from '@/components/app-applications/ScopeChecklist'
+import { EmptyState } from '@/components/app/EmptyState'
+import { SettingsPanel, SettingsPanelBody, SettingsRows } from '@/components/app/SettingsPanel'
 import { Button } from '@/components/base/button'
 
 import { useClientTranslation } from '@/i18n/client'
 import { createApi } from '@/lib/apiClients'
 import { apiOrigin } from '@/lib/apiOrigin'
 import { describedScopes, scopeLabel } from '@/lib/oauthScopes'
+import { useResumableAct } from '@/lib/pendingAct'
 
 import { type ApiType, detailOf } from '@{{ cookiecutter.repo_slug }}/api'
 
@@ -44,7 +47,7 @@ export function PersonalAccessTokensList({ initialTokens, scopes }: { initialTok
     setMaking(false)
   }
 
-  async function remove(id: string) {
+  const remove = useResumableAct('tokens:revoke', async (id: string) => {
     setPending(id)
     const { error, response } = await createApi(apiOrigin()).deletePersonalAccessToken(id, deleting.keyFor(id))
     setPending(null)
@@ -57,7 +60,7 @@ export function PersonalAccessTokensList({ initialTokens, scopes }: { initialTok
     }
 
     toast.error(detailOf(error) ?? t('auth:profileTokensDeleteError'))
-  }
+  })
 
   function life(token: Token): string {
     if (!token.expires_at) return t('auth:profileTokensNeverExpires')
@@ -66,11 +69,19 @@ export function PersonalAccessTokensList({ initialTokens, scopes }: { initialTok
   }
 
   return (
-    <section className="flex flex-col gap-3">
-      <h3 className="text-sm font-semibold">{t('auth:profileTokensTitle')}</h3>
-      <p className="text-sm text-muted-foreground">{t('auth:profileTokensHint')}</p>
+    <SettingsPanel
+      title={t('auth:profileTokensTitle')}
+      description={t('auth:profileTokensHint')}
+      actions={
+        !making && (
+          <Button variant="outline" size="sm" onClick={() => setMaking(true)}>
+            {t('auth:profileTokensNew')}
+          </Button>
+        )
+      }
+    >
       {issued && (
-        <div role="status" className="flex flex-col gap-2 rounded-md border border-border p-3 text-sm">
+        <div role="status" className="flex flex-col gap-2 border-b border-border bg-muted/30 px-5 py-4 text-sm">
           <p className="font-semibold">{t('auth:profileTokensIssuedTitle')}</p>
           <p className="text-muted-foreground">{t('auth:profileTokensIssuedHint')}</p>
           <code className="font-mono break-all">{issued}</code>
@@ -79,12 +90,17 @@ export function PersonalAccessTokensList({ initialTokens, scopes }: { initialTok
           </Button>
         </div>
       )}
+      {making && (
+        <SettingsPanelBody className="border-b border-border">
+          <PersonalAccessTokenForm scopes={scopes} onMade={made} onCancel={() => setMaking(false)} />
+        </SettingsPanelBody>
+      )}
       {tokens.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t('auth:profileTokensEmpty')}</p>
+        <EmptyState>{t('auth:profileTokensEmpty')}</EmptyState>
       ) : (
-        <ul className="divide-y divide-border">
+        <SettingsRows>
           {tokens.map((token) => (
-            <li key={token.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 first:pt-0 last:pb-0">
+            <li key={token.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-4">
               <div className="flex min-w-0 flex-1 basis-40 flex-col gap-0.5">
                 <span className="truncate font-medium">{token.name}</span>
                 <span className="text-sm text-muted-foreground">
@@ -104,17 +120,8 @@ export function PersonalAccessTokensList({ initialTokens, scopes }: { initialTok
               </Button>
             </li>
           ))}
-        </ul>
+        </SettingsRows>
       )}
-      {making ? (
-        <div className="border-t border-border pt-4">
-          <PersonalAccessTokenForm scopes={scopes} onMade={made} onCancel={() => setMaking(false)} />
-        </div>
-      ) : (
-        <Button variant="outline" className="self-start" onClick={() => setMaking(true)}>
-          {t('auth:profileTokensNew')}
-        </Button>
-      )}
-    </section>
+    </SettingsPanel>
   )
 }

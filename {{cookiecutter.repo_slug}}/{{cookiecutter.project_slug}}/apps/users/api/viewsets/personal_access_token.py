@@ -1,15 +1,17 @@
+from django.conf import settings
 from drf_spectacular.utils import extend_schema
 from isik.django.apps.idempotency.drf import NoReplay
 from isik.django.drf.viewsets import NoPrecondition
 from rest_framework.decorators import action
+from rest_framework.exceptions import NotFound
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.common.api.reauthentication import ProvesWhoTheyAre
 from apps.common.api.viewsets import BaseModelViewSet
+from apps.tokens.models import PersonalAccessToken
 from apps.users.api.serializers.delegatable_scope import DelegatableScopeSerializer
 from apps.users.api.serializers.personal_access_token import PersonalAccessTokenSerializer
-from apps.users.models import PersonalAccessToken
 from apps.users.permissions import VOCABULARY
 
 
@@ -29,6 +31,12 @@ class PersonalAccessTokenViewSet(ProvesWhoTheyAre, BaseModelViewSet):
     idempotency_no_replay_actions = {
         "create": NoReplay(reason="the answer carries the token, which is stored only as a checksum"),
     }
+
+    def initial(self, request, *args, **kwargs):
+        # Decided per request, so switching PERSONAL_ACCESS_TOKENS__ENABLED never changes the routing.
+        if not settings.PERSONAL_ACCESS_TOKENS_ENABLED:
+            raise NotFound()
+        super().initial(request, *args, **kwargs)
 
     def get_queryset(self):
         # By id: a signed-out request (the schema's own) has None rather than an error.

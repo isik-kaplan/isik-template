@@ -6,8 +6,8 @@ from django.contrib.contenttypes.models import ContentType
 from django.utils import timezone
 
 from apps.common.links import api_path
+from apps.tokens.models import PersonalAccessToken
 from apps.users.api.serializers.personal_access_token import TOKENS_PER_USER
-from apps.users.models import PersonalAccessToken
 from apps.users.models.user import User
 from apps.users.personal_access_tokens import PREFIX, checksum, make_token
 
@@ -57,8 +57,8 @@ def test_the_token_is_answered_once_and_only_its_checksum_kept(client, manager):
     assert token.token_checksum == checksum(body["token"])
     assert body["token"] not in token.token_checksum
     assert body["scopes"] == [MANAGE]
-    # Never "never": with no expiry given, it lasts the owner's token lifetime.
-    assert body["expires_at"] is not None
+    # With no limit and no expiry given, it never expires.
+    assert body["expires_at"] is None
     assert client.get(_detail(token)).json()["token"] is None
 
 
@@ -225,3 +225,10 @@ def test_a_superuser_may_give_every_delegatable_scope(client, signed_in):
     signed_in.save()
 
     assert [scope["name"] for scope in client.get(SCOPES).json()] == [GRANT, MANAGE]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("path", [LIST, SCOPES])
+def test_switched_off_no_token_is_listed_made_or_offered_scopes(client, signed_in, personal_access_tokens_off, path):
+    assert client.get(path).status_code == 404
+    assert _make(client).status_code == 404

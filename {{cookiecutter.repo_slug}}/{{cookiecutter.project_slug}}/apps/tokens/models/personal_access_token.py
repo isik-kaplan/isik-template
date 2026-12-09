@@ -65,7 +65,7 @@ class PersonalAccessToken(BaseModel):
     )
     scopes = models.ManyToManyField(
         "auth.Permission",
-        through="users.PersonalAccessTokenScope",
+        through="tokens.PersonalAccessTokenScope",
         related_name="personal_access_tokens",
         related_query_name="personal_access_tokens",
         verbose_name=_("scopes"),

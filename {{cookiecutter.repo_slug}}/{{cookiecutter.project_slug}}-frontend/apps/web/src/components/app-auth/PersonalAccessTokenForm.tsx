@@ -20,7 +20,7 @@ import { z } from 'zod'
 
 const DAY = 24 * 60 * 60 * 1000
 
-// Days from now, or as long as the person's token lifetime allows - which the backend fills in when left out.
+// Days from now, or never: as long as their longest lifetime allows, which the backend fills in when left out.
 const EXPIRIES = ['7', '30', '90', '365', 'lifetime'] as const
 type Expiry = (typeof EXPIRIES)[number]
 
