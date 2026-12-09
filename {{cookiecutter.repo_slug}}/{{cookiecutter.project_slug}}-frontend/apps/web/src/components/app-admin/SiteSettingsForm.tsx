@@ -68,8 +68,8 @@ export function SiteSettingsForm({
   }
 
   return (
-    <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-4">
-      <fieldset className="flex flex-col gap-2">
+    <form method="post" onSubmit={handleSubmit}>
+      <fieldset className="flex flex-col gap-2 p-4">
         <legend className="mb-2 text-sm font-medium">{t('auth:settingsPolicyLegend')}</legend>
         {LADDER.map((rung) => (
           <label key={rung} className="flex items-center gap-2 text-sm">
@@ -87,7 +87,7 @@ export function SiteSettingsForm({
         <p className="text-sm text-muted-foreground">{t('auth:settingsPolicyHint')}</p>
       </fieldset>
       {mayChange && (
-        <>
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border px-4 py-3">
           <label className="flex items-start gap-2 text-sm">
             <input
               type="checkbox"
@@ -100,10 +100,10 @@ export function SiteSettingsForm({
               <span className="text-muted-foreground">{t('auth:settingsMailHint')}</span>
             </span>
           </label>
-          <Button type="submit" className="self-start" disabled={isSubmitting}>
+          <Button type="submit" disabled={isSubmitting}>
             {t('auth:settingsSave')}
           </Button>
-        </>
+        </div>
       )}
     </form>
   )

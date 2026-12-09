@@ -2,6 +2,7 @@
 whether they may change it - and one guarding their account asks them to prove it is them first."""
 
 import pytest
+from allauth.mfa.models import Authenticator
 from isik.django.apps.features.operations import force_setting
 from isik.django.apps.features.resolution import effective
 
@@ -33,36 +34,44 @@ def _patch(client, name, kind, value, etag):
 def test_each_setting_says_what_it_is_and_why(client, signed_in):
     _etag, settings = _settings(client)
 
+    kept = settings["two_factor_required"]
+    assert (kept["type"], kept["value"], kept["origin"], kept["may_change"]) == ("bool", False, "default", True)
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
     lifetime = settings["token_lifetime_days"]
     assert (lifetime["type"], lifetime["value"], lifetime["origin"], lifetime["may_change"]) == (
-        "int",
-        30,
+        "int_or_null",
+        None,
         "default",
         True,
     )
+{%- endif %}
 {%- if cookiecutter.webhooks == "users" %}
     # Only staff set the limit, and without the feature it is its default.
     assert (settings["max_endpoints"]["origin"], settings["max_endpoints"]["may_change"]) == ("feature_missing", False)
 {%- endif %}
 
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
+
 
 @pytest.mark.django_db
-def test_a_lifetime_beyond_ninety_days_is_kept_and_read_limited(client, signed_in):
+def test_a_lifetime_limit_is_set_and_lifted_again(client, signed_in):
     etag, _settings_now = _settings(client)
 
-    response = _patch(client, "token_lifetime_days", "int", 120, etag)
+    limited = _patch(client, "token_lifetime_days", "int_or_null", 120, etag)
+    lifted = _patch(client, "token_lifetime_days", "int_or_null", None, _settings(client)[0])
 
-    assert response.status_code == 200
-    assert (response.json()["value"], response.json()["origin"]) == (90, "limited")
+    assert (limited.status_code, limited.json()["value"], limited.json()["origin"]) == (200, 120, "own")
+    assert (lifted.status_code, lifted.json()["value"]) == (200, None)
 
 
 @pytest.mark.django_db
 def test_a_change_names_the_version_it_read(client, signed_in):
     response = client.patch(
-        _detail("token_lifetime_days"), {"type": "int", "value": 10}, content_type="application/json"
+        _detail("token_lifetime_days"), {"type": "int_or_null", "value": 10}, content_type="application/json"
     )
 
     assert response.status_code == 428
+{%- endif %}
 
 
 @pytest.mark.django_db
@@ -79,6 +88,8 @@ def test_keeping_two_factor_asks_for_a_fresh_proof(client, signed_in, headless):
 
 @pytest.mark.django_db
 def test_a_setting_staff_forced_is_locked_and_says_why(client, signed_in, headless):
+    # A factor of their own, so the forced requirement doesn't hold them at the second-factor gate.
+    Authenticator.objects.create(user=signed_in, type=Authenticator.Type.TOTP, data={})
     force_setting(signed_in, "two_factor_required", True, source=STAFF, reason=REASON)
     etag, settings = _settings(client)
 

@@ -1,41 +1,38 @@
 """Every feature a person can be granted, every setting they choose within them, and who may force one. Named by
 ISIK["DJANGO"]["FEATURES"]["SETTINGS"], so a setting's columns on UserOverrides come from here."""
 
-from django.core.validators import MaxValueValidator, MinValueValidator
-from django.db import models
+{% if cookiecutter.personal_access_tokens != "excluded" or cookiecutter.webhooks == "users" %}from django.core.validators import MaxValueValidator{% if cookiecutter.personal_access_tokens != "excluded" %}, MinValueValidator{% endif %}
+{% endif %}from django.db import models
 from django.utils.translation import gettext_lazy as _
 from isik.django.apps.common.forcing import declare_force_source
-from isik.django.apps.features.declarations import AtMost, {% if cookiecutter.webhooks == "users" %}Fixed, {% endif %}declare_feature, declare_setting
+from isik.django.apps.features.declarations import {% if cookiecutter.webhooks == "users" %}Fixed, declare_feature, {% endif %}declare_setting
 
 from apps.common.api.request_policies import RecentlyProvedWhoTheyAre
 
 
 STAFF = declare_force_source("staff", label=_("Staff"), shows_reason_to_holder=True)
 
-LONG_LIVED_TOKENS = declare_feature(
-    "long_lived_tokens",
-    label=_("Long-lived tokens"),
-    description=_("Personal access tokens that last longer than 90 days."),
-)
-{%- if cookiecutter.webhooks == "users" %}
-WEBHOOKS = declare_feature("webhooks", label=_("Webhooks"), description=_("Send your notifications to your own URLs."))
-{%- endif %}
-
-declare_setting(
+{% if cookiecutter.webhooks == "users" %}WEBHOOKS = declare_feature("webhooks", label=_("Webhooks"), description=_("Send your notifications to your own URLs."))
+{% endif %}
+{% if cookiecutter.personal_access_tokens != "excluded" %}declare_setting(
     "token_lifetime_days",
-    models.PositiveIntegerField(validators=[MinValueValidator(1), MaxValueValidator(365)]),
-    default=30,
-    feature=LONG_LIVED_TOKENS,
-    without_feature=AtMost(90),
-    label=_("Token lifetime"),
-    description=_("How many days a new personal access token works for."),
+    models.PositiveIntegerField(null=True, validators=[MinValueValidator(1), MaxValueValidator(3650)]),
+    # No limit: a token may never expire. Staff force one on somebody whose tokens should.
+    default=None,
+    null_label=_("No limit"),
+    label=_("Longest token lifetime"),
+    description=_("The most days a new personal access token may work for."),
 )
-declare_setting(
+{% endif %}declare_setting(
     "two_factor_required",
     models.BooleanField(),
     default=False,
-    label=_("Keep two-factor sign-in"),
-    description=_("While on, the last way you prove a sign-in with a second factor can't be removed."),
+    label=_("Require two-factor sign-in"),
+    # Also holds the second-factor gate for them, whatever MFA__REQUIRED says.
+    description=_(
+        "While on, you must have an authenticator app or a passkey to use your account, and the last one can't be "
+        "removed."
+    ),
     request_policies=(RecentlyProvedWhoTheyAre,),
 )
 {%- if cookiecutter.webhooks == "users" %}
