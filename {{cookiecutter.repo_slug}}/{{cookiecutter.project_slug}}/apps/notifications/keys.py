@@ -21,7 +21,8 @@ def user_key(described, verbose_name=USER):
 
 def kind_key():
     return models.ForeignKey(
-        "notifications.NoticeKindPolicy",
+        # Lower case, as Django keeps it: a model name's case means nothing to the lookup.
+        "notifications.noticekindpolicy",
         on_delete=models.PROTECT,
         related_name="+",
         verbose_name=_("kind"),
