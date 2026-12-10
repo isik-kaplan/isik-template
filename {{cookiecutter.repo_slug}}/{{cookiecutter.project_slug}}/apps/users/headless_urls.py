@@ -54,13 +54,14 @@ def with_passwords_only(view):
 
 
 def while_phones_are_on(view):
-    """Not found while ACCOUNTS__PHONE__ENABLED is off, asked per request like the passwords' setting."""
+    """Not found while ACCOUNTS__PHONE__ENABLED is off, asked per request like the passwords' setting. None of
+    the PHONE_ROUTES captures anything from its path either."""
 
     @functools.wraps(view)
-    def answer(request, *args, **kwargs):
+    def answer(request):
         if not settings.PHONE_ENABLED:
             raise Http404
-        return view(request, *args, **kwargs)
+        return view(request)
 
     answer.needs_phones = True
     return answer
@@ -70,13 +71,14 @@ def while_phones_are_on(view):
 
 
 def while_social_login_is_on(view):
-    """Not found while SOCIAL_LOGIN__ENABLED is off, asked per request like the passwords' setting."""
+    """Not found while SOCIAL_LOGIN__ENABLED is off, asked per request like the passwords' setting. None of
+    the SOCIAL_ROUTES captures anything from its path either."""
 
     @functools.wraps(view)
-    def answer(request, *args, **kwargs):
+    def answer(request):
         if not settings.SOCIAL_LOGIN_ENABLED:
             raise Http404
-        return view(request, *args, **kwargs)
+        return view(request)
 
     answer.needs_social_login = True
     return answer
