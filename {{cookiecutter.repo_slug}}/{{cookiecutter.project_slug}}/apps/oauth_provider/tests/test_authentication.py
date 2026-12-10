@@ -42,6 +42,19 @@ def test_an_application_acts_with_a_permission_both_its_person_and_its_token_hol
 
 
 @pytest.mark.django_db
+def test_an_applications_token_waits_while_its_person_must_set_up_a_second_factor(
+    client, settings, provider, application, signed_in
+):
+    tokens = tokens_for(client, application, scope="openid")
+    settings.MFA_REQUIRED = "everyone"
+    settings.MFA_PAUSE_TOKENS = True
+
+    refused = _as_the_application(USERS, tokens["access_token"])
+
+    assert (refused.status_code, refused.json()["code"]) == (403, "second_factor_required")
+
+
+@pytest.mark.django_db
 def test_a_permission_its_person_holds_is_not_the_applications_unless_they_let_it_have_it(
     client, provider, application, manager, bob
 ):
