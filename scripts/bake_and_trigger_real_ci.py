@@ -99,8 +99,12 @@ def wait_for_completion(run_id):
             ["gh", "run", "view", str(run_id), "--repo", SANDBOX_REPO, "--json", "status,conclusion"],
             capture_output=True,
             text=True,
-            check=True,
         )
+        # Over hours of polling the API fails now and then; the job's timeout is what ends the wait.
+        if result.returncode != 0:
+            print(f"polling {run_id} failed, retrying: {result.stderr.strip()}", file=sys.stderr)
+            time.sleep(RUN_POLL_INTERVAL)
+            continue
         state = json.loads(result.stdout)
         if state["status"] == "completed":
             return state["conclusion"]
