@@ -92,7 +92,7 @@ def test_somebody_not_staff_reads_none(client, signed_in):
 
 
 def test_the_permission_s_holder_grants_from_staff_and_revokes_after_proving(client, granter, headless, bob):
-    grant(bob, _feature(), source="trial")
+    grant(bob, _feature(), source="trial", reference="ticket-7")
     grant(bob, _feature(), source="staff", reference="ticket-8")
     made = client.post(
         LIST,
@@ -117,7 +117,7 @@ def test_the_permission_s_holder_grants_from_staff_and_revokes_after_proving(cli
     assert sorted(FeatureGrant.objects.values_list("source", "reference", "status")) == [
         ("staff", "ticket-7", GrantStatus.REVOKED),
         ("staff", "ticket-8", GrantStatus.ACTIVE),
-        ("trial", "", GrantStatus.ACTIVE),
+        ("trial", "ticket-7", GrantStatus.ACTIVE),
     ]
     # A grant revoked already is left as it is.
     headless.prove()
