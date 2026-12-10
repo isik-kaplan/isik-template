@@ -70,8 +70,9 @@ def test_setup_refuses_an_empty_number_while_every_account_needs_one(monkeypatch
     )
     monkeypatch.setattr(setup, "config", SimpleNamespace(SETUP=SimpleNamespace(SUPERUSER=superuser)))
 
-    with pytest.raises(CommandError, match="SETUP__SUPERUSER__PHONE"):
+    with pytest.raises(CommandError) as refused:
         call_command("setup")
+    assert str(refused.value) == "SETUP__SUPERUSER__PHONE is empty, and every account needs a number."
     assert not User.objects.filter(is_superuser=True).exists()
 {%- endif %}
 
