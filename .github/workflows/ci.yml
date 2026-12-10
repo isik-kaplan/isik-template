@@ -50,7 +50,7 @@ jobs:
   # Runs the generated ci.yml for real in a sandbox repo, which also catches bugs in the workflow file itself.
   bake-real-ci:
     runs-on: ubuntu-latest
-    # The script polls unbounded; cold backend-mutation alone has taken up to 153 minutes, both phases.
+    # The script polls unbounded. Backend mutation shards run side by side; cold, the largest takes about 90 minutes.
     timeout-minutes: 240
     concurrency:
       group: bake-real-ci

@@ -135,9 +135,30 @@ jobs:
       - if: always()
         run: docker compose down -v
 
-  # mutmut exits 0 regardless of survivors; check_mutants.py is what fails the build.
-  backend-mutation:
+  # Read from the shard map, so a shard added there is run: a list kept here too would drift from it.
+  backend-mutation-shards:
     runs-on: ubuntu-latest
+    outputs:
+      list: {{ '${{' }} steps.read.outputs.list {{ '}}' }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        working-directory: {{ cookiecutter.project_slug }}
+        run: echo "list=$(python3 -m scripts.mutation_shards --json)" >> "$GITHUB_OUTPUT"
+
+  # One job per shard, each mutating its own files against the whole suite. mutmut exits 0 regardless of
+  # survivors; check_mutants.py is what fails a shard.
+  backend-mutation:
+    name: backend mutation ({{ '${{' }} matrix.shard {{ '}}' }})
+    needs: backend-mutation-shards
+    runs-on: ubuntu-latest
+    # GitHub's cap for a hosted job is 360 minutes; the cache is saved either way and the next run resumes.
+    timeout-minutes: 330
+    strategy:
+      # One red shard should not cancel the rest - that would trade every other answer for one.
+      fail-fast: false
+      matrix:
+        shard: {{ '${{' }} fromJSON(needs.backend-mutation-shards.outputs.list) {{ '}}' }}
     steps:
       - uses: actions/checkout@v4
       - run: cp .env.example .env
@@ -164,7 +185,7 @@ jobs:
           key=$(docker compose run --rm --no-deps -T backend \
             python scripts/mutation_cache_key.py | tail -n 1 | tr -d '\r')
           test -n "$key" || { echo "the cache key came back empty"; exit 1; }
-          echo "MUTMUT_CACHE_KEY=mutmut-$key" >> "$GITHUB_ENV"
+          echo "MUTMUT_CACHE_KEY=mutmut-{{ '${{' }} matrix.shard {{ '}}' }}-$key" >> "$GITHUB_ENV"
 
       # Restore and save are separate so a red run still saves. Falling back to an earlier commit's
       # cache is safe only because of the prune and invalidate steps below.
@@ -174,6 +195,10 @@ jobs:
           path: {{ cookiecutter.project_slug }}/mutants
           key: {{ '${{' }} env.MUTMUT_CACHE_KEY {{ '}}' }}-{{ '${{' }} github.sha {{ '}}' }}
           restore-keys: {{ '${{' }} env.MUTMUT_CACHE_KEY {{ '}}' }}-
+
+      # After the key, which selecting changes, and before the tree is built, which mutates what it names.
+      - name: Select the shard
+        run: docker compose run --rm --no-deps backend python -m scripts.mutation_shards {{ '${{' }} matrix.shard {{ '}}' }}
 
       # Before the tree is built: mutmut never refreshes an existing copy, so a deleted file's would stay.
       - name: Drop copies whose source is gone
@@ -308,8 +333,39 @@ jobs:
           path: {{ cookiecutter.project_slug }}/mutants
           key: {{ '${{' }} env.MUTMUT_CACHE_KEY {{ '}}' }}-{{ '${{' }} github.sha {{ '}}' }}
 
+      # What the union below counts: a shard that left this behind ran.
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutation-backend-{{ '${{' }} matrix.shard {{ '}}' }}
+          path: {{ cookiecutter.project_slug }}/mutants/mutmut-cicd-stats.json
+          retention-days: 7
+
       - if: always()
         run: docker compose down -v
+
+  # Green shards are not a green union: a shard that died before reporting leaves nothing, and passes
+  # beside a hole would otherwise read as a pass.
+  backend-mutation-union:
+    needs: [backend-mutation-shards, backend-mutation]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every shard passed
+        run: test "{{ '${{' }} needs.backend-mutation.result {{ '}}' }}" = success
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: mutation-backend-*
+          path: stats
+      - name: Every shard reported
+        env:
+          SHARDS: {{ '${{' }} needs.backend-mutation-shards.outputs.list {{ '}}' }}
+        run: |
+          test -n "$SHARDS" || { echo "no shard list"; exit 1; }
+          for shard in $(echo "$SHARDS" | jq -r '.[]'); do
+            test -s "stats/mutation-backend-$shard/mutmut-cicd-stats.json" || { echo "$shard reported nothing"; exit 1; }
+          done
+          echo "every shard reported: $SHARDS"
 
   frontend:
     runs-on: ubuntu-latest

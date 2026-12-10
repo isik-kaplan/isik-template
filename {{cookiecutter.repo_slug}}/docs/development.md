@@ -268,7 +268,13 @@ entry names a test in `apps/common/tests/test_library_assumptions.py` with `veri
 test re-checks it on every push instead of a full re-run. `mutation-exemptions.toml` is only for
 whole functions mutmut's tracing cannot attribute to any test.
 
-CI restores the latest `mutants/` cache, even one from an earlier commit, and phase one runs only the
+CI splits the run into shards by the files they mutate (`scripts/mutation_shards.py`), one job each,
+and every shard runs the whole suite against its own mutants. A file belongs to the first shard whose
+pattern matches it and the last shard takes the rest, so nothing goes unmutated; `backend-mutation-union`
+fails unless every shard passed and reported. Locally, `python -m scripts.mutation_shards <name>` scopes
+a run (remove `mutants/` first) and `--clear` mutates everything again.
+
+CI restores each shard's latest `mutants/` cache, even one from an earlier commit, and phase one runs only the
 mutants that have no answer yet. That is safe only because of `scripts/mutation_cache.py`. mutmut
 re-runs a mutant when its function changes, but never when the test that killed it changes. So
 `prune` (before the tree is built) deletes copies whose source is gone. `invalidate` (after) clears

@@ -168,7 +168,9 @@ rather than bare `mutmut run`: the wrapper names each mutant after the mutation 
 what the exemption keys are.
 
 Generated projects get their own `.github/workflows/ci.yml` covering the same tiers. Its
-`frontend-mutation` runs Stryker once per shard of `apps/web/scripts/mutation-shards.mjs` (a matrix read
+`backend-mutation` runs mutmut once per shard of `scripts/mutation_shards.py` (each runs the whole
+suite against its own files' mutants), and `backend-mutation-union` fails unless every shard
+reported. Its `frontend-mutation` runs Stryker once per shard of `apps/web/scripts/mutation-shards.mjs` (a matrix read
 from that file, with an incremental cache per shard, inside the same `tester` image as `frontend`), and
 `mobile-mutation` runs it over the mobile app. Stryker's own `break` is off in both: the gate is
 `packages/mutation-check/check-mutants.mjs`, which fails on any surviving mutant not named in that app's
