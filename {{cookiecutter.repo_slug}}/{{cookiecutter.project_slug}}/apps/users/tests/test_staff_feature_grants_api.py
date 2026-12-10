@@ -1,4 +1,6 @@
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from isik.django.apps.features import declarations
 from isik.django.apps.features.bases import GrantStatus
 from isik.django.apps.features.operations import grant
@@ -41,19 +43,48 @@ def granter(signed_in, headless):
     return signed_in
 
 
-def test_staff_read_everybody_s_grants_and_the_declared_features(client, signed_in, bob):
+def test_staff_read_everybody_s_grants_and_the_declared_features(client, signed_in, bob, monkeypatch):
     signed_in.is_staff = True
     signed_in.save()
     grant(bob, _feature(), source="trial")
+    # Held twice over is still one holder.
+    grant(bob, _feature(), source="staff")
+    # Declared bare: its name stands in for the label, and nobody holds it.
+    monkeypatch.setitem(declarations.features, "bare", declarations.FeatureName("bare"))
 
     grants = client.get(LIST, {"holder": str(bob.pk)}).json()["results"]
     declared = {row["name"]: row for row in client.get(DECLARED).json()}
 
     assert [(row["feature"], row["holder_email"], row["source"], row["status"]) for row in grants] == [
-        (_feature(), "bob@example.test", "trial", "active")
+        (_feature(), "bob@example.test", "staff", "active"),
+        (_feature(), "bob@example.test", "trial", "active"),
     ]
-    assert declared[_feature()]["holders"] == 1
-    assert declared[_feature()]["label"]
+    named = declarations.features[_feature()]
+    assert declared[_feature()] == {
+        "name": _feature(),
+        "label": str(named.label),
+        "description": str(named.description or ""),
+        "holders": 1,
+    }
+    assert declared["bare"] == {"name": "bare", "label": "bare", "description": "", "holders": 0}
+
+
+def test_listing_grants_asks_the_same_of_the_database_however_many_there_are(client, signed_in, bob):
+    signed_in.is_staff = True
+    signed_in.save()
+    grant(bob, _feature(), source="trial")
+    # The first request also loads the session.
+    client.get(LIST)
+
+    with CaptureQueriesContext(connection) as one:
+        client.get(LIST)
+    for number in range(3):
+        other = User.objects.create_user(username=f"other{number}", email=f"other{number}@example.test", password="x")
+        grant(other, _feature(), source="trial")
+    with CaptureQueriesContext(connection) as four:
+        client.get(LIST)
+
+    assert len(four) == len(one)
 
 
 def test_somebody_not_staff_reads_none(client, signed_in):
@@ -61,10 +92,20 @@ def test_somebody_not_staff_reads_none(client, signed_in):
 
 
 def test_the_permission_s_holder_grants_from_staff_and_revokes_after_proving(client, granter, headless, bob):
-    made = client.post(LIST, {"holder": str(bob.pk), "feature": _feature()}, content_type="application/json")
+    grant(bob, _feature(), source="trial")
+    grant(bob, _feature(), source="staff", reference="ticket-8")
+    made = client.post(
+        LIST,
+        {"holder": str(bob.pk), "feature": _feature(), "reference": "ticket-7", "expires_at": "2999-01-01T00:00:00Z"},
+        content_type="application/json",
+    )
 
     assert made.status_code == 201
-    assert made.json()["source"] == "staff"
+    assert (made.json()["source"], made.json()["reference"], made.json()["expires_at"]) == (
+        "staff",
+        "ticket-7",
+        "2999-01-01T00:00:00Z",
+    )
     bob.refresh_from_db()
     assert has_feature(bob, _feature())
 
@@ -72,7 +113,12 @@ def test_the_permission_s_holder_grants_from_staff_and_revokes_after_proving(cli
     gone = client.delete(api_path("features:feature-grants-detail", made.json()["id"]))
 
     assert gone.status_code == 204
-    assert FeatureGrant.objects.get().status == GrantStatus.REVOKED
+    # Only that grant ends: the same feature from another source, or under another reference, stands.
+    assert sorted(FeatureGrant.objects.values_list("source", "reference", "status")) == [
+        ("staff", "ticket-7", GrantStatus.REVOKED),
+        ("staff", "ticket-8", GrantStatus.ACTIVE),
+        ("trial", "", GrantStatus.ACTIVE),
+    ]
     # A grant revoked already is left as it is.
     headless.prove()
     assert client.delete(api_path("features:feature-grants-detail", made.json()["id"])).status_code == 204
@@ -98,16 +144,19 @@ def test_staff_without_the_permission_grant_nothing(client, signed_in, headless,
 
 
 @pytest.mark.parametrize(
-    ("data", "field"),
-    [({"feature": "no_such_feature"}, "feature"), ({"holder": "not-a-uuid"}, "holder")],
+    ("data", "field", "message"),
+    [
+        ({"feature": "no_such_feature"}, "feature", "No feature by that name is declared."),
+        ({"holder": "not-a-uuid"}, "holder", "Must be a valid UUID."),
+    ],
 )
-def test_an_unknown_feature_or_account_is_refused(client, granter, bob, data, field):
+def test_an_unknown_feature_or_account_is_refused(client, granter, bob, data, field, message):
     response = client.post(
         LIST, {"holder": str(bob.pk), "feature": _feature(), **data}, content_type="application/json"
     )
 
     assert response.status_code == 400
-    assert field in response.json()
+    assert response.json()[field] == [{"message": message, "code": "invalid"}]
 
 
 def test_a_grant_isik_refuses_says_why(client, granter, bob, monkeypatch, settings):
@@ -116,7 +165,7 @@ def test_a_grant_isik_refuses_says_why(client, granter, bob, monkeypatch, settin
     response = client.post(LIST, {"holder": str(bob.pk), "feature": _feature()}, content_type="application/json")
 
     assert response.status_code == 400
-    assert response.json()["code"] == "grant_refused"
+    assert response.json() == {"detail": "staff isn't one of GRANT_SOURCES.", "code": "grant_refused"}
 
 
 def test_granting_to_an_account_that_isn_t_there_is_not_found(client, granter):

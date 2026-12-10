@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 from isik.django.apps.features import declarations
 
@@ -36,10 +38,10 @@ def test_staff_read_somebody_s_settings_as_they_stand(client, signed_in, bob):
     rows = client.get(LIST, {"holder": str(bob.pk)}).json()
 
     assert [row["name"] for row in rows] == list(declarations.settings)
-    assert _row(rows) | {"label": None} == {
+    assert _row(rows) == {
         "name": NAME,
-        "label": None,
-        "description": _row(rows)["description"],
+        "label": "Require two-factor sign-in",
+        "description": str(declarations.settings[NAME].description),
         "value": False,
         "origin": "default",
         "source": None,
@@ -47,14 +49,25 @@ def test_staff_read_somebody_s_settings_as_they_stand(client, signed_in, bob):
     }
 
 
-@pytest.mark.parametrize("holder", [None, "not-a-uuid"])
-def test_reading_needs_an_account_s_id(client, signed_in, holder):
+def test_a_setting_declared_bare_is_named_for_its_label(client, signed_in, bob, monkeypatch):
+    signed_in.is_staff = True
+    signed_in.save()
+    monkeypatch.setitem(declarations.settings, NAME, replace(declarations.settings[NAME], label=None, description=None))
+
+    row = _row(client.get(LIST, {"holder": str(bob.pk)}).json())
+
+    assert (row["label"], row["description"]) == (NAME, "")
+
+
+@pytest.mark.parametrize(("holder", "message"), [(None, "Name the account."), ("not-a-uuid", "Not an account's id.")])
+def test_reading_needs_an_account_s_id(client, signed_in, holder, message):
     signed_in.is_staff = True
     signed_in.save()
 
     response = client.get(LIST, {} if holder is None else {"holder": holder})
 
     assert response.status_code == 400
+    assert response.json() == {"holder": [{"message": message, "code": "invalid"}]}
 
 
 def test_forcing_shows_the_reason_and_releasing_gives_their_own_back(client, forcer, headless, bob):
@@ -90,7 +103,7 @@ def test_a_force_isik_refuses_says_why(client, forcer, bob):
     )
 
     assert response.status_code == 400
-    assert response.json()["code"] == "force_refused"
+    assert response.json() == {"detail": "“nonsense” value must be either True or False.", "code": "force_refused"}
 
 
 def test_a_release_isik_refuses_says_why(client, forcer, bob, monkeypatch):
@@ -112,7 +125,7 @@ def test_an_unknown_setting_is_refused(client, forcer, bob, url):
     response = client.post(url, {"holder": str(bob.pk), "name": "nope", "value": 1}, content_type="application/json")
 
     assert response.status_code == 400
-    assert "name" in response.json()
+    assert response.json()["name"] == [{"message": "No setting by that name is declared.", "code": "invalid"}]
 
 
 def test_forcing_needs_a_proof_and_the_permission(client, signed_in, headless, bob):
