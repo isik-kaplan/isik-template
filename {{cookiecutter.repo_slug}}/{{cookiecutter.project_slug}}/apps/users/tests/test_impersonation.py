@@ -260,9 +260,14 @@ def test_support_may_not_do_what_asks_for_proof_meanwhile(client, proven, bob, h
     deletion = client.post(api_path("users:account-deletion"))
 
     assert password.status_code == 403
-    assert password.json()["errors"][0]["code"] == "impersonating"
+    assert password.json()["errors"] == [
+        {"code": "impersonating", "message": "Not while signed in as somebody else for support."}
+    ]
     assert deletion.status_code == 403
-    assert deletion.json()["code"] == "impersonating"
+    assert (deletion.json()["code"], deletion.json()["detail"]) == (
+        "impersonating",
+        "Not while signed in as somebody else for support.",
+    )
 
 
 @pytest.mark.django_db
