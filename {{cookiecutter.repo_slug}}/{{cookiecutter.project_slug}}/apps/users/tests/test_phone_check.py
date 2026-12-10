@@ -8,12 +8,17 @@ from apps.users.phone_check import nobody_is_locked_out_by_requiring_a_number as
 def test_requiring_numbers_is_refused_while_an_active_account_has_none(settings):
     settings.PHONE = "required"
     User.objects.create_user(username="alice", email="alice@example.test", password="x")
-    User.objects.create_user(username="bob", email="bob@example.test", password="x", phone="+15555550101")
+    User.objects.create_user(username="bob", email="bob@example.test", password="x")
+    User.objects.create_user(username="carol", email="carol@example.test", password="x", phone="+15555550101")
 
     (error,) = check(None, databases=["default"])
 
-    assert error.id == "users.E001"
-    assert error.msg.startswith("1 active account(s) have no phone number")
+    assert (error.id, error.msg, error.hint) == (
+        "users.E001",
+        "2 active account(s) have no phone number, and numbers are required: they could not sign in.",
+        "Generate with phone optional, or switch ACCOUNTS__PHONE__ENABLED on with numbers optional until "
+        "every account has one, then require them.",
+    )
 
 
 @pytest.mark.django_db
