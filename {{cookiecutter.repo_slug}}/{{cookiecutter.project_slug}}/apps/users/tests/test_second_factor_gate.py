@@ -40,7 +40,10 @@ def _refused(response):
 
 @pytest.mark.django_db
 def test_without_a_factor_only_who_they_are_and_proving_it_answer(client, signed_in, required, logged):
-    assert client.get("/v0/users/me/").status_code == 200
+    me = client.get("/v0/users/me/")
+    assert me.status_code == 200
+    # What the clients send them to set one up by.
+    assert me.json()["second_factor"] == {"required": True, "required_from": None, "reason": "policy", "has": False}
     assert client.get("/v0/users/me/reauthentication/").status_code == 200
     assert _refused(client.get("/v0/groups/"))
     assert ("second_factor.demanded", str(signed_in.pk), "/v0/groups/") in [
