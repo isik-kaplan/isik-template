@@ -250,6 +250,27 @@ def test_the_persons_own_changes_name_nobody_from_support(client, signed_in):
 
 
 @pytest.mark.django_db
+def test_the_hint_cookie_lives_where_the_session_does(client, settings, proven, bob):
+    """The web reads it on every host the session reaches, so it shares the session cookie's domain."""
+    settings.SESSION_COOKIE_DOMAIN = ".example.test"
+    settings.SESSION_COOKIE_SECURE = True
+
+    hint = _impersonate(client, bob).cookies[HINT_COOKIE]
+    cleared = client.delete(STOP).cookies[HINT_COOKIE]
+
+    assert (hint["domain"], hint["secure"], hint["samesite"]) == (".example.test", True, "Lax")
+    assert (cleared.value, cleared["domain"]) == ("", ".example.test")
+
+
+@pytest.mark.django_db
+def test_starting_needs_a_person_to_sign_in_as(client, proven):
+    response = client.post(START, {"user": "nobody"}, content_type="application/json")
+
+    assert response.status_code == 400
+    assert not SupportSession.objects.exists()
+
+
+@pytest.mark.django_db
 def test_support_may_not_do_what_asks_for_proof_meanwhile(client, proven, bob, headless):
     _impersonate(client, bob)
 
