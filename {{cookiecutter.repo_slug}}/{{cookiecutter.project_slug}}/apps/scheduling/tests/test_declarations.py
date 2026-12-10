@@ -75,3 +75,20 @@ def test_a_housekeeping_task_is_declared_only_while_its_feature_is_on(
     declare_switched_tasks(monkeypatch, settings, oauth_provider_mode=oauth_provider_mode, signup_open=signup_open)
 
     assert {"clear_expired_tokens", "remove_unverified_accounts"} & set(declared_tasks()) == declared
+
+
+def test_the_second_factor_reminders_go_daily_at_nine_once_a_start_date_is_set(monkeypatch, settings):
+    settings.MFA_ENABLED = True
+    settings.MFA_REQUIRED_FROM = "2030-06-01"
+    declare_switched_tasks(monkeypatch, settings, oauth_provider_mode="off", signup_open=False)
+
+    task = declared_tasks()["remind_of_second_factor"]
+    assert (task.task, task.crontab, task.staff_may, task.on_restart, str(task.title), str(task.description)) == (
+        "remind_of_second_factor",
+        "0 9 * * *",
+        StaffMay.VIEW | StaffMay.PAUSE | StaffMay.RUN_NOW | StaffMay.RESCHEDULE,
+        Source.DATABASE,
+        "Remind people to set up two-factor",
+        "Tells everybody who will need two-factor authentication from MFA__REQUIRED_FROM and has none yet: "
+        "once when it starts to cover them, a week before, and the day before.",
+    )
