@@ -24,6 +24,7 @@ case "$app" in
     xcrun simctl spawn "$device" defaults write com.apple.keyboard.preferences DidShowGestureKeyboardIntroduction -bool YES
     ;;
 esac
+run() {
 maestro ${DEVICE:+--device "$DEVICE"} test "$here" \
   -e SUPERUSER_EMAIL="$(value EMAIL)" \
   -e SUPERUSER_PASSWORD="$(value PASSWORD)" \
@@ -33,3 +34,15 @@ maestro ${DEVICE:+--device "$DEVICE"} test "$here" \
   -e SMS="${SMS:-http://127.0.0.1:8026}" \
 {%- endif %}
   --format junit --output "$here/report.xml"
+}
+# A CI simulator now and then never brings Maestro's driver up, and no flow runs at all: that alone is tried again.
+log="$here/.native/maestro.log"
+mkdir -p "$here/.native"
+if run >"$log" 2>&1; then
+  cat "$log"
+  exit 0
+fi
+cat "$log"
+grep -q "driver not ready in time" "$log" || exit 1
+echo "Maestro's driver did not start; trying once more."
+run
