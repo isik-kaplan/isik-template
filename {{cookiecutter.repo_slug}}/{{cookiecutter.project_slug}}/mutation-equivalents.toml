@@ -321,3 +321,20 @@ is the same without it."""
 reason = """select_related(None) instead of select_related("owner"). Each endpoint's owner then arrives in
 one more query apiece rather than with the page; the owner shown is the same."""
 {%- endif %}
+{%- if cookiecutter.impersonation != "excluded" %}
+
+["apps.users.history_actor.xǁSupportActorSerializerǁget_support_by__mutmut__45782ef83f58"]
+reason = """Keys the support names cached in the serializer context under "XXsupport_namesXX" instead of "support_names".
+The key is written and read only here, so the cache holds the same names under either key and every row
+gets the same answer."""
+
+["apps.users.history_actor.xǁSupportActorSerializerǁget_support_by__mutmut__ba2127412169"]
+reason = """Keys the support names cached in the serializer context under "SUPPORT_NAMES" instead of "support_names".
+The key is written and read only here, so the cache holds the same names under either key and every row
+gets the same answer."""
+
+["apps.users.history_actor.xǁSupportActorSerializerǁget_support_by__mutmut__c76e9b4d5e7e"]
+reason = """Keys the support names cached in the serializer context under None instead of "support_names".
+The key is written and read only here, so the cache holds the same names under either key and every row
+gets the same answer."""
+{%- endif %}
