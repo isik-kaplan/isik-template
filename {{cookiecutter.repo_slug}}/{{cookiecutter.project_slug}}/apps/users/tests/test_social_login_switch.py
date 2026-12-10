@@ -14,7 +14,10 @@ def test_signing_in_only_through_providers_refuses_to_start_with_social_login_of
     with pytest.raises(ImproperlyConfigured) as error:
         social_login_only(True, ["google"], debug=debug, enabled=False)
 
-    assert str(error.value).startswith("SOCIAL_LOGIN__ONLY needs SOCIAL_LOGIN__ENABLED on")
+    assert str(error.value) == (
+        "SOCIAL_LOGIN__ONLY needs SOCIAL_LOGIN__ENABLED on: passwords are off, so nobody could sign in. "
+        "Turn SOCIAL_LOGIN__ENABLED on, or SOCIAL_LOGIN__ONLY off."
+    )
 
 
 def test_passwords_stay_on_with_social_login_off():
