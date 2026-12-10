@@ -297,6 +297,16 @@ never the URL captures, so the upload is the same without them."""
 reason = """Drops *args from super().initial(request, *args, **kwargs). A router hands a view its URL
 captures, the format suffix among them, as keyword arguments only, so args is always empty and the call
 is the same without it."""
+
+["apps.users.api.viewsets.personal_access_token.xǁPersonalAccessTokenViewSetǁinitial__mutmut__640fe4c87393"]
+reason = """Drops *args from super().initial(request, *args, **kwargs). A router hands a view its URL
+captures, the format suffix among them, as keyword arguments only, so args is always empty and the call
+is the same without it."""
+
+["apps.users.api.viewsets.personal_access_token.xǁPersonalAccessTokenViewSetǁinitial__mutmut__ee94b063b1ed"]
+reason = """Drops **kwargs from super().initial(request, *args, **kwargs). DRF's initial() passes them only
+to determine_version(), and with no versioning class configured that returns no version whatever it is
+given, so the request is handled the same."""
 {%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
 
@@ -322,6 +332,10 @@ reason = """select_related(None) instead of select_related("owner"). Each endpoi
 one more query apiece rather than with the page; the owner shown is the same."""
 {%- endif %}
 {%- if cookiecutter.impersonation != "excluded" %}
+
+["apps.users.api.viewsets.staff_support_session.xǁStaffSupportSessionViewSetǁget_queryset__mutmut__5af6b2ab9ad1"]
+reason = """select_related(None) instead of select_related("user"). Each session's person then arrives in
+one more query apiece rather than with the page; the person shown is the same."""
 
 ["apps.users.history_actor.xǁSupportActorSerializerǁget_support_by__mutmut__45782ef83f58"]
 reason = """Keys the support names cached in the serializer context under "XXsupport_namesXX" instead of "support_names".
