@@ -303,6 +303,8 @@ def test_a_reset_deletes_every_factor_only_for_a_proven_manager_of_somebody_else
 @pytest.mark.django_db
 # Somebody reminded, every run: one draw in eight.
 @example(schedule=[30, 7, 1], has=False, active=True, enabled=True)
+# Run again within a stage already sent, every run.
+@example(schedule=[30, 20], has=False, active=True, enabled=True)
 @given(
     schedule=st.lists(st.integers(1, 40), min_size=1, max_size=6),
     has=st.booleans(),
