@@ -21,6 +21,26 @@ process.env.{{ cookiecutter.config_prefix }}__SOCIAL_LOGIN__ONLY = 'false'
 process.env.{{ cookiecutter.config_prefix }}__SOCIAL_LOGIN__ENABLED = 'true'
 
 {% endif -%}
+// Every feature switch on, whatever the environment holds, as the backend's tests have them: a project generated with
+// one off still has its code, which these properties reach. A test of one off mocks the config.
+{% if cookiecutter.legal_documents not in ("none", "excluded") -%}
+process.env.{{ cookiecutter.config_prefix }}__LEGAL_DOCUMENTS__ENABLED = 'true'
+{% endif -%}
+{% if cookiecutter.__attachments != "excluded" -%}
+process.env.{{ cookiecutter.config_prefix }}__ATTACHMENTS__ENABLED = 'true'
+{% endif -%}
+{% if cookiecutter.personal_access_tokens != "excluded" -%}
+process.env.{{ cookiecutter.config_prefix }}__PERSONAL_ACCESS_TOKENS__ENABLED = 'true'
+{% endif -%}
+{% if cookiecutter.impersonation != "excluded" -%}
+process.env.{{ cookiecutter.config_prefix }}__IMPERSONATION__ENABLED = 'true'
+{% endif -%}
+{% if cookiecutter.webhooks != "excluded" -%}
+process.env.{{ cookiecutter.config_prefix }}__WEBHOOKS__ENABLED = 'true'
+{% endif -%}
+{% if cookiecutter.phone != "excluded" -%}
+process.env.{{ cookiecutter.config_prefix }}__ACCOUNTS__PHONE__ENABLED = 'true'
+{% endif %}
 // With globals: false testing-library's auto-cleanup never registers. Once per property, not per example.
 afterEach(() => {
   cleanup()
