@@ -130,6 +130,21 @@ describe('CONFIG (public)', () => {
     vi.resetModules()
   })
 {%- endif %}
+{%- if cookiecutter.__attachments != "excluded" %}
+
+  it('starts attachments {{ cookiecutter.__attachments }}, as the project was made, and reads them switched from their own variable', async () => {
+    vi.stubEnv('{{ cookiecutter.config_prefix }}__DOMAIN', 'example.test')
+    vi.resetModules()
+    expect((await import('@/config/public')).CONFIG.ATTACHMENTS.ENABLED).toBe({{ "true" if cookiecutter.__attachments == "on" else "false" }})
+
+    vi.stubEnv('{{ cookiecutter.config_prefix }}__ATTACHMENTS__ENABLED', '{{ "false" if cookiecutter.__attachments == "on" else "true" }}')
+    vi.resetModules()
+    expect((await import('@/config/public')).CONFIG.ATTACHMENTS.ENABLED).toBe({{ "false" if cookiecutter.__attachments == "on" else "true" }})
+
+    vi.unstubAllEnvs()
+    vi.resetModules()
+  })
+{%- endif %}
 {%- if cookiecutter.impersonation != "excluded" %}
 
   it('starts impersonation {{ "on" if cookiecutter.impersonation == "on" else "off" }}, as the project was made, and reads it switched from its own variable', async () => {
