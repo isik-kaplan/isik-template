@@ -88,4 +88,6 @@ def test_each_gated_route_sits_where_allauth_put_it_and_keeps_its_settings_gate(
     ]
 
     assert gated == [(route, [flag for flag in flags if vars(served[route]).get(flag)]) for route, _ in gated]
+{%- if cookiecutter.phone != "excluded" or cookiecutter.social_login != "excluded" %}
     assert any(gates for _, gates in gated)
+{%- endif %}

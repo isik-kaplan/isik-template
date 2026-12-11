@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 import yaml
 from allauth.headless import urls as allauth_urls
+from allauth.headless.base.views import ConfigView
 from allauth.headless.constants import Client
 from allauth.headless.spec.internal import schema
 from django.conf import settings
@@ -80,22 +81,19 @@ def test_the_phone_page_answers_with_the_number_on_the_account(client, signed_in
 {%- endif %}
 
 
-def _view(request):
-    return ("answered", request)
-
-
 def test_a_nested_tree_keeps_where_it_was_mounted_and_its_ungated_routes_as_they_were():
     """Called here rather than read off the routes the project mounted: those were built at import, before any
     test could change what builds them."""
+    view = ConfigView.as_view()
     nested = URLResolver(
         RoutePattern("inner/"),
         [
-            path("phone", _view, name="manage_phone"),
+            path("phone", view, name="manage_phone"),
 {%- if cookiecutter.social_login != "excluded" %}
-            path("signup", _view, name="signup"),
-            path("providers", _view, name="manage_providers"),
+            path("signup", view, name="signup"),
+            path("providers", view, name="manage_providers"),
 {%- endif %}
-            path("email", _view, name="manage_email"),
+            path("email", view, name="manage_email"),
         ],
         {"client": "browser"},
         "inner_app",
@@ -107,7 +105,7 @@ def test_a_nested_tree_keeps_where_it_was_mounted_and_its_ungated_routes_as_they
 
     assert (str(kept.pattern), kept.default_kwargs) == ("inner/", {"client": "browser"})
     assert (kept.app_name, kept.namespace) == ("inner_app", "inner_namespace")
-    assert routes["manage_email"] is _view
+    assert routes["manage_email"] is view
 {%- if cookiecutter.phone == "excluded" %}
     assert "manage_phone" not in routes
 {%- else %}
@@ -118,6 +116,10 @@ def test_a_nested_tree_keeps_where_it_was_mounted_and_its_ungated_routes_as_they
     assert routes["manage_providers"].needs_social_login is True
 {%- endif %}
 {%- if cookiecutter.phone != "excluded" or cookiecutter.social_login != "excluded" %}
+
+
+def _view(request):
+    return ("answered", request)
 
 
 @pytest.mark.parametrize(
