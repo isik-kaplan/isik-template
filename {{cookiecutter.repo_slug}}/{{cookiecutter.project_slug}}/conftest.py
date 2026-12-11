@@ -171,6 +171,22 @@ def _legal_documents_on():
 def legal_documents_off(settings):
     settings.LEGAL_DOCUMENTS_ENABLED = False
 {%- endif %}
+{%- if cookiecutter.__attachments != "excluded" %}
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _attachments_on():
+    """Whatever ATTACHMENTS__ENABLED the environment holds: a test of them off asks for the fixture below."""
+    from django.test import override_settings
+
+    with override_settings(ATTACHMENTS_ENABLED=True):
+        yield
+
+
+@pytest.fixture
+def attachments_off(settings):
+    settings.ATTACHMENTS_ENABLED = False
+{%- endif %}
 {%- if cookiecutter.impersonation != "excluded" %}
 
 

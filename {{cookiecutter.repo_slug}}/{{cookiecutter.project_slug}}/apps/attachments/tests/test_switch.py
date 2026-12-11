@@ -9,16 +9,12 @@ from conftest import declare_switched_tasks
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("route", ["attachments:attachments-list", "attachments:attachment-libraries-list"])
-def test_nothing_of_the_attachments_answers_while_they_are_off(client, writer, settings, route):
-    settings.ATTACHMENTS_ENABLED = False
-
+def test_nothing_of_the_attachments_answers_while_they_are_off(client, writer, attachments_off, route):
     assert client.get(api_path(route)).status_code == 404
 
 
 @pytest.mark.django_db
-def test_the_same_staff_read_them_while_they_are_on(client, writer, settings):
-    settings.ATTACHMENTS_ENABLED = True
-
+def test_the_same_staff_read_them_while_they_are_on(client, writer):
     assert client.get(api_path("attachments:attachment-libraries-list")).status_code == 200
 
 
