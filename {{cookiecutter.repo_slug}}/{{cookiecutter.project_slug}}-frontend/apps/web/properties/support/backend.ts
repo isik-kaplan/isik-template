@@ -417,7 +417,10 @@ const COLLECTIONS = [
  *  each page's full branches whatever the run's own draws. */
 export const FULL_WORLD: World = (() => {
   const drawn = fc.sample(world, { seed: 20261208, numRuns: 500 })
-  const full = drawn.find((w) => COLLECTIONS.every((name) => w[name].length > 0) && w.device !== null) ?? drawn[0]
+  // And a sign-in of support's in one of the person's sessions, so the list marks it.
+  const marked = (w: World) => w.supportSessions.some(({ session }) => w.authSessions.some(({ id }) => id === session))
+  const full =
+    drawn.find((w) => COLLECTIONS.every((name) => w[name].length > 0) && w.device !== null && marked(w)) ?? drawn[0]
   return { ...full, down: [] }
 })()
 
