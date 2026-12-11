@@ -1,7 +1,9 @@
 """The derivation itself: a warning-free document only shows the names are not wrong."""
 
 import pytest
+from django.apps import apps
 from django.conf import settings
+from isik.django.drf.spectacular import enum_name_overrides as with_generated_models
 
 from apps.common import enum_names
 
@@ -117,3 +119,14 @@ def test_ready_hands_the_names_to_drf_spectacular():
 
     assert enum_names.enum_name_overrides().items() <= overrides.items()
     assert overrides["UserLanguage"] == list(settings.LANGUAGES)
+
+
+def test_ready_names_the_overrides_in_the_setting_spectacular_reads(monkeypatch):
+    """Run again here: the run at startup happened before any test could change what it does."""
+    monkeypatch.setattr(settings, "SPECTACULAR_SETTINGS", {})
+
+    apps.get_app_config("core").ready()
+
+    assert dict(settings.SPECTACULAR_SETTINGS["ENUM_NAME_OVERRIDES"].items()) == dict(
+        with_generated_models(enum_names.enum_name_overrides()).items()
+    )
