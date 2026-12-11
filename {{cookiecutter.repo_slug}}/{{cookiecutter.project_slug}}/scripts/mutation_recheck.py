@@ -36,6 +36,13 @@ EXIT_STATUS = {0: SURVIVED, 1: KILLED, -signal.SIGXCPU: EXHAUSTED}
 CPU_GRACE = 10
 
 
+def rechecked(in_tree, equivalents, exemptions):
+    """The registered mutants this tree holds, less those with `verified_by`: their test asserts the reason on
+    every push, and a middleware's traced set is most of the suite, so re-running them costs a whole suite each."""
+    verified = {name for name, entry in equivalents.items() if entry.get("verified_by")}
+    return skipped(in_tree, equivalents, exemptions) - verified
+
+
 def read_ledger(path=LEDGER):
     """What the last complete pass proved, or None when there is nothing this can read."""
     path = Path(path)
@@ -48,7 +55,7 @@ def read_ledger(path=LEDGER):
 def plan(entries, stats, current, stored):
     """`(work, trusted)`: the tests each entry must run against, and the entries nothing reaches.
 
-    An entry with no record has never been proven here, so it pays its whole traced set, `verified_by` or not.
+    An entry with no record has never been proven here, so it pays its whole traced set.
     """
     traced_by = stats.get("tests_by_mangled_function_name", {})
     hashes_by = stats.get("function_hashes", {})
@@ -142,7 +149,7 @@ def main(argv=None):
         return 2
 
     stats = json.loads(STATS.read_text())
-    entries = skipped(set(verdicts(TREE)), load_equivalents(), load_exemptions())
+    entries = rechecked(set(verdicts(TREE)), load_equivalents(), load_exemptions())
     current = _hashes(ROOT, WATCHED)
     stored = read_ledger(LEDGER)
 

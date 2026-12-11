@@ -89,3 +89,11 @@ def test_a_mutant_gets_the_cpu_mutmut_would_give_it(tmp_path):
     (tmp_path / "pyproject.toml").write_text("[tool.mutmut]\ntimeout_constant = 1.0\ntimeout_multiplier = 3.0\n")
 
     assert mutation_recheck.budget([TEST_A, TEST_B], _stats(), root=tmp_path) == 18.0
+
+
+def test_an_entry_whose_test_asserts_its_reason_is_left_to_that_test():
+    """A middleware's mutant is reached by most of the suite, so re-running it costs a whole suite."""
+    verified, plain, unregistered = NAME, "apps.m.x_f__mutmut__ba9876543210", "apps.m.x_g__mutmut__aaaaaaaaaaaa"
+    equivalents = {verified: {"reason": "r", "verified_by": "a.py::test_b"}, plain: {"reason": "r"}}
+
+    assert mutation_recheck.rechecked({verified, plain, unregistered}, equivalents, {}) == {plain}
