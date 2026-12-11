@@ -53,11 +53,14 @@ def test_unending_is_a_column_and_not_alive():
     assert "unending" not in check_mutants.ALIVE
 
 
+REASON = 'reason = "' + "a reason long enough to count as an actual explanation" + '"\n'
+
+
 @pytest.fixture
 def registries(tmp_path):
     equivalents, exemptions = tmp_path / "mutation-equivalents.toml", tmp_path / "mutation-exemptions.toml"
-    equivalents.write_text('["m.x_one__mutmut_1"]\nreason = "r"\n')
-    exemptions.write_text('["m.x_whole"]\nreason = "r"\n')
+    equivalents.write_text(f'["m.x_one__mutmut__0123456789ab"]\n{REASON}')
+    exemptions.write_text(f'["m.x_whole"]\n{REASON}')
     return equivalents, exemptions
 
 
@@ -71,19 +74,19 @@ def _hold(tree, **codes):
     (tree / "m/mod.py.meta").write_text(json.dumps({"exit_code_by_key": codes}))
 
 
-def test_the_tree_names_what_was_never_answered_less_the_registry_and_what_was_settled_elsewhere(tree, registries):
+def test_the_tree_names_what_was_never_answered_less_the_registry(tree, registries):
     _hold(
         tree,
         **{
             "m.x_dead__mutmut_1": 1,
             "m.x_lost__mutmut_1": None,
             "m.x_later__mutmut_1": None,
-            "m.x_one__mutmut_1": None,
+            "m.x_one__mutmut__0123456789ab": None,
             "m.x_whole__mutmut_3": None,
         },
     )
 
-    assert check_mutants.unanswered(tree, *registries, {"m.x_later__mutmut_1": "killed"}) == ["m.x_lost__mutmut_1"]
+    assert check_mutants.unanswered(tree, *registries) == ["m.x_later__mutmut_1", "m.x_lost__mutmut_1"]
 
 
 @pytest.fixture
@@ -139,27 +142,29 @@ def test_with_the_tree_on_disk_the_missing_are_named_instead(run, tree, capsys):
     assert "checked 1 of 3" not in printed
 
 
-def test_a_registry_mutant_phase_one_skipped_is_not_missing(run, tree, capsys):
+def test_a_registry_mutant_the_run_skipped_is_not_missing(run, tree, capsys):
     _hold(tree, **{"m.x_dead__mutmut_1": 1, "m.x_whole__mutmut_1": None})
 
-    assert run({"total": 2, "killed": 1, "not_checked": 1}, tree=tree, extra=["--phase-one"]) == 0
-    assert capsys.readouterr().out.endswith("0 mutant(s) for phase two to settle\n")
+    assert run({"total": 2, "killed": 1, "not_checked": 1}, tree=tree) == 0
+    assert capsys.readouterr().out.endswith("no surviving mutants\n")
 
 
-def test_a_mutant_phase_two_settled_is_not_missing(run, tree, tmp_path, capsys):
-    _hold(tree, **{"m.x_dead__mutmut_1": 1, "m.x_later__mutmut_1": None})
-    report = tmp_path / "confirmed.json"
-    report.write_text(json.dumps({"m.x_later__mutmut_1": {"verdict": "killed"}}))
+def test_a_survivor_fails_the_run_and_is_named_from_the_tree(run, tree, capsys):
+    """There is no later pass to hand it to: one the run left alive is a test to write or an entry to register."""
+    _hold(tree, **{"m.x_dead__mutmut_1": 1, "m.x_kept__mutmut_1": 0})
 
-    assert run({"total": 2, "killed": 1, "not_checked": 1}, tree=tree, extra=["--confirmed", str(report)]) == 0
-    assert capsys.readouterr().out.endswith("no surviving mutants (1 confirmed against the whole suite)\n")
+    assert run({"total": 2, "killed": 1, "survived": 1}, tree=tree) == 1
+    printed = capsys.readouterr().out
+    assert "1 mutant(s) survived the suite:\n  m.x_kept__mutmut_1\n" in printed
+    assert "m.x_dead__mutmut_1" not in printed
 
 
-def test_a_missing_phase_two_report_settles_nothing(run, tree, tmp_path, capsys):
-    _hold(tree, **{"m.x_later__mutmut_1": None})
+def test_a_registry_entry_without_a_reason_fails_the_gate(run, tree, registries):
+    registries[0].write_text('["m.x_one__mutmut__0123456789ab"]\nreason = "equivalent"\n')
+    _hold(tree, **{"m.x_dead__mutmut_1": 1, "m.x_one__mutmut__0123456789ab": None})
 
-    assert run({"total": 1, "survived": 1}, tree=tree, extra=["--confirmed", str(tmp_path / "absent.json")]) == 1
-    assert "m.x_later__mutmut_1" in capsys.readouterr().out
+    with pytest.raises(SystemExit, match="needs a reason"):
+        run({"total": 2, "killed": 1, "not_checked": 1}, tree=tree)
 
 
 def test_a_run_that_answered_nothing_is_said_once(run, tree, capsys):

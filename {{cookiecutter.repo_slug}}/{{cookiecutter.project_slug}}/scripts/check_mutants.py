@@ -1,6 +1,7 @@
-"""Fail the build unless every mutant is accounted for; `mutmut run` exits 0 regardless.
+"""Fail the build unless every mutant is killed or registered; `mutmut run` exits 0 regardless.
 
-Guards against results that look clean but are not (stale tree, suite that failed to collect).
+One pass decides: a mutant the run left alive is a test to write or an entry to register. Also guards
+against results that look clean but are not (stale tree, suite that failed to collect).
 """
 
 import argparse
@@ -11,7 +12,8 @@ from pathlib import Path
 
 import tomllib
 
-from scripts.mutation_cache import verdicts
+from scripts.mutation_cache import STATUS_BY_EXIT_CODE, verdicts
+from scripts.mutation_queue import function_of, load_equivalents, load_exemptions
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -100,10 +102,20 @@ def unfinished(stats):
     return missing if total and missing > 0 else 0
 
 
-def unanswered(tree, equivalents, exemptions, settled_elsewhere=()):
-    """Mutants the tree holds no verdict for, less the registry's, which phase one skips by design."""
-    names = {name for name, code in verdicts(tree).items() if code is None} - set(settled_elsewhere)
+def unanswered(tree, equivalents, exemptions):
+    """Mutants the tree holds no verdict for, less the registry's, which the run skips by design."""
+    names = {name for name, code in verdicts(tree).items() if code is None}
     return sorted(names - exempt(equivalents, exemptions, names))
+
+
+def alive(tree):
+    """The mutants the run left alive, by name, read from the tree's own sidecars."""
+    statuses = {status.replace(" ", "_") for status in ALIVE}
+    return sorted(
+        name
+        for name, code in verdicts(tree).items()
+        if code is not None and STATUS_BY_EXIT_CODE.get(code, "suspicious").replace(" ", "_") in statuses
+    )
 
 
 def killed_by_one_test(path):
@@ -125,14 +137,6 @@ def killed_by_one_test(path):
     )
 
 
-def confirmed(path):
-    """`confirm_survivors.py`'s verdicts, or None. `error` is unsettled: a broken database fails the same way."""
-    path = Path(path)
-    if not path.exists():
-        return None
-    return {name: entry["verdict"] for name, entry in json.loads(path.read_text()).items()}
-
-
 def cost_of(stats_path, names):
     """Seconds and suite share each survivor costs: a survivor runs its whole traced test set."""
     path = Path(stats_path)
@@ -143,7 +147,7 @@ def cost_of(stats_path, names):
     suite = sum(durations.values()) or 1.0
     priced = {}
     for name in names:
-        function = name.rpartition("__mutmut_")[0] or name
+        function = function_of(name)
         seconds = sum(durations.get(test, 0.0) for test in tests.get(function, ()))
         priced[name] = (seconds, seconds / suite * 100)
     return priced
@@ -151,9 +155,8 @@ def cost_of(stats_path, names):
 
 def exempt(equivalents, exemptions, names):
     """Which of `names` either registry records as unkillable."""
-    single = set(tomllib.loads(Path(equivalents).read_text())) if Path(equivalents).exists() else set()
-    whole = set(tomllib.loads(Path(exemptions).read_text())) if Path(exemptions).exists() else set()
-    return {name for name in names if name in single or (name.rpartition("__mutmut_")[0] or name) in whole}
+    single, whole = set(load_equivalents(Path(equivalents))), set(load_exemptions(Path(exemptions)))
+    return {name for name in names if name in single or function_of(name) in whole}
 
 
 def read(path):
@@ -192,30 +195,20 @@ def main(argv=None):
     parser.add_argument("paths", nargs="*", help="stats files, or directories to search for them")
     parser.add_argument("--label", help="name for a single file's row")
     parser.add_argument("--summary", help="also append the table here (GITHUB_STEP_SUMMARY)")
-    parser.add_argument(
-        "--phase-one",
-        action="store_true",
-        help="report mutants left alive without failing on them - phase two settles those."
-        " The false-green guards still apply.",
-    )
     parser.add_argument("--tree", default=DEFAULT_TREE, help="the tree the results must belong to")
     parser.add_argument("--stats", default="mutants/mutmut-stats.json", help="the map, for pricing what survived")
     parser.add_argument(
         "--kills", default="mutants/mutmut-mutants.jsonl", help="the per-mutant log, for judging what did the killing"
     )
-    parser.add_argument("--confirmed", help="confirm_survivors.py's report, which is the verdict")
-    parser.add_argument(
-        "--queue", help="the queue that report must cover, so a mutant it never ran cannot pass as absent"
-    )
     parser.add_argument(
         "--equivalents",
         default=str(ROOT / "mutation-equivalents.toml"),
-        help="single mutants phase two skips, which are absent from its report by design",
+        help="single mutants the run skips, which have no verdict by design",
     )
     parser.add_argument(
         "--exemptions",
         default=str(ROOT / "mutation-exemptions.toml"),
-        help="whole functions phase two skips, for the same reason",
+        help="whole functions the run skips, for the same reason",
     )
     options = parser.parse_args(argv)
 
@@ -253,8 +246,7 @@ def main(argv=None):
             )
 
     if names_them_itself and not unrun(rows[0][1]):
-        settled = (confirmed(options.confirmed) or {}) if options.confirmed else {}
-        missing = unanswered(options.tree, options.equivalents, options.exemptions, settled)
+        missing = unanswered(options.tree, options.equivalents, options.exemptions)
         if missing:
             problems.append(
                 f"{len(missing):,} mutant(s) were never answered about, so this run's silence is not a pass: "
@@ -272,57 +264,23 @@ def main(argv=None):
         return 1
 
     total_alive = sum(alive_in(stats) for _, stats in rows)
-    if options.phase_one:
-        print(f"\n{total_alive:,} mutant(s) for phase two to settle")
-        return 0
-
-    verdicts = confirmed(options.confirmed) if options.confirmed else None
-    if verdicts is None:
-        if total_alive:
-            print(f"\n{total_alive:,} mutant(s) still alive, and no phase-two report to settle them.")
-            return 1
+    if not total_alive:
         print("\nno surviving mutants")
         return 0
-
-    # Without the queue, a report missing mutants reads as complete.
-    if options.queue:
-        queued = {
-            line.rpartition(": ")[0].strip() or line.strip()
-            for line in Path(options.queue).read_text().splitlines()
-            if line.strip()
-        }
-        # Exempt mutants are legitimately absent.
-        missing = sorted(queued - set(verdicts) - exempt(options.equivalents, options.exemptions, queued))
-        if missing:
-            print(f"\n{len(missing):,} of {len(queued):,} queued mutant(s) have no verdict at all:")
-            for name in missing[:20]:
-                print(f"  {name}")
-            return 1
-
-    survivors = sorted(name for name, verdict in verdicts.items() if verdict == "survived")
-    unsettled = sorted(name for name, verdict in verdicts.items() if verdict not in ("killed", "survived"))
-    if unsettled:
-        print(f"\n{len(unsettled):,} mutant(s) reached no verdict in phase two:")
-        for name in unsettled[:20]:
-            print(f"  {verdicts[name]:9} {name}")
-        return 1
-    if survivors:
-        priced = cost_of(options.stats, survivors)
-        print(f"\n{len(survivors):,} mutant(s) survived the whole suite:")
-        for name in sorted(survivors, key=lambda n: -priced.get(n, (0, 0))[0]):
-            seconds, share = priced.get(name, (0.0, 0.0))
-            print(f"  {seconds / 60:5.1f}m of the suite ({share:4.1f}%)  {name}" if seconds else f"  {name}")
-        billed = sum(seconds for seconds, _ in priced.values())
-        if billed:
-            print(f"\n  these survivors are what the run spent {billed / 60:.0f} traced minutes on")
-        print(
-            "\nEither add a test that kills it, or record it in mutation-equivalents.toml with a reason"
-            " for why no test can."
-        )
-        return 1
-
-    print(f"\nno surviving mutants ({len(verdicts):,} confirmed against the whole suite)")
-    return 0
+    survivors = alive(options.tree) if names_them_itself else []
+    print(f"\n{total_alive:,} mutant(s) survived the suite:")
+    priced = cost_of(options.stats, survivors)
+    for name in sorted(survivors, key=lambda n: -priced.get(n, (0, 0))[0]):
+        seconds, share = priced.get(name, (0.0, 0.0))
+        print(f"  {seconds / 60:5.1f}m of the suite ({share:4.1f}%)  {name}" if seconds else f"  {name}")
+    billed = sum(seconds for seconds, _ in priced.values())
+    if billed:
+        print(f"\n  these survivors are what the run spent {billed / 60:.0f} traced minutes on")
+    print(
+        "\nEither add a test that kills it, or record it in mutation-equivalents.toml with a reason"
+        " for why no test can. Code that runs once, at import or startup, is killed by a test that calls it."
+    )
+    return 1
 
 
 if __name__ == "__main__":

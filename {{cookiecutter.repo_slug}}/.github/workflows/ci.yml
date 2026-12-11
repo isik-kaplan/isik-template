@@ -175,7 +175,7 @@ jobs:
       - name: Compile the locale catalogs
         run: docker compose run --rm --no-deps backend python manage.py compilemessages -i .venv -i mutants
 {%- endif %}
-      # First: the phases below only notice stale entries the tree still holds.
+      # First: the steps below only notice stale entries the tree still holds.
       - name: Check every registry entry names a mutant that still exists
         run: docker compose run --rm --no-deps backend python -m scripts.toolbox.check_exemption_keys
 
@@ -217,13 +217,12 @@ jobs:
           echo "MUTMUT_DB_TEMPLATE=$template" >> "$GITHUB_ENV"
 
       # Hashing can't see a test that fails only inside the rewritten tree, so the suite runs there once.
-      # PY_IGNORE_IMPORTMISMATCH: pytest-django re-adds the checkout root, colliding on the settings module.
       - name: Build the tree and run the suite in it once
         run: |
           docker compose run --rm --no-deps backend python scripts/mutation_run.py --build-tree
           docker compose run --rm -w /{{ cookiecutter.project_slug }}/mutants \
             -e MUTMUT_DB_SUFFIX=cleanpass -e MUTMUT_DB_TEMPLATE={{ '${{' }} env.MUTMUT_DB_TEMPLATE {{ '}}' }} \
-            -e PY_IGNORE_IMPORTMISMATCH=1 backend python -m pytest --no-cov
+            backend python -m pytest --no-cov
 
       # After the tree is built, which is when mutmut re-keys each verdict to the current source.
       - name: Forget what a changed test decided
@@ -231,15 +230,15 @@ jobs:
 
       # --max-children 1: parallel children share one test database and fail each other, reading as kills.
       # The queue skips registry mutants; the re-check step below settles them.
-      - name: Phase one
+      - name: Run every mutant the queue still holds
         run: |
           docker compose run --rm --no-deps backend python -m scripts.mutation_queue --run \
             > {{ cookiecutter.project_slug }}/queue.txt
           wc -l < {{ cookiecutter.project_slug }}/queue.txt
           if [ ! -s {{ cookiecutter.project_slug }}/queue.txt ]; then
-            echo "every mutant is exempt or already answered; phase one has nothing to run"; exit 0
+            echo "every mutant is exempt or already answered; nothing to run"; exit 0
           fi
-          docker compose run --rm -e MUTMUT_DB_SUFFIX=phaseone \
+          docker compose run --rm -e MUTMUT_DB_SUFFIX=run \
             -e MUTMUT_DB_TEMPLATE={{ '${{' }} env.MUTMUT_DB_TEMPLATE {{ '}}' }} backend \
             sh -c 'xargs -d "\n" python scripts/mutation_run.py --max-children 1 < queue.txt'
 
@@ -253,35 +252,11 @@ jobs:
         if: always()
         run: docker compose run --rm --no-deps backend python -m scripts.mutation_cache restate
 
-      # Survivors are only candidates here; this fails on a stale tree or a run that tested nothing.
-      - name: Check phase one ran
-        if: always()
-        run: docker compose run --rm --no-deps backend python -m scripts.check_mutants --phase-one
-
-      - name: Collect the unsettled ones
-        if: always()
-        run: |
-          # `|| true`: grep exits 1 when every mutant settled. "no tests" counts: nothing ran it.
-          docker compose run --rm backend sh -c \
-            'python -m mutmut results | { grep -E ": (survived|timeout|not checked|no tests)$" || true; } \
-            | sed "s/^ *//"' > {{ cookiecutter.project_slug }}/unsettled.txt
-          wc -l {{ cookiecutter.project_slug }}/unsettled.txt
-
-      # A fresh process per mutant also reaches import-time code. --jobs 2 for a two-core runner; no xdist,
-      # which confirm_survivors.py refuses since it defeats pytest-django's transaction test ordering.
-      - name: Phase two
-        if: always()
-        run: |
-          docker compose run --rm -e MUTMUT_DB_TEMPLATE={{ '${{' }} env.MUTMUT_DB_TEMPLATE {{ '}}' }} backend \
-            python -m scripts.confirm_survivors --queue unsettled.txt --jobs 2
-
-      # --queue: a mutant phase two never reached is absent from the report, not unsettled. --summary goes
+      # One pass decides: a survivor fails here. So does a stale tree or a run that tested nothing. --summary goes
       # inside the bind mount because $GITHUB_STEP_SUMMARY does not exist in the container.
-      - name: Check phase two settled everything
+      - name: Every mutant is killed or registered
         if: always()
-        run: |
-          docker compose run --rm --no-deps backend python -m scripts.check_mutants \
-            --confirmed mutants/mutmut-confirmed.json --queue unsettled.txt --summary mutants/summary.md
+        run: docker compose run --rm --no-deps backend python -m scripts.check_mutants --summary mutants/summary.md
 
       # A question, not a gate: case-only spellings of one literal that got different verdicts.
       - name: Ask whether two spellings of one literal agree

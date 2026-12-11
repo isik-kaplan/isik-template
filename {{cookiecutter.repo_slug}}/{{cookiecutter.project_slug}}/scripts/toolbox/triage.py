@@ -1,27 +1,34 @@
 """Turn a survivor list into work: registries subtracted, grouped by file, worst first.
 
-python -m scripts.toolbox.triage mutants/mutmut-confirmed.json
-python -m scripts.toolbox.triage unsettled.txt --diffs
+python -m mutmut results > results.txt
+python -m scripts.toolbox.triage results.txt --diffs
 """
 
 import argparse
-import json
 import sys
 from pathlib import Path
 
 from scripts.toolbox.generated import diff_of, is_registered, registered, source_of
 
 
+# What `mutmut results` calls a mutant the run left alive; a bare name counts as one too.
+ALIVE = {"survived", "suspicious", "timeout", "no tests", "segfault"}
+
+
 def survivors_in(path):
-    text = Path(path).read_text()
-    if path.endswith(".json"):
-        return sorted(name for name, entry in json.loads(text).items() if entry.get("verdict") == "survived")
-    return sorted({line.rpartition(": ")[0].strip() or line.strip() for line in text.splitlines() if line.strip()})
+    names = set()
+    for line in Path(path).read_text().splitlines():
+        name, _, status = line.strip().rpartition(": ")
+        if not name:
+            name, status = line.strip(), "survived"
+        if name and status in ALIVE:
+            names.add(name)
+    return sorted(names)
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("report", help="unsettled.txt or mutants/mutmut-confirmed.json")
+    parser.add_argument("report", help="`mutmut results` output, or one mutant name per line")
     parser.add_argument("--diffs", action="store_true", help="print what each mutant changes")
     options = parser.parse_args(argv)
 

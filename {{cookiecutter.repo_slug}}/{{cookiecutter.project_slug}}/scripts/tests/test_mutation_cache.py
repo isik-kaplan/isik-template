@@ -369,12 +369,11 @@ def test_the_baseline_is_stamped_only_once_the_work_is_done(paths, monkeypatch):
     order = []
     monkeypatch.setattr(mutation_cache, "invalidate_verdicts_for", lambda *a, **k: order.append("verdicts") or 0)
     monkeypatch.setattr(mutation_cache, "prune_stats_map", lambda *a, **k: order.append("traces") or 0)
-    monkeypatch.setattr(mutation_cache, "forget_confirmed", lambda *a, **k: order.append("confirmed") or 0)
     monkeypatch.setattr(mutation_cache, "write_baseline", lambda *a, **k: order.append("baseline"))
 
     mutation_cache.invalidate_changed_tests(root=paths["root"], baseline=paths["baseline"])
 
-    assert order == ["verdicts", "traces", "confirmed", "baseline"]
+    assert order == ["verdicts", "traces", "baseline"]
 
 
 def test_the_whole_job_reports_what_it_did(paths):
@@ -635,7 +634,7 @@ def test_invalidate_reports_every_number(monkeypatch, capsys):
     monkeypatch.setattr(
         mutation_cache,
         "invalidate_changed_tests",
-        lambda *a, **k: {"changed": ["a.py", "b.py"], "verdicts": 7, "traces": 5, "confirmed": 4},
+        lambda *a, **k: {"changed": ["a.py", "b.py"], "verdicts": 7, "traces": 5},
     )
 
     assert mutation_cache.main(["invalidate"]) == 0
@@ -644,14 +643,13 @@ def test_invalidate_reports_every_number(monkeypatch, capsys):
     assert "2 watched file(s) changed" in out
     assert "7 verdict(s) cleared" in out
     assert "5 trace(s) dropped" in out
-    assert "4 phase two verdict(s) forgotten" in out
 
 
 def test_a_quiet_run_still_says_so(monkeypatch, capsys):
     monkeypatch.setattr(
         mutation_cache,
         "invalidate_changed_tests",
-        lambda *a, **k: {"changed": [], "verdicts": 0, "traces": 0, "confirmed": 0},
+        lambda *a, **k: {"changed": [], "verdicts": 0, "traces": 0},
     )
 
     mutation_cache.main(["invalidate"])
@@ -863,7 +861,7 @@ def test_the_command_reads_the_argument_it_was_given(monkeypatch, capsys):
 def test_the_job_names_each_answer(paths):
     result = mutation_cache.invalidate_changed_tests(root=paths["root"], baseline=paths["baseline"])
 
-    assert sorted(result) == ["changed", "confirmed", "traces", "verdicts"]
+    assert sorted(result) == ["changed", "traces", "verdicts"]
 
 
 def test_the_baseline_lands_beside_the_cache_it_describes(paths):
@@ -927,42 +925,6 @@ def test_the_changed_set_is_what_decides_what_is_cleared(paths):
         mutation_cache.invalidate_verdicts_for = original
 
     assert seen["changed"] == {f"{TEST_A}::test_a"}
-
-
-def _confirm(paths, **verdicts):
-    report = paths["tree"] / "mutmut-confirmed.json"
-    report.write_text(json.dumps({name: {"verdict": verdict} for name, verdict in verdicts.items()}))
-    return report
-
-
-def test_phase_two_forgets_everything_once_anything_changed(paths):
-    """Keyed by mutation, so an earlier commit's kill would read as this one's."""
-    report = _confirm(paths, a="killed", b="survived")
-
-    assert mutation_cache.forget_confirmed({TEST_A}, report) == 2
-    assert not report.exists()
-
-
-def test_phase_two_keeps_its_verdicts_when_nothing_changed(paths):
-    report = _confirm(paths, a="killed")
-
-    assert mutation_cache.forget_confirmed(set(), report) == 0
-    assert report.exists()
-
-
-def test_phase_two_with_no_report_has_nothing_to_forget(paths):
-    assert mutation_cache.forget_confirmed({TEST_A}, paths["tree"] / "mutmut-confirmed.json") == 0
-
-
-def test_the_whole_job_forgets_phase_two_in_the_tree_it_was_given(paths):
-    _stamp(paths)
-    report = _confirm(paths, a="killed")
-    (paths["root"] / TEST_A).write_text("def test_a():\n    assert True\n")
-
-    result = mutation_cache.invalidate_changed_tests(root=paths["root"], baseline=paths["baseline"])
-
-    assert result["confirmed"] == 1
-    assert not report.exists()
 
 
 def test_a_kill_is_pinned_to_the_test_the_order_plugin_logged(paths):

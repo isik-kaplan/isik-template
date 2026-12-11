@@ -6,8 +6,12 @@
 # "no test calls it" - checked by hand each time before an entry is added, by breaking the function
 # and watching a named test fail.
 #
-# A single mutant no test can kill (an equivalent mutant) belongs in mutation-equivalents.toml, keyed
-# by the mutation itself - scripts/confirm_survivors.py refuses a mutant name here.
+# Code that runs once - at import, in an app's ready(), behind a cache - is no reason for an entry: it
+# ran before the mutant was switched on, so a test that calls it again kills it. That is what every
+# entry this file once held turned out to need.
 #
-# scripts/check_mutants.py and scripts/confirm_survivors.py enforce this file in CI, and every entry
+# A single mutant no test can kill (an equivalent mutant) belongs in mutation-equivalents.toml, keyed
+# by the mutation itself - scripts/mutation_queue.py refuses a mutant name here.
+#
+# scripts/mutation_queue.py and scripts/check_mutants.py enforce this file in CI, and every entry
 # is re-run on every push by the mutation job's re-check step.

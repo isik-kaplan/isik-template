@@ -561,7 +561,7 @@ def _fail_a_test_that_destroys_the_tree_configuration():
     yield
     assert MUTMUT_TABLE in _PYPROJECT.read_text(), (
         f"{_PYPROJECT.name} lost its {MUTMUT_TABLE} table during this test. Several sessions can "
-        "share one tree in phase two, so a write here races the others' reads and can empty the "
+        "share one tree, so a write here races the others' reads and can empty the "
         "file - after which every import raises and each mutant is recorded as killed. Point "
         "whatever this test writes at a copy in tmp_path instead."
     )

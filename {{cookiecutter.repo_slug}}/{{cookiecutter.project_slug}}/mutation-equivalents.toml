@@ -1,12 +1,12 @@
 # Single mutants no test can kill, because the system behaves identically with them. Each is skipped
-# by phase one and subtracted from the survivor list in phase two.
+# by the mutation run, whose one pass otherwise fails on any mutant it leaves alive.
 #
 # The bar is behavior. A test that asserts what a call returned, what it wrote or what a user sees
 # kills a mutant; asserting the arguments a mock received does not, and neither does reading a
 # spelling back out of a header. An escape hatch from a policy, so it is guarded like one:
 #
-#   * every entry needs a `reason` long enough to be one, or scripts/confirm_survivors.py rejects the
-#     file.
+#   * every entry needs a `reason` long enough to be one, or scripts/mutation_queue.py rejects the
+#     file before anything runs.
 #   * an entry whose mutant is now killed fails the build - an unnecessary exemption is how a list
 #     like this becomes a way of ignoring the policy. `python -m scripts.toolbox.check_exemption_keys`
 #     (run by CI) finds one whose mutant no longer exists at all.
@@ -19,7 +19,7 @@
 #
 # A name is the mutation, hashed (scripts/mutation_naming.py), so an entry follows its mutant through
 # any edit that leaves the mutation in place and stops resolving the moment one does not. Read the
-# names and diffs off `python -m scripts.toolbox.triage <report> --diffs`.
+# names and diffs off `python -m scripts.toolbox.triage <mutmut results output> --diffs`.
 #
 # Quote the name: TOML reads a bare `[a.b.c]` as nested tables, so an unquoted entry matches nothing.
 #

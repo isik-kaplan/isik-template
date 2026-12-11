@@ -1,12 +1,13 @@
-"""The mutants phase one should run, and the registered ones (equivalents, exemptions) it skips.
+"""The mutants a run should test, and the registered ones (equivalents, exemptions) it skips.
 
-    python -m scripts.mutation_queue --run     # names phase one should run, less what is answered
+    python -m scripts.mutation_queue --run     # names the run should test, less what is answered
     python -m scripts.mutation_queue --exempt  # names to re-check afterwards
 
 `--exempt` omits entries with `verified_by`: their test re-checks them more cheaply.
 """
 
 import fnmatch
+import re
 import sys
 from pathlib import Path
 
@@ -25,8 +26,58 @@ EXEMPTIONS = ROOT / "mutation-exemptions.toml"
 PYPROJECT_NAME = "pyproject.toml"
 
 
-def _registry(path):
-    return tomllib.loads(path.read_text()) if path.exists() else {}
+# Long enough that "equivalent" or "n/a" cannot pass for an explanation.
+SHORTEST_USEFUL_REASON = 40
+
+
+def _load(path):
+    """A registry's entries; one without a real reason is refused, wherever the registry is read."""
+    if not path.exists():
+        return {}
+    entries = tomllib.loads(path.read_text())
+    for name, entry in entries.items():
+        # An unquoted `[a.b.c]` is a nested TOML table, not a dotted key.
+        if not isinstance(entry, dict) or any(isinstance(value, dict) for value in entry.values()):
+            raise SystemExit(
+                f"{path.name}: [{name}] is a nested table, so the mutant name was not quoted. "
+                'Write ["<the whole dotted name>"] instead - TOML reads the dots as table nesting.'
+            )
+        reason = entry.get("reason", "").strip()
+        if len(reason) < SHORTEST_USEFUL_REASON:
+            raise SystemExit(f"{path.name}: {name} needs a reason, and {reason!r} is not one")
+    return entries
+
+
+def load_equivalents(path=None):
+    path = EQUIVALENTS if path is None else path
+    entries = _load(path)
+    for name, entry in entries.items():
+        # A positional name moves with any edit above it and silently excuses a different mutation.
+        if not re.search(r"__mutmut__[0-9a-f]{12}(_[0-9]+)?$", name):
+            raise SystemExit(
+                f"{path.name}: {name} is not named by its mutation - generate the name with "
+                "scripts/mutation_naming.py applied (see the file's header)."
+            )
+        # Shape only; the suite asserts that the test exists.
+        verified_by = entry.get("verified_by")
+        if verified_by is not None and (not isinstance(verified_by, str) or "::" not in verified_by):
+            raise SystemExit(
+                f"{path.name}: {name} has verified_by {verified_by!r}, which is not a test's "
+                "node id - write `<path>::<test name>`."
+            )
+    return entries
+
+
+def load_exemptions(path=None):
+    path = EXEMPTIONS if path is None else path
+    entries = _load(path)
+    for name in entries:
+        if "__mutmut_" in name:
+            raise SystemExit(
+                f"{path.name}: {name} names one mutant, and this file is keyed by function. A "
+                f"single mutant no test can kill belongs in {EQUIVALENTS.name}."
+            )
+    return entries
 
 
 def function_of(name):
@@ -77,7 +128,7 @@ def main(argv):
         print(__doc__)
         return 2
     in_tree = _in_tree()
-    equivalents, exemptions = _registry(EQUIVALENTS), _registry(EXEMPTIONS)
+    equivalents, exemptions = load_equivalents(), load_exemptions()
     if argv[0] == "--run":
         wanted = sorted(to_run(in_tree, equivalents, exemptions, verdicts()))
     else:

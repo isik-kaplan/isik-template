@@ -19,7 +19,6 @@ LOCKFILE = ROOT / "uv.lock"
 
 # Code that decides, names or keeps verdicts without being mutated: a fix here must drop the cache.
 VERDICT_TOOLING = [
-    ROOT / "scripts" / "confirm_survivors.py",
     ROOT / "conftest.py",
     ROOT / "scripts" / "mutation_naming.py",
     ROOT / "scripts" / "mutation_cache.py",

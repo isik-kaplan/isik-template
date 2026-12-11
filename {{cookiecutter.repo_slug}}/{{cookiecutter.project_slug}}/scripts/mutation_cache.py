@@ -23,7 +23,6 @@ STATS = TREE / "mutmut-stats.json"
 # Not inside the stats file: mutmut's `load_stats` rejects unknown keys.
 BASELINE = TREE / ".test-hashes.json"
 KILLERS = TREE / "mutmut-mutants.jsonl"
-CONFIRMED = TREE / "mutmut-confirmed.json"
 CICD_STATS = TREE / "mutmut-cicd-stats.json"
 
 # Changes mutmut does not act on: its git check drops `.py` and only warns about the rest.
@@ -260,16 +259,6 @@ def invalidate_verdicts_for(changed, stats_path=STATS, tree=TREE, record=None):
     return cleared
 
 
-def forget_confirmed(changed, report=CONFIRMED):
-    """Drop phase two's verdicts on any change: keyed by mutation, nothing else ever resets them."""
-    report = Path(report)
-    if not changed or not report.exists():
-        return 0
-    dropped = len(json.loads(report.read_text()))
-    report.unlink()
-    return dropped
-
-
 def prune_orphaned_tree(source_paths, also_copy, root=ROOT, tree=TREE):
     """Delete copies whose source is gone; only under `source_paths`/`also_copy`, never mutmut's cache."""
     root, tree = Path(root), Path(tree)
@@ -339,7 +328,6 @@ def invalidate_changed_tests(root=ROOT, patterns=WATCHED, baseline=None):
         "changed": sorted(changed),
         "verdicts": invalidate_verdicts_for(changed, stats_path, tree),
         "traces": prune_stats_map(changed, stats_path),
-        "confirmed": forget_confirmed(changed, tree / CONFIRMED.name),
     }
     write_baseline(current, baseline)
     return result
@@ -384,7 +372,6 @@ def main(argv=None):
     result = invalidate_changed_tests()
     print(f"{len(result['changed'])} watched file(s) changed")
     print(f"{result['verdicts']} verdict(s) cleared, {result['traces']} trace(s) dropped")
-    print(f"{result['confirmed']} phase two verdict(s) forgotten")
     return 0
 
 

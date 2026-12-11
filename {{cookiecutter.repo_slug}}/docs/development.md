@@ -268,17 +268,22 @@ entry names a test in `apps/common/tests/test_library_assumptions.py` with `veri
 test re-checks it on every push instead of a full re-run. `mutation-exemptions.toml` is only for
 whole functions mutmut's tracing cannot attribute to any test.
 
+One pass decides: a mutant the run leaves alive fails the shard. Code that runs once - at import, in an
+app's `ready()`, while the URLconf is built - ran before mutmut switched the mutant on, so tests that only
+reach it through what it built cannot kill it; a test that calls it again can. `python -m scripts.mutation_tracing`
+lists the functions only reached that way.
+
 CI splits the run into shards by the files they mutate (`scripts/mutation_shards.py`), one job each,
 and every shard runs the whole suite against its own mutants. A file belongs to the first shard whose
 pattern matches it and the last shard takes the rest, so nothing goes unmutated; `backend-mutation-union`
 fails unless every shard passed and reported. Locally, `python -m scripts.mutation_shards <name>` scopes
 a run (remove `mutants/` first) and `--clear` mutates everything again.
 
-CI restores each shard's latest `mutants/` cache, even one from an earlier commit, and phase one runs only the
+CI restores each shard's latest `mutants/` cache, even one from an earlier commit, and the run tests only the
 mutants that have no answer yet. That is safe only because of `scripts/mutation_cache.py`. mutmut
 re-runs a mutant when its function changes, but never when the test that killed it changes. So
 `prune` (before the tree is built) deletes copies whose source is gone. `invalidate` (after) clears
-every kill whose killing test changed, every non-kill, and phase two's report, and makes mutmut trace
+every kill whose killing test changed and every non-kill, and makes mutmut trace
 the changed tests again. A tree you keep between local runs needs the same two steps, or a kill can
 outlive the test that earned it.
 
@@ -286,7 +291,8 @@ To diagnose survivors locally:
 
 ```
 docker compose run --rm backend python -m scripts.toolbox.hunt apps/users/adapters/account.py apps/users/tests
-docker compose run --rm --no-deps backend python -m scripts.toolbox.triage unsettled.txt --diffs
+docker compose run --rm --no-deps backend sh -c 'python -m mutmut results > results.txt'
+docker compose run --rm --no-deps backend python -m scripts.toolbox.triage results.txt --diffs
 docker compose run --rm --no-deps backend python -m scripts.toolbox.check_exemption_keys
 ```
 

@@ -1,4 +1,4 @@
-"""List functions phase one can't kill: run-once code (import, model build, `lru_cache`) already ran
+"""List functions the mutation run can't kill: run-once code (import, model build, `lru_cache`) already ran
 in mutmut's parent process, so it shows up traced only to whichever test first triggered it.
 
     python scripts/mutation_tracing.py [path/to/stats.json]
