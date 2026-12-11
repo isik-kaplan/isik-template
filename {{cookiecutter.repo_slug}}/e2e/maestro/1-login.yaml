@@ -14,8 +14,11 @@ name: A wrong password is refused, the right one signs in, and logging out signs
 - pressKey: Enter
 - tapOn:
     id: login-submit
-- assertVisible:
-    id: login-error
+# A CI simulator has taken 18 seconds to send the request, past assertVisible's own wait.
+- extendedWaitUntil:
+    visible:
+      id: login-error
+    timeout: 60000
 - tapOn:
     id: password-input
 - eraseText: 40
@@ -33,5 +36,8 @@ name: A wrong password is refused, the right one signs in, and logging out signs
     timeout: 30000
 - tapOn:
     id: logout-button
-- assertVisible:
-    id: login-form
+# Signing out is a request too, as slow on a CI simulator as signing in.
+- extendedWaitUntil:
+    visible:
+      id: login-form
+    timeout: 60000

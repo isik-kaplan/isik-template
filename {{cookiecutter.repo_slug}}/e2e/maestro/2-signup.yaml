@@ -116,5 +116,8 @@ name: Signing up needs the address confirmed before the account can sign in
     timeout: 30000
 - tapOn:
     id: logout-button
-- assertVisible:
-    id: login-form
+# Signing out is a request too, as slow on a CI simulator as signing in.
+- extendedWaitUntil:
+    visible:
+      id: login-form
+    timeout: 60000
