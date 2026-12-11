@@ -1,9 +1,8 @@
 """The mutants a run should test, and the registered ones (equivalents, exemptions) it skips.
 
     python -m scripts.mutation_queue --run     # names the run should test, less what is answered
-    python -m scripts.mutation_queue --exempt  # names to re-check afterwards
 
-`--exempt` omits entries with `verified_by`: their test re-checks them more cheaply.
+scripts/mutation_recheck.py re-checks the skipped ones, and only those something has moved.
 """
 
 import fnmatch
@@ -95,11 +94,6 @@ def to_run(in_tree, equivalents, exemptions, answers):
     return in_tree - skipped(in_tree, equivalents, exemptions) - answered
 
 
-def rechecked(in_tree, equivalents, exemptions):
-    verified = {name for name, entry in equivalents.items() if entry.get("verified_by")}
-    return skipped(in_tree, equivalents, exemptions) - verified
-
-
 def _in_tree():
     """Generated from source, not read from the tree (empty on a cold run), with the same patches the tree uses."""
     from mutmut.__main__ import mutate_file_contents
@@ -124,15 +118,12 @@ def _in_tree():
 
 
 def main(argv):
-    if len(argv) != 1 or argv[0] not in ("--run", "--exempt"):
+    if len(argv) != 1 or argv[0] != "--run":
         print(__doc__)
         return 2
     in_tree = _in_tree()
     equivalents, exemptions = load_equivalents(), load_exemptions()
-    if argv[0] == "--run":
-        wanted = sorted(to_run(in_tree, equivalents, exemptions, verdicts()))
-    else:
-        wanted = sorted(rechecked(in_tree, equivalents, exemptions))
+    wanted = sorted(to_run(in_tree, equivalents, exemptions, verdicts()))
     # No bare newline: the workflow tests the file for emptiness.
     if wanted:
         print("\n".join(wanted))

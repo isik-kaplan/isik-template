@@ -265,7 +265,9 @@ can kill goes in `mutation-equivalents.toml`, keyed by a hash of the mutation it
 (`scripts/mutation_naming.py`), so an entry follows its mutant through unrelated edits and goes stale
 the moment the mutation does. When the reason is a fact about a library rather than this code, the
 entry names a test in `apps/common/tests/test_library_assumptions.py` with `verified_by`, and that
-test re-checks it on every push instead of a full re-run. `mutation-exemptions.toml` is only for
+test asserts the reason on every push. After the run, `scripts/mutation_recheck.py` re-runs a registered
+mutant only when its function or a test that reaches it changed, and keeps what it proved in
+`mutants/.recheck.json`. `mutation-exemptions.toml` is only for
 whole functions mutmut's tracing cannot attribute to any test.
 
 One pass decides: a mutant the run leaves alive fails the shard. Code that runs once - at import, in an

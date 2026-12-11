@@ -10,11 +10,12 @@
 #   * an entry whose mutant is now killed fails the build - an unnecessary exemption is how a list
 #     like this becomes a way of ignoring the policy. `python -m scripts.toolbox.check_exemption_keys`
 #     (run by CI) finds one whose mutant no longer exists at all.
-#   * an entry may name a test with `verified_by`, and then that test re-checks it instead of the
-#     re-run. Only for a reason that rests on a library's behavior rather than this codebase's own -
-#     a case-insensitive header, an argument a library method never reads - and the test must make
-#     the real call the reason is about, not a stand-in that looks similar. The re-run it replaces can
-#     only ever observe "nothing killed it"; the test asserts the reason itself, on every push.
+#   * an entry may name a test with `verified_by`, which then asserts the reason itself on every push.
+#     Only for a reason that rests on a library's behavior rather than this codebase's own - a
+#     case-insensitive header, an argument a library method never reads - and the test must make the
+#     real call the reason is about, not a stand-in that looks similar. scripts/mutation_recheck.py
+#     still re-runs the mutant whenever its function or a test that reaches it changes, as for any
+#     entry: a test naming the wrong subject would otherwise buy permanent trust.
 #     apps/common/tests/test_mutation_registries.py refuses one that names a test nobody defines.
 #
 # A name is the mutation, hashed (scripts/mutation_naming.py), so an entry follows its mutant through

@@ -38,15 +38,6 @@ def test_with_nothing_answered_every_unregistered_mutant_runs():
     assert mutation_queue.to_run(IN_TREE, EQUIVALENTS, EXEMPTIONS, {}) == {OTHER_MUTANT_SAME_FUNCTION, ORDINARY}
 
 
-def test_a_verified_entry_is_rechecked_by_its_test_rather_than_a_rerun():
-    assert mutation_queue.rechecked(IN_TREE, EQUIVALENTS, EXEMPTIONS) == {EQUIVALENT, UNTRACEABLE}
-
-
-def test_an_entry_for_a_mutant_the_tree_does_not_hold_is_never_named():
-    """Naming a mutant the tree doesn't hold is a mutmut error."""
-    assert mutation_queue.rechecked({ORDINARY}, EQUIVALENTS, EXEMPTIONS) == set()
-
-
 def test_the_queue_names_a_package_init_the_way_mutmut_does(tmp_path, monkeypatch):
     (tmp_path / "pkg").mkdir()
     (tmp_path / "pkg" / "__init__.py").write_text("def double(a):\n    return a * 2\n")

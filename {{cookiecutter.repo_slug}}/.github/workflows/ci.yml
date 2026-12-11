@@ -268,30 +268,24 @@ jobs:
         if: always()
         run: cat {{ cookiecutter.project_slug }}/mutants/summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
 
-      # The registries' mutants, skipped above: a kill means an entry's reasoning stopped being true.
+      # The registries' mutants, skipped above: a kill means an entry's reasoning stopped being true. Only the
+      # entries something moved run: an exempt mutant never exits early, so each costs its whole traced set.
       # continue-on-error: a prompt to revisit, not a merge blocker.
       - name: Re-check the mutants the registry calls unkillable
         if: always()
         continue-on-error: true
         run: |
-          docker compose run --rm --no-deps backend python -m scripts.mutation_queue --exempt \
-            > {{ cookiecutter.project_slug }}/exempt.txt
-          if [ ! -s {{ cookiecutter.project_slug }}/exempt.txt ]; then
-            echo "no exempt mutants"; exit 0
-          fi
-          wc -l < {{ cookiecutter.project_slug }}/exempt.txt
-          docker compose run --rm -e MUTMUT_DB_SUFFIX=recheck \
+          docker compose run --rm -T -e MUTMUT_DB_SUFFIX=recheck \
             -e MUTMUT_DB_TEMPLATE={{ '${{' }} env.MUTMUT_DB_TEMPLATE {{ '}}' }} backend \
-            sh -c 'xargs -d "\n" python scripts/mutation_run.py --max-children 1 < exempt.txt'
+            python -m scripts.mutation_recheck --run | tee recheck.txt
           # A survivor is expected here; a kill is the finding.
-          killed=$(docker compose run --rm --no-deps backend sh -c \
-            'python -m mutmut results | grep -Ff exempt.txt | grep ": killed$" || true')
+          killed=$(tail -1 recheck.txt | jq -r '.killed[]')
           if [ -n "$killed" ]; then
             echo "::warning::these exemptions are no longer true - a test now kills them:"
             echo "$killed"
             exit 1
           fi
-          echo "every exemption still holds"
+          echo "every exemption this shard holds still holds"
 
       # The image has no USER, so these are root's, and cache/save would fail silently on them.
       - name: Reclaim ownership of the mutation cache
