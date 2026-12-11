@@ -7,12 +7,12 @@ from allauth.headless.constants import Client
 from allauth.headless.spec.internal import schema
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
-{%- if cookiecutter.phone == "excluded" %}
+{%- if cookiecutter.phone != "excluded" or cookiecutter.social_login != "excluded" %}
+from django.http import Http404
+from django.test import RequestFactory
+{%- endif %}
 from django.urls import Resolver404, URLResolver, path, resolve
 from django.urls.resolvers import RoutePattern
-{%- else %}
-from django.urls import Resolver404, path, resolve
-{%- endif %}
 
 from apps.common.links import auth_path
 from apps.users import headless_urls
@@ -60,25 +60,6 @@ def test_no_phone_route_is_served_since_no_account_has_a_phone_number(client):
     assert mounted == built - PHONE_VIEWS
 
 
-def test_dropping_a_route_keeps_everything_else_about_where_it_was_mounted():
-    nested = URLResolver(
-        RoutePattern("inner/"),
-        [
-            path("phone", lambda request: None, name="manage_phone"),
-            path("email", lambda request: None, name="manage_email"),
-        ],
-        {"client": "browser"},
-        "inner_app",
-        "inner_namespace",
-    )
-
-    (kept,) = headless_urls.served([nested])
-
-    assert [pattern.name for pattern in kept.url_patterns] == ["manage_email"]
-    assert (str(kept.pattern), kept.default_kwargs) == ("inner/", {"client": "browser"})
-    assert (kept.app_name, kept.namespace) == ("inner_app", "inner_namespace")
-
-
 @pytest.mark.django_db
 def test_the_phone_page_is_not_found_rather_than_a_server_error(client, signed_in):
     response = client.get("/v0/browser/account/phone", HTTP_HOST=f"auth.{settings.PARENT_HOST}")
@@ -97,6 +78,89 @@ def test_the_phone_page_answers_with_the_number_on_the_account(client, signed_in
     assert response.status_code == 200
     assert response.json()["data"] == [{"phone": "+14155550123", "verified": True}]
 {%- endif %}
+
+
+def _view(request):
+    return ("answered", request)
+
+
+def test_a_nested_tree_keeps_where_it_was_mounted_and_its_ungated_routes_as_they_were():
+    """Called here rather than read off the routes the project mounted: those were built at import, before any
+    test could change what builds them."""
+    nested = URLResolver(
+        RoutePattern("inner/"),
+        [
+            path("phone", _view, name="manage_phone"),
+{%- if cookiecutter.social_login != "excluded" %}
+            path("signup", _view, name="signup"),
+            path("providers", _view, name="manage_providers"),
+{%- endif %}
+            path("email", _view, name="manage_email"),
+        ],
+        {"client": "browser"},
+        "inner_app",
+        "inner_namespace",
+    )
+
+    (kept,) = headless_urls.served([nested])
+    routes = {pattern.name: pattern.callback for pattern in kept.url_patterns}
+
+    assert (str(kept.pattern), kept.default_kwargs) == ("inner/", {"client": "browser"})
+    assert (kept.app_name, kept.namespace) == ("inner_app", "inner_namespace")
+    assert routes["manage_email"] is _view
+{%- if cookiecutter.phone == "excluded" %}
+    assert "manage_phone" not in routes
+{%- else %}
+    assert routes["manage_phone"].needs_phones is True
+{%- endif %}
+{%- if cookiecutter.social_login != "excluded" %}
+    assert routes["signup"].needs_passwords is True
+    assert routes["manage_providers"].needs_social_login is True
+{%- endif %}
+{%- if cookiecutter.phone != "excluded" or cookiecutter.social_login != "excluded" %}
+
+
+@pytest.mark.parametrize(
+    ("gate", "flag", "setting", "answers_while"),
+    [
+{%- if cookiecutter.phone != "excluded" %}
+        (headless_urls.while_phones_are_on, "needs_phones", "PHONE_ENABLED", True),
+{%- endif %}
+{%- if cookiecutter.social_login != "excluded" %}
+        (headless_urls.while_social_login_is_on, "needs_social_login", "SOCIAL_LOGIN_ENABLED", True),
+        (headless_urls.with_passwords_only, "needs_passwords", "SOCIAL_LOGIN_ONLY", False),
+{%- endif %}
+    ],
+)
+def test_a_gated_route_answers_only_while_its_setting_allows(settings, gate, flag, setting, answers_while):
+    gated = gate(_view)
+    request = RequestFactory().get("/")
+
+    setattr(settings, setting, answers_while)
+    assert gated(request) == ("answered", request)
+    setattr(settings, setting, not answers_while)
+    with pytest.raises(Http404):
+        gated(request)
+    assert getattr(gated, flag) is True
+    assert gated.__wrapped__ is _view
+{%- endif %}
+
+
+def test_each_client_is_mounted_under_its_own_namespace_beside_the_specification(settings):
+    settings.HEADLESS_CLIENTS = ("browser", "app")
+    settings.HEADLESS_SERVE_SPECIFICATION = True
+
+    browser, app, specification = headless_urls.headless_urlpatterns()
+
+    assert [(str(mounted.pattern), mounted.namespace, mounted.app_name) for mounted in (browser, app)] == [
+        ("browser/", "browser", "headless"),
+        ("app/", "app", "headless"),
+    ]
+    for mounted, client in ((browser, Client.BROWSER), (app, Client.APP)):
+        assert [(route, view.view_class) for route, view in walk(mounted.url_patterns)] == [
+            (route, view.view_class) for route, view in walk(headless_urls.unversioned(client))
+        ]
+    assert specification.urlconf_module.__name__ == "allauth.headless.spec.urls"
 
 
 @pytest.mark.parametrize(

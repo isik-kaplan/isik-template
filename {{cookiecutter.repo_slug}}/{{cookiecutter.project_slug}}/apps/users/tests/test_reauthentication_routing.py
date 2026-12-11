@@ -6,6 +6,7 @@ from allauth.headless.socialaccount.views import ProviderSignupView
 {%- endif %}
 from allauth.headless.spec import views as spec
 from allauth.headless.tokens.views import RefreshTokenView
+from django.urls import include, path
 
 from apps.users import headless_urls
 from apps.users.reauthentication.gate import ProvesWhoTheyAre
@@ -65,3 +66,27 @@ def test_every_gated_view_replaces_a_route_allauth_serves():
     swapped = {callback.view_class for _, callback in walk(gated_headless_urlpatterns())}
 
     assert swapped == set(GATED_VIEWS)
+
+
+def test_a_nested_route_is_walked_with_every_prefix_above_it():
+    def view(request):
+        return None
+
+    assert list(walk([path("outer/", include([path("inner/", include([path("leaf", view)]))]))])) == [
+        ("outer/inner/leaf", view)
+    ]
+
+
+def test_each_gated_route_sits_where_allauth_put_it_and_keeps_its_settings_gate():
+    """Built here rather than read off the mounted routes: those were built at import, before any test could change
+    what builds them."""
+    flags = ("needs_passwords", "needs_phones", "needs_social_login")
+    served = {route: callback for route, callback in walk(headless_urls.urlpatterns)}
+
+    gated = [
+        (route, [flag for flag in flags if getattr(view, flag, False)])
+        for route, view in walk(gated_headless_urlpatterns())
+    ]
+
+    assert gated == [(route, [flag for flag in flags if vars(served[route]).get(flag)]) for route, _ in gated]
+    assert any(gates for _, gates in gated)

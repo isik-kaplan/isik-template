@@ -1,4 +1,9 @@
+import sys
+
 import pytest
+from django.apps import apps
+from django.http import Http404
+from oauth2_provider import urls as oauth2_provider_urls
 
 from apps.oauth_provider import checks, urls
 from apps.oauth_provider.tests.conftest import auth_host, o
@@ -93,3 +98,32 @@ def test_a_name_the_toolkit_stopped_shipping_is_reported(monkeypatch):
     assert error.id == "oauth_provider.E003"
     assert error.msg.endswith("no longer ships: device, list.")
     assert error.hint == "Drop each, and check whether a rename put back a route that was not served."
+
+
+def test_a_served_route_is_not_found_while_the_provider_is_off(settings):
+    """Called here rather than through the routes: those were wrapped at import, before any test could change what
+    wraps them."""
+    settings.OAUTH_PROVIDER_MODE = "off"
+
+    with pytest.raises(Http404):
+        urls.served_while_on(lambda request: "answered")("the-request")
+
+
+def test_a_route_dot_ships_is_served_where_dot_put_it_and_only_while_the_provider_is_on(settings):
+    shipped = next(pattern for pattern in oauth2_provider_urls.urlpatterns if pattern.name == "token")
+
+    served = urls._served(shipped)
+
+    assert (served.pattern, served.name, served.callback.__wrapped__) == (shipped.pattern, "token", shipped.callback)
+    settings.OAUTH_PROVIDER_MODE = "off"
+    with pytest.raises(Http404):
+        served.callback("the-request")
+
+
+def test_ready_loads_the_schema_extension_and_the_checks(monkeypatch):
+    for module in ("apps.oauth_provider.schema", "apps.oauth_provider.checks"):
+        monkeypatch.delitem(sys.modules, module)
+
+    apps.get_app_config("oauth_provider").ready()
+
+    assert {"apps.oauth_provider.schema", "apps.oauth_provider.checks"} <= sys.modules.keys()
