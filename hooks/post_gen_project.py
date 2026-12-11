@@ -322,6 +322,7 @@ def remove_legal_documents() -> None:
         os.remove(f"{web}/{module}")
     os.remove(f"{web}/__tests__/components/app/Markdown.test.tsx")
     os.remove(f"{web}/__tests__/lib/markdownHeadings.test.ts")
+    os.remove(f"{PROJECT_SLUG}-frontend/apps/web/properties/browser/lib/markdownHeadings.property.ts")
     os.remove(f"{web}/lib/legalDocuments.ts")
     os.remove(f"{web}/__tests__/lib/legalDocuments.test.ts")
     os.remove(f"{web}/__tests__/support/legalDocuments.json")

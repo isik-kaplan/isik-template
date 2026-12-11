@@ -76,6 +76,9 @@ def _holder(which, bob):
 )
 @example(feature="no_such_feature", holder="bob", until=None, revoke=0, staff_may_grant=True)
 @example(feature="no_such_feature", holder="missing", until=None, revoke=0, staff_may_grant=True)
+@example(
+    feature=str(next(iter(declarations.features), "")), holder="missing", until=None, revoke=0, staff_may_grant=True
+)
 @example(feature=str(next(iter(declarations.features), "")), holder="bob", until=None, revoke=2, staff_may_grant=True)
 @example(feature=str(next(iter(declarations.features), "")), holder="bob", until=None, revoke=0, staff_may_grant=True)
 @example(feature=str(next(iter(declarations.features), "")), holder="bob", until=None, revoke=0, staff_may_grant=False)

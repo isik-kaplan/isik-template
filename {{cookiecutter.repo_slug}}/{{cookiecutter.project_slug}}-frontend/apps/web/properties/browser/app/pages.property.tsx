@@ -21,6 +21,7 @@ import ProviderErrorPage from '@/app/auth/provider-error/page'
 {% endif -%}
 import TwoFactorPage from '@/app/auth/two-factor/page'
 {% if cookiecutter.legal_documents != "excluded" -%}
+import PublishedVersionPage from '@/app/docs/legal/[doc]/[version]/page'
 import DocumentPage from '@/app/docs/legal/[doc]/page'
 {% endif -%}
 import HomePage from '@/app/page'
@@ -405,6 +406,20 @@ describe('a legal document', () => {
       expect(document.querySelectorAll('#legal-this-version + p, article > p.border-l-2')).toHaveLength(
         { unwritten: 0, translated: 1, 'in another language': 2 }[legal]
       )
+    }
+  )
+
+  // Pinned rather than drawn: only a backend that has no such version reaches it.
+  test.prop([fc.constantFrom('terms-of-service', 'privacy-policy'), fc.stringMatching(/^[0-9.]{1,8}$/)])(
+    'is no page at a version the API does not have',
+    async (doc, label) => {
+      expect(
+        await open(
+          PublishedVersionPage,
+          { params: Promise.resolve({ doc, version: `v${label}` }) },
+          backend(fc.sample(answered, 1)[0], 'member', 'nothing at all') as unknown as typeof fetch
+        )
+      ).toBe('not found')
     }
   )
 })
