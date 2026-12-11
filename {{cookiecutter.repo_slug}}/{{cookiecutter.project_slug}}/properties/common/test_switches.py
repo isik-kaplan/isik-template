@@ -3,12 +3,10 @@
 """Every on/off switch a deployment sets in its environment, drawn on and off: off, its routes are not found and
 nothing it does happens; on, they answer."""
 
-import io
-{%- if cookiecutter.phone != "excluded" %}
+{% if cookiecutter.phone != "excluded" %}import io
 from types import SimpleNamespace
-{%- endif %}
 
-import pytest
+{% endif %}import pytest
 {%- if cookiecutter.social_login != "excluded" %}
 from django.core.exceptions import ImproperlyConfigured
 {%- endif %}
@@ -21,7 +19,6 @@ from django.test import override_settings
 from hypothesis import {% if cookiecutter.phone != "excluded" %}example, {% endif %}given
 from hypothesis import strategies as st
 
-from apps.common.images import image_type
 from apps.common.links import api_path
 {%- if cookiecutter.phone != "excluded" %}
 from apps.users.management.commands import setup
@@ -198,8 +195,3 @@ def test_signing_in_only_through_providers_needs_social_login_on(client, on, onl
         client.logout()
         transaction.set_rollback(True)
 {%- endif %}
-
-
-@given(data=st.binary(max_size=64))
-def test_only_bytes_an_image_library_reads_are_an_image(data):
-    assert image_type(io.BytesIO(data)) is None

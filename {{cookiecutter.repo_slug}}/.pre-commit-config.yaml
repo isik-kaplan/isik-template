@@ -49,6 +49,7 @@ repos:
         language: python
         files: \.(py|ts|tsx|js|jsx|mjs|cjs)$
 
+{%- if cookiecutter.__attachments != "excluded" %}
       # The backend checks every saved document against this schema, so it must not lag the editor.
       - id: richtext-schema
         name: richtext-schema
@@ -56,6 +57,7 @@ repos:
         language: script
         pass_filenames: false
         files: ^({{ cookiecutter.project_slug }}-frontend/apps/web/src/lib/richTextExtensions\.ts|{{ cookiecutter.project_slug }}-frontend/package-lock\.json|{{ cookiecutter.project_slug }}/richtext/)
+{%- endif %}
 
       # A warning, never a failure: says how much of each language is translated whenever a catalog changes.
       - id: translations

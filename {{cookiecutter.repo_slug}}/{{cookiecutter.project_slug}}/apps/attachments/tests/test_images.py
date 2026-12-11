@@ -2,7 +2,7 @@ import io
 
 from PIL import Image
 
-from apps.common.images import image_type
+from apps.attachments.images import image_type
 
 
 def test_an_image_is_named_by_its_bytes_and_left_rewound_for_storing():

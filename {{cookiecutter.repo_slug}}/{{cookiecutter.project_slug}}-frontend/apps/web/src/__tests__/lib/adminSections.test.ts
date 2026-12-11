@@ -4,6 +4,7 @@ import { adminSections } from '@/lib/adminSections'
 import { describe, expect, it, vi } from 'vitest'
 
 const CONFIG = vi.hoisted(() => ({
+  ATTACHMENTS: { ENABLED: true },
   LEGAL_DOCUMENTS: { ENABLED: true },
   OAUTH_PROVIDER: { MODE: 'approval' },
   PERSONAL_ACCESS_TOKENS: { ENABLED: true },
@@ -33,8 +34,10 @@ describe('adminSections', () => {
 {%- if cookiecutter.legal_documents != "excluded" %}
       '/documents',
 {%- endif %}
+{%- if cookiecutter.__attachments != "excluded" %}
       '/attachments',
       '/libraries',
+{%- endif %}
       '/notifications',
       '/scheduled-tasks',
 {%- if cookiecutter.webhooks != "excluded" %}
@@ -53,9 +56,21 @@ describe('adminSections', () => {
     expect(hrefs(me({ permissions: ['features:grant:feature'] }))).toEqual(['/features'])
   })
 
+{%- if cookiecutter.__attachments != "excluded" %}
+
   it('lists the attachments and their libraries for whoever may change them', () => {
     expect(hrefs(me({ permissions: ['attachments:manage:attachment'] }))).toEqual(['/attachments', '/libraries'])
   })
+
+  it('lists no attachments or libraries while they are switched off', () => {
+    CONFIG.ATTACHMENTS.ENABLED = false
+
+    const staff = hrefs(me({ is_staff: true, is_superuser: true }))
+    expect(staff).not.toContain('/attachments')
+    expect(staff).not.toContain('/libraries')
+    CONFIG.ATTACHMENTS.ENABLED = true
+  })
+{%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
 
   it('lists the legal documents for whoever may write them, and the files even when the bake chose none', async () => {

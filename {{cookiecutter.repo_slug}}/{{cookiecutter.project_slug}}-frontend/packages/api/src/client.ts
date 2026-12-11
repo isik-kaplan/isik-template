@@ -443,6 +443,7 @@ export class Api {
     })
   }
 {%- endif %}
+{%- if cookiecutter.__attachments != "excluded" %}
 
   // `field` is app_label.Model.field: the upload goes where that field keeps its files, in its libraries only.
   // Without one, it goes where the API keeps uploads of its own; a name and alt are the file's unless given.
@@ -512,6 +513,7 @@ export class Api {
   async attachmentLibraries() {
     return this.client.GET('/v0/attachment-libraries/')
   }
+{%- endif %}
 {%- if cookiecutter.oauth_provider != "excluded" %}
 
   async authorizedApplications() {

@@ -43,6 +43,20 @@ def declare_switched_tasks():
             description=_("Deletes signups whose email link expired unused, so their address is free again."),
         )
 
+{%- if cookiecutter.__attachments != "excluded" %}
+    if settings.ATTACHMENTS_ENABLED:
+        # Daily: an image dropped from every draft is deleted a day or two later.
+        scheduled_task(
+            "sweep_unused_attachments",
+            task="sweep_unused_attachments",
+            crontab="0 3 * * *",
+            staff_may=HOUSEKEEPING,
+            on_restart=KEPT,
+            title=_("Sweep unused attachments"),
+            description=_("Deletes uploaded images that no draft or document uses any more."),
+        )
+{%- endif %}
+
     if settings.MFA_ENABLED and settings.MFA_REQUIRED_FROM:
         # Daily: a reminder goes out on the day it's due, whichever hour that is.
         scheduled_task(
@@ -60,16 +74,6 @@ def declare_switched_tasks():
 
 
 declare_switched_tasks()
-# Daily: an image dropped from every draft is deleted a day or two later.
-scheduled_task(
-    "sweep_unused_attachments",
-    task="sweep_unused_attachments",
-    crontab="0 3 * * *",
-    staff_may=HOUSEKEEPING,
-    on_restart=KEPT,
-    title=_("Sweep unused attachments"),
-    description=_("Deletes uploaded images that no draft or document uses any more."),
-)
 # Hourly: an account is deleted within the hour its grace period ends. isik gives it no schedule of its own.
 override_scheduled_task("isik.accounts.sweep_deletions", every=timedelta(hours=1))
 # Hourly, not isik's minute: SWEEP next_boundary runs it at each boundary, so this only catches a run the broker lost.

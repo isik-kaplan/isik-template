@@ -25,7 +25,7 @@ import { useIdempotencyKey } from '@isikk/core/hooks'
 import { emptyRichText, isRichText } from '@isikk/core/richtext'
 import type { Editor, JSONContent } from '@tiptap/core'
 
-// The libraries the text's field takes from (apps.common.libraries); uploads go into the first.
+// The libraries the text's field takes from (apps.attachments.libraries); uploads go into the first.
 const TEXT_LIBRARIES = [{% if cookiecutter.legal_documents != "none" %}'legal', {% endif %}'shared']
 
 type Version = ApiType<'DocumentVersion'>

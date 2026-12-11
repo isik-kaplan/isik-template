@@ -79,6 +79,12 @@ CONFIG = config(
             "ENABLED": boolean(missing_default={{ "True" if cookiecutter.legal_documents_enabled == "on" else "False" }}),
         },
 {%- endif %}
+{%- if cookiecutter.__attachments != "excluded" %}
+        "ATTACHMENTS": {
+            # Off uploads, lists and serves nothing, and keeps every file. Legal documents on need it on.
+            "ENABLED": boolean(missing_default={{ "True" if cookiecutter.__attachments == "on" else "False" }}),
+        },
+{%- endif %}
 {%- if cookiecutter.impersonation != "excluded" %}
         "IMPERSONATION": {
             # Off, staff holding users:impersonate:user may not start signing in as somebody.

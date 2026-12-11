@@ -14,6 +14,9 @@ type Me = Parameters<typeof maySeePeople>[0]
 const maySeeWebhooks = ((access as Record<string, unknown>).maySeeWebhooks ?? (() => false)) as (me: Me) => boolean
 
 const config = vi.hoisted(() => ({
+{%- if cookiecutter.__attachments != "excluded" %}
+  ATTACHMENTS: { ENABLED: true },
+{%- endif %}
   DOMAIN: 'test-project.test',
   OAUTH_PROVIDER: { MODE: 'approval' },
   WEBHOOKS: { ENABLED: true },
@@ -154,21 +157,31 @@ describe('the command palette', () => {
   )
 })
 
+{%- if cookiecutter.__attachments != "excluded" %}
+
 describe('the attachments in the admin', () => {
-  // A permission holder who isn't staff is one draw in eight: pinned, so that branch is always tried.
-  test.prop([fc.boolean(), fc.boolean(), fc.boolean()], { examples: [[false, false, true]] })(
-    'are read by staff and changed by whoever holds the permission',
-    (staff, superuser, holds) => {
+  // A permission holder who isn't staff, and attachments switched off, pinned: each is a branch a draw can miss.
+  test.prop([fc.boolean(), fc.boolean(), fc.boolean(), fc.boolean()], {
+    examples: [
+      [false, false, true, true],
+      [true, true, true, false],
+    ],
+  })(
+    'are read by staff and changed by whoever holds the permission, while they are on',
+    (staff, superuser, holds, on) => {
+      config.ATTACHMENTS.ENABLED = on
       const me = {
         is_staff: staff,
         is_superuser: superuser,
         permissions: holds ? ['attachments:manage:attachment'] : [],
       } as never
-      expect(access.mayManageAttachments(me)).toBe(superuser || holds)
-      expect(access.maySeeAttachments(me)).toBe(staff || superuser || holds)
+      expect(access.mayManageAttachments(me)).toBe(on && (superuser || holds))
+      expect(access.maySeeAttachments(me)).toBe(on && (staff || superuser || holds))
+      config.ATTACHMENTS.ENABLED = true
     }
   )
 })
+{%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
 
 describe('the legal documents in the admin', () => {

@@ -17,6 +17,9 @@ vi.mock('next/headers', () => ({
 }))
 vi.mock('@/config/public', () => ({
   CONFIG: {
+{%- if cookiecutter.__attachments != "excluded" %}
+    ATTACHMENTS: { ENABLED: true },
+{%- endif %}
     LEGAL_DOCUMENTS: { ENABLED: true },
     DOMAIN: 'example.test',
     OAUTH_PROVIDER: { MODE: 'approval' },
@@ -61,8 +64,10 @@ describe('AdminLayout', () => {
 {%- if cookiecutter.legal_documents != "excluded" %}
       ['/documents', 'Legal documents', 'FileText', 'Content'],
 {%- endif %}
+{%- if cookiecutter.__attachments != "excluded" %}
       ['/attachments', 'Attachments', 'Images', 'Content'],
       ['/libraries', 'Libraries', 'Library', 'Content'],
+{%- endif %}
       ['/notifications', 'Notifications', 'Bell', 'Content'],
       ['/scheduled-tasks', 'Scheduled tasks', 'CalendarClock', 'System'],
 {%- if cookiecutter.webhooks != "excluded" %}

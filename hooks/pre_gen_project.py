@@ -12,7 +12,7 @@ from pathlib import Path
 REPO = Path(os.environ.get("PWD", ".")) / {{ cookiecutter._repo_dir|tojson }}
 sys.path.insert(0, str(REPO / "hooks"))
 
-from _validate import AnswersInvalid, validate_answers  # noqa: E402
+from _validate import AnswersInvalid, attachments_note, validate_answers  # noqa: E402
 
 
 # tojson, so a quote or backslash in an answer can't break this script's syntax.
@@ -33,3 +33,11 @@ try:
 except AnswersInvalid as error:
     print(f"ERROR: {error}", file=sys.stderr)
     sys.exit(1)
+
+note = attachments_note(
+    {{ cookiecutter.attachments|tojson }},
+    {{ cookiecutter.__attachments|tojson }},
+    {{ cookiecutter.legal_documents|tojson }},
+)
+if note:
+    print(f"NOTE: {note}")

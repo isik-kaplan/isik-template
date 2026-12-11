@@ -89,6 +89,13 @@ AXES = [
         "none drops the legal library; excluded drops apps/documents; which ones is documents.json alone",
     ),
     Axis("legal_documents_enabled", ("on", "off"), "default", why="LEGAL_DOCUMENTS__ENABLED's default"),
+    Axis(
+        "attachments",
+        ("on", "off", "excluded"),
+        "code",
+        {"on": INCLUDED, "off": INCLUDED},
+        "excluded drops apps/attachments and the rich-text editor; legal documents raise it to what they need",
+    ),
     Axis("mfa_required", ("off", "superusers", "staff", "everyone"), "default", why="MFA__REQUIRED's default"),
     Axis("storage", ("garage", "s3", "disk"), "services", why="STORAGE__BACKEND's default and compose's profiles"),
     Axis("cache", ("redis", "database"), "services", why="CACHE__BACKEND's default and compose's profiles"),

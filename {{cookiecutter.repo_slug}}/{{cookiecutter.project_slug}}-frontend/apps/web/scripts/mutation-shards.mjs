@@ -310,6 +310,7 @@ export const SHARDS = {
     'src/components/app-admin/LegalVersionEditor.tsx',
     'src/components/app-admin/VariablesPanel.tsx',
 {%- endif %}
+{%- if cookiecutter.__attachments != "excluded" %}
     'src/app/admin/attachments/[id]/page.tsx',
     'src/app/admin/attachments/page.tsx',
     'src/app/admin/libraries/page.tsx',
@@ -320,10 +321,13 @@ export const SHARDS = {
     'src/components/app/LibraryPicker.tsx',
     'src/components/app/VariableChip.tsx',
     'src/lib/attachments.ts',
+{%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
     'src/components/app-admin/NewDraftButton.tsx',
 {%- endif %}
+{%- if cookiecutter.__attachments != "excluded" %}
     'src/lib/attachmentUrls.ts',
+{%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
     'src/lib/legalDocuments.ts',
 {%- endif %}
@@ -345,8 +349,10 @@ export const SHARDS = {
     'src/components/app/ConflictNotice.tsx',
     'src/components/app/EditMode.tsx',
     'src/components/app/Editor.tsx',
+{%- if cookiecutter.__attachments != "excluded" %}
     'src/components/app/RichTextEditor.tsx',
     'src/lib/richTextExtensions.ts',
+{%- endif %}
     'src/components/app/Filters/FilterBar.tsx',
     'src/components/app/Filters/RemoteFilter.tsx',
     'src/components/app/Filters/ResourceFilters.tsx',

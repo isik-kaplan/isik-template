@@ -6,5 +6,5 @@ from {{ cookiecutter.project_slug }}.celery_task import OnCommitTask
 
 @shared_task(name="sweep_unused_attachments", base=OnCommitTask)
 def sweep_attachments():
-    """Images nothing shows any more, once their libraries let them go (apps/common/libraries.py says how soon)."""
+    """Images nothing shows any more, once their libraries let them go (apps/attachments/libraries.py says how soon)."""
     sweep_unused_attachments()

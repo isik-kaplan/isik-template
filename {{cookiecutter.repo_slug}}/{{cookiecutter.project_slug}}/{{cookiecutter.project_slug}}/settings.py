@@ -104,13 +104,12 @@ INSTALLED_APPS = [
     "oauth2_provider",
 {%- endif %}
     "isik.django.apps.scheduling",
+{%- if cookiecutter.__attachments != "excluded" %}
+    # isik's mechanisms again; the tables are apps.attachments'{% if cookiecutter.legal_documents != "excluded" %} and apps.documents'{% endif %}.
+    "isik.django.apps.attachments",
+{%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
-    # isik's mechanisms again; the tables are apps.common's and apps.documents'.
-    "isik.django.apps.attachments",
     "isik.django.apps.documents",
-{%- else %}
-    # isik's mechanism again; the tables are apps.common's.
-    "isik.django.apps.attachments",
 {%- endif %}
     "django_celery_results",
     "apps.common.apps.CommonConfig",
@@ -128,7 +127,9 @@ INSTALLED_APPS = [
     "apps.notifications.apps.NotificationsConfig",
     "apps.features.apps.FeaturesConfig",
     "apps.scheduling.apps.SchedulingConfig",
+{%- if cookiecutter.__attachments != "excluded" %}
     "apps.attachments.apps.AttachmentsConfig",
+{%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
     "apps.documents.apps.DocumentsConfig",
 {%- endif %}
@@ -371,6 +372,8 @@ OAUTH_PROVIDER_APPLICATIONS_PER_USER = config.OAUTH_PROVIDER.APPLICATIONS_PER_US
 {%- if cookiecutter.legal_documents != "excluded" %}
 LEGAL_DOCUMENTS_ENABLED = {% if cookiecutter.legal_documents == "none" %}False{% else %}config.LEGAL_DOCUMENTS.ENABLED{% endif %}
 {%- endif %}
+# Off, nothing is uploaded, listed or served, and the sweep doesn't run; the files and tables stay.
+ATTACHMENTS_ENABLED = {% if cookiecutter.__attachments == "excluded" %}False{% else %}config.ATTACHMENTS.ENABLED{% endif %}
 # Off, nobody may sign in as somebody else; the support sessions already kept stay.
 IMPERSONATION_ENABLED = {% if cookiecutter.impersonation == "excluded" %}False{% else %}config.IMPERSONATION.ENABLED{% endif %}
 PERSONAL_ACCESS_TOKENS_ENABLED = {% if cookiecutter.personal_access_tokens == "excluded" %}False{% else %}config.PERSONAL_ACCESS_TOKENS.ENABLED{% endif %}
@@ -591,15 +594,17 @@ ISIK = {
         # The web app watches for this header to sign a tab out once the backend has dropped a dead session cookie.
         "SESSIONS": {"DEAD_SESSION_HEADER": "X-Session-Cleared"},
         "IDEMPOTENCY": {"CLAIM_MODEL": "common.IdempotencyClaim"},
+{%- if cookiecutter.__attachments != "excluded" %}
         # Written by the web app's scripts/tiptap-schema.ts from the editor's own extensions; a pre-commit hook and CI
         # fail when the two disagree.
         "RICHTEXT": {"SCHEMA_PATH": str(BASE_DIR / "richtext" / "tiptap-schema.json")},
         "ATTACHMENTS": {
-            "ATTACHMENT_MODEL": "common.Attachment",
-            "MEMBERSHIP_MODEL": "common.AttachmentMembership",
-            "USE_MODEL": "common.AttachmentUse",
-            "LIBRARIES": "apps.common.libraries",
+            "ATTACHMENT_MODEL": "attachments.Attachment",
+            "MEMBERSHIP_MODEL": "attachments.AttachmentMembership",
+            "USE_MODEL": "attachments.AttachmentUse",
+            "LIBRARIES": "apps.attachments.libraries",
         },
+{%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
         "DOCUMENTS": {
             "DOCUMENT_MODEL": "documents.Document",

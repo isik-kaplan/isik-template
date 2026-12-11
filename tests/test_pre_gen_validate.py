@@ -5,6 +5,7 @@ import pytest
 from hooks._validate import (
     KNOWN_LANGUAGES,
     AnswersInvalid,
+    attachments_note,
     parse_requested_languages,
     validate_answers,
     validate_domain,
@@ -322,3 +323,14 @@ def test_social_login_is_on_and_not_the_only_way_unless_answered():
 )
 def test_accepts_every_other_pairing_of_social_login_answers(social_login, social_login_only):
     validate_social_login(social_login, social_login_only)
+
+
+def test_an_attachments_answer_used_as_given_needs_no_note():
+    assert attachments_note("excluded", "excluded", "excluded") is None
+
+
+def test_a_raised_attachments_answer_says_what_it_became_and_why():
+    assert attachments_note("excluded", "on", "terms") == (
+        "attachments set to 'on' rather than 'excluded': legal documents (terms) are in this project, and their text "
+        "shows uploaded images."
+    )

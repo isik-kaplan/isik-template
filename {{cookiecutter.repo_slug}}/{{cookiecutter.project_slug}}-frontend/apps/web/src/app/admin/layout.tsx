@@ -3,30 +3,18 @@ import { notFound } from 'next/navigation'
 
 import type React from 'react'
 
-import {
-  AppWindow,
-  Bell,
-  CalendarClock,
-{%- if cookiecutter.legal_documents != "excluded" %}
-  FileText,
-{%- endif %}
-{%- if cookiecutter.impersonation != "excluded" %}
-  Headset,
-{%- endif %}
-  Images,
-{%- if cookiecutter.personal_access_tokens != "excluded" %}
-  KeyRound,
-{%- endif %}
-  Library,
-  Settings,
-  Sparkles,
-  Users,
-  UsersRound,
-{%- if cookiecutter.webhooks != "excluded" %}
-  Webhook,
-{%- endif %}
-} from 'lucide-react'
-
+{% set icons = ["AppWindow", "Bell", "CalendarClock"]
+  + (["FileText"] if cookiecutter.legal_documents != "excluded" else [])
+  + (["Headset"] if cookiecutter.impersonation != "excluded" else [])
+  + (["Images"] if cookiecutter.__attachments != "excluded" else [])
+  + (["KeyRound"] if cookiecutter.personal_access_tokens != "excluded" else [])
+  + (["Library"] if cookiecutter.__attachments != "excluded" else [])
+  + ["Settings", "Sparkles", "Users", "UsersRound"]
+  + (["Webhook"] if cookiecutter.webhooks != "excluded" else []) %}{% set one_line = "import { " ~ icons|join(", ") ~ " } from 'lucide-react'" %}{% if one_line|length <= 120 %}{{ one_line }}
+{% else %}import {
+{% for icon in icons %}  {{ icon }},
+{% endfor %}} from 'lucide-react'
+{% endif %}
 import { DashboardShell } from '@/components/app/DashboardShell'
 
 import { sUseTranslation } from '@/i18n'
@@ -49,8 +37,10 @@ const ICONS: Record<AdminSection['href'], React.ReactNode> = {
 {%- if cookiecutter.legal_documents != "excluded" %}
   '/documents': <FileText />,
 {%- endif %}
+{%- if cookiecutter.__attachments != "excluded" %}
   '/attachments': <Images />,
   '/libraries': <Library />,
+{%- endif %}
   '/features': <Sparkles />,
   '/notifications': <Bell />,
 {%- if cookiecutter.personal_access_tokens != "excluded" %}

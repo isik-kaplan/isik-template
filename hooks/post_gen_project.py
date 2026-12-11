@@ -20,6 +20,8 @@ PHONE = {{ cookiecutter.phone|tojson }}
 OAUTH_PROVIDER = {{ cookiecutter.oauth_provider|tojson }}
 PERSONAL_ACCESS_TOKENS = {{ cookiecutter.personal_access_tokens|tojson }}
 IMPERSONATION = {{ cookiecutter.impersonation|tojson }}
+# What the bake used, which legal documents may have raised from what was asked: see cookiecutter.json.
+ATTACHMENTS = {{ cookiecutter.__attachments|tojson }}
 SOCIAL_LOGIN = {{ cookiecutter.social_login|tojson }}
 CONFIG_PREFIX = {{ cookiecutter.config_prefix|tojson }}
 # Which legal documents signing up agrees to, by the answer that chose them, each with its title.
@@ -342,7 +344,56 @@ def remove_legal_documents() -> None:
             os.remove(f"{mobile}/properties/lib/switches.property.ts")
 
 
+def remove_attachments() -> None:
+    """The attachments app whole, the admin's Attachments and Libraries, and the rich text that shows images: its
+    editor and schema. Only ever with legal documents excluded too, their one user."""
+    for directory in ("apps/attachments", "properties/attachments", "richtext"):
+        shutil.rmtree(f"{PROJECT_SLUG}/{directory}")
+    os.remove("scripts/pre-commit/richtext_schema.sh")
+    web = f"{PROJECT_SLUG}-frontend/apps/web"
+    for screen in ("app/admin/attachments", "app/admin/libraries"):
+        shutil.rmtree(f"{web}/src/{screen}")
+        shutil.rmtree(f"{web}/src/__tests__/{screen}")
+    for module in (
+        "components/app-admin/AttachmentDetailsForm.tsx",
+        "components/app-admin/AttachmentLibraries.tsx",
+        "components/app-admin/DeleteAttachmentButton.tsx",
+        "components/app-admin/UploadAttachmentButton.tsx",
+        "__tests__/components/app-admin/attachmentManagement.test.tsx",
+        "lib/attachments.ts",
+        "__tests__/lib/attachments.test.ts",
+        "lib/attachmentUrls.ts",
+        "__tests__/lib/attachmentUrls.test.ts",
+        "components/app/LibraryPicker.tsx",
+        "__tests__/components/app/LibraryPicker.test.tsx",
+        "components/app/RichTextEditor.tsx",
+        "__tests__/components/app/RichTextEditor.test.tsx",
+        "components/app/VariableChip.tsx",
+        "__tests__/components/app/VariableChip.test.tsx",
+        "lib/richTextExtensions.ts",
+        "__tests__/lib/richTextExtensions.test.ts",
+    ):
+        os.remove(f"{web}/src/{module}")
+    for module in (
+        "properties/browser/components/attachments.property.tsx",
+        "properties/browser/components/variables.property.tsx",
+        # What the legal documents leave of it is the rich-text editor's.
+        "properties/browser/components/legal.property.tsx",
+        "properties/server/lib/attachmentUrls.property.ts",
+        "scripts/tiptap-schema.ts",
+    ):
+        os.remove(f"{web}/{module}")
+    os.remove(f"{PROJECT_SLUG}-frontend/packages/api/src/__tests__/upload.test.ts")
+    # JSON has no comments to hang a Jinja block on. The tiptap packages stay: the plain Editor is built on them too.
+    manifest = Path(web) / "package.json"
+    package = json.loads(manifest.read_text())
+    del package["scripts"]["richtext:schema"]
+    manifest.write_text(json.dumps(package, indent=2) + "\n")
+
+
 def main() -> None:
+    if ATTACHMENTS == "excluded":
+        remove_attachments()
     if LEGAL_DOCUMENTS == "excluded":
         remove_legal_documents()
     else:

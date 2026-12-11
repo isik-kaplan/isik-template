@@ -4,7 +4,7 @@ import { render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/getSession', () => ({ getLanguage: async () => 'en' }))
-vi.mock('@/config/public', () => ({ CONFIG: { DOMAIN: 'example.test' } }))
+vi.mock('@/config/public', () => ({ CONFIG: { DOMAIN: 'example.test', ATTACHMENTS: { ENABLED: true } } }))
 vi.mock('next/headers', () => ({ headers: async () => new Headers({ host: 'admin.example.test' }) }))
 vi.mock('next/navigation', () => ({
   notFound: () => {

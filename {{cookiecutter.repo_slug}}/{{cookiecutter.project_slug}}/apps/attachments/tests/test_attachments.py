@@ -11,9 +11,9 @@ from django.contrib.auth.models import Permission as PermissionRow
 from isik.django.apps.attachments.libraries import libraries
 from PIL import Image{% set documents = cookiecutter.legal_documents != "excluded" %}
 
-from apps.common.libraries import {% if cookiecutter.legal_documents not in ("none", "excluded") %}LEGAL{% else %}SHARED{% endif %} as MAIN
+from apps.attachments.libraries import {% if cookiecutter.legal_documents not in ("none", "excluded") %}LEGAL{% else %}SHARED{% endif %} as MAIN
+from apps.attachments.models.attachment import Attachment
 from apps.common.links import api_path
-from apps.common.models.attachment import Attachment
 {%- if documents %}
 from apps.documents.tests.conftest import published
 from apps.users.permissions import Permission

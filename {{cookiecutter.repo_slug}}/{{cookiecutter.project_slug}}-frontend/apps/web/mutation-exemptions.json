@@ -1,4 +1,5 @@
 {
+{%- if cookiecutter.__attachments != "excluded" %}
   "src/app/admin/attachments/[id]/page.tsx": [
     {
       "mutator": "ArrayDeclaration",
@@ -25,6 +26,8 @@
       ]
     }
   ],
+{%- endif %}
+{%- if cookiecutter.__attachments != "excluded" %}
   "src/app/admin/attachments/page.tsx": [
     {
       "mutator": "ArrayDeclaration",
@@ -43,6 +46,7 @@
       ]
     }
   ],
+{%- endif %}
   "src/app/admin/features/page.tsx": [
     {
       "mutator": "ArrayDeclaration",
@@ -61,6 +65,7 @@
       ]
     }
   ],
+{%- if cookiecutter.__attachments != "excluded" %}
   "src/app/admin/libraries/page.tsx": [
     {
       "mutator": "ArrayDeclaration",
@@ -79,6 +84,7 @@
       ]
     }
   ],
+{%- endif %}
   "src/app/admin/notifications/page.tsx": [
     {
       "mutator": "ArrayDeclaration",
@@ -257,6 +263,7 @@
       ]
     }
   ],
+{%- if cookiecutter.__attachments != "excluded" %}
   "src/components/app-admin/AttachmentDetailsForm.tsx": [
     {
       "mutator": "ArrayDeclaration",
@@ -275,6 +282,8 @@
       ]
     }
   ],
+{%- endif %}
+{%- if cookiecutter.__attachments != "excluded" %}
   "src/components/app-admin/AttachmentLibraries.tsx": [
     {
       "mutator": "ArrayDeclaration",
@@ -293,6 +302,7 @@
       ]
     }
   ],
+{%- endif %}
   "src/components/app-admin/DeleteAccountButton.tsx": [
     {
       "mutator": "ArrayDeclaration",
@@ -311,6 +321,7 @@
       ]
     }
   ],
+{%- if cookiecutter.__attachments != "excluded" %}
   "src/components/app-admin/DeleteAttachmentButton.tsx": [
     {
       "mutator": "ArrayDeclaration",
@@ -329,6 +340,7 @@
       ]
     }
   ],
+{%- endif %}
 {%- if cookiecutter.impersonation != "excluded" %}
   "src/components/app-admin/ImpersonateButton.tsx": [
     {
@@ -503,6 +515,7 @@
     }
   ],
 {%- endif %}
+{%- if cookiecutter.__attachments != "excluded" %}
   "src/components/app-admin/UploadAttachmentButton.tsx": [
     {
       "mutator": "ArrayDeclaration",
@@ -529,6 +542,7 @@
       ]
     }
   ],
+{%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
   "src/components/app-admin/VariablesPanel.tsx": [
     {
@@ -763,6 +777,7 @@
       ]
     }
   ],
+{%- if cookiecutter.__attachments != "excluded" %}
   "src/components/app/LibraryPicker.tsx": [
     {
       "mutator": "ArrayDeclaration",
@@ -781,6 +796,7 @@
       ]
     }
   ],
+{%- endif %}
   "src/components/app/SettingsPanel.tsx": [
     {
       "mutator": "StringLiteral",
@@ -790,6 +806,7 @@
       ]
     }
   ],
+{%- if cookiecutter.__attachments != "excluded" %}
   "src/components/app/VariableChip.tsx": [
     {
       "mutator": "ArrayDeclaration",
@@ -816,6 +833,7 @@
       ]
     }
   ],
+{%- endif %}
   "src/lib/pendingAct.ts": [
     {
       "mutator": "BlockStatement",
@@ -903,6 +921,7 @@
     }
   ],
 {%- endif %}
+{%- if cookiecutter.__attachments != "excluded" %}
   "src/components/app/RichTextEditor.tsx": [
     {
       "mutator": "ConditionalExpression",
@@ -977,6 +996,7 @@
       ]
     }
   ],
+{%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
   "src/components/app-admin/LegalVersionEditor.tsx": [
     {
@@ -1047,6 +1067,7 @@
     }
   ],
 {%- endif %}
+{%- if cookiecutter.__attachments != "excluded" %}
   "src/lib/richTextExtensions.ts": [
     {
       "mutator": "OptionalChaining",
@@ -1057,6 +1078,7 @@
       ]
     }
   ],
+{%- endif %}
 {%- if cookiecutter.social_login != "excluded" %}
   "src/app/auth/complete-signup/page.tsx": [
     {

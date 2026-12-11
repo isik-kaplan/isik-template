@@ -4,6 +4,7 @@
  */
 
 export interface paths {
+{%- if not (cookiecutter.__attachments == "excluded") %}
     "/v0/attachment-libraries/": {
         parameters: {
             query?: never;
@@ -29,14 +30,16 @@ export interface paths {
             cookie?: never;
         };
         /**
-{%- if cookiecutter.legal_documents == "excluded" %}
+{%- endif %}
+{%- if (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded") %}
          * @description The images in isik's libraries: holders of the attachments permission upload, rename and move them, staff read
          *     the list. file/ serves the image to them alone, since no published text shows one.
 {%- endif %}
-{%- if not (cookiecutter.legal_documents == "excluded") %}
+{%- if not (cookiecutter.__attachments == "excluded" or (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded")) %}
          * @description The images documents show, in isik's libraries: holders of the attachments permission upload, rename and move
          *     them, staff read the list. file/ serves the image - anyone's once a published text shows it, else staff's alone.
 {%- endif %}
+{%- if not (cookiecutter.__attachments == "excluded") %}
          */
         get: operations["attachments_list"];
         put?: never;
@@ -92,14 +95,16 @@ export interface paths {
             cookie?: never;
         };
         /**
-{%- if cookiecutter.legal_documents == "excluded" %}
+{%- endif %}
+{%- if (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded") %}
          * @description The images in isik's libraries: holders of the attachments permission upload, rename and move them, staff read
          *     the list. file/ serves the image to them alone, since no published text shows one.
 {%- endif %}
-{%- if not (cookiecutter.legal_documents == "excluded") %}
+{%- if not (cookiecutter.__attachments == "excluded" or (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded")) %}
          * @description The images documents show, in isik's libraries: holders of the attachments permission upload, rename and move
          *     them, staff read the list. file/ serves the image - anyone's once a published text shows it, else staff's alone.
 {%- endif %}
+{%- if not (cookiecutter.__attachments == "excluded") %}
          */
         get: operations["attachments_file_retrieve"];
         put?: never;
@@ -165,6 +170,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+{%- endif %}
 {%- if not (cookiecutter.oauth_provider == "excluded") %}
     "/v0/authorized-applications/": {
         parameters: {
@@ -252,7 +258,7 @@ export interface paths {
         trace?: never;
     };
 {%- endif %}
-{%- if not (cookiecutter.legal_documents == "excluded") %}
+{%- if not (cookiecutter.__attachments == "excluded" or (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded")) %}
     "/v0/document-texts/": {
         parameters: {
             query?: never;
@@ -1983,7 +1989,7 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-{%- if not (cookiecutter.legal_documents == "excluded") %}
+{%- if not (cookiecutter.__attachments == "excluded" or (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded")) %}
         /** @description One document an account agreed to: which version, in which language, and when. */
         Acceptance: {
             /** @description The document's slug. */
@@ -2100,6 +2106,7 @@ export interface components {
             approved_scopes: string[];
         };
 {%- endif %}
+{%- if not (cookiecutter.__attachments == "excluded") %}
         Attachment: {
             readonly id: string;
             /** @description Its file name. */
@@ -2185,6 +2192,7 @@ export interface components {
             /** @description The field showing it. */
             field: string;
         };
+{%- endif %}
 {%- if not (cookiecutter.oauth_provider == "excluded") %}
         /** @description One application holding access to this account, not one token. */
         AuthorizedApplication: {
@@ -2338,7 +2346,7 @@ export interface components {
             /** @description What it may be - None among them, with its label, where it may be None. */
             choices: components["schemas"]["Choice"][];
         };
-{%- if not (cookiecutter.legal_documents == "excluded") %}
+{%- if not (cookiecutter.__attachments == "excluded" or (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded")) %}
         /** @description The version of a document in force, in the language asked for or the nearest one it has. */
         CurrentDocument: {
             /** @description The document's slug. */
@@ -2568,7 +2576,7 @@ export interface components {
             /** @description The app's bundle identifier, where it isn't the project's one. */
             app_id?: string;
         };
-{%- if not (cookiecutter.legal_documents == "excluded") %}
+{%- if not (cookiecutter.__attachments == "excluded" or (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded")) %}
         /** @description One draft version's text in one language: the editor's document, or Markdown read into one. */
         DocumentText: {
             /**
@@ -3181,7 +3189,7 @@ export interface components {
              * @description When this person last signed in, or empty if they never have.
              */
             readonly last_login: string | null;
-{%- if not (cookiecutter.legal_documents == "excluded") %}
+{%- if not (cookiecutter.__attachments == "excluded" or (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded")) %}
             /** @description The legal documents they agreed to. */
             readonly acceptances: components["schemas"]["Acceptance"][];
 {%- endif %}
@@ -3206,7 +3214,7 @@ export interface components {
         Marked: {
             marked: number;
         };
-{%- if not (cookiecutter.legal_documents == "excluded") %}
+{%- if not (cookiecutter.__attachments == "excluded" or (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded")) %}
         /** @description The label a document's next draft takes unless it's given one. */
         NextLabel: {
             /** @description The document's slug. */
@@ -3271,6 +3279,7 @@ export interface components {
             results: components["schemas"]["Application"][];
         };
 {%- endif %}
+{%- if not (cookiecutter.__attachments == "excluded") %}
         PaginatedAttachmentHistoryList: {
             /**
              * @description Total number of items available.
@@ -3307,6 +3316,7 @@ export interface components {
             total_pages: number;
             results: components["schemas"]["Attachment"][];
         };
+{%- endif %}
 {%- if not (cookiecutter.webhooks == "excluded") %}
         PaginatedDeliveryList: {
             /**
@@ -3345,7 +3355,7 @@ export interface components {
             total_pages: number;
             results: components["schemas"]["Device"][];
         };
-{%- if not (cookiecutter.legal_documents == "excluded") %}
+{%- if not (cookiecutter.__attachments == "excluded" or (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded")) %}
         PaginatedDocumentTextList: {
             /**
              * @description Total number of items available.
@@ -3667,12 +3677,14 @@ export interface components {
             requested_scopes?: string[];
         };
 {%- endif %}
+{%- if not (cookiecutter.__attachments == "excluded") %}
         PatchedAttachmentChangeRequest: {
             /** @description Its new name. */
             name?: string;
             /** @description Its new alt text. */
             alt?: string;
         };
+{%- endif %}
         /** @description What a PATCH names, whatever the setting's type - each type's own serializer adds its typed value. */
         PatchedBoolOrNullSettingValueRequest: {
             /**
@@ -3736,7 +3748,7 @@ export interface components {
             /** Format: decimal */
             value?: string;
         };
-{%- if not (cookiecutter.legal_documents == "excluded") %}
+{%- if not (cookiecutter.__attachments == "excluded" or (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded")) %}
         /** @description One draft version's text in one language: the editor's document, or Markdown read into one. */
         PatchedDocumentTextRequest: {
             /**
@@ -3933,17 +3945,25 @@ export interface components {
             readonly requires: string[];
         };
         /** @enum {string} */
-{%- if cookiecutter.impersonation == "excluded" and cookiecutter.legal_documents == "excluded" and cookiecutter.webhooks == "staff" %}
+{%- if cookiecutter.__attachments == "excluded" and cookiecutter.impersonation == "excluded" and cookiecutter.webhooks == "staff" %}
+        Permissions: "features:grant:feature" | "notifications:manage:webhook_endpoint" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:manage:site_settings" | "users:manage:user";
+{%- elif cookiecutter.impersonation == "excluded" and (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded") and cookiecutter.webhooks == "staff" %}
         Permissions: "attachments:manage:attachment" | "features:grant:feature" | "notifications:manage:webhook_endpoint" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:manage:site_settings" | "users:manage:user";
-{%- elif cookiecutter.impersonation == "excluded" and cookiecutter.legal_documents == "excluded" %}
+{%- elif cookiecutter.__attachments == "excluded" and cookiecutter.impersonation == "excluded" %}
+        Permissions: "features:grant:feature" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:manage:site_settings" | "users:manage:user";
+{%- elif cookiecutter.__attachments == "excluded" and cookiecutter.webhooks == "staff" %}
+        Permissions: "features:grant:feature" | "notifications:manage:webhook_endpoint" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:impersonate:user" | "users:manage:site_settings" | "users:manage:user";
+{%- elif cookiecutter.impersonation == "excluded" and (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded") %}
         Permissions: "attachments:manage:attachment" | "features:grant:feature" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:manage:site_settings" | "users:manage:user";
 {%- elif cookiecutter.impersonation == "excluded" and cookiecutter.webhooks == "staff" %}
         Permissions: "attachments:manage:attachment" | "documents:manage:legal" | "features:grant:feature" | "notifications:manage:webhook_endpoint" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:manage:site_settings" | "users:manage:user";
-{%- elif cookiecutter.legal_documents == "excluded" and cookiecutter.webhooks == "staff" %}
+{%- elif (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded") and cookiecutter.webhooks == "staff" %}
         Permissions: "attachments:manage:attachment" | "features:grant:feature" | "notifications:manage:webhook_endpoint" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:impersonate:user" | "users:manage:site_settings" | "users:manage:user";
+{%- elif cookiecutter.__attachments == "excluded" %}
+        Permissions: "features:grant:feature" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:impersonate:user" | "users:manage:site_settings" | "users:manage:user";
 {%- elif cookiecutter.impersonation == "excluded" %}
         Permissions: "attachments:manage:attachment" | "documents:manage:legal" | "features:grant:feature" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:manage:site_settings" | "users:manage:user";
-{%- elif cookiecutter.legal_documents == "excluded" %}
+{%- elif (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded") %}
         Permissions: "attachments:manage:attachment" | "features:grant:feature" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:impersonate:user" | "users:manage:site_settings" | "users:manage:user";
 {%- elif cookiecutter.webhooks == "staff" %}
         Permissions: "attachments:manage:attachment" | "documents:manage:legal" | "features:grant:feature" | "notifications:manage:webhook_endpoint" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:impersonate:user" | "users:manage:site_settings" | "users:manage:user";
@@ -4085,7 +4105,7 @@ export interface components {
             current: components["schemas"]["ReviewedApplication"];
         };
 {%- endif %}
-{%- if not (cookiecutter.legal_documents == "excluded") %}
+{%- if not (cookiecutter.__attachments == "excluded" or (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded")) %}
         RichTextVariable: {
             /** @description The name a document shows it by. */
             name: string;
@@ -4666,6 +4686,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+{%- if not (cookiecutter.__attachments == "excluded") %}
     attachment_libraries_list: {
         parameters: {
             query?: never;
@@ -5094,6 +5115,7 @@ export interface operations {
             };
         };
     };
+{%- endif %}
 {%- if not (cookiecutter.oauth_provider == "excluded") %}
     authorized_applications_list: {
         parameters: {
@@ -5257,7 +5279,7 @@ export interface operations {
         };
     };
 {%- endif %}
-{%- if not (cookiecutter.legal_documents == "excluded") %}
+{%- if not (cookiecutter.__attachments == "excluded" or (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded")) %}
     document_texts_list: {
         parameters: {
             query?: {

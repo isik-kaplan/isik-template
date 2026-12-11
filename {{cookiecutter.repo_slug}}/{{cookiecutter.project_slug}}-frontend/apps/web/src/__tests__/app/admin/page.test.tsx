@@ -11,6 +11,9 @@ vi.mock('next/navigation', () => ({
 }))
 vi.mock('@/config/public', () => ({
   CONFIG: {
+{%- if cookiecutter.__attachments != "excluded" %}
+    ATTACHMENTS: { ENABLED: true },
+{%- endif %}
     LEGAL_DOCUMENTS: { ENABLED: true },
     OAUTH_PROVIDER: { MODE: 'approval' },
     PERSONAL_ACCESS_TOKENS: { ENABLED: true },

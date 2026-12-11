@@ -470,8 +470,13 @@ put them in groups), **Groups**, **App approvals** (superusers, while the OAuth 
 ## Legal pages and cookies
 {%- if cookiecutter.legal_documents == "excluded" %}
 
-This bake left the legal documents out: no documents app, no `/docs/legal` pages, and signup agrees to nothing. The
-attachments API and the admin's **Attachments** and **Libraries** stay, under `attachments:manage:attachment`.
+This bake left the legal documents out: no documents app, no `/docs/legal` pages, and signup agrees to nothing.
+{%- if cookiecutter.__attachments != "excluded" %} The
+attachments API and the admin's **Attachments** and **Libraries** stay, under `attachments:manage:attachment`, switched
+by `{{ cookiecutter.config_prefix }}__ATTACHMENTS__ENABLED`.
+{%- else %} It
+left the attachments out too: no uploads, no rich-text editor, and no `attachments:manage:attachment`.
+{%- endif %}
 {%- else %}
 
 The bake asks which legal documents signup agrees to and where each lives on the domain, and writes them to

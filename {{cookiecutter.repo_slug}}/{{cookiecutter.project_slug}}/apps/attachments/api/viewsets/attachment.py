@@ -16,12 +16,15 @@ from isik.django.drf.viewsets import HistoryMixin
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound
 
+from apps.attachments.api.attachments_switch import WhileAttachmentsAreOn
 from apps.attachments.api.permissions.may_manage_attachments import MayManageAttachments
-from apps.common.files import serve_file
-from apps.common.images import image_type
-from apps.common.models.attachment import Attachment
+from apps.attachments.images import image_type
+from apps.attachments.models.attachment import Attachment
 {%- if documents %}
-from apps.common.models.attachment_use import AttachmentUse
+from apps.attachments.models.attachment_use import AttachmentUse
+{%- endif %}
+from apps.common.files import serve_file
+{%- if documents %}
 from apps.documents.models.document_text import DocumentText
 {%- endif %}
 
@@ -35,7 +38,7 @@ FILTERS = [
 
 
 @extend_schema_view(list=extend_schema(parameters=FILTERS))
-class AttachmentViewSet(HistoryMixin, drf.AttachmentViewSet):
+class AttachmentViewSet(WhileAttachmentsAreOn, HistoryMixin, drf.AttachmentViewSet):
     """
 {%- if documents %}
     The images documents show, in isik's libraries: holders of the attachments permission upload, rename and move

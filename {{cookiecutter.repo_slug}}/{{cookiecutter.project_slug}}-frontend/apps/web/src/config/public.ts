@@ -39,6 +39,10 @@ export const { CONFIG, PublicConfigScript } = publicConfig(
     MFA: { ENABLED: boolean({ missingDefault: true }) },
     // The backend's OAUTH_PROVIDER__MODE: off, approval or auto.
     OAUTH_PROVIDER: { MODE: string({ missingDefault: '{{ "off" if cookiecutter.oauth_provider == "excluded" else cookiecutter.oauth_provider }}' }) },
+{%- if cookiecutter.__attachments != "excluded" %}
+    // The backend's ATTACHMENTS__ENABLED: off, the admin's Attachments and Libraries and every way to them are gone.
+    ATTACHMENTS: { ENABLED: boolean({ missingDefault: {{ "true" if cookiecutter.__attachments == "on" else "false" }} }) },
+{%- endif %}
 {%- if cookiecutter.impersonation != "excluded" %}
     // The backend's IMPERSONATION__ENABLED: off, the admin offers nobody to sign in as.
     IMPERSONATION: { ENABLED: boolean({ missingDefault: {{ "true" if cookiecutter.impersonation == "on" else "false" }} }) },

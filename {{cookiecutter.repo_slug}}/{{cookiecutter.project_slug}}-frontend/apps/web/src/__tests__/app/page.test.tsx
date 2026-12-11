@@ -9,7 +9,13 @@ vi.mock('@/lib/getSession', () => ({
   getLanguage: async () => 'en',
 }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }))
-const CONFIG = vi.hoisted(() => ({ OAUTH_PROVIDER: { MODE: 'approval' }, WEBHOOKS: { ENABLED: true } }))
+const CONFIG = vi.hoisted(() => ({
+{%- if cookiecutter.__attachments != "excluded" %}
+  ATTACHMENTS: { ENABLED: true },
+{%- endif %}
+  OAUTH_PROVIDER: { MODE: 'approval' },
+  WEBHOOKS: { ENABLED: true },
+}))
 vi.mock('@/config/public', () => ({ CONFIG }))
 const me = vi.fn()
 vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ me }) }))

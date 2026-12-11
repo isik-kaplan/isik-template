@@ -37,6 +37,8 @@
   ],
   "legal_documents": ["terms-and-privacy", "terms", "privacy", "none", "excluded"],
   "legal_documents_enabled": ["on", "off"],
+  "attachments": ["on", "off", "excluded"],
+  "__attachments": "{% if cookiecutter.legal_documents == 'excluded' %}{{ cookiecutter.attachments }}{% elif cookiecutter.legal_documents != 'none' and cookiecutter.legal_documents_enabled == 'on' %}on{% elif cookiecutter.attachments == 'excluded' %}off{% else %}{{ cookiecutter.attachments }}{% endif %}",
   "mfa_required": ["off", "superusers", "staff", "everyone"],
   "isik_version": "0.68.0",
   "isikk_core_version": "0.30.0",
@@ -112,6 +114,12 @@
       "on": "On: people make and revoke their own tokens",
       "off": "Off: the code is there, but no token is made or accepted until PERSONAL_ACCESS_TOKENS__ENABLED is turned on",
       "excluded": "Excluded: no personal access token code"
+    },
+    "attachments": {
+      "__prompt__": "Uploaded images and the rich text that shows them (ATTACHMENTS__ENABLED; changeable later unless excluded; legal documents raise this to what they need)",
+      "on": "On: staff upload images into libraries, and rich text shows them",
+      "off": "Off: the code is there, but nothing uploads or shows until ATTACHMENTS__ENABLED is turned on",
+      "excluded": "Excluded: no attachments or rich-text code (only possible with legal documents excluded)"
     },
     "impersonation": {
       "__prompt__": "Impersonation, so staff holding users:impersonate:user sign in as somebody for support, recorded under their own name (IMPERSONATION__ENABLED; changeable later unless excluded)",

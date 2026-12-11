@@ -10,13 +10,17 @@ import {
 {%- if cookiecutter.impersonation != "excluded" %}
   mayImpersonate,
 {%- endif %}
+{%- if cookiecutter.__attachments != "excluded" %}
   mayManageAttachments,
+{%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
   mayManageDocuments,
 {%- endif %}
   mayReviewApplications,
   mayRunScheduledTasks,
+{%- if cookiecutter.__attachments != "excluded" %}
   maySeeAttachments,
+{%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
   maySeeDocuments,
 {%- endif %}
@@ -42,6 +46,9 @@ const CONFIG = vi.hoisted(() => ({
   OAUTH_PROVIDER: { MODE: 'approval' },
   WEBHOOKS: { ENABLED: true },
   MFA: { ENABLED: true },
+{%- if cookiecutter.__attachments != "excluded" %}
+  ATTACHMENTS: { ENABLED: true },
+{%- endif %}
 {%- if cookiecutter.impersonation != "excluded" %}
   IMPERSONATION: { ENABLED: true },
 {%- endif %}
@@ -58,6 +65,9 @@ describe('access', () => {
   beforeEach(() => {
     CONFIG.OAUTH_PROVIDER.MODE = 'approval'
     CONFIG.WEBHOOKS.ENABLED = true
+{%- if cookiecutter.__attachments != "excluded" %}
+    CONFIG.ATTACHMENTS.ENABLED = true
+{%- endif %}
 {%- if cookiecutter.impersonation != "excluded" %}
     CONFIG.IMPERSONATION.ENABLED = true
 {%- endif %}
@@ -105,6 +115,8 @@ describe('access', () => {
     expect(maySeeScheduledTasks(me({ permissions: ['users:manage:user'] }))).toBe(false)
   })
 
+{%- if cookiecutter.__attachments != "excluded" %}
+
   it('has superusers and holders of attachments:manage:attachment change the attachments, and staff read them', () => {
     expect(mayManageAttachments(me({ is_superuser: true }))).toBe(true)
     expect(mayManageAttachments(me({ permissions: ['attachments:manage:attachment'] }))).toBe(true)
@@ -113,6 +125,15 @@ describe('access', () => {
     expect(maySeeAttachments(me({ permissions: ['attachments:manage:attachment'] }))).toBe(true)
     expect(maySeeAttachments(me({ permissions: ['users:manage:user'] }))).toBe(false)
   })
+
+  it('shows and changes no attachment while attachments are off, whoever asks', () => {
+    CONFIG.ATTACHMENTS.ENABLED = false
+
+    expect(mayManageAttachments(me({ is_superuser: true }))).toBe(false)
+    expect(maySeeAttachments(me({ is_superuser: true, is_staff: true }))).toBe(false)
+    expect(mayEnterAdmin(me({ permissions: ['attachments:manage:attachment'] }))).toBe(false)
+  })
+{%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
 
   it('has superusers and holders of documents:manage:legal write the documents, and staff read them', () => {
@@ -151,7 +172,9 @@ describe('access', () => {
 {%- if cookiecutter.legal_documents != "excluded" %}
     expect(mayEnterAdmin(me({ permissions: ['documents:manage:legal'] }))).toBe(true)
 {%- endif %}
+{%- if cookiecutter.__attachments != "excluded" %}
     expect(mayEnterAdmin(me({ permissions: ['attachments:manage:attachment'] }))).toBe(true)
+{%- endif %}
     expect(mayEnterAdmin(me({ is_superuser: true }))).toBe(true)
     expect(mayEnterAdmin(me())).toBe(false)
   })

@@ -14,8 +14,10 @@ from urllib.parse import quote
 import pytest
 from django.conf import settings
 from django.core.cache import cache
+{%- if cookiecutter.__attachments != "excluded" %}
 from django.core.files.base import ContentFile
 from django.core.files.storage import storages
+{%- endif %}
 from django.db import transaction
 {%- if cookiecutter.oauth_provider != "excluded" %}
 from django.utils import timezone
@@ -29,9 +31,9 @@ from isik.django.apps.notifications.kinds import raise_notice
 from oauth2_provider.models import get_access_token_model, get_device_grant_model
 {%- endif %}
 
-from apps.common.links import api_path
-from apps.common.models.attachment import Attachment
-from apps.common.models.attachment_membership import AttachmentMembership
+{% if cookiecutter.__attachments != "excluded" %}from apps.attachments.models.attachment import Attachment
+from apps.attachments.models.attachment_membership import AttachmentMembership
+{% endif %}from apps.common.links import api_path
 {%- if cookiecutter.legal_documents != "excluded" %}
 from apps.documents.tests.conftest import published
 {%- endif %}
@@ -67,8 +69,10 @@ DeviceGrant = get_device_grant_model()
 {%- endif %}
 SUBSCRIPTIONS = api_path("notifications:subscriptions-list")
 USER_CODE = "BCDFGHJK"
+{%- if cookiecutter.__attachments != "excluded" %}
 ATTACHMENT_ID = "01900000-0000-7000-8000-00000000a771"
 ATTACHMENT_PATH = "attachments/a7/fuzzed.png"
+{%- endif %}
 # A collection with no list to read an id off.
 UNLISTED = {
 {%- if cookiecutter.oauth_provider != "excluded" %}
@@ -77,7 +81,9 @@ UNLISTED = {
 {%- if cookiecutter.legal_documents != "excluded" %}
     "/v0/documents/": "terms-of-service",
 {%- endif %}
+{%- if cookiecutter.__attachments != "excluded" %}
     "/v0/attachments/": ATTACHMENT_ID,
+{%- endif %}
 {%- if cookiecutter.webhooks != "excluded" and cookiecutter.personal_access_tokens == "excluded" and cookiecutter.oauth_provider == "excluded" %}
     # No kind here is one an endpoint may be sent, so no delivery can exist: the route is asked about one that doesn't.
     "/v0/notifications/deliveries/": "01900000-0000-7000-8000-00000000d311",
@@ -148,9 +154,10 @@ def caller(client, settings, db):
     Device.objects.create(user=person, platform="apns", token="fuzzed", environment="sandbox", app_id="")
 {%- if cookiecutter.legal_documents != "excluded" %}
     # A published version, a draft after it, and an image a published text shows.
-{%- else %}
+{%- elif cookiecutter.__attachments != "excluded" %}
     # An image in the shared library: no document shows one.
 {%- endif %}
+{%- if cookiecutter.__attachments != "excluded" %}
     attachment = Attachment.objects.create(
         pk=ATTACHMENT_ID,
         name="fuzzed.png",
@@ -169,6 +176,7 @@ def caller(client, settings, db):
     draft.new_draft()
 {%- else %}
     AttachmentMembership.objects.create(attachment=attachment, library="shared")
+{%- endif %}
 {%- endif %}
     # Every bake has this kind, so the inbox has a notice whatever else was left out.
     raise_notice(ACCOUNT_CHANGED, variant="password_changed", snapshot={"user": str(person.pk)})
@@ -220,9 +228,11 @@ def test_a_nul_byte_is_never_a_server_error(where, method, path, caller):
 
 def _assert_answered(caller, method, path, pk, body):
     cache.clear()
+{%- if cookiecutter.__attachments != "excluded" %}
     # Its bytes behind it: a rename moves them in storage, which the rolled-back example before this one can't undo.
     if path.startswith("/v0/attachments/") and not storages["default"].exists(ATTACHMENT_PATH):
         storages["default"].save(ATTACHMENT_PATH, ContentFile(b"png"))
+{%- endif %}
     url = path.replace("{pk}", pk)
     with transaction.atomic():
         if method == "get":

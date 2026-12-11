@@ -7,15 +7,17 @@ import pytest
 from django.contrib.auth.models import Permission as PermissionRow
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import transaction
+from django.test import override_settings
 from django.utils import timezone
 from hypothesis import example, given
 from hypothesis import strategies as st
 from isik.django.apps.documents.choices import Status
 from PIL import Image
 
-from apps.common.libraries import {% if cookiecutter.legal_documents != "none" %}LEGAL{% else %}SHARED{% endif %} as MAIN
+from apps.attachments.libraries import {% if cookiecutter.legal_documents != "none" %}LEGAL{% else %}SHARED{% endif %} as MAIN
 from apps.common.links import api_path
 from apps.documents.acceptances import accept_documents_in_force
+from apps.documents.attachments_check import legal_documents_have_their_images
 from apps.documents.models.document import Document
 from apps.documents.tests.conftest import published, tiptap
 from apps.users.models.user import User
@@ -295,3 +297,11 @@ def test_an_image_is_seen_by_anyone_once_published_and_by_staff_before(writer, s
         assert response.status_code == (200 if shown_by == "published" or reader != "anyone" else 404)
         writer.logout()
         transaction.set_rollback(True)
+
+
+@given(legal=st.booleans(), attachments=st.booleans())
+def test_legal_documents_refuse_to_start_only_without_their_images(legal, attachments):
+    with override_settings(LEGAL_DOCUMENTS_ENABLED=legal, ATTACHMENTS_ENABLED=attachments):
+        refused = [error.id for error in legal_documents_have_their_images(None)]
+
+    assert refused == (["documents.E001"] if legal and not attachments else [])

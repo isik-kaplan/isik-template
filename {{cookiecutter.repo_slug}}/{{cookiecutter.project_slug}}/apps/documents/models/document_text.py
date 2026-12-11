@@ -7,7 +7,7 @@ from isik.django.apps.common.db.richtext.variables import Variable
 from isik.django.apps.documents import bases
 from isik.django.apps.documents.choices import Status
 
-from apps.common.libraries import {% if cookiecutter.legal_documents != "none" %}LEGAL, {% endif %}SHARED
+from apps.attachments.libraries import {% if cookiecutter.legal_documents != "none" %}LEGAL, {% endif %}SHARED
 
 
 class DocumentText(bases.AbstractDocumentText):

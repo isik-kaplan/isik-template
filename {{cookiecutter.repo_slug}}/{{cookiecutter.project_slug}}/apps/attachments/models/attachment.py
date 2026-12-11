@@ -7,6 +7,6 @@ from isik.django.apps.common.db import track_events
 @track_events(exclude=bases.AbstractAttachment.BOOKKEEPING_FIELDS)
 class Attachment(bases.AbstractAttachment):
     class Meta(bases.AbstractAttachment.Meta):
-        db_table = "common_attachment"
+        db_table = "attachments_attachment"
         verbose_name = _("attachment")
         verbose_name_plural = _("attachments")

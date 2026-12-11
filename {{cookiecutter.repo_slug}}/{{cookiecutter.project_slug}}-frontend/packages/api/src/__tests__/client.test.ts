@@ -78,6 +78,7 @@ describe('Api', () => {
       '/v0/oauth-application-reviews/7/',
     ],
 {%- endif %}
+{%- if cookiecutter.__attachments != "excluded" %}
     [
       'attachments',
       (api: Api) => api.attachments({ library: 'legal', search: 'logo' }),
@@ -106,6 +107,7 @@ describe('Api', () => {
       '/v0/attachments/a1/remove-library/',
     ],
     ['attachmentLibraries', (api: Api) => api.attachmentLibraries(), 'GET', '/v0/attachment-libraries/'],
+{%- endif %}
     ['groups', (api: Api) => api.groups(), 'GET', '/v0/groups/'],
     ['group', (api: Api) => api.group('g1'), 'GET', '/v0/groups/g1/'],
     ['createGroup', (api: Api) => api.createGroup({ name: 'ops' }, KEY), 'POST', '/v0/groups/'],

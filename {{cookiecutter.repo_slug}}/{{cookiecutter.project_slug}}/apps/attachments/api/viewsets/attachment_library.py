@@ -4,12 +4,13 @@ from isik.django.apps.attachments.libraries import libraries
 from rest_framework import viewsets
 from rest_framework.response import Response
 
+from apps.attachments.api.attachments_switch import WhileAttachmentsAreOn
 from apps.attachments.api.permissions.may_manage_attachments import MayManageAttachments
 from apps.attachments.api.serializers.attachment_library import AttachmentLibrarySerializer
-from apps.common.models.attachment_membership import AttachmentMembership
+from apps.attachments.models.attachment_membership import AttachmentMembership
 
 
-class AttachmentLibraryViewSet(viewsets.ViewSet):
+class AttachmentLibraryViewSet(WhileAttachmentsAreOn, viewsets.ViewSet):
     """The declared attachment libraries, for staff: read-only, since libraries are declared in code."""
 
     endpoint = "attachment-libraries"

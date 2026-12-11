@@ -2,5 +2,5 @@ from django.apps import AppConfig
 
 
 class AttachmentsConfig(AppConfig):
-    # The tables are apps.common's; this app is their API and their sweep, kept whatever documents the bake has.
+    # Uploads, the libraries they sit in, which texts show them, and the sweep of the ones nothing shows any more.
     name = "apps.attachments"

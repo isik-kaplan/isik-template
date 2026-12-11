@@ -3,7 +3,9 @@ import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
 import {
   isStaff,
   mayReviewApplications,
+{%- if cookiecutter.__attachments != "excluded" %}
   maySeeAttachments,
+{%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
   maySeeDocuments,
 {%- endif %}
@@ -66,8 +68,10 @@ export function adminSections(me: Me): AdminSection[] {
     maySeeDocuments(me) &&
       legalDocuments().length > 0 && { href: '/documents', labelKey: 'auth:adminDocuments', group: 'content' },
 {%- endif %}
+{%- if cookiecutter.__attachments != "excluded" %}
     maySeeAttachments(me) && { href: '/attachments', labelKey: 'auth:adminAttachments', group: 'content' },
     maySeeAttachments(me) && { href: '/libraries', labelKey: 'auth:adminLibraries', group: 'content' },
+{%- endif %}
     isStaff(me) && { href: '/notifications', labelKey: 'auth:adminNotifications', group: 'content' },
     maySeeScheduledTasks(me) && { href: '/scheduled-tasks', labelKey: 'auth:adminScheduledTasks', group: 'system' },
 {%- if cookiecutter.webhooks != "excluded" %}

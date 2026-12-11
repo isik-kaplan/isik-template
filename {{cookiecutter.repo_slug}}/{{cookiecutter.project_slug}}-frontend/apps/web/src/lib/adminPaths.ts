@@ -20,8 +20,10 @@ export const ADMIN_PATHS = [
 {%- if cookiecutter.webhooks != "excluded" %}
   '/webhooks',
 {%- endif %}
+{%- if cookiecutter.__attachments != "excluded" %}
   '/attachments',
   '/libraries',
+{%- endif %}
 ] as const
 
 export type AdminPath = (typeof ADMIN_PATHS)[number]

@@ -3,6 +3,7 @@ import LibrariesPage from '@/app/admin/libraries/page'
 import { render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock('@/config/public', () => ({ CONFIG: { ATTACHMENTS: { ENABLED: true } } }))
 vi.mock('@/lib/getSession', () => ({ getLanguage: async () => 'en' }))
 vi.mock('next/navigation', () => ({
   notFound: () => {

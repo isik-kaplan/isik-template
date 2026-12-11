@@ -15,5 +15,6 @@
   "oauth_provider": "excluded",
   "social_login": "excluded",
   "impersonation": "excluded",
-  "legal_documents": "excluded"
+  "legal_documents": "excluded",
+  "attachments": "excluded"
 }

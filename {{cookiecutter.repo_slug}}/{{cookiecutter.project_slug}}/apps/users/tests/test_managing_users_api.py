@@ -229,12 +229,14 @@ def test_every_permission_there_is_to_grant_is_listed_with_what_it_does(client, 
     response = client.get(api_path("users:users-permissions"))
 
     assert response.json() == [
+{%- if cookiecutter.__attachments != "excluded" %}
         {
             "name": "attachments:manage:attachment",
             "label": "Upload, rename, move and delete the images in the attachment libraries",
             "delegatable": False,
             "requires": [],
         },
+{%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
         {
             "name": "documents:manage:legal",

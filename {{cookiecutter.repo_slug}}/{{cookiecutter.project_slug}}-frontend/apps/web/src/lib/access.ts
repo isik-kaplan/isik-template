@@ -86,17 +86,18 @@ export function maySeeDocuments(me: Me): boolean {
   return me.is_staff || mayManageDocuments(me)
 }
 
-{% endif %}/** Holders of `attachments:manage:attachment` - the backend's MayManageAttachments, for a change. */
+{% endif %}{% if cookiecutter.__attachments != "excluded" %}/** Holders of `attachments:manage:attachment` - the backend's MayManageAttachments, for a change - while
+ *  attachments are on at all. */
 export function mayManageAttachments(me: Me): boolean {
-  return me.is_superuser || me.permissions.includes('attachments:manage:attachment')
+  return CONFIG.ATTACHMENTS.ENABLED && (me.is_superuser || me.permissions.includes('attachments:manage:attachment'))
 }
 
-/** Staff read every file and library without the permission to change one. */
+/** Staff read every file and library without the permission to change one, while attachments are on. */
 export function maySeeAttachments(me: Me): boolean {
-  return me.is_staff || mayManageAttachments(me)
+  return CONFIG.ATTACHMENTS.ENABLED && (me.is_staff || mayManageAttachments(me))
 }
 
-/** Changing a group is a grant to everybody in it - the backend's may_grant. */
+{% endif %}/** Changing a group is a grant to everybody in it - the backend's may_grant. */
 export function mayChangeGroups(me: Me): boolean {
   return me.is_superuser || (me.is_staff && me.permissions.includes('users:grant:rights'))
 }
@@ -145,7 +146,9 @@ export function mayEnterAdmin(me: Me): boolean {
 {%- if cookiecutter.legal_documents != "excluded" %}
     maySeeDocuments(me) ||
 {%- endif %}
+{%- if cookiecutter.__attachments != "excluded" %}
     maySeeAttachments(me) ||
+{%- endif %}
     maySeeFeatures(me){% if cookiecutter.webhooks != "excluded" %} ||
     maySeeEveryWebhook(me){% endif %}
   )

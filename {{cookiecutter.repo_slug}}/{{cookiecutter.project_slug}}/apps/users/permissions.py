@@ -108,6 +108,7 @@ class Permission:
         delegatable=False,
     )
 {%- endif %}
+{%- if cookiecutter.__attachments != "excluded" %}
 
     # The libraries' images, which published pages show. Non-delegatable, like the documents that show them.
     ATTACHMENTS_MANAGE_ATTACHMENT = Declaration(
@@ -115,6 +116,7 @@ class Permission:
         label="Upload, rename, move and delete the images in the attachment libraries",
         delegatable=False,
     )
+{%- endif %}
 
     # Features change what somebody may use, and a forced setting overrides their own choice. Non-delegatable.
     FEATURES_GRANT_FEATURE = Declaration(

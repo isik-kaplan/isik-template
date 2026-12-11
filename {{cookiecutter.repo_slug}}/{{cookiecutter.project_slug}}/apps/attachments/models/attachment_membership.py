@@ -4,6 +4,6 @@ from isik.django.apps.attachments import bases
 
 class AttachmentMembership(bases.AbstractAttachmentMembership):
     class Meta(bases.AbstractAttachmentMembership.Meta):
-        db_table = "common_attachment_membership"
+        db_table = "attachments_attachment_membership"
         verbose_name = _("attachment membership")
         verbose_name_plural = _("attachment memberships")

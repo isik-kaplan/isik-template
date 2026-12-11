@@ -302,6 +302,18 @@ reason = """Drops **kwargs from super().initial(request, *args, **kwargs). DRF's
 to determine_version(), and with no versioning class configured that returns no version whatever it is
 given, so the request is handled the same."""
 {%- endif %}
+{%- if cookiecutter.__attachments != "excluded" %}
+
+["apps.attachments.api.attachments_switch.xǁWhileAttachmentsAreOnǁinitial__mutmut__640fe4c87393"]
+reason = """Drops *args from super().initial(request, *args, **kwargs). A router hands a view its URL
+captures, the format suffix among them, as keyword arguments only, so args is always empty and the call
+is the same without it."""
+
+["apps.attachments.api.attachments_switch.xǁWhileAttachmentsAreOnǁinitial__mutmut__ee94b063b1ed"]
+reason = """Drops **kwargs from super().initial(request, *args, **kwargs). Neither attachments viewset has a
+mixin after this one that reads them, and DRF's initial() passes them only to determine_version(), which with
+no versioning class configured returns no version whatever it is given."""
+{%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
 
 ["apps.documents.api.legal_switch.xǁWhileLegalDocumentsAreOnǁinitial__mutmut__640fe4c87393"]

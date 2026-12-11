@@ -166,9 +166,10 @@ the profile's Tokens tab.
 
 {%- if cookiecutter.legal_documents == "excluded" %}
 The bake left the legal documents out: there is no documents app, no legal pages, and signup asks no one to agree to
-anything. The admin's Attachments and Libraries stay, for images, under the `attachments:manage:attachment`
-permission. Adding documents later means baking again with a `legal_documents` answer and carrying the documents app
-across.
+anything.{% if cookiecutter.__attachments != "excluded" %} The admin's Attachments and Libraries stay, for images, under the
+`attachments:manage:attachment` permission.{% else %} The attachments and the rich-text editor are left out too.{% endif %}
+Adding documents later means baking again with a `legal_documents` answer and carrying the documents app (and, if it
+was left out, the attachments app) across.
 {%- elif cookiecutter.legal_documents != "none" %}
 Each legal document is served at `https://{{ cookiecutter.domain }}/docs/legal/<slug>`. Every page's footer links them,
 and every signup, by password or social login, is told that continuing means agreeing to them. No legal text ships:

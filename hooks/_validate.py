@@ -232,6 +232,17 @@ def validate_social_login(social_login: str, social_login_only: bool) -> None:
         )
 
 
+def attachments_note(asked: str, used: str, legal_documents: str) -> str | None:
+    """Why the attachments answer was raised, or None when it was used as given. cookiecutter.json computes `used`:
+    legal documents' text shows images, so they raise it to what they need."""
+    if asked == used:
+        return None
+    return (
+        f"attachments set to {used!r} rather than {asked!r}: legal documents ({legal_documents}) are in this "
+        f"project, and their text shows uploaded images."
+    )
+
+
 def validate_answers(
     *,
     project_name: str,

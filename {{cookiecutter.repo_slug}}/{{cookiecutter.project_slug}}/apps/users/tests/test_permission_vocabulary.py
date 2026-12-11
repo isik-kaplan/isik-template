@@ -87,7 +87,9 @@ def test_the_live_vocabulary_declares_what_exists_today():
 {%- if cookiecutter.legal_documents != "excluded" %}
         "documents:manage:legal",
 {%- endif %}
+{%- if cookiecutter.__attachments != "excluded" %}
         "attachments:manage:attachment",
+{%- endif %}
         "features:grant:feature",
 {%- if cookiecutter.webhooks == "staff" %}
         "notifications:manage:webhook_endpoint",
@@ -107,7 +109,9 @@ def test_the_live_vocabulary_declares_what_exists_today():
 {%- if cookiecutter.legal_documents != "excluded" %}
         "documents:manage:legal",
 {%- endif %}
+{%- if cookiecutter.__attachments != "excluded" %}
         "attachments:manage:attachment",
+{%- endif %}
         "features:grant:feature",
 {%- if cookiecutter.impersonation != "excluded" %}
         "users:impersonate:user",
