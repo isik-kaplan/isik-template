@@ -2,6 +2,7 @@ from django.db.models import Case, CharField, OuterRef, Subquery, Value, When
 from django.db.models.functions import Cast
 from django_filters import ChoiceFilter
 from drf_spectacular.utils import extend_schema
+from isik.django.apps.notifications.drf import endpoint_kinds_prefetches
 from isik.django.drf.viewsets import NoPrecondition
 from isik.django.drf.viewsets.registry import ViewSetRegistryExemption
 from rest_framework.decorators import action
@@ -54,6 +55,8 @@ class StaffWebhookEndpointViewSet(WhileWebhooksAreOn, BaseModelViewSet):
 {%- if cookiecutter.webhooks == "users" %}
             .select_related("owner")
 {%- endif %}
+            # Each endpoint's kinds in one query for the page, not one per endpoint.
+            .prefetch_related(*endpoint_kinds_prefetches())
             .annotate(
                 standing=Case(
                     When(parked_at__isnull=False, then=Value("parked")),

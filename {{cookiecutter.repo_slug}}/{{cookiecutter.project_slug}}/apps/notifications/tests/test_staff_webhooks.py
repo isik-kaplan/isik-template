@@ -163,6 +163,17 @@ def _queries(client, path):
 
 
 @pytest.mark.django_db
+def test_listing_endpoints_asks_the_same_whatever_their_number(client, looking):
+    """Each endpoint's kinds come with the page (isik's prefetch), not one query per endpoint."""
+    _endpoint("https://first.example.test/")
+    once = _queries(client, ENDPOINTS)
+    _endpoint("https://second.example.test/")
+    _endpoint("https://third.example.test/")
+
+    assert _queries(client, ENDPOINTS) == once
+
+
+@pytest.mark.django_db
 def test_listing_deliveries_asks_the_same_whatever_their_number(client, looking):
     """Each row's kind, endpoint and attempts come with the page, not one query per row."""
     _delivery(_endpoint("https://first.example.test/"))

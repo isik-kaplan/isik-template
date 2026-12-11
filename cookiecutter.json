@@ -40,7 +40,7 @@
   "attachments": ["on", "off", "excluded"],
   "__attachments": "{% if cookiecutter.legal_documents == 'excluded' %}{{ cookiecutter.attachments }}{% elif cookiecutter.legal_documents != 'none' and cookiecutter.legal_documents_enabled == 'on' %}on{% elif cookiecutter.attachments == 'excluded' %}off{% else %}{{ cookiecutter.attachments }}{% endif %}",
   "mfa_required": ["off", "superusers", "staff", "everyone"],
-  "isik_version": "0.68.0",
+  "isik_version": "0.69.0",
   "isikk_core_version": "0.30.0",
   "_copy_without_render": [
     "*/e2e/authentik-blueprints/*",
