@@ -69,8 +69,7 @@ def test_every_gated_view_replaces_a_route_allauth_serves():
 
 
 def test_a_nested_route_is_walked_with_every_prefix_above_it():
-    def view(request):
-        return None
+    view = ConfigView.as_view()
 
     assert list(walk([path("outer/", include([path("inner/", include([path("leaf", view)]))]))])) == [
         ("outer/inner/leaf", view)
