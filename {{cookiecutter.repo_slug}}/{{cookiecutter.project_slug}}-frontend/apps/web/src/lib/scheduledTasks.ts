@@ -4,7 +4,7 @@ import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
 
 type Schedule = Pick<ApiType<'State'>, 'every' | 'crontab'>
 
-/** How often a task runs, in the largest whole unit. Spelled out per unit: i18next-parser only finds a literal key. */
+/** How often a task runs, in the largest whole unit. Spelled out per unit: key extraction only finds a literal key. */
 export function scheduleLabel({ every, crontab }: Schedule, t: Translate): string {
   // A task runs every so often or at a crontab: without the one, it has the other.
   if (every === null) return t('auth:scheduledTasksAtCrontab', { crontab })
@@ -14,7 +14,7 @@ export function scheduleLabel({ every, crontab }: Schedule, t: Translate): strin
   return t('auth:scheduledTasksEverySeconds', { count: every })
 }
 
-/** The units a schedule is given in, largest last. Spelled out per unit: i18next-parser only finds a literal key. */
+/** The units a schedule is given in, largest last. Spelled out per unit: key extraction only finds a literal key. */
 export const UNITS = [
   { name: 'seconds', seconds: 1, label: 'auth:scheduledTasksUnitSeconds' },
   { name: 'minutes', seconds: 60, label: 'auth:scheduledTasksUnitMinutes' },
@@ -61,7 +61,7 @@ export function runDuration({ last_started_at, last_finished_at }: Run, language
 }
 
 /** What to flag about the last run, if anything: a run that went well says so by its duration alone. Spelled out per
- *  outcome: i18next-parser only finds a literal key. */
+ *  outcome: key extraction only finds a literal key. */
 export function runFlag(run: Run, t: Translate): { label: string; failed: boolean } | null {
   if (run.last_started_at && !run.last_finished_at) return { label: t('auth:scheduledTasksNotFinished'), failed: false }
   if (run.last_outcome === 'failed') return { label: t('auth:scheduledTasksOutcomeFailed'), failed: true }
