@@ -11,32 +11,3 @@
 #
 # scripts/check_mutants.py and scripts/confirm_survivors.py enforce this file in CI, and every entry
 # is re-run on every push by the mutation job's re-check step.
-
-["{{ cookiecutter.project_slug }}.settings.x__origins"]
-reason = """Genuinely covered, not equivalent: tests/test_settings.py calls this function directly for
-both branches (DEBUG answers http and https, a deployment https only) and checks CSRF_TRUSTED_ORIGINS
-and CORS_ALLOWED_ORIGINS against it. Manually breaking it (misspelling the "https" scheme, or answering
-None outside DEBUG) makes those tests fail, confirmed by hand.
-
-mutmut's own trampoline never attributes any hit here to a test, though: its only call sites run once
-during Django's settings import (django.setup(), inside pytest-django's pytest_configure hook), before
-mutmut's per-test attribution has anywhere to attach a hit, and the mutmut version pinned here (3.7.x)
-still reports "no tests" when a test calls it again - a tooling limitation with Django settings modules,
-not a real coverage gap. Revisit if a mutmut upgrade changes this."""
-
-["{{ cookiecutter.project_slug }}.settings.x__published_port"]
-reason = """Genuinely covered, not equivalent: tests/test_settings.py calls this function directly for each
-pair of ports (both default, either published elsewhere, each scheme's port on the other) and checks
-_origins with a published port. Manually breaking it (answering "" whatever the port) makes four of
-those tests fail, confirmed by hand.
-
-It is the same tooling limitation as _origins above: its call sites run during Django's settings import,
-before mutmut's per-test attribution has anywhere to attach a hit. Revisit if a mutmut upgrade changes
-this."""
-
-["{{ cookiecutter.project_slug }}.celery_task.xǁOnCommitTaskǁworker_history_context"]
-reason = """Genuinely covered, not equivalent: the two mutants rename the "version" key ("XXversionXX",
-"VERSION"), and test_celery_task.py's test_the_worker_writes_inside_the_context_it_was_given asserts
-the whole context dict, so a renamed key fails it - confirmed by hand. mutmut reports "no tests"
-because the worker half runs through `ping`'s celery.local.Proxy (apps/users/tasks/health_check.py),
-an indirection mutmut's call attribution doesn't see through. Revisit if a mutmut upgrade changes this."""

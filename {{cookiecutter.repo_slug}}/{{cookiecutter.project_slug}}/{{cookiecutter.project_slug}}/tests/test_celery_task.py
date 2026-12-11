@@ -148,3 +148,9 @@ def test_a_worker_given_no_cause_records_the_system(monkeypatch):
         ping.pop_request()
 
     assert seen["caused_by"] == "system"
+
+
+def test_a_worker_s_context_names_the_build_running_the_task():
+    """Asked directly as well: a worker reaches it through celery's task proxy, where mutation testing can tie it
+    to no test."""
+    assert ping.worker_history_context() == {"task": "ping", "version": __version__, "build": config.BUILD}

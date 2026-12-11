@@ -132,6 +132,10 @@ do_not_mutate = ["*/migrations/*", "*/tests/*", "*/conftest.py", "*/wsgi.py", "*
 # locale catalogs first, or nothing translated is measured where translation works.
 also_copy = [
     "conftest.py",
+    # Without it pytest-django puts the checkout first on sys.path, and the project package (settings, urls,
+    # the task base) is imported unmutated: no mutant there could ever be killed.
+    "manage.py",
+    "richtext",
     "templates",
     "scripts",
     "mutation-equivalents.toml",
