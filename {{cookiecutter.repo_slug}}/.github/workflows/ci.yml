@@ -216,13 +216,9 @@ jobs:
           test -n "$template" || { echo "the template name came back empty"; exit 1; }
           echo "MUTMUT_DB_TEMPLATE=$template" >> "$GITHUB_ENV"
 
-      # Hashing can't see a test that fails only inside the rewritten tree, so the suite runs there once.
-      - name: Build the tree and run the suite in it once
-        run: |
-          docker compose run --rm --no-deps backend python scripts/mutation_run.py --build-tree
-          docker compose run --rm -w /{{ cookiecutter.project_slug }}/mutants \
-            -e MUTMUT_DB_SUFFIX=cleanpass -e MUTMUT_DB_TEMPLATE={{ '${{' }} env.MUTMUT_DB_TEMPLATE {{ '}}' }} \
-            backend python -m pytest --no-cov
+      # The suite passing inside a mutated tree is backend-mutation-tree's to prove, once for every shard.
+      - name: Build the tree
+        run: docker compose run --rm --no-deps backend python scripts/mutation_run.py --build-tree
 
       # After the tree is built, which is when mutmut re-keys each verdict to the current source.
       - name: Forget what a changed test decided
@@ -313,15 +309,46 @@ jobs:
       - if: always()
         run: docker compose down -v
 
+  # The one clean pass, beside the shards rather than once in each: hashing can't see a test that fails only
+  # inside the rewritten tree. Everything mutated, so a suite that passes here passes in any shard's tree.
+  backend-mutation-tree:
+    name: the suite passes inside a mutated tree
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env
+      - name: Build backend image
+        run: docker compose build backend
+      - name: Start the services the suite uses
+        run: docker compose up -d --wait --wait-timeout 90 database storage $(docker compose config --services | grep -x cache)
+      - name: Migrate
+        run: docker compose run --rm --no-deps backend python manage.py migrate
+{%- if cookiecutter.languages.split(',') | length > 1 %}
+      - name: Compile the locale catalogs
+        run: docker compose run --rm --no-deps backend python manage.py compilemessages -i .venv -i mutants
+{%- endif %}
+      - name: Build the tree every shard builds a part of
+        run: |
+          docker compose run --rm --no-deps backend python -m scripts.mutation_shards --clear
+          docker compose run --rm --no-deps backend python scripts/mutation_run.py --build-tree
+      # --no-cov: the trampolines add statements the coverage gate cannot account for.
+      - name: Run the whole suite in it
+        run: docker compose run --rm -w /{{ cookiecutter.project_slug }}/mutants backend python -m pytest --no-cov
+      - if: always()
+        run: docker compose down -v
+
   # Green shards are not a green union: a shard that died before reporting leaves nothing, and passes
   # beside a hole would otherwise read as a pass.
   backend-mutation-union:
-    needs: [backend-mutation-shards, backend-mutation]
+    needs: [backend-mutation-shards, backend-mutation, backend-mutation-tree]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Every shard passed
-        run: test "{{ '${{' }} needs.backend-mutation.result {{ '}}' }}" = success
+      - name: Every shard passed, and the suite passed in the whole tree
+        run: |
+          test "{{ '${{' }} needs.backend-mutation.result {{ '}}' }}" = success
+          test "{{ '${{' }} needs.backend-mutation-tree.result {{ '}}' }}" = success
       - uses: actions/download-artifact@v4
         with:
           pattern: mutation-backend-*
