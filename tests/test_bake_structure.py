@@ -186,7 +186,7 @@ def test_object_storage_is_configured_everywhere_the_backend_runs(cookies, conte
     ci = (result.project_path / ".github" / "workflows" / "ci.yml").read_text()
     # Whichever of them its .env's profiles run, as a host would.
     started = [line.split("--wait-timeout 90 ", 1)[1] for line in ci.splitlines() if "--wait-timeout 90 " in line]
-    assert started == ["database storage $(docker compose config --services | grep -x cache)"] * 2
+    assert started == ["database storage $(docker compose config --services | grep -x cache)"] * 3
 
 
 def test_nginx_terminates_tls_through_the_self_tls_overlay(cookies):
