@@ -275,6 +275,27 @@ def generate_lock_files() -> list[str]:
     return warnings
 
 
+def drop_unused_translation_keys(translation_files: list[Path]) -> None:
+    """The catalogs hold every feature's strings; the ones this project left out go, as its own check would demand.
+
+    Needs the frontend installed, so it follows the lock files; without npm the check names them instead.
+    """
+    cli = Path(f"{PROJECT_SLUG}-frontend/node_modules/.bin/i18next-cli")
+    if not cli.exists():
+        return
+    apps = [WEB_SRC.parent] + ([MOBILE_LIB.parent] if INCLUDE_MOBILE else [])
+    for app in apps:
+        subprocess.run([str(cli.resolve()), "extract", "--quiet"], cwd=app, check=True, stdout=subprocess.DEVNULL)
+    # The other languages were copied from English before it shrank.
+    for path in translation_files:
+        if path.suffix != ".json":
+            continue
+        english = path.parent.parent / "en" / path.name if path.parent.name != "locales" else path.parent / "en.json"
+        kept = json.loads(english.read_text())
+        catalog = json.loads(path.read_text())
+        path.write_text(json.dumps({key: value for key, value in catalog.items() if key in kept}, indent=2) + "\n")
+
+
 def write_development_signing_key() -> str | None:
     """A provider generated on needs a key to sign id_tokens before it starts at all: .env.example gets one for
     development, as it has its other local-insecure secrets, and setup.sh makes a fresh one for a real deployment.
@@ -679,6 +700,7 @@ def main() -> None:
             regenerate_mobile_i18n()
 
     lock_warnings = generate_lock_files()
+    drop_unused_translation_keys(translation_files)
     key_warning = write_development_signing_key()
     if key_warning:
         lock_warnings.append(key_warning)

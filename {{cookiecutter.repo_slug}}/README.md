@@ -246,9 +246,12 @@ Notifications screen. iOS needs the Push Notifications capability on its provisi
 Firebase's `google-services.json`, named by `GOOGLE_SERVICES_FILE` at build time. A development build's APNs
 token is the sandbox's, so it registers as such.
 {% endif %}
-{% if cookiecutter.languages.split(',')|length > 1 %}
 ## Translations
 
+`npm run lint` (in `{{ cookiecutter.project_slug }}-frontend/`) fails while the code uses a key the English catalogs lack, or
+they hold one nothing uses. A key handed to `t` as a value rather than written in the call is invisible to it: list
+it in that app's `i18next.config.ts` under `preservePatterns`.
+{% if cookiecutter.languages.split(',')|length > 1 %}
 Every string is authored in English; `languages` also named {{ cookiecutter.languages.split(',')[1:]|map('trim')|join(', ') }}, so `post_gen_project.py` already scaffolded real, empty catalogs for
 {{ 'them' if cookiecutter.languages.split(',')|length > 2 else 'it' }} at generation time (its own
 printout named the exact files) - fill in the backend `locale/<lang>/LC_MESSAGES/django.po` and the
