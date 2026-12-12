@@ -5,11 +5,11 @@ from isik.django.apps.features import declarations
 from isik.django.apps.features.bases import GrantStatus
 from isik.django.apps.features.operations import grant
 from isik.django.apps.features.resolution import has_feature
+from isik.django.apps.permissions.rows import rows_named
 
 from apps.common.links import api_path
 from apps.features.models import {% if cookiecutter.webhooks != "users" %}Feature, {% endif %}FeatureGrant
 from apps.users.models.user import User
-from apps.users.permission_rows import rows_named
 from apps.users.permissions import Permission
 
 

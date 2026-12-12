@@ -1,15 +1,17 @@
 import pgtrigger
 import pytest
-from django.apps import apps as django_apps
 from django.contrib.auth.models import Permission as PermissionRow
 from django.contrib.contenttypes.models import ContentType
 from django.db import connection
-from django.db.models.signals import post_migrate
 from django.test.utils import CaptureQueriesContext
+from isik.django.apps.permissions.apps import write_after_migrating
 
-from apps.users.apps import SYNC_PERMISSIONS_UID
 from apps.users.permissions import Permission
-from apps.users.sync import sync_permissions
+
+
+def sync_permissions():
+    """As `migrate` runs it, so the trigger the settings let it past is the real one."""
+    write_after_migrating(sender=None, using="default")
 
 
 @pytest.fixture
@@ -79,12 +81,3 @@ def test_rows_under_another_content_type_are_left_alone():
     sync_permissions()
 
     assert PermissionRow.objects.filter(pk=other.pk).exists()
-
-
-def test_the_sync_is_connected_to_this_app_config_under_its_own_uid():
-    config = django_apps.get_app_config("users")
-
-    was_connected = post_migrate.disconnect(dispatch_uid=SYNC_PERMISSIONS_UID, sender=config)
-    post_migrate.connect(sync_permissions, sender=config, dispatch_uid=SYNC_PERMISSIONS_UID)
-
-    assert was_connected

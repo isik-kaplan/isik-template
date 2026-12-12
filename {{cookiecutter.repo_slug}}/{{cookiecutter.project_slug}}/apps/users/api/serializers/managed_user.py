@@ -1,5 +1,6 @@
 from django.db import transaction
 from django.utils.translation import gettext_lazy as _
+from isik.django.apps.permissions.rows import names_of, rows_named
 from isik.django.drf.serializers.registry import SerializerRegistryExemption
 from rest_framework import serializers
 
@@ -11,7 +12,6 @@ from apps.users.granting import refuse_a_grant_beyond_the_giver, refuse_a_grant_
 from apps.users.models.group import Group
 from apps.users.models.group_permission import GroupPermission
 from apps.users.models.user import User
-from apps.users.permission_rows import names_of, rows_named
 from apps.users.permissions import VOCABULARY
 
 

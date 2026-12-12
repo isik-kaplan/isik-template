@@ -6,12 +6,14 @@ import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
+{%- if cookiecutter.webhooks == "staff" %}
+from isik.django.apps.permissions.rows import rows_named
+{%- endif %}
 
 from apps.common.links import api_path
 from apps.notifications.models import Delivery, DeliveryAttempt, Endpoint, Notice, NoticeKindPolicy, WebhookDelivery
 from apps.users.models.user import User
 {%- if cookiecutter.webhooks == "staff" %}
-from apps.users.permission_rows import rows_named
 from apps.users.permissions import Permission
 {%- endif %}
 

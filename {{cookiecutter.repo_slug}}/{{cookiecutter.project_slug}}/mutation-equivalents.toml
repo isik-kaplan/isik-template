@@ -151,21 +151,6 @@ second query rather than the first; it is the same person, checked and returned 
 reason = """prefetch_related(None) instead of prefetch_related("scopes"). Each token's scopes then
 arrive one query apiece rather than in one for the page; the scopes shown are the same."""
 
-["apps.users.backends.permissions.xǁPermissionsBackendǁget_all_permissions__mutmut__75d49614b768"]
-reason = """Asks whether None has a _perm_cache, which it never does, so the closure is recomputed on every
-question instead of once per user object. It is recomputed from get_user_permissions and
-get_group_permissions, which keep caches of their own on the user object (Django's ModelBackend), so
-the answer is the same one the cache would have given."""
-
-["apps.users.backends.permissions.xǁPermissionsBackendǁget_all_permissions__mutmut__8962004ce04d"]
-reason = """Looks for the cache under another attribute name than the one it is stored under, so the
-closure is recomputed every time - from the raw grants ModelBackend caches on the user object itself,
-which gives the same answer as the cached closure. See the entry above."""
-
-["apps.users.backends.permissions.xǁPermissionsBackendǁget_all_permissions__mutmut__eb488772d483"]
-reason = """Looks for the cache as _PERM_CACHE, which is never set, so the closure is recomputed every
-time from ModelBackend's own cached raw grants - the same answer. See the two entries above."""
-
 ["apps.common.files.x_serve_file__mutmut__3bee847eb113"]
 reason = """Spells the header "content-disposition" instead of "Content-Disposition". Django's
 HttpResponse.headers is case-insensitive on write and on read, and so is nginx, which passes it on, so

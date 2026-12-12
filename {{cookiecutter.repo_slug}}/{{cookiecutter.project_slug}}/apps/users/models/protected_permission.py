@@ -5,7 +5,7 @@ from isik.django.apps.common.db import ProtectTruncate
 
 class ProtectedPermission(Permission):
     """Nothing regenerates a deleted hand-authored permission. A proxy so the migration lands in this app;
-    retiring one goes through `pgtrigger.ignore(...)`."""
+    retiring one goes through `apps.users.stale_permissions`."""
 
     class Meta:
         proxy = True

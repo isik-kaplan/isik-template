@@ -10,6 +10,7 @@ from django.contrib.auth.models import AnonymousUser
 from django.db import transaction
 from hypothesis import given
 from hypothesis import strategies as st
+from isik.django.apps.permissions.rows import rows_named
 from rest_framework.exceptions import ValidationError
 
 from apps.common.api.request_policies import RecentlyProvedWhoTheyAre
@@ -17,7 +18,6 @@ from apps.common.api.token_actions import takes_a_token
 from apps.common.email import notice_email_context
 from apps.common.triggers import BuiltTrigger
 from apps.users.models.user import User
-from apps.users.permission_rows import rows_named
 from apps.users.permissions import Permission
 from apps.users.reauthentication.proof import SET_PASSWORD_BY_EMAIL_FLOW, has_proven_who_they_are, ways_to_prove
 

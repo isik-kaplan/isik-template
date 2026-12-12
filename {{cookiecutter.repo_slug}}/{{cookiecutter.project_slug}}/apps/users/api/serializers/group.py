@@ -1,10 +1,10 @@
 from django.db import transaction
+from isik.django.apps.permissions.rows import rows_named
 from rest_framework import serializers
 
 from apps.common.api.serializers import BaseModelSerializer
 from apps.users.granting import refuse_a_grant_beyond_the_giver
 from apps.users.models.group import Group
-from apps.users.permission_rows import rows_named
 from apps.users.permissions import VOCABULARY
 
 

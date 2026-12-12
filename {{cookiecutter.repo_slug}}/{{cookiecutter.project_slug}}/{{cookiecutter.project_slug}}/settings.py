@@ -82,6 +82,8 @@ INSTALLED_APPS = [
     "pghistory",
     "isik.django.apps.common",
     "isik.django.apps.accounts",
+    # Writes apps.users.permissions after each migrate, and stops Django's own add/change/delete/view ones.
+    "isik.django.apps.permissions",
     # isik's mechanism; the tables are apps.notifications'.
     "isik.django.apps.notifications",
     "isik.django.apps.notifications.audience",
@@ -594,6 +596,10 @@ ISIK = {
         # The web app watches for this header to sign a tab out once the backend has dropped a dead session cookie.
         "SESSIONS": {"DEAD_SESSION_HEADER": "X-Session-Cleared"},
         "IDEMPOTENCY": {"CLAIM_MODEL": "common.IdempotencyClaim"},
+        "PERMISSIONS": {
+            "DECLARATIONS": "apps.users.permissions.Permission",
+            "DELETING_STALE": "apps.users.stale_permissions.deleting_stale",
+        },
 {%- if cookiecutter.__attachments != "excluded" %}
         # Written by the web app's scripts/tiptap-schema.ts from the editor's own extensions; a pre-commit hook and CI
         # fail when the two disagree.

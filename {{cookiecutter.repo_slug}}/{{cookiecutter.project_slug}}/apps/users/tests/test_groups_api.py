@@ -3,13 +3,13 @@ from types import SimpleNamespace
 import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
+from isik.django.apps.permissions.rows import rows_named
 from rest_framework.exceptions import PermissionDenied
 
 from apps.common.links import api_path
 from apps.users.api.serializers.group import GroupSerializer
 from apps.users.models.group import Group
 from apps.users.models.user import User
-from apps.users.permission_rows import rows_named
 from apps.users.permissions import Permission
 from conftest import versioned
 

@@ -14,13 +14,13 @@ from hypothesis import example, given
 from hypothesis import strategies as st
 from isik.django.apps.common.forcing import ForceRefused
 from isik.django.apps.features import declarations
+from isik.django.apps.permissions.rows import rows_named
 
 from apps.common.links import api_path
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
 from apps.tokens.models import PersonalAccessToken
 {%- endif %}
 from apps.users.models.user import User
-from apps.users.permission_rows import rows_named
 from apps.users.permissions import Permission
 from conftest import give_authentication_records
 

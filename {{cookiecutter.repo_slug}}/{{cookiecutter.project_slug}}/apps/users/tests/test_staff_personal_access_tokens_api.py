@@ -1,11 +1,11 @@
 import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
+from isik.django.apps.permissions.rows import rows_named
 
 from apps.common.links import api_path
 from apps.tokens.models import PersonalAccessToken
 from apps.users.models.user import User
-from apps.users.permission_rows import rows_named
 from apps.users.permissions import Permission
 
 

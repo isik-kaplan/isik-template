@@ -7,7 +7,6 @@ from allauth.account.models import EmailAddress
 {%- if cookiecutter.social_login != "excluded" %}
 from allauth.socialaccount.models import SocialAccount, SocialLogin
 {%- endif %}
-from django.apps import apps as django_apps
 from django.contrib.auth.models import Permission as PermissionRow
 from django.contrib.auth.signals import user_logged_out
 from django.contrib.contenttypes.models import ContentType
@@ -102,14 +101,6 @@ def test_a_person_changes_their_own_name_through_me_and_reads_it_back(monkeypatc
         transaction.set_rollback(True)
 
 
-@given(times=st.integers(min_value=1, max_value=3))
-def test_the_app_refuses_to_start_twice_rather_than_suppress_nothing(times):
-    config = django_apps.get_app_config("users")
-    for _ in range(times):
-        with pytest.raises(ImproperlyConfigured, match="create_permissions"):
-            config.ready()
-
-
 @pytest.mark.parametrize("serve_specification", [False, True])
 @given(extra=st.integers(min_value=0, max_value=2))
 def test_the_headless_routes_mount_only_allauths_one_version(monkeypatch, serve_specification, extra):
@@ -166,11 +157,6 @@ def test_an_account_without_an_address_is_never_made(username):
 @given(policy=st.sampled_from(SiteSettings.LoginPolicy))
 def test_the_settings_read_as_their_name_whatever_they_hold(policy):
     assert str(SiteSettings(login_policy=policy)) == "site settings"
-
-
-@given(name=st.sampled_from(NAMES))
-def test_a_declaration_shows_its_name(name):
-    assert repr(VOCABULARY.by_name[name]) == f"<Declaration {name!r}>"
 
 
 @given(sent_with=st.sampled_from([None, RequestFactory().get("/")]))

@@ -28,6 +28,7 @@ from django.test import RequestFactory
 from django.utils import timezone
 from hypothesis import given
 from hypothesis import strategies as st
+from isik.django.apps.permissions.apps import write_after_migrating
 
 from apps.notifications.kinds import RECORDED_MAIL
 from apps.notifications.models import Notice
@@ -35,7 +36,6 @@ from apps.users import login_policy
 from apps.users.models.site_settings import SiteSettings
 from apps.users.models.user import User
 from apps.users.permissions import VOCABULARY
-from apps.users.sync import sync_permissions
 from apps.users.tasks.account_mail import send_account_mail
 from apps.users.tasks.health_check import ping
 from apps.users.tasks.logins_closed import tell_the_people_a_rung_signed_out
@@ -299,7 +299,7 @@ def test_syncing_leaves_exactly_the_vocabulary_under_its_labels(relabelled, remo
         for name in stale:
             auth_models.Permission.objects.create(content_type=sentinel, codename=name, name=name)
 
-        sync_permissions()
+        write_after_migrating(sender=None, using="default")
 
         assert dict(rows.values_list("codename", "name")) == {
             name: declaration.label for name, declaration in VOCABULARY.by_name.items()

@@ -4,11 +4,12 @@ import pytest
 from django.contrib.auth.models import AnonymousUser
 from django.contrib.auth.models import Permission as PermissionRow
 from django.contrib.contenttypes.models import ContentType
+from isik.django.apps.permissions.declarations import PermissionDeclaration, PermissionVocabulary
 
 from apps.users.backends import AuthenticationBackend, PermissionsBackend
 from apps.users.models.group import Group
 from apps.users.models.user import User
-from apps.users.permissions import Declaration, Permission, Vocabulary
+from apps.users.permissions import Permission
 
 
 MANAGE = Permission.USERS_MANAGE_USER
@@ -33,9 +34,9 @@ def _fresh(user):
 
 
 def _where_write_requires_read(monkeypatch):
-    read = Declaration("people:read:all", label="Read", delegatable=True)
-    write = Declaration("people:write:all", label="Write", delegatable=True, requires=(read,))
-    monkeypatch.setattr("apps.users.backends.permissions.VOCABULARY", Vocabulary([read, write]))
+    read = PermissionDeclaration("people:read:all", label="Read", delegatable=True)
+    write = PermissionDeclaration("people:write:all", label="Write", delegatable=True, requires=(read,))
+    monkeypatch.setattr(PermissionsBackend, "vocabulary", PermissionVocabulary([read, write]))
 
 
 @pytest.mark.django_db
@@ -54,6 +55,19 @@ def test_a_group_grant_counts_too(user):
     user.groups.add(group)
 
     assert _fresh(user).has_perm(MANAGE)
+
+
+@pytest.mark.django_db
+def test_a_group_grant_under_another_content_type_counts_for_nothing(user):
+    """Only the rows isik writes are permissions; one a third-party app left behind is not, whatever its name."""
+    stray = PermissionRow.objects.create(
+        codename=MANAGE, content_type=ContentType.objects.get_for_model(User), name="Left behind"
+    )
+    group = Group.objects.create(name="Managers")
+    group.permissions.add(stray)
+    user.groups.add(group)
+
+    assert not _fresh(user).has_perm(MANAGE)
 
 
 @pytest.mark.django_db

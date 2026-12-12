@@ -1,9 +1,9 @@
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 from isik.django.apps.common.db import track_events
+from isik.django.apps.permissions.rows import names_of
 
 from apps.common.models.base import BaseModel
-from apps.users.permission_rows import names_of
 
 
 @track_events()

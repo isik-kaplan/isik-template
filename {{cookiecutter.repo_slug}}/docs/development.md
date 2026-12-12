@@ -49,7 +49,7 @@ is and how to run it; [SETUP.md](../SETUP.md) what to do before launch.
   one left to Django.
 - **A migration is what `makemigrations` writes, and nothing else** - no `RunPython`, no `RunSQL`, nothing
   elidable - so the migrations can always be regenerated from the models. Rows the schema needs are written
-  on `post_migrate`, the way `apps/users/sync.py` writes the permission catalog.
+  on `post_migrate`, the way isik's permissions app writes `apps/users/permissions.py`.
 - **Raw SQL never spells a table or column name.** Resolve them with `apps.common.db.model_db_name` /
   `model_db_column`, building trigger bodies in a `BuiltTrigger(build=...)`; `test_raw_sql_names.py`
   sweeps the tree for literals.
