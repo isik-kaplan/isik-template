@@ -275,17 +275,23 @@ def generate_lock_files() -> list[str]:
     return warnings
 
 
-def drop_unused_translation_keys(translation_files: list[Path]) -> None:
+def drop_unused_translation_keys(translation_files: list[Path]) -> str | None:
     """The catalogs hold every feature's strings; the ones this project left out go, as its own check would demand.
 
-    Needs the frontend installed, so it follows the lock files; without npm the check names them instead.
+    Needs the frontend installed, so it follows the lock files. Returns a warning rather than raising, like them.
     """
     cli = Path(f"{PROJECT_SLUG}-frontend/node_modules/.bin/i18next-cli")
-    if not cli.exists():
-        return
     apps = [WEB_SRC.parent] + ([MOBILE_LIB.parent] if INCLUDE_MOBILE else [])
+    by_hand = (
+        f"run `npx i18next-cli extract` in {' and '.join(str(app) for app in apps)} once the frontend is installed, "
+        "and drop the same keys from the other languages, or `npm run lint` names them."
+    )
+    if not cli.exists():
+        return f"The translation catalogs still hold the strings of what this bake left out - {by_hand}"
     for app in apps:
-        subprocess.run([str(cli.resolve()), "extract", "--quiet"], cwd=app, check=True, stdout=subprocess.DEVNULL)
+        extracted = subprocess.run([str(cli.resolve()), "extract", "--quiet"], cwd=app, stdout=subprocess.DEVNULL)
+        if extracted.returncode != 0:
+            return f"Dropping unused translation strings failed in {app} - fix the issue above, then {by_hand}"
     # The other languages were copied from English before it shrank.
     for path in translation_files:
         if path.suffix != ".json":
@@ -294,6 +300,7 @@ def drop_unused_translation_keys(translation_files: list[Path]) -> None:
         kept = json.loads(english.read_text())
         catalog = json.loads(path.read_text())
         path.write_text(json.dumps({key: value for key, value in catalog.items() if key in kept}, indent=2) + "\n")
+    return None
 
 
 def write_development_signing_key() -> str | None:
@@ -700,7 +707,9 @@ def main() -> None:
             regenerate_mobile_i18n()
 
     lock_warnings = generate_lock_files()
-    drop_unused_translation_keys(translation_files)
+    translation_warning = drop_unused_translation_keys(translation_files)
+    if translation_warning:
+        lock_warnings.append(translation_warning)
     key_warning = write_development_signing_key()
     if key_warning:
         lock_warnings.append(key_warning)
