@@ -228,6 +228,10 @@ class Migration(migrations.Migration):
             model_name='deliveryattempt',
             trigger=pgtrigger.compiler.Trigger(name='protect_attempt_truncate', sql=pgtrigger.compiler.UpsertTriggerSql(func="RAISE EXCEPTION 'pgtrigger: Cannot truncate %', TG_TABLE_NAME; RETURN NULL;", hash='4689be38e759882a23627311f50a8a5f0e8e1475', level='STATEMENT', operation='TRUNCATE', pgid='pgtrigger_protect_attempt_truncate_c0940', table='notifications_delivery_attempt', when='BEFORE')),
         ),
+        migrations.AddConstraint(
+            model_name='device',
+            constraint=models.CheckConstraint(condition=models.Q(models.Q(('platform', 'web'), _negated=True), models.Q(models.Q(('p256dh', ''), _negated=True), models.Q(('auth', ''), _negated=True)), _connector='OR'), name='notifications_device_web_keys', violation_error_message='A web push subscription has its p256dh and auth keys.'),
+        ),
         migrations.AlterUniqueTogether(
             name='device',
             unique_together={('platform', 'token')},
@@ -238,7 +242,7 @@ class Migration(migrations.Migration):
         ),
         pgtrigger.migrations.AddTrigger(
             model_name='device',
-            trigger=pgtrigger.compiler.Trigger(name='stamp_updated_at', sql=pgtrigger.compiler.UpsertTriggerSql(func='IF ((OLD."app_id" IS DISTINCT FROM (NEW."app_id") OR OLD."created_at" IS DISTINCT FROM (NEW."created_at") OR OLD."environment" IS DISTINCT FROM (NEW."environment") OR OLD."id" IS DISTINCT FROM (NEW."id") OR OLD."is_active" IS DISTINCT FROM (NEW."is_active") OR OLD."last_seen_at" IS DISTINCT FROM (NEW."last_seen_at") OR OLD."platform" IS DISTINCT FROM (NEW."platform") OR OLD."token" IS DISTINCT FROM (NEW."token") OR OLD."user_id" IS DISTINCT FROM (NEW."user_id"))) OR NEW."updated_at" > OLD."updated_at" THEN NEW."updated_at" = GREATEST(clock_timestamp(), OLD."updated_at" + interval \'1 microsecond\'); ELSE NEW."updated_at" = OLD."updated_at"; END IF; RETURN NEW;', hash='d02b53100ed2343cd748520d93b8b1bf2eb88d38', operation='UPDATE', pgid='pgtrigger_stamp_updated_at_18645', table='notifications_device', when='BEFORE')),
+            trigger=pgtrigger.compiler.Trigger(name='stamp_updated_at', sql=pgtrigger.compiler.UpsertTriggerSql(func='IF ((OLD."app_id" IS DISTINCT FROM (NEW."app_id") OR OLD."auth" IS DISTINCT FROM (NEW."auth") OR OLD."created_at" IS DISTINCT FROM (NEW."created_at") OR OLD."environment" IS DISTINCT FROM (NEW."environment") OR OLD."id" IS DISTINCT FROM (NEW."id") OR OLD."is_active" IS DISTINCT FROM (NEW."is_active") OR OLD."last_seen_at" IS DISTINCT FROM (NEW."last_seen_at") OR OLD."p256dh" IS DISTINCT FROM (NEW."p256dh") OR OLD."platform" IS DISTINCT FROM (NEW."platform") OR OLD."token" IS DISTINCT FROM (NEW."token") OR OLD."user_id" IS DISTINCT FROM (NEW."user_id"))) OR NEW."updated_at" > OLD."updated_at" THEN NEW."updated_at" = GREATEST(clock_timestamp(), OLD."updated_at" + interval \'1 microsecond\'); ELSE NEW."updated_at" = OLD."updated_at"; END IF; RETURN NEW;', hash='c3cbf2806e6d8dfd482550e32aa48b5a82b7fd46', operation='UPDATE', pgid='pgtrigger_stamp_updated_at_18645', table='notifications_device', when='BEFORE')),
         ),
         pgtrigger.migrations.AddTrigger(
             model_name='endpoint',
@@ -660,6 +664,10 @@ class Migration(migrations.Migration):
             model_name='deliveryattempt',
             trigger=pgtrigger.compiler.Trigger(name='protect_attempt_truncate', sql=pgtrigger.compiler.UpsertTriggerSql(func="RAISE EXCEPTION 'pgtrigger: Cannot truncate %', TG_TABLE_NAME; RETURN NULL;", hash='4689be38e759882a23627311f50a8a5f0e8e1475', level='STATEMENT', operation='TRUNCATE', pgid='pgtrigger_protect_attempt_truncate_c0940', table='notifications_delivery_attempt', when='BEFORE')),
         ),
+        migrations.AddConstraint(
+            model_name='device',
+            constraint=models.CheckConstraint(condition=models.Q(models.Q(('platform', 'web'), _negated=True), models.Q(models.Q(('p256dh', ''), _negated=True), models.Q(('auth', ''), _negated=True)), _connector='OR'), name='notifications_device_web_keys', violation_error_message='A web push subscription has its p256dh and auth keys.'),
+        ),
         migrations.AlterUniqueTogether(
             name='device',
             unique_together={('platform', 'token')},
@@ -670,7 +678,7 @@ class Migration(migrations.Migration):
         ),
         pgtrigger.migrations.AddTrigger(
             model_name='device',
-            trigger=pgtrigger.compiler.Trigger(name='stamp_updated_at', sql=pgtrigger.compiler.UpsertTriggerSql(func='IF ((OLD."app_id" IS DISTINCT FROM (NEW."app_id") OR OLD."created_at" IS DISTINCT FROM (NEW."created_at") OR OLD."environment" IS DISTINCT FROM (NEW."environment") OR OLD."id" IS DISTINCT FROM (NEW."id") OR OLD."is_active" IS DISTINCT FROM (NEW."is_active") OR OLD."last_seen_at" IS DISTINCT FROM (NEW."last_seen_at") OR OLD."platform" IS DISTINCT FROM (NEW."platform") OR OLD."token" IS DISTINCT FROM (NEW."token") OR OLD."user_id" IS DISTINCT FROM (NEW."user_id"))) OR NEW."updated_at" > OLD."updated_at" THEN NEW."updated_at" = GREATEST(clock_timestamp(), OLD."updated_at" + interval \'1 microsecond\'); ELSE NEW."updated_at" = OLD."updated_at"; END IF; RETURN NEW;', hash='d02b53100ed2343cd748520d93b8b1bf2eb88d38', operation='UPDATE', pgid='pgtrigger_stamp_updated_at_18645', table='notifications_device', when='BEFORE')),
+            trigger=pgtrigger.compiler.Trigger(name='stamp_updated_at', sql=pgtrigger.compiler.UpsertTriggerSql(func='IF ((OLD."app_id" IS DISTINCT FROM (NEW."app_id") OR OLD."auth" IS DISTINCT FROM (NEW."auth") OR OLD."created_at" IS DISTINCT FROM (NEW."created_at") OR OLD."environment" IS DISTINCT FROM (NEW."environment") OR OLD."id" IS DISTINCT FROM (NEW."id") OR OLD."is_active" IS DISTINCT FROM (NEW."is_active") OR OLD."last_seen_at" IS DISTINCT FROM (NEW."last_seen_at") OR OLD."p256dh" IS DISTINCT FROM (NEW."p256dh") OR OLD."platform" IS DISTINCT FROM (NEW."platform") OR OLD."token" IS DISTINCT FROM (NEW."token") OR OLD."user_id" IS DISTINCT FROM (NEW."user_id"))) OR NEW."updated_at" > OLD."updated_at" THEN NEW."updated_at" = GREATEST(clock_timestamp(), OLD."updated_at" + interval \'1 microsecond\'); ELSE NEW."updated_at" = OLD."updated_at"; END IF; RETURN NEW;', hash='c3cbf2806e6d8dfd482550e32aa48b5a82b7fd46', operation='UPDATE', pgid='pgtrigger_stamp_updated_at_18645', table='notifications_device', when='BEFORE')),
         ),
         migrations.AddIndex(
             model_name='endpointevent',

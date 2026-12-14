@@ -737,7 +737,7 @@ export interface paths {
          */
         get: operations["notifications_devices_list"];
         put?: never;
-        /** @description Registers this app install's push token as yours - made, or, registered before by anyone, made yours and active again. Send it whenever the app starts or its token changes. */
+        /** @description Registers this app install's push token as yours - made, or, registered before by anyone, made yours and active again. Send it whenever the app starts or its token changes. A browser sends its push subscription: platform web, its endpoint as the token, and its keys' p256dh and auth. */
         post: operations["notifications_devices_create"];
         delete?: never;
         options?: never;
@@ -2533,14 +2533,16 @@ export interface components {
              * @description Identifies this record. A UUIDv7, so ids sort roughly by when they were created.
              */
             readonly id: string;
-            /** @description The service its pushes go through - apns or fcm. */
+            /** @description The service its pushes go through - apns, fcm or web. */
             platform: components["schemas"]["DevicePlatform"];
-            /** @description The token its push service gave the app on it. */
+            /** @description The token its push service gave the app on it - a browser's, its subscription's endpoint. */
             token: string;
             /** @description Which APNs issued its token - sandbox for a development build. */
             environment?: components["schemas"]["DeviceEnvironment"];
             /** @description The app's bundle identifier, where it isn't the project's one. */
             app_id?: string;
+            /** @description A web push subscription's public key - its keys.p256dh. */
+            p256dh?: string;
             /** @description Whether pushes are sent to it. */
             readonly is_active: boolean;
             /**
@@ -2565,16 +2567,20 @@ export interface components {
         /** @enum {string} */
         DeviceEnvironment: "production" | "sandbox";
         /** @enum {string} */
-        DevicePlatform: "apns" | "fcm";
+        DevicePlatform: "apns" | "fcm" | "web";
         DeviceRequest: {
-            /** @description The service its pushes go through - apns or fcm. */
+            /** @description The service its pushes go through - apns, fcm or web. */
             platform: components["schemas"]["DevicePlatform"];
-            /** @description The token its push service gave the app on it. */
+            /** @description The token its push service gave the app on it - a browser's, its subscription's endpoint. */
             token: string;
             /** @description Which APNs issued its token - sandbox for a development build. */
             environment?: components["schemas"]["DeviceEnvironment"];
             /** @description The app's bundle identifier, where it isn't the project's one. */
             app_id?: string;
+            /** @description A web push subscription's public key - its keys.p256dh. */
+            p256dh?: string;
+            /** @description A web push subscription's authentication secret - its keys.auth. */
+            auth?: string;
         };
 {%- if not (cookiecutter.__attachments == "excluded" or (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded")) %}
         /** @description One draft version's text in one language: the editor's document, or Markdown read into one. */

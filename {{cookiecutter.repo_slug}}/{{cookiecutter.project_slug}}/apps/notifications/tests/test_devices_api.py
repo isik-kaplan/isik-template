@@ -25,6 +25,8 @@ def test_signing_in_on_a_phone_registers_it_with_no_key(client, signed_in):
         "id": None,
         "is_active": True,
         "last_seen_at": None,
+        # A browser's subscription key; its auth secret is never answered.
+        "p256dh": "",
     }
     assert Device.objects.get().user == signed_in
 
