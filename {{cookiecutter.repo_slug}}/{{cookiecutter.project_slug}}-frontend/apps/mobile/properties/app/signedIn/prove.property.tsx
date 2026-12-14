@@ -49,7 +49,19 @@ describe('the prove-it-is-you screen', () => {
           }
           await view.unmount()
         }
-      )
+      ),
+      // A throttled answer pinned, whatever the seed draws.
+      {
+        examples: [
+          [
+            { email: 'ada@example.test' },
+            true,
+            'password',
+            'too many requests',
+            { message: 'Slow down.', code: 'throttled', retryAfter: 30 },
+          ],
+        ],
+      }
     )
   })
 
