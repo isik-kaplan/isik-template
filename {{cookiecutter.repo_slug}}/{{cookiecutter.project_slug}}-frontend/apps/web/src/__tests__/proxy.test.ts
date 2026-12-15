@@ -78,9 +78,9 @@ describe('proxy', () => {
     expect(response.headers.get('location')).toBe('https://example.test/auth/login?next=%2Fprofile%2Fauth%2Femails')
   })
 
-  it('matches every path except Next.js internals, the favicon, and the manifest', () => {
+  it('matches every path except Next.js internals, the favicon, the manifest, and the push worker', () => {
     expect(config.matcher).toEqual([
-      '/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icon/|apple-icon).*)',
+      '/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|push-sw.js|icon/|apple-icon).*)',
     ])
   })
 

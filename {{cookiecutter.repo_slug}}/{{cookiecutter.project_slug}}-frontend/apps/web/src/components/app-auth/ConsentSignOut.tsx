@@ -6,6 +6,7 @@ import { Button } from '@/components/base/button'
 
 import { useClientTranslation } from '@/i18n/client'
 import { authOrigin } from '@/lib/authOrigin'
+import { forgetBrowserPush } from '@/lib/browserPush'
 import { broadcastSessionCleared } from '@/lib/sessionChannel'
 
 import { AuthApi } from '@{{ cookiecutter.repo_slug }}/auth-api'
@@ -16,6 +17,7 @@ export function ConsentSignOut({ name, authorizeUrl }: { name: string; authorize
   const router = useRouter()
 
   async function signOut() {
+    await forgetBrowserPush()
     await new AuthApi(authOrigin()).logout()
     broadcastSessionCleared()
     router.push(`/auth/login?next=${encodeURIComponent(authorizeUrl)}`)

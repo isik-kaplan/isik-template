@@ -4,12 +4,17 @@ import { useRouter } from 'next/navigation'
 
 import { useEffect } from 'react'
 
+import { renewBrowserPush } from '@/lib/browserPush'
 import { LOGIN_PATH, onSessionCleared } from '@/lib/sessionChannel'
 
 // Closes two gaps in the X-Session-Cleared logout, which only fires in the tab that made the request.
 // Not in the root layout, so /auth/** never revalidates a session it is establishing.
 export function SessionWatcher() {
   const router = useRouter()
+
+  useEffect(() => {
+    renewBrowserPush().catch(() => undefined)
+  }, [])
 
   // A sibling tab learned the session is dead. A hard navigation: a soft one keeps stale state.
   useEffect(

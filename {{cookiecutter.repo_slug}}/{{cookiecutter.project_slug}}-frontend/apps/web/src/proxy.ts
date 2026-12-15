@@ -72,5 +72,6 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icon/|apple-icon).*)'],
+  // The push worker too: a browser fetches it to update it with no session at all.
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|push-sw.js|icon/|apple-icon).*)'],
 }

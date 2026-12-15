@@ -383,7 +383,7 @@ describe('NotificationsList', () => {
     expect(group.getAllByRole('checkbox').map((each) => each.parentElement?.textContent)).toEqual([
       'In your inbox',
       'By email',
-      'On your phone',
+      'On your devices',
       'fax',
       'telex',
     ])
@@ -430,7 +430,7 @@ describe('NotificationsList', () => {
     expect(screen.getAllByText('Decided for you by staff: Paused.')).toHaveLength(1)
     expect(screen.queryByText('Decided for you by staff.')).toBeNull()
     expect(box('Changes to your account, in your inbox', 'By email').disabled).toBe(true)
-    expect(box('Changes to your account, in your inbox', 'On your phone').disabled).toBe(false)
+    expect(box('Changes to your account, in your inbox', 'On your devices').disabled).toBe(false)
   })
 
   it('lays its kinds out under a header naming each channel, each kind by its label and what it is for', () => {

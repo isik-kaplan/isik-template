@@ -608,7 +608,7 @@ export class Api {
     return this.client.POST('/v0/notifications/subscriptions/', { body: { kind, enabled, channel } })
   }
 
-  /** The phones this person's notifications are pushed to. */
+  /** The phones and browsers this person's notifications are pushed to. */
   async devices() {
     return this.client.GET('/v0/notifications/devices/')
   }
@@ -620,6 +620,11 @@ export class Api {
 
   async forgetDevice(id: string) {
     return this.client.DELETE('/v0/notifications/devices/{id}/', { params: { path: { id } } })
+  }
+
+  /** What a browser subscribes to push with: null while web push is off. */
+  async webPushKey() {
+    return this.client.GET('/v0/notifications/devices/web-push-key/')
   }
 {%- if cookiecutter.webhooks != "excluded" %}
 

@@ -8,6 +8,7 @@ import { Button } from '@/components/base/button'
 
 import { useClientTranslation } from '@/i18n/client'
 import { authOrigin } from '@/lib/authOrigin'
+import { forgetBrowserPush } from '@/lib/browserPush'
 import { broadcastSessionCleared } from '@/lib/sessionChannel'
 
 import { AuthApi } from '@{{ cookiecutter.repo_slug }}/auth-api'
@@ -19,6 +20,7 @@ export function LogoutButton({ children, ...props }: LogoutButtonProps) {
   const router = useRouter()
 
   async function handleLogout() {
+    await forgetBrowserPush()
     await new AuthApi(authOrigin()).logout()
     // Only this tab knows; siblings show stale content until their next request.
     broadcastSessionCleared()

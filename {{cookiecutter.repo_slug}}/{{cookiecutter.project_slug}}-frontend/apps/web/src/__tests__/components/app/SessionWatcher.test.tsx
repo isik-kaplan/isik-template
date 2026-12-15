@@ -8,6 +8,8 @@ const unsubscribe = vi.fn()
 let capturedHandler: (() => void) | undefined
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
+const renewBrowserPush = vi.fn(async () => {})
+vi.mock('@/lib/browserPush', () => ({ renewBrowserPush: () => renewBrowserPush() }))
 vi.mock('@/lib/sessionChannel', () => ({
   LOGIN_PATH: '/auth/login',
   onSessionCleared: (handler: () => void) => {
@@ -23,6 +25,14 @@ describe('SessionWatcher', () => {
     vi.clearAllMocks()
     capturedHandler = undefined
     Object.defineProperty(window, 'location', { value: originalLocation, writable: true })
+  })
+
+  it("renews this browser's push subscription for whoever is signed in, never failing over it", async () => {
+    renewBrowserPush.mockRejectedValueOnce(new TypeError('offline'))
+
+    render(<SessionWatcher />)
+
+    expect(renewBrowserPush).toHaveBeenCalledTimes(1)
   })
 
   it('hard-navigates to the login page when another tab clears the session', () => {

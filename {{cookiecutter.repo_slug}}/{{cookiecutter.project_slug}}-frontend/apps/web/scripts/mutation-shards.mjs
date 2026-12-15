@@ -151,6 +151,7 @@ export const SHARDS = {
 {%- endif %}
     'src/app/profile/layout.tsx',
     'src/app/profile/page.tsx',
+    'src/components/app-auth/BrowserPushPanel.tsx',
     'src/components/app-auth/ChangePasswordForm.tsx',
     'src/components/app-auth/AccountHistory.tsx',
     'src/components/app-auth/DeleteAccount.tsx',
@@ -164,6 +165,7 @@ export const SHARDS = {
     'src/components/app-auth/LogoutButton.tsx',
     'src/components/app-auth/NotificationBell.tsx',
     'src/components/app-auth/NotificationsList.tsx',
+    'src/lib/browserPush.ts',
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
     'src/components/app-auth/PersonalAccessTokenForm.tsx',
     'src/components/app-auth/PersonalAccessTokensList.tsx',

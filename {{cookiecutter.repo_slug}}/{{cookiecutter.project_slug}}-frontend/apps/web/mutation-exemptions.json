@@ -1920,6 +1920,14 @@
         "exactly as stable across renders as the empty array - this effect still runs (and re-runs) the same",
         "either way."
       ]
+    },
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "fe46519c184b",
+      "reason": [
+        "equivalent mutant. The renewal effect reads nothing from render, so a constant dependency runs it once,",
+        "exactly as an empty list does."
+      ]
     }
   ],
   "src/components/app/ThemeToggle.tsx": [
@@ -1937,6 +1945,32 @@
       "reason": [
         "equivalent mutant. Every t() call here names its full 'themeToggle:key', so this array only matters",
         "for an unprefixed lookup - none of them are."
+      ]
+    }
+  ],
+  "src/components/app-auth/BrowserPushPanel.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "fe46519c184b",
+      "reason": [
+        "equivalent mutant. The state effect reads nothing from render, so a constant dependency runs it once,",
+        "exactly as an empty list does."
       ]
     }
   ],

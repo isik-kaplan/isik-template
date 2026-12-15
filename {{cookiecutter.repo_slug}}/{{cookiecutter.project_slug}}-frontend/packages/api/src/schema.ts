@@ -732,8 +732,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description The phones your notifications are pushed to. The app registers its install when you sign in, and forgets it
-         *     when you sign out there.
+         * @description The phones and browsers your notifications are pushed to. The app registers its install when you sign in, and
+         *     forgets it when you sign out there; a browser, once you turn its notifications on.
          */
         get: operations["notifications_devices_list"];
         put?: never;
@@ -756,10 +756,27 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * @description The phones your notifications are pushed to. The app registers its install when you sign in, and forgets it
-         *     when you sign out there.
+         * @description The phones and browsers your notifications are pushed to. The app registers its install when you sign in, and
+         *     forgets it when you sign out there; a browser, once you turn its notifications on.
          */
         delete: operations["notifications_devices_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/notifications/devices/web-push-key/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The key a browser subscribes to push with, or null while web push is off. */
+        get: operations["notifications_devices_web_push_key_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -4683,6 +4700,11 @@ export interface components {
         };
         /** @enum {string} */
         UserLanguage: {{ cookiecutter.languages.split(',') | map('trim') | map('tojson') | join(' | ') }};
+        /** @description What a browser subscribes to push with. */
+        WebPushKey: {
+            /** @description The VAPID key's public half, base64url: the subscription's `applicationServerKey`. Null while web push is off, so the browser isn't offered it. */
+            readonly key: string | null;
+        };
     };
     responses: never;
     parameters: never;
@@ -6803,6 +6825,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    notifications_devices_web_push_key_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebPushKey"];
+                };
             };
         };
     };

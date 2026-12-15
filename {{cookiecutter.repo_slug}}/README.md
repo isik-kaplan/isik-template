@@ -412,6 +412,11 @@ push says the kind's label and message; one about a token or an application says
 (`PRIVATE_PUSH`), so what somebody named them stays off lock screens. Every push sets the app's badge to the
 unread inbox count.
 
+**Push to browsers** is the same channel: set `{{ cookiecutter.config_prefix }}__PUSH__WEB__VAPID_KEY` and the
+profile's notifications page offers to turn this browser's notifications on. The browser subscribes with the key's
+public half (`/v0/notifications/devices/web-push-key/`) and registers its subscription as a `Device`;
+`public/push-sw.js` shows each push and opens the inbox when it's clicked. Signing out forgets this browser.
+
 Each kind declares its `label`, `description` and `message` in `kinds.py`, rendered in the request's
 language: `/v0/notifications/kinds/` lists every kind with what the caller gets of it and whether they may
 change it, and every inbox item carries its sentence, so a client needs no text of its own for either.

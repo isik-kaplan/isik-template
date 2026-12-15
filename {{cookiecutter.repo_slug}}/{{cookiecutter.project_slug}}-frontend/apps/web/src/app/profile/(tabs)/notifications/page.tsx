@@ -1,3 +1,4 @@
+import { BrowserPushPanel } from '@/components/app-auth/BrowserPushPanel'
 import { NotificationsList } from '@/components/app-auth/NotificationsList'
 
 import { serverApi } from '@/lib/serverApi'
@@ -5,7 +6,12 @@ import { serverApi } from '@/lib/serverApi'
 export default async function ProfileNotificationsPage() {
   // Gating already happened one level up, in profile/layout.tsx.
   const api = await serverApi()
-  const [items, kinds] = await Promise.all([api.notifications(), api.notificationKinds()])
+  const [items, kinds, pushKey] = await Promise.all([api.notifications(), api.notificationKinds(), api.webPushKey()])
 
-  return <NotificationsList initialItems={items.data?.results ?? []} initialKinds={kinds.data ?? []} />
+  return (
+    <>
+      <NotificationsList initialItems={items.data?.results ?? []} initialKinds={kinds.data ?? []} />
+      <BrowserPushPanel pushKey={pushKey.data?.key ?? null} />
+    </>
+  )
 }

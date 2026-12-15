@@ -2,7 +2,7 @@
 half-configured one is refused at startup (isik.E014) rather than quietly sending nothing."""
 
 
-def push_credentials(*, apns_team_id, apns_key_id, apns_key, apns_topic, fcm_credentials):
+def push_credentials(*, apns_team_id, apns_key_id, apns_key, apns_topic, fcm_credentials, web_vapid_key, web_subject):
     credentials = {}
     if apns_team_id or apns_key_id or apns_key:
         credentials["APNS"] = {
@@ -14,4 +14,6 @@ def push_credentials(*, apns_team_id, apns_key_id, apns_key, apns_topic, fcm_cre
         }
     if fcm_credentials:
         credentials["FCM"] = {"CREDENTIALS": fcm_credentials}
+    if web_vapid_key:
+        credentials["WEB"] = {"VAPID_KEY": web_vapid_key.replace("\\n", "\n"), "SUBJECT": web_subject}
     return credentials

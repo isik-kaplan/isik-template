@@ -195,6 +195,10 @@ CONFIG = config(
             "FCM": {
                 "CREDENTIALS": string(missing_default=""),
             },
+            "WEB": {
+                "VAPID_KEY": string(missing_default=""),
+                "SUBJECT": string(missing_default={{ ("https://" ~ cookiecutter.domain) | tojson }}),
+            },
         },
     },
     prefix="{{ cookiecutter.config_prefix }}",

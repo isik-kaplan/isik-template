@@ -553,6 +553,8 @@ PUSH_CREDENTIALS = push_credentials(
     apns_key=config.PUSH.APNS.KEY,
     apns_topic=config.PUSH.APNS.TOPIC,
     fcm_credentials=config.PUSH.FCM.CREDENTIALS,
+    web_vapid_key=config.PUSH.WEB.VAPID_KEY,
+    web_subject=config.PUSH.WEB.SUBJECT,
 )
 {%- if cookiecutter.phone != "excluded" %}
 SMS_SENDERS = {

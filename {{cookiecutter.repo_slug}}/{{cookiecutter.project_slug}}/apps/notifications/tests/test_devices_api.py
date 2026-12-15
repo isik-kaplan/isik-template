@@ -1,6 +1,11 @@
 """A phone is registered by whoever signs in on it, seen only by them, and forgotten when they sign out there."""
 
+import base64
+import copy
+
 import pytest
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import ec
 
 from apps.common.links import api_path
 from apps.notifications.models import Device
@@ -8,6 +13,7 @@ from apps.users.models.user import User
 
 
 DEVICES = api_path("notifications:devices-list")
+WEB_PUSH_KEY = api_path("notifications:devices-web-push-key")
 PHONE = {"platform": "apns", "token": "a1b2c3", "environment": "sandbox", "app_id": ""}
 
 
@@ -52,3 +58,28 @@ def test_only_your_own_phones_are_listed_or_forgotten(client, signed_in):
     assert client.delete(_device(theirs.pk)).status_code == 404
     assert client.delete(_device(mine.pk)).status_code == 204
     assert list(Device.objects.all()) == [theirs]
+
+
+@pytest.mark.django_db
+def test_a_browser_is_offered_no_key_while_web_push_is_off(client, signed_in):
+    assert client.get(WEB_PUSH_KEY).json() == {"key": None}
+
+
+@pytest.mark.django_db
+def test_a_browser_subscribes_with_the_vapid_keys_public_half(client, signed_in, settings):
+    private = ec.generate_private_key(ec.SECP256R1())
+    pem = private.private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()
+    ).decode()
+    settings.ISIK = copy.deepcopy(settings.ISIK)
+    settings.ISIK["DJANGO"]["NOTIFICATIONS"]["PUSH"] = {"WEB": {"VAPID_KEY": pem, "SUBJECT": "https://example.test"}}
+
+    key = client.get(WEB_PUSH_KEY).json()["key"]
+
+    point = private.public_key().public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
+    assert base64.urlsafe_b64decode(key + "=" * (-len(key) % 4)) == point
+
+
+@pytest.mark.django_db
+def test_only_a_signed_in_person_is_offered_the_key(client):
+    assert client.get(WEB_PUSH_KEY).status_code in (401, 403)

@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const push = vi.fn()
 const refresh = vi.fn()
 const broadcastSessionCleared = vi.fn()
+const forgetBrowserPush = vi.fn()
+vi.mock('@/lib/browserPush', () => ({ forgetBrowserPush: () => forgetBrowserPush() }))
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push, refresh }),
@@ -57,5 +59,18 @@ describe('LogoutButton', () => {
     expect(broadcastSessionCleared).toHaveBeenCalled()
     expect(push).toHaveBeenCalledWith('/')
     expect(refresh).toHaveBeenCalled()
+  })
+
+  it('forgets this browser while the session it needs is still alive', async () => {
+    let loggedOutFirst: boolean | undefined
+    forgetBrowserPush.mockImplementation(() => {
+      loggedOutFirst = vi.mocked(globalThis.fetch).mock.calls.length > 0
+    })
+    render(<LogoutButton />)
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Log out' }))
+
+    expect(loggedOutFirst).toBe(false)
+    expect(globalThis.fetch).toHaveBeenCalled()
   })
 })

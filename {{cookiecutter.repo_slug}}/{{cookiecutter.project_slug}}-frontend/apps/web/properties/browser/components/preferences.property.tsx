@@ -347,7 +347,7 @@ const channelState = fc.record({
 const CHANNEL_LABELS: Record<string, string> = {
   inbox: 'In your inbox',
   email: 'By email',
-  push: 'On your phone',
+  push: 'On your devices',
   fax: 'fax',
   telex: 'telex',
 }
