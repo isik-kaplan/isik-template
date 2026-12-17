@@ -9,11 +9,29 @@ jest.mock('expo-apple-authentication', () => ({
 }))
 
 jest.mock('@react-native-google-signin/google-signin', () => ({
-  GoogleSignin: { hasPlayServices: jest.fn(), signIn: jest.fn() },
+  GoogleSignin: { configure: jest.fn(), hasPlayServices: jest.fn(), signIn: jest.fn() },
 }))
 
 describe('signInWithGoogle', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => {
+    jest.clearAllMocks()
+    process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID = 'web.apps.googleusercontent.com'
+    process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID = 'ios.apps.googleusercontent.com'
+  })
+
+  afterEach(() => {
+    delete process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID
+    delete process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID
+  })
+
+  it("asks Google for a token for the backend's own client, through this platform's", async () => {
+    ;(GoogleSignin.signIn as jest.Mock).mockResolvedValue({ type: 'cancelled' })
+    await signInWithGoogle()
+    expect(GoogleSignin.configure).toHaveBeenCalledWith({
+      webClientId: 'web.apps.googleusercontent.com',
+      iosClientId: 'ios.apps.googleusercontent.com',
+    })
+  })
 
   it('checks for Play Services before signing in', async () => {
     ;(GoogleSignin.signIn as jest.Mock).mockResolvedValue({
@@ -24,13 +42,16 @@ describe('signInWithGoogle', () => {
     expect(GoogleSignin.hasPlayServices).toHaveBeenCalled()
   })
 
-  it('returns the id token and client id on success', async () => {
+  it("returns the id token with the backend's client id, not the person's", async () => {
     ;(GoogleSignin.signIn as jest.Mock).mockResolvedValue({
       type: 'success',
-      data: { idToken: 'the-id-token', user: { id: 'the-client-id' } },
+      data: { idToken: 'the-id-token', user: { id: 'the-google-account' } },
     })
     const result = await signInWithGoogle()
-    expect(result).toEqual({ provider: 'google', token: { id_token: 'the-id-token', client_id: 'the-client-id' } })
+    expect(result).toEqual({
+      provider: 'google',
+      token: { id_token: 'the-id-token', client_id: 'web.apps.googleusercontent.com' },
+    })
   })
 
   it('returns null when the picker is cancelled', async () => {

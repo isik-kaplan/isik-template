@@ -232,9 +232,14 @@ build time, like the two origins above) names `google` or `apple` - set it to th
 the same way. With sign-in through providers only, the app signs in only through these two, so a project
 whose providers are all OpenID Connect signs in on the web alone. They (`apps/mobile/lib/nativeSignIn.ts`)
 need a custom dev client, not Expo Go - `npx expo run:ios` / `npx expo run:android` (or an EAS development build) after adding
-your own real credentials: a Google OAuth iOS client ID (its reversed form as `iosUrlScheme` in
-`app.config.ts`'s `@react-native-google-signin/google-signin` plugin entry) and, for Apple, a
-provisioning profile with the Sign in with Apple capability enabled. Until those exist, the
+your own real credentials. Google wants one OAuth client per platform, all in the same Google Cloud project:
+
+- **Web**: the backend's, its ID and secret in `{{ cookiecutter.config_prefix }}__OAUTH__GOOGLE__CLIENT_ID` and `..._CLIENT_SECRET`. The
+  app asks Google for a token for this client, so its ID is also `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`.
+- **iOS**: its ID in `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`; `app.config.ts` registers its reversed form as the app's URL scheme.
+- **Android**: the app's package and signing certificate's SHA-1 - nothing to set here, Google finds it by those.
+
+For Apple, a provisioning profile with the Sign in with Apple capability enabled. Until those exist, the
 buttons render but the native pickers will fail to open.
 
 `EXPO_PUBLIC_NAME_REQUIREMENT` mirrors `{{ cookiecutter.config_prefix }}__ACCOUNTS__NAME_REQUIREMENT` the same way, so the

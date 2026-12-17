@@ -1,6 +1,11 @@
 import brand from '@{{ cookiecutter.repo_slug }}/brand/brand.json'
 
 import type { ExpoConfig } from 'expo/config'
+{%- if cookiecutter.social_login != "excluded" %}
+
+// Google's picker returns to an iOS app through its iOS client's id, reversed.
+const googleIos = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.replace(/\.apps\.googleusercontent\.com$/, '')
+{%- endif %}
 
 const config: ExpoConfig = {
   name: brand.name,
@@ -29,8 +34,9 @@ const config: ExpoConfig = {
 {%- endif %}
     'expo-notifications',
 {%- if cookiecutter.social_login != "excluded" %}
-    // iOS needs iosUrlScheme (from a real Google iOS client ID) added once credentials exist.
-    '@react-native-google-signin/google-signin',
+    googleIos
+      ? ['@react-native-google-signin/google-signin', { iosUrlScheme: `com.googleusercontent.apps.${googleIos}` }]
+      : '@react-native-google-signin/google-signin',
 {%- endif %}
     // iOS 27 stops at launch any app that hasn't adopted the scene life cycle; Expo's own prebuild doesn't yet.
     './plugins/withSceneLifecycle',

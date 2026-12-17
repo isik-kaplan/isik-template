@@ -21,7 +21,7 @@ import fc from 'fast-check'
 import { Platform } from 'react-native'
 
 jest.mock('@react-native-google-signin/google-signin', () => ({
-  GoogleSignin: { hasPlayServices: jest.fn(), signIn: jest.fn() },
+  GoogleSignin: { configure: jest.fn(), hasPlayServices: jest.fn(), signIn: jest.fn() },
 }))
 jest.mock('expo-apple-authentication', () => ({
   signInAsync: jest.fn(),
@@ -36,6 +36,7 @@ const originalOS = Platform.OS
 afterAll(() => {
   Platform.OS = originalOS
   delete process.env.EXPO_PUBLIC_SOCIAL_LOGIN_PROVIDERS
+  delete process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID
 })
 
 // Near misses too: a provider id is matched whole, never as a part.
@@ -94,6 +95,9 @@ describe('the social sign-in buttons', () => {
         fc.constantFrom<unknown>(new Error('apple said no'), { code: 'ERR_REQUEST_UNKNOWN' }, 'apple said no', null),
         async (idToken, userId, s, appleFailure) => {
           process.env.EXPO_PUBLIC_SOCIAL_LOGIN_PROVIDERS = 'google,apple'
+          // The backend's client, which the token is asked for: never the Google account's own id.
+          const webClientId = `${userId}-web.apps.googleusercontent.com`
+          process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID = webClientId
           Platform.OS = 'ios'
           const onError = jest.fn()
           const view = await render(<SocialLoginButtons onError={onError} />)
@@ -135,7 +139,7 @@ describe('the social sign-in buttons', () => {
                 expect(navigation.replace).not.toHaveBeenCalled()
               }
               const providerToken =
-                provider === 'google' ? { id_token: idToken, client_id: userId } : { id_token: idToken }
+                provider === 'google' ? { id_token: idToken, client_id: webClientId } : { id_token: idToken }
               expect(sent).toEqual([
                 {
                   method: 'POST',
