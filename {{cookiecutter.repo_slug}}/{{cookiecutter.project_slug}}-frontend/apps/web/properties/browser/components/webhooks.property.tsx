@@ -173,14 +173,28 @@ describe('the webhook endpoints', () => {
 })
 
 describe("somebody's webhooks, as staff tend them", () => {
-  test.prop([
-    fc.option(
-      fc.array(fc.record({ kind: fc.stringMatching(/^[a-z_]{3,10}$/), variant: fc.stringMatching(/^[a-z]{0,6}$/) }), {
-        maxLength: 3,
-      }),
-      { nil: undefined }
-    ),
-  ])('name each kind an endpoint is sent, with its variant when it has one', (sent) => {
+  test.prop(
+    [
+      fc.option(
+        fc.array(fc.record({ kind: fc.stringMatching(/^[a-z_]{3,10}$/), variant: fc.stringMatching(/^[a-z]{0,6}$/) }), {
+          maxLength: 3,
+        }),
+        { nil: undefined }
+      ),
+    ],
+    // No kinds at all, and a kind with and without a variant: 25 runs can miss either.
+    {
+      examples: [
+        [undefined],
+        [
+          [
+            { kind: 'abc', variant: '' },
+            { kind: 'def', variant: 'x' },
+          ],
+        ],
+      ],
+    }
+  )('name each kind an endpoint is sent, with its variant when it has one', (sent) => {
     const endpoint = { kinds: sent } as Parameters<typeof kindsOf>[0]
     expect(kindsOf(endpoint)).toEqual((sent ?? []).map(({ kind, variant }) => (variant ? `${kind}:${variant}` : kind)))
   })
