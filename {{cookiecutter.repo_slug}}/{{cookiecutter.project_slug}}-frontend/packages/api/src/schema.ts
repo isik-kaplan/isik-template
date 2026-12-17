@@ -765,6 +765,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v0/notifications/devices/forget/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Forgets your device with this token - a browser's subscription endpoint, or an app's token - at sign-out
+         *     there. The same answer whether there was one or not.
+         */
+        post: operations["notifications_devices_forget_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v0/notifications/devices/web-push-key/": {
         parameters: {
             query?: never;
@@ -772,7 +792,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The key a browser subscribes to push with, or null while web push is off. */
+        /**
+         * @description The key a browser subscribes to push with - its `applicationServerKey`, base64url. Null while web push
+         *     isn't set up here.
+         */
         get: operations["notifications_devices_web_push_key_retrieve"];
         put?: never;
         post?: never;
@@ -2979,6 +3002,11 @@ export interface components {
             /** @default  */
             reason: string;
         };
+        /** @description The device `DeviceViewSet.forget` is told to forget: its platform and token. */
+        ForgottenDeviceRequest: {
+            platform: components["schemas"]["DevicePlatform"];
+            token: string;
+        };
         Grant: {
             /**
              * Format: date-time
@@ -4700,10 +4728,8 @@ export interface components {
         };
         /** @enum {string} */
         UserLanguage: {{ cookiecutter.languages.split(',') | map('trim') | map('tojson') | join(' | ') }};
-        /** @description What a browser subscribes to push with. */
         WebPushKey: {
-            /** @description The VAPID key's public half, base64url: the subscription's `applicationServerKey`. Null while web push is off, so the browser isn't offered it. */
-            readonly key: string | null;
+            vapid_public_key: string | null;
         };
     };
     responses: never;
@@ -6818,6 +6844,30 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    notifications_devices_forget_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForgottenDeviceRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ForgottenDeviceRequest"];
+                "multipart/form-data": components["schemas"]["ForgottenDeviceRequest"];
+            };
+        };
         responses: {
             /** @description No response body */
             204: {

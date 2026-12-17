@@ -312,6 +312,13 @@ describe('Api', () => {
       '/v0/notifications/devices/',
     ],
     ['forgetDevice', (api: Api) => api.forgetDevice('d1'), 'DELETE', '/v0/notifications/devices/d1/'],
+    [
+      'forgetDeviceByToken',
+      (api: Api) => api.forgetDeviceByToken({ platform: 'web', token: 'https://push.test/1' }),
+      'POST',
+      '/v0/notifications/devices/forget/',
+    ],
+    ['webPushKey', (api: Api) => api.webPushKey(), 'GET', '/v0/notifications/devices/web-push-key/'],
 {%- if cookiecutter.webhooks != "excluded" %}
     ['notificationEndpoints', (api: Api) => api.notificationEndpoints(), 'GET', '/v0/notifications/endpoints/'],
     [

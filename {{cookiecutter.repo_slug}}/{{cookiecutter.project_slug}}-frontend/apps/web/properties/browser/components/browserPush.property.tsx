@@ -22,7 +22,6 @@ type World = {
   answer: string
   held: { endpoint: string; key: Uint8Array | null } | null
   backendKey: Uint8Array | null
-  registered: boolean
   offline: boolean
   // Answered, but refused: a 500 for every request.
   broken: boolean
@@ -36,7 +35,6 @@ const world = fc.record({
   answer: permission,
   held: fc.option(fc.record({ endpoint, key: fc.option(bytes, { nil: null }) }), { nil: null }),
   backendKey: fc.option(bytes, { nil: null }),
-  registered: fc.boolean(),
   offline: fc.boolean(),
   broken: fc.boolean(),
   bare: fc.boolean(),
@@ -50,7 +48,6 @@ const CALM: World = {
   answer: 'granted',
   held: null,
   backendKey: new Uint8Array([7]),
-  registered: true,
   offline: false,
   broken: false,
   bare: false,
@@ -114,17 +111,17 @@ function install(w: World) {
     if (w.offline) throw new TypeError('Failed to fetch')
     if (w.broken) return json(500, {})
     const path = new URL(request.url).pathname
-    if (path.endsWith('/web-push-key/')) return json(200, { key: w.backendKey && base64url(w.backendKey) })
-    if (request.method === 'GET') {
-      const mine = w.registered && w.held ? [{ id: 'here', token: w.held.endpoint }] : []
-      return json(200, { results: [{ id: 'phone', token: 'a1b2' }, ...mine] })
+    if (path.endsWith('/web-push-key/')) {
+      return json(200, { vapid_public_key: w.backendKey && base64url(w.backendKey) })
     }
-    if (request.method === 'DELETE') return new Response(null, { status: 204 })
+    if (path.endsWith('/forget/')) return new Response(null, { status: 204 })
     return json(201, {})
   })
   vi.stubGlobal('fetch', sent)
-  const asked = (method: string) =>
-    sent.mock.calls.map(([input]) => input as Request).filter((request) => request.method === method)
+  const asked = (method: string, ending = '/devices/') =>
+    sent.mock.calls
+      .map(([input]) => input as Request)
+      .filter((request) => request.method === method && new URL(request.url).pathname.endsWith(ending))
   return { unsubscribed, subscribedWith, asked }
 }
 
@@ -144,18 +141,22 @@ describe('browser push', () => {
       const browser = install({ ...w, supported: true, offline: false })
 
       const allowed = w.answer === 'granted'
+      if (allowed && w.bare) {
+        await expect(turnOnBrowserPush(base64url(key))).rejects.toThrow(TypeError)
+        expect(browser.asked('POST')).toEqual([])
+        return
+      }
       if (allowed && w.broken) {
         await expect(turnOnBrowserPush(base64url(key))).rejects.toThrow('refused: 500')
         return
       }
       const state = await turnOnBrowserPush(base64url(key))
 
-      expect(browser.subscribedWith).toEqual(allowed ? [base64url(key)] : [])
+      const kept = w.held?.key && base64url(w.held.key) === base64url(key)
+      expect(browser.subscribedWith).toEqual(allowed && !kept ? [base64url(key)] : [])
       const posted = await Promise.all(browser.asked('POST').map((request) => request.json()))
-      const token = w.bare ? '' : 'https://push.example/new'
-      expect(posted).toEqual(
-        allowed ? [{ platform: 'web', token, p256dh: w.bare ? '' : 'p', auth: w.bare ? '' : 'a' }] : []
-      )
+      const token = kept ? w.held?.endpoint : 'https://push.example/new'
+      expect(posted).toEqual(allowed ? [{ platform: 'web', token, p256dh: 'p', auth: 'a' }] : [])
       expect(state).toBe(allowed ? 'on' : stateOf(w.answer, w.held))
     }
   )
@@ -167,12 +168,10 @@ describe('browser push', () => {
 
       await expect(forgetBrowserPush()).resolves.toBeUndefined()
 
-      const forgot = browser.asked('DELETE').map((request) => new URL(request.url).pathname)
-      const reachable = w.supported && w.held !== null && !w.offline
-      expect(forgot).toEqual(
-        reachable && w.registered && !w.broken ? [expect.stringMatching(/\/devices\/here\/$/)] : []
-      )
-      expect(browser.unsubscribed).toEqual(reachable ? [w.held?.endpoint] : [])
+      const forgot = await Promise.all(browser.asked('POST', '/forget/').map((request) => request.json()))
+      const held = w.supported && w.held !== null
+      expect(forgot).toEqual(held ? [{ platform: 'web', token: w.held?.endpoint }] : [])
+      expect(browser.unsubscribed).toEqual(held ? [w.held?.endpoint] : [])
     }
   )
 
@@ -181,24 +180,32 @@ describe('browser push', () => {
     async (w) => {
       const browser = install({ ...w, offline: false })
 
-      await renewBrowserPush()
+      const renewed = renewBrowserPush()
 
       if (!w.supported || !w.held) {
-        expect(browser.asked('GET')).toEqual([])
+        await renewed
+        expect(browser.asked('GET', '/web-push-key/')).toEqual([])
         return
       }
-      const backendKey = w.broken ? null : w.backendKey
+      if (w.broken) {
+        await renewed
+        expect([browser.unsubscribed, browser.subscribedWith]).toEqual([[], []])
+        return
+      }
+      const backendKey = w.backendKey
+      const registers = backendKey !== null && !w.bare
+      if (backendKey !== null && w.bare) await expect(renewed).rejects.toThrow(TypeError)
+      else await renewed
       const same = backendKey !== null && w.held.key !== null && base64url(w.held.key) === base64url(backendKey)
       const posted = browser.asked('POST').map((request) => request.url)
       if (same) {
         expect(browser.unsubscribed).toEqual([])
-        expect(posted.length).toBe(1)
+        expect(posted.length).toBe(registers ? 1 : 0)
         return
       }
       expect(browser.unsubscribed).toEqual([w.held.endpoint])
-      const again = backendKey !== null && w.answer === 'granted'
-      expect(browser.subscribedWith).toEqual(again ? [base64url(backendKey as Uint8Array)] : [])
-      expect(posted.length).toBe(again ? 1 : 0)
+      expect(browser.subscribedWith).toEqual(backendKey ? [base64url(backendKey)] : [])
+      expect(posted.length).toBe(registers ? 1 : 0)
     }
   )
 
@@ -225,7 +232,7 @@ describe('browser push', () => {
     }
     const on = w.held !== null
     fireEvent.click(await screen.findByRole('button', { name: on ? 'Turn off' : 'Turn on' }))
-    if (w.offline || (w.broken && !on)) {
+    if (!on && (w.offline || w.broken || w.bare)) {
       await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith("Couldn't change that. Try again."))
       return
     }

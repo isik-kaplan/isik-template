@@ -11,8 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const api = {
   registerDevice: vi.fn(),
-  devices: vi.fn(),
-  forgetDevice: vi.fn(),
+  forgetDeviceByToken: vi.fn(),
   webPushKey: vi.fn(),
 }
 vi.mock('@/lib/apiClients', () => ({ createApi: () => api }))
@@ -51,8 +50,8 @@ describe('browserPush', () => {
   beforeEach(() => {
     subscribed = null
     Notification.permission = 'default'
-    api.devices.mockResolvedValue({ data: { results: [] } })
-    api.webPushKey.mockResolvedValue({ data: { key: KEY } })
+    api.forgetDeviceByToken.mockResolvedValue({ response: { status: 204 } })
+    api.webPushKey.mockResolvedValue({ data: { vapid_public_key: KEY } })
     api.registerDevice.mockResolvedValue({ response: { ok: true } })
     supported()
   })
@@ -62,7 +61,7 @@ describe('browserPush', () => {
     vi.clearAllMocks()
   })
 
-  it('needs both a service worker and push', () => {
+  it('needs a service worker, push and notifications', () => {
     expect(browserPushSupported()).toBe(true)
     vi.stubGlobal('navigator', {})
     expect(browserPushSupported()).toBe(false)
@@ -103,12 +102,11 @@ describe('browserPush', () => {
     })
   })
 
-  it('registers what a subscription leaves out as empty, for the backend to refuse', async () => {
+  it('registers no subscription that leaves its keys out, and says so', async () => {
     pushManager.subscribe.mockResolvedValueOnce({ ...subscriptionOf(''), toJSON: () => ({}) } as never)
 
-    await turnOnBrowserPush(KEY)
-
-    expect(api.registerDevice).toHaveBeenCalledWith({ platform: 'web', token: '', p256dh: '', auth: '' })
+    await expect(turnOnBrowserPush(KEY)).rejects.toThrow(TypeError)
+    expect(api.registerDevice).not.toHaveBeenCalled()
   })
 
   it('fails when the backend refuses the subscription, so the person is told', async () => {
@@ -127,33 +125,22 @@ describe('browserPush', () => {
     expect(pushManager.subscribe).not.toHaveBeenCalled()
   })
 
-  it('turns off: forgets this browser on the backend and unsubscribes it', async () => {
+  it('turns off: unsubscribes this browser and forgets it on the backend by its endpoint', async () => {
     const mine = subscriptionOf('https://push.example/mine')
     subscribed = mine
-    api.devices.mockResolvedValue({
-      data: {
-        results: [
-          { id: 'phone', token: 'a1b2' },
-          { id: 'here', token: 'https://push.example/mine' },
-        ],
-      },
-    })
 
     await turnOffBrowserPush()
 
-    expect(api.forgetDevice).toHaveBeenCalledWith('here')
-    expect(api.forgetDevice).toHaveBeenCalledTimes(1)
     expect(mine.unsubscribe).toHaveBeenCalled()
+    expect(api.forgetDeviceByToken).toHaveBeenCalledWith({ platform: 'web', token: 'https://push.example/mine' })
   })
 
-  it('still unsubscribes a browser the backend has forgotten already', async () => {
+  it('is off even when the backend could not be told, as the push service tells it later', async () => {
     const mine = subscriptionOf('https://push.example/mine')
     subscribed = mine
-    api.devices.mockResolvedValue({ data: undefined })
+    api.forgetDeviceByToken.mockRejectedValue(new TypeError('offline'))
 
-    await turnOffBrowserPush()
-
-    expect(api.forgetDevice).not.toHaveBeenCalled()
+    await expect(turnOffBrowserPush()).resolves.toBeUndefined()
     expect(mine.unsubscribe).toHaveBeenCalled()
   })
 
@@ -162,21 +149,21 @@ describe('browserPush', () => {
     vi.stubGlobal('navigator', {})
     await turnOffBrowserPush()
 
-    expect(api.devices).not.toHaveBeenCalled()
+    expect(api.forgetDeviceByToken).not.toHaveBeenCalled()
   })
 
   it('forgets this browser at a sign-out', async () => {
     subscribed = subscriptionOf('https://push.example/mine')
-    api.devices.mockResolvedValue({ data: { results: [{ id: 'here', token: 'https://push.example/mine' }] } })
 
     await forgetBrowserPush()
 
-    expect(api.forgetDevice).toHaveBeenCalledWith('here')
+    expect(api.forgetDeviceByToken).toHaveBeenCalledWith({ platform: 'web', token: 'https://push.example/mine' })
   })
 
   it('never stops a sign-out', async () => {
-    subscribed = subscriptionOf('https://push.example/mine')
-    api.devices.mockRejectedValue(new TypeError('offline'))
+    const mine = subscriptionOf('https://push.example/mine')
+    mine.unsubscribe.mockRejectedValue(new Error('gone'))
+    subscribed = mine
 
     await expect(forgetBrowserPush()).resolves.toBeUndefined()
   })
@@ -193,7 +180,7 @@ describe('browserPush', () => {
   it('reads a key whose base64 is padded as the same key', async () => {
     // One byte, 0xfb: base64 "+w==", base64url "-w".
     subscribed = subscriptionOf('https://push.example/mine', new Uint8Array([251]).buffer)
-    api.webPushKey.mockResolvedValue({ data: { key: '-w' } })
+    api.webPushKey.mockResolvedValue({ data: { vapid_public_key: '-w' } })
 
     await renewBrowserPush()
 
@@ -223,7 +210,7 @@ describe('browserPush', () => {
   it('ends the subscription once web push is off', async () => {
     const old = subscriptionOf('https://push.example/old')
     subscribed = old
-    api.webPushKey.mockResolvedValue({ data: { key: null } })
+    api.webPushKey.mockResolvedValue({ data: { vapid_public_key: null } })
 
     await renewBrowserPush()
 
@@ -232,13 +219,15 @@ describe('browserPush', () => {
     expect(api.registerDevice).not.toHaveBeenCalled()
   })
 
-  it('treats an unanswered key as web push off', async () => {
-    subscribed = subscriptionOf('https://push.example/old')
+  it('keeps the subscription while the backend does not answer the key', async () => {
+    const mine = subscriptionOf('https://push.example/mine')
+    subscribed = mine
     api.webPushKey.mockResolvedValue({ data: undefined })
 
     await renewBrowserPush()
 
-    expect(pushManager.subscribe).not.toHaveBeenCalled()
+    expect(mine.unsubscribe).not.toHaveBeenCalled()
+    expect(api.registerDevice).not.toHaveBeenCalled()
   })
 
   it('renews nothing that was never subscribed, or where there is no push', async () => {

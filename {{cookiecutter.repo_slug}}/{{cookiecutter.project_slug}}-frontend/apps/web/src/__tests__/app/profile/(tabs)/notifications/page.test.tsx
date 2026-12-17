@@ -32,7 +32,7 @@ describe('ProfileNotificationsPage', () => {
   beforeEach(() => {
     notifications.mockResolvedValue({ data: { results: [{ id: 'a' }, { id: 'b' }] } })
     notificationKinds.mockResolvedValue({ data: [{ kind: 'account_changed' }] })
-    webPushKey.mockResolvedValue({ data: { key: 'BKey' } })
+    webPushKey.mockResolvedValue({ data: { vapid_public_key: 'BKey' } })
   })
 
   it('shows their notifications with every kind and what they get of each', async () => {

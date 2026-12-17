@@ -622,6 +622,11 @@ export class Api {
     return this.client.DELETE('/v0/notifications/devices/{id}/', { params: { path: { id } } })
   }
 
+  /** Forgets the caller's device with this token, if they have one: a browser knows its endpoint, not its id. */
+  async forgetDeviceByToken(body: components['schemas']['ForgottenDeviceRequest']) {
+    return this.client.POST('/v0/notifications/devices/forget/', { body })
+  }
+
   /** What a browser subscribes to push with: null while web push is off. */
   async webPushKey() {
     return this.client.GET('/v0/notifications/devices/web-push-key/')

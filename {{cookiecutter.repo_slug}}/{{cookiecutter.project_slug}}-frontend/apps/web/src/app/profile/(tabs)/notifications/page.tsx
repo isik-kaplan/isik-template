@@ -11,7 +11,7 @@ export default async function ProfileNotificationsPage() {
   return (
     <>
       <NotificationsList initialItems={items.data?.results ?? []} initialKinds={kinds.data ?? []} />
-      <BrowserPushPanel pushKey={pushKey.data?.key ?? null} />
+      <BrowserPushPanel pushKey={pushKey.data?.vapid_public_key ?? null} />
     </>
   )
 }
