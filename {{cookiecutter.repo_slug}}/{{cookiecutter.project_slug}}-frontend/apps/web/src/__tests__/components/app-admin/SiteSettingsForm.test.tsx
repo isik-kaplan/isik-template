@@ -42,8 +42,41 @@ describe('SiteSettingsForm', () => {
     expect(rung('Superusers only').disabled).toBe(true)
     expect([rung('Everyone').disabled, rung('Staff and superusers').disabled]).toEqual([false, false])
     expect(screen.getByRole('group', { name: 'Who may sign in' })).toBeTruthy()
-    expect(screen.getByText(/^Raising it signs out everybody it no longer admits/)).toBeTruthy()
+    const described = (name: string) => document.getElementById(rung(name).getAttribute('aria-describedby') ?? '')
+    expect(['Everyone', 'Staff and superusers', 'Superusers only'].map((name) => described(name)?.textContent)).toEqual(
+      [
+        'Anybody with an account.',
+        'Nobody else can sign in.',
+        'Nobody else can sign in. Only a superuser can choose this.',
+      ]
+    )
+  })
+
+  it('offers nothing to save, and nobody to email, until a stricter rung is picked', async () => {
+    const staff = { ...SETTINGS, login_policy: 'staff' as const }
+    render(<SiteSettingsForm settings={staff} etag={ETAG} isSuperuser mayChange />)
+    const save = screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement
+
+    expect([save.disabled, screen.queryByRole('checkbox')]).toEqual([true, null])
+    await userEvent.click(rung('Everyone'))
+    expect([save.disabled, screen.queryByRole('checkbox')]).toEqual([false, null])
+    await userEvent.click(rung('Superusers only'))
+    expect(save.disabled).toBe(false)
+    expect(screen.getByText(/^Saving signs out everybody this no longer lets in/)).toBeTruthy()
     expect(screen.getByText(/^Leave this off during a breach/)).toBeTruthy()
+  })
+
+  it('emails nobody once the rung picked is no stricter, even with the box ticked on the way', async () => {
+    const sent = answering(200, SETTINGS)
+    const staff = { ...SETTINGS, login_policy: 'staff' as const }
+    render(<SiteSettingsForm settings={staff} etag={ETAG} isSuperuser mayChange />)
+
+    await userEvent.click(rung('Superusers only'))
+    await userEvent.click(screen.getByRole('checkbox', { name: /Email the people this signs out/ }))
+    await userEvent.click(rung('Everyone'))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await (await sent()).json()).toEqual({ login_policy: 'everyone', mail_the_people_signed_out: false })
   })
 
   it('shows staff without the permission the rung saved, with nothing to change or save', () => {
@@ -94,6 +127,7 @@ describe('SiteSettingsForm', () => {
     answering(412, { detail: 'Changed.', code: 'precondition_failed', current: SETTINGS })
     render(<SiteSettingsForm settings={SETTINGS} etag={ETAG} isSuperuser mayChange />)
 
+    await userEvent.click(rung('Staff and superusers'))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(toast.success).not.toHaveBeenCalled()
@@ -104,6 +138,7 @@ describe('SiteSettingsForm', () => {
     globalThis.fetch = vi.fn(async () => new Response(null, { status: 500 }))
     render(<SiteSettingsForm settings={SETTINGS} etag={ETAG} isSuperuser mayChange />)
 
+    await userEvent.click(rung('Staff and superusers'))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(toast.error).toHaveBeenCalledWith('Could not save the settings.')

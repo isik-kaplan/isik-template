@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 
 import type React from 'react'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 
 import { Button } from '@/components/base/button'
 
@@ -12,9 +12,8 @@ import { createApi } from '@/lib/apiClients'
 import { apiOrigin } from '@/lib/apiOrigin'
 import { useAPISubmit } from '@/lib/submit'
 
-import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
-
 import { useIdempotencyKey } from '@isikk/core/hooks'
+import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
 import { toast } from 'sonner'
 
 type Policy = ApiType<'SiteSettingsLoginPolicy'>
@@ -37,20 +36,29 @@ export function SiteSettingsForm({
 }) {
   const { t } = useClientTranslation(['auth'])
   const router = useRouter()
+  const id = useId()
   const { isSubmitting, submit } = useAPISubmit()
   const saving = useIdempotencyKey()
-  const [policy, setPolicy] = useState<Policy>(settings.login_policy ?? 'everyone')
+  const saved = settings.login_policy ?? 'everyone'
+  const [policy, setPolicy] = useState<Policy>(saved)
   const [mail, setMail] = useState(false)
+  // Only a stricter rung signs anybody out, so only then is there anybody to email.
+  const raising = LADDER.indexOf(policy) > LADDER.indexOf(saved)
   // Spelled out because i18next-parser only finds a literal key.
   const labels: Record<Policy, string> = {
     everyone: t('auth:settingsPolicyEveryone'),
     staff: t('auth:settingsPolicyStaff'),
     superusers: t('auth:settingsPolicySuperusers'),
   }
+  const hints: Record<Policy, string> = {
+    everyone: t('auth:settingsPolicyEveryoneHint'),
+    staff: t('auth:settingsPolicyStaffHint'),
+    superusers: t('auth:settingsPolicySuperusersHint'),
+  }
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
-    const changes = { login_policy: policy, mail_the_people_signed_out: mail }
+    const changes = { login_policy: policy, mail_the_people_signed_out: raising && mail }
     await submit(
       (headers) => createApi(apiOrigin()).updateSiteSettings(changes, { ...headers, ...saving.headerFor(changes) }),
       {
@@ -69,38 +77,52 @@ export function SiteSettingsForm({
 
   return (
     <form method="post" onSubmit={handleSubmit}>
-      <fieldset className="flex flex-col gap-2 p-4">
-        <legend className="mb-2 text-sm font-medium">{t('auth:settingsPolicyLegend')}</legend>
-        {LADDER.map((rung) => (
-          <label key={rung} className="flex items-center gap-2 text-sm">
-            <input
-              type="radio"
-              name="login_policy"
-              value={rung}
-              checked={policy === rung}
-              disabled={!mayChange || (rung === 'superusers' && !isSuperuser)}
-              onChange={() => setPolicy(rung)}
-            />
-            {labels[rung]}
-          </label>
-        ))}
-        <p className="text-sm text-muted-foreground">{t('auth:settingsPolicyHint')}</p>
+      <fieldset className="p-4">
+        <legend className="float-left mb-3 w-full text-sm font-medium">{t('auth:settingsPolicyLegend')}</legend>
+        <div className="clear-left flex flex-col gap-3">
+          {LADDER.map((rung) => (
+            <div key={rung} className="flex items-start gap-2 text-sm">
+              <input
+                type="radio"
+                id={`${id}-${rung}`}
+                className="mt-1"
+                name="login_policy"
+                value={rung}
+                checked={policy === rung}
+                disabled={!mayChange || (rung === 'superusers' && !isSuperuser)}
+                aria-describedby={`${id}-${rung}-hint`}
+                onChange={() => setPolicy(rung)}
+              />
+              <span className="flex flex-col">
+                <label htmlFor={`${id}-${rung}`}>{labels[rung]}</label>
+                <span id={`${id}-${rung}-hint`} className="text-muted-foreground">
+                  {hints[rung]}
+                </span>
+              </span>
+            </div>
+          ))}
+        </div>
       </fieldset>
       {mayChange && (
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border px-4 py-3">
-          <label className="flex items-start gap-2 text-sm">
-            <input
-              type="checkbox"
-              className="mt-1"
-              checked={mail}
-              onChange={(event) => setMail(event.target.checked)}
-            />
-            <span className="flex flex-col">
-              <span>{t('auth:settingsMailLabel')}</span>
-              <span className="text-muted-foreground">{t('auth:settingsMailHint')}</span>
-            </span>
-          </label>
-          <Button type="submit" disabled={isSubmitting}>
+        <div className="flex flex-wrap items-end justify-between gap-4 border-t border-border px-4 py-3">
+          {raising && (
+            <div className="flex flex-col gap-2 text-sm">
+              <p className="font-medium text-destructive">{t('auth:settingsPolicyRaising')}</p>
+              <label className="flex items-start gap-2">
+                <input
+                  type="checkbox"
+                  className="mt-1"
+                  checked={mail}
+                  onChange={(event) => setMail(event.target.checked)}
+                />
+                <span className="flex flex-col">
+                  <span>{t('auth:settingsMailLabel')}</span>
+                  <span className="text-muted-foreground">{t('auth:settingsMailHint')}</span>
+                </span>
+              </label>
+            </div>
+          )}
+          <Button type="submit" className="ml-auto" disabled={isSubmitting || policy === saved}>
             {t('auth:settingsSave')}
           </Button>
         </div>

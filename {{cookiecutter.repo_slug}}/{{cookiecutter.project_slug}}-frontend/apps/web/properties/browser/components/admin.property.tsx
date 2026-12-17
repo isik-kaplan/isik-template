@@ -110,15 +110,24 @@ describe('the site settings', () => {
 
   // One property per answer, counted or not, so both are reached every run.
   for (const counted of [true, false])
-    test.prop([
-      fc.option(policy, { nil: undefined }),
-      policy,
-      fc.boolean(),
-      fc.boolean(),
-      counted ? fc.nat(9) : fc.constant(null),
-      answer,
-    ])(
-      `send the rung and the mail choice the form holds, saying how many it signed out: counted ${counted}`,
+    test.prop(
+      [
+        fc.option(policy, { nil: undefined }),
+        policy,
+        fc.boolean(),
+        fc.boolean(),
+        counted ? fc.nat(9) : fc.constant(null),
+        answer,
+      ],
+      {
+        // A stricter rung with its mail, and a looser one, which a third of the draws leave unchanged instead.
+        examples: [
+          [undefined, 'superusers', true, true, counted ? 2 : null, 200],
+          ['superusers', 'everyone', true, true, counted ? 0 : null, 200],
+        ],
+      }
+    )(
+      `send a changed rung, and the mail choice only when it is stricter, saying how many it signed out: counted ${counted}`,
       async (saved, chosen, superuser, mail, signedOut, status) => {
         freshDom()
         const sent = answering(status, { login_policy: chosen, signed_out: signedOut, created_at: '', updated_at: '' })
@@ -132,16 +141,25 @@ describe('the site settings', () => {
         const rung = screen.getByRole('radio', { name: labels[chosen] }) as HTMLInputElement
         // A browser sends no click to a disabled control; fireEvent would.
         if (!rung.disabled) fireEvent.click(rung)
-        if (mail) fireEvent.click(screen.getByRole('checkbox', { name: /Email the people/ }))
-        fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+        expect(rung.disabled).toBe(chosen === 'superusers' && !superuser)
+
+        // A disabled rung was never chosen, so what is held is what was saved.
+        const ladder = ['everyone', 'staff', 'superusers']
+        const held = rung.disabled ? (saved ?? 'everyone') : chosen
+        const stricter = ladder.indexOf(held) > ladder.indexOf(saved ?? 'everyone')
+        const save = screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement
+        if (held === (saved ?? 'everyone')) {
+          expect([save.disabled, screen.queryByRole('checkbox')]).toEqual([true, null])
+          return
+        }
+        if (!stricter) expect(screen.queryByRole('checkbox')).toBeNull()
+        else if (mail) fireEvent.click(screen.getByRole('checkbox', { name: /Email the people/ }))
+        fireEvent.click(save)
         await vi.waitFor(() => expect(sent).toHaveBeenCalled())
 
-        // A disabled rung was never chosen, so what is sent is what was saved.
-        const sentRung = rung.disabled ? (saved ?? 'everyone') : chosen
-        expect(rung.disabled).toBe(chosen === 'superusers' && !superuser)
         const request = calls(sent)[0][0] as Request
         expect(request.headers.get('If-Match')).toBe('"2"')
-        expect(await request.json()).toEqual({ login_policy: sentRung, mail_the_people_signed_out: mail })
+        expect(await request.json()).toEqual({ login_policy: held, mail_the_people_signed_out: stricter && mail })
         if (status === 200) {
           const count = signedOut ?? 0
           await vi.waitFor(() =>
