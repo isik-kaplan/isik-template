@@ -1,6 +1,11 @@
 # A TLS-terminating proxy in front of the e2e stack, as in external mode. Layered on once the stack is up:
 #
 #   COMPOSE_FILE="$(sed -n 's/^COMPOSE_FILE=//p' .env):docker-compose.tls-proxy-for-e2e.yml" docker compose up -d
+{%- if cookiecutter.tls_termination == "external" %}
+#
+# nginx then listens on plain http alone, as behind a real balancer: the e2e stack's own https listener would let
+# the frontend's server-side fetches reach it over https, which no deployment of this mode can.
+{%- endif %}
 #   docker compose run --rm -e E2E_BASE_URL=https://{{ cookiecutter.domain }} playwright \
 #     npx playwright test auth/social-login.spec.ts
 services:
@@ -16,6 +21,13 @@ services:
     depends_on:
       server:
         condition: service_healthy
+{%- if cookiecutter.tls_termination == "external" %}
+
+  server:
+    volumes:
+      # Over the base's nginx.tls.conf, same target: compose replaces that mount and keeps the rest.
+      - ./e2e/no-extra-listen.conf:/etc/nginx/extra-listen/tls.conf:ro
+{%- endif %}
 
   dns:
     command:

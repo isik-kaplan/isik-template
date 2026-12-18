@@ -3,6 +3,8 @@ import { fetchOrigin, requestOrigin } from '@/lib/requestOrigin'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/config/public', () => ({ CONFIG: { DOMAIN: 'example.test' } }))
+const tls = vi.hoisted(() => ({ TERMINATION: 'self' as 'self' | 'external' }))
+vi.mock('@/config/server', () => ({ serverConfig: () => ({ TLS: tls }) }))
 
 const originOf = (headers: Record<string, string>) => requestOrigin(new Headers(headers))
 
@@ -49,5 +51,19 @@ describe('fetchOrigin', () => {
 
   it('is the request origin as it is when there is no port', () => {
     expect(fetchOrigin(new Headers({ host: 'example.test' }))).toBe('http://example.test')
+  })
+
+  it('reaches nginx over http behind a load balancer, which kept the https outside the network', () => {
+    tls.TERMINATION = 'external'
+    try {
+      expect(fetchOrigin(new Headers({ host: 'example.test', 'x-forwarded-proto': 'https' }))).toBe(
+        'http://example.test'
+      )
+      expect(fetchOrigin(new Headers({ host: 'admin.example.test:8453', 'x-forwarded-proto': 'https' }))).toBe(
+        'http://admin.example.test'
+      )
+    } finally {
+      tls.TERMINATION = 'self'
+    }
   })
 })

@@ -1,4 +1,14 @@
-import { config, string } from '@isikk/core/node'
+import { caster, config, string } from '@isikk/core/node'
+
+export const TLS_TERMINATIONS = ['external', 'self'] as const
+
+// Throws on anything else, so a mistyped value fails the first server fetch rather than reaching the wrong port.
+export const tlsTermination = caster((value: string): (typeof TLS_TERMINATIONS)[number] => {
+  if (!(TLS_TERMINATIONS as readonly string[]).includes(value)) {
+    throw new Error(`TLS__TERMINATION is ${JSON.stringify(value)}; it is one of ${TLS_TERMINATIONS.join(', ')}`)
+  }
+  return value as (typeof TLS_TERMINATIONS)[number]
+})
 
 const read = () =>
   config(
@@ -7,6 +17,9 @@ const read = () =>
       SENTRY: { DSN: string({ missingDefault: '' }), TRACES_SAMPLE_RATE: string({ missingDefault: '0' }) },
       // Shared with nginx to trust lib/visitor.ts's header; unset, every server fetch counts as the frontend's.
       FRONTEND_KEY: string({ missingDefault: '' }),
+      // Who terminates TLS, as nginx's own TLS__TERMINATION: docker-compose.self-tls.yml sets both. Unset is a load
+      // balancer's, where nginx listens on plain http alone - see lib/requestOrigin.ts's fetchOrigin.
+      TLS: { TERMINATION: tlsTermination({ missingDefault: 'external' }) },
     },
     // A prefix apart from public.ts's, so a server secret can't be read through the public accessor.
     { prefix: '{{ cookiecutter.config_prefix }}_SERVER' }

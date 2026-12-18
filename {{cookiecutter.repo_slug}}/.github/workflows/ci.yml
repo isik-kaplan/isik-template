@@ -514,14 +514,15 @@ jobs:
       - name: Run the auth e2e suite
         working-directory: e2e
         run: docker compose run --build --rm playwright npx playwright test --reporter=list
-      # The e2e stack runs nginx behind a load balancer whichever mode the project deploys in.
-      - name: Run social login behind a TLS-terminating proxy
+      # The e2e stack runs nginx behind a load balancer whichever mode the project deploys in. The session spec is
+      # what catches a frontend whose server-side fetches can't reach nginx there.
+      - name: Sign in behind a TLS-terminating proxy
         working-directory: e2e
         run: |
           export COMPOSE_FILE="$(sed -n 's/^COMPOSE_FILE=//p' .env):docker-compose.tls-proxy-for-e2e.yml"
-          docker compose up -d --wait tls-proxy dns
+          docker compose up -d --wait tls-proxy dns server
           docker compose run --rm -e E2E_BASE_URL=https://{{ cookiecutter.domain }} playwright \
-            npx playwright test auth/social-login.spec.ts --reporter=list
+            npx playwright test auth/social-login.spec.ts auth/session-behind-a-proxy.spec.ts --reporter=list
       # `up`/`run` report only "unhealthy"; the reason is in the service's log. Kept as files too, since GitHub
       # can refuse to serve the log of a job that died starting the stack.
       - if: failure()

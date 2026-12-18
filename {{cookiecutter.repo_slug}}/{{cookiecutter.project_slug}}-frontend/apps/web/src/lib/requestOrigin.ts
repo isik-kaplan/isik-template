@@ -1,4 +1,5 @@
 import { CONFIG } from '@/config/public'
+import { serverConfig } from '@/config/server'
 
 import { isLocalDevHost } from './isLocalDevHost'
 import { getRequestOrigin } from '@isikk/core/next/request'
@@ -12,9 +13,14 @@ export function requestOrigin(requestHeaders: Headers): string {
 }
 
 /** Where this server's own fetches reach the deployment: the request's origin without the port a browser came in
- *  on, which is the host's and not nginx's inside the network. Links keep requestOrigin(), port and all. */
+ *  on, which is the host's and not nginx's inside the network. Links keep requestOrigin(), port and all.
+ *
+ *  Behind a load balancer the visitor's https ends at the balancer, outside this network, and nginx listens on plain
+ *  http alone - so these fetches go over http, and lib/visitor.ts's X-Forwarded-Proto tells the backend the visitor's
+ *  scheme. When nginx terminates TLS itself its port 80 only redirects, so they keep the visitor's https. */
 export function fetchOrigin(requestHeaders: Headers): string {
   const url = new URL(requestOrigin(requestHeaders))
   url.port = ''
+  if (serverConfig().TLS.TERMINATION === 'external') url.protocol = 'http:'
   return url.origin
 }

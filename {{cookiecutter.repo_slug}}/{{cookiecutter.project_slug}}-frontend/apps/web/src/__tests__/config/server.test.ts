@@ -68,4 +68,25 @@ describe('serverConfig', () => {
     expect(serverConfig()).toBe(first)
     expect(serverConfig().FRONTEND_KEY).toBe('first')
   })
+
+  it('takes TLS to end at a load balancer unless told nginx terminates it', async () => {
+    vi.stubEnv('{{ cookiecutter.config_prefix }}_SERVER__TLS__TERMINATION', undefined)
+    const { serverConfig } = await import('@/config/server')
+
+    expect(serverConfig().TLS.TERMINATION).toBe('external')
+  })
+
+  it.each(['external', 'self'])('reads who terminates TLS from its own env var: %s', async (termination) => {
+    vi.stubEnv('{{ cookiecutter.config_prefix }}_SERVER__TLS__TERMINATION', termination)
+    const { serverConfig } = await import('@/config/server')
+
+    expect(serverConfig().TLS.TERMINATION).toBe(termination)
+  })
+
+  it('refuses any other answer, naming the ones it takes', async () => {
+    vi.stubEnv('{{ cookiecutter.config_prefix }}_SERVER__TLS__TERMINATION', 'nginx')
+    const { serverConfig } = await import('@/config/server')
+
+    expect(() => serverConfig()).toThrow('TLS__TERMINATION is "nginx"; it is one of external, self')
+  })
 })

@@ -1,5 +1,7 @@
 import { serverConfig } from '@/config/server'
 
+import { requestOrigin } from './requestOrigin'
+
 // nginx's $client_ip, overriding whatever the client sent.
 const CLIENT_IP_HEADER = 'x-client-ip'
 
@@ -11,18 +13,24 @@ function timeBound(send: typeof fetch): typeof fetch {
   return (input, init) => send(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(BACKEND_TIMEOUT_MS) })
 }
 
-/** A fetch nginx rate-limits against this render's visitor, not the frontend; plain without a key. */
+/** A fetch nginx rate-limits against this render's visitor, not the frontend; plain without a key. It carries the
+ *  visitor's scheme either way: fetchOrigin() may reach nginx over http for a page served over https. */
 export function visitorFetch(
   requestHeaders: Headers,
   baseFetch: typeof fetch = (input, init) => fetch(input, init)
 ): typeof fetch {
   const key = serverConfig().FRONTEND_KEY
   const visitor = requestHeaders.get(CLIENT_IP_HEADER)
-  if (!key || !visitor) return timeBound(baseFetch)
+  const scheme = new URL(requestOrigin(requestHeaders)).protocol.replace(':', '')
   return timeBound((input, init) => {
-    const headers = new Headers(init?.headers)
-    headers.set('X-Frontend-Key', key)
-    headers.set('X-Visitor-Ip', visitor)
+    // A Request brings its own headers, the session cookie among them: init's replace them, so they start from it.
+    const headers = new Headers(input instanceof Request ? input.headers : undefined)
+    new Headers(init?.headers).forEach((value, name) => headers.set(name, value))
+    headers.set('X-Forwarded-Proto', scheme)
+    if (key && visitor) {
+      headers.set('X-Frontend-Key', key)
+      headers.set('X-Visitor-Ip', visitor)
+    }
     return baseFetch(input, { ...init, headers })
   })
 }

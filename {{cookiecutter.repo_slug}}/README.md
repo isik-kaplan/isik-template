@@ -191,6 +191,27 @@ that port to the load balancer alone: a request that reaches nginx directly skip
 above trusts an `X-Forwarded-For` entry the client wrote, and nginx passes on the client's own
 `X-Forwarded-Proto`, letting it choose the scheme of emailed links and OAuth redirects.
 
+### How the frontend reaches the backend
+
+The web app's server renders pages by calling the API itself - checking the session, reading the signed-in
+person - and those calls go to `api.`/`auth.{{ cookiecutter.domain }}` *inside* the Docker network, where both names
+are aliases of nginx (`docker-compose.yml`, the `server` service). They never leave the host, so what they meet
+is nginx itself, not whatever terminates TLS in front of it:
+
+- **A load balancer terminates TLS** (the default): nginx listens on plain http alone, so these calls go to
+  `http://` whatever scheme the visitor used, and carry the visitor's scheme in `X-Forwarded-Proto` - the backend
+  still sees the request as https, the way it sees the visitor's own.
+- **nginx terminates it** (`docker-compose.self-tls.yml`): nginx's port 80 only redirects, so these calls keep the
+  visitor's `https://`. The overlay tells the frontend so with `{{ cookiecutter.config_prefix }}_SERVER__TLS__TERMINATION=self`,
+  beside nginx's own `{{ cookiecutter.config_prefix }}__TLS__TERMINATION`.
+
+`{{ cookiecutter.project_slug }}-frontend/apps/web/src/lib/requestOrigin.ts` (`fetchOrigin`) and `lib/visitor.ts`
+hold this. The symptom when it goes wrong: signing in succeeds, but every page then treats you as signed out -
+the browser's own calls work while the server's own fail, which the frontend's log shows as a failed fetch to
+`https://auth.{{ cookiecutter.domain }}`. Check that the two `TLS__TERMINATION` values agree with `COMPOSE_FILE`. CI
+covers it: the e2e job signs in behind a TLS-terminating proxy with nginx's own https listener taken away
+(`e2e/docker-compose.tls-proxy-for-e2e.yml`, `auth/session-behind-a-proxy.spec.ts`).
+
 ### Local HTTPS
 
 Some browser APIs exist only in a secure context - WebAuthn/passkeys, service workers, parts of the

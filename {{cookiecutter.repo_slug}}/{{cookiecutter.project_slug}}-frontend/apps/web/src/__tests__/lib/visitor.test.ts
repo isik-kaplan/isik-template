@@ -2,8 +2,9 @@ import { BACKEND_TIMEOUT_MS, visitorFetch } from '@/lib/visitor'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const config = vi.hoisted(() => ({ FRONTEND_KEY: 'the-key' }))
+const config = vi.hoisted(() => ({ FRONTEND_KEY: 'the-key', TLS: { TERMINATION: 'external' } }))
 vi.mock('@/config/server', () => ({ serverConfig: () => config }))
+vi.mock('@/config/public', () => ({ CONFIG: { DOMAIN: 'example.test' } }))
 
 const baseFetch = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => new Response('{}'))
 
@@ -33,13 +34,49 @@ describe('visitorFetch', () => {
 
     await visitorFetch(new Headers({ 'x-client-ip': '203.0.113.7' }), baseFetch)('http://api.test.test/')
 
-    expect([...sent().keys()]).toEqual([])
+    expect([...sent().keys()]).toEqual(['x-forwarded-proto'])
   })
 
   it('names nobody when nginx named nobody', async () => {
     await visitorFetch(new Headers(), baseFetch)('http://api.test.test/', { headers: { Cookie: 'sessionid=abc' } })
 
-    expect([...sent().keys()]).toEqual(['cookie'])
+    expect([...sent().keys()]).toEqual(['cookie', 'x-forwarded-proto'])
+  })
+
+  it('keeps the headers a Request brings, the session cookie among them', async () => {
+    const request = new Request('http://auth.example.test/v0/browser/auth/session', {
+      headers: { Cookie: 'sessionid=abc', Accept: 'application/json' },
+    })
+
+    await visitorFetch(new Headers({ 'x-client-ip': '203.0.113.7' }), baseFetch)(request, {
+      headers: { Accept: 'text/plain' },
+    })
+
+    expect(sent().get('Cookie')).toBe('sessionid=abc')
+    // init's own word wins over the Request's, as fetch has it.
+    expect(sent().get('Accept')).toBe('text/plain')
+    expect(sent().get('X-Visitor-Ip')).toBe('203.0.113.7')
+  })
+
+  it('keeps them when the Request comes alone, as the API clients send one', async () => {
+    const request = new Request('http://auth.example.test/v0/browser/auth/session', {
+      headers: { Cookie: 'sessionid=abc' },
+    })
+
+    await visitorFetch(new Headers({ host: 'example.test', 'x-forwarded-proto': 'https' }), baseFetch)(request)
+
+    expect([sent().get('Cookie'), sent().get('X-Forwarded-Proto')]).toEqual(['sessionid=abc', 'https'])
+  })
+
+  it.each([
+    ['https', 'https'],
+    ['http', 'http'],
+  ])('tells the backend the visitor came over %s, which a fetch to nginx over http would hide', async (proto, said) => {
+    const page = new Headers({ host: 'example.test', 'x-forwarded-proto': proto })
+
+    await visitorFetch(page, baseFetch)('http://api.example.test/')
+
+    expect(sent().get('X-Forwarded-Proto')).toBe(said)
   })
 
   it("is the platform's own fetch unless given one", async () => {

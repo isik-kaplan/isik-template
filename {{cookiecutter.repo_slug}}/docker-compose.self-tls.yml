@@ -1,6 +1,11 @@
 # nginx terminates TLS itself, off a Let's Encrypt certificate: COMPOSE_FILE in .env adds this file after
 # docker-compose.yml. Without it, a load balancer in front terminates TLS and sends nginx plain http.
 services:
+  # Its server-side fetches keep https: nginx's port 80 only redirects now (lib/requestOrigin.ts's fetchOrigin).
+  frontend:
+    environment:
+      {{ cookiecutter.config_prefix }}_SERVER__TLS__TERMINATION: self
+
   server:
     environment:
       {{ cookiecutter.config_prefix }}__TLS__TERMINATION: self

@@ -8,7 +8,11 @@ const requestOriginMock = vi.fn((_headers: Headers) => 'http://api.example.test'
 
 vi.mock('next/headers', () => ({ headers: () => headersMock() }))
 vi.mock('next/navigation', () => ({ redirect: vi.fn(), unstable_rethrow: vi.fn() }))
-vi.mock('@/lib/requestOrigin', () => ({ fetchOrigin: (headers: Headers) => requestOriginMock(headers) }))
+// requestOrigin too, which lib/visitor.ts reads the visitor's scheme off.
+vi.mock('@/lib/requestOrigin', () => ({
+  fetchOrigin: (headers: Headers) => requestOriginMock(headers),
+  requestOrigin: () => 'https://example.test',
+}))
 vi.mock('@{{ cookiecutter.repo_slug }}/auth-api', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   AuthApi: vi.fn().mockImplementation(() => ({ session: sessionMock })),
