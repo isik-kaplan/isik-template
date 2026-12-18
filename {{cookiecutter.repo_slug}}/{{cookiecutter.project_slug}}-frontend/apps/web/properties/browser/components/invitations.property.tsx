@@ -188,11 +188,31 @@ describe('the invitations admin', () => {
     }
   )
 
-  test.prop([
-    asker('invitations:issue:public_invitation'),
-    fc.boolean(),
-    fc.uniqueArray(link, { maxLength: 4, selector: (l) => l.id }),
-  ])('lists each join link on the site itself, with its uses, to staff and makers only', async (me, on, rows) => {
+  test.prop(
+    [
+      asker('invitations:issue:public_invitation'),
+      fc.boolean(),
+      fc.uniqueArray(link, { maxLength: 4, selector: (l) => l.id }),
+    ],
+    {
+      // A capped link and an uncapped one shown together, which a draw of up to four often misses.
+      examples: [
+        [
+          { is_superuser: true, is_staff: true, permissions: [] },
+          true,
+          [null, 5].map((cap, at) => ({
+            id: `00000000-0000-1000-8000-00000000001${at}`,
+            label: `Link${at}`,
+            token: `token${at}abc`,
+            is_revoked: false,
+            max_uses: cap,
+            redemption_count: 1,
+            expires_at: null,
+          })),
+        ],
+      ],
+    }
+  )('lists each join link on the site itself, with its uses, to staff and makers only', async (me, on, rows) => {
     freshDom()
     switches.on = on
     api.me.mockResolvedValue({ data: me })
