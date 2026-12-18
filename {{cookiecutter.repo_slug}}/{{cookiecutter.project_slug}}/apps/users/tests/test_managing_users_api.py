@@ -251,14 +251,6 @@ def test_every_permission_there_is_to_grant_is_listed_with_what_it_does(client, 
             "delegatable": False,
             "requires": [],
         },
-{%- if cookiecutter.webhooks == "staff" %}
-        {
-            "name": "notifications:manage:webhook_endpoint",
-            "label": "Register, change and retry the deployment's webhook endpoints",
-            "delegatable": False,
-            "requires": [],
-        },
-{%- endif %}
 {%- if cookiecutter.invitations != "excluded" %}
         {
             "name": "invitations:issue:invitation",
@@ -269,6 +261,14 @@ def test_every_permission_there_is_to_grant_is_listed_with_what_it_does(client, 
         {
             "name": "invitations:issue:public_invitation",
             "label": "Make, change and revoke join links",
+            "delegatable": False,
+            "requires": [],
+        },
+{%- endif %}
+{%- if cookiecutter.webhooks == "staff" %}
+        {
+            "name": "notifications:manage:webhook_endpoint",
+            "label": "Register, change and retry the deployment's webhook endpoints",
             "delegatable": False,
             "requires": [],
         },

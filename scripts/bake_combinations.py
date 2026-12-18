@@ -70,6 +70,13 @@ AXES = [
         "excluded drops apps/impersonation",
     ),
     Axis(
+        "invitations",
+        ("on", "off", "excluded"),
+        "code",
+        {"on": INCLUDED, "off": INCLUDED},
+        "excluded drops apps/invitations and its pages",
+    ),
+    Axis(
         "name_requirement",
         (
             "username_with_optional_full",
