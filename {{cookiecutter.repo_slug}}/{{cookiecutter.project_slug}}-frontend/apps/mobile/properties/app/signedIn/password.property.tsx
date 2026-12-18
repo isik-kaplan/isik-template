@@ -16,6 +16,22 @@ function build(only: string | undefined): boolean {
 
 {% endif -%}
 describe('the change password screen', () => {
+  it('sends nothing while the repeat differs, and says so', async () => {
+    await fc.assert(
+      fc.asyncProperty(password, password, async (chosen, again) => {
+        fc.pre(chosen !== again)
+        const calls = serve(() => ok({}))
+        const view = await render(<ProfilePassword />)
+        await fireEvent.changeText(screen.getByTestId('new-password-input'), chosen)
+        await fireEvent.changeText(screen.getByTestId('new-password-again-input'), again)
+        await fireEvent.press(screen.getByTestId('profile-password-submit'))
+        expect(calls).toHaveLength(0)
+        expect(screen.getByTestId('profile-password-error').props.children).toBe("The two passwords don't match.")
+        await view.unmount()
+      })
+    )
+  })
+
   // One property per answer, so each refusal is met in every run.
   it.each<'saved' | Refused>(['saved', ...REFUSED])(
     'clears both fields and says so when the change is saved, and otherwise says why and keeps them: %s',
@@ -30,6 +46,7 @@ describe('the change password screen', () => {
             const view = await render(<ProfilePassword />)
             await fireEvent.changeText(screen.getByTestId('current-password-input'), current)
             await fireEvent.changeText(screen.getByTestId('new-password-input'), chosen)
+            await fireEvent.changeText(screen.getByTestId('new-password-again-input'), chosen)
             await fireEvent.press(screen.getByTestId('profile-password-submit'))
             await waitFor(() => expect(screen.getByTestId('profile-password-submit-label').props.children).toBe('Save'))
             expect(calls).toHaveLength(1)
@@ -42,6 +59,7 @@ describe('the change password screen', () => {
             expect(!!screen.queryByTestId('profile-password-success')).toBe(saved)
             expect(screen.getByTestId('current-password-input').props.value).toBe(saved ? '' : current)
             expect(screen.getByTestId('new-password-input').props.value).toBe(saved ? '' : chosen)
+            expect(screen.getByTestId('new-password-again-input').props.value).toBe(saved ? '' : chosen)
             if (outcome !== 'saved') {
               expect(screen.getByTestId('profile-password-error').props.children).toBe(
                 said(outcome, details, 'profilePasswordError')

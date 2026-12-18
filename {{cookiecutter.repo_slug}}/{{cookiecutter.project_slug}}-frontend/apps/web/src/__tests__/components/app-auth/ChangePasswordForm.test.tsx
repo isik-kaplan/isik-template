@@ -34,6 +34,8 @@ describe('ChangePasswordForm', () => {
     render(<ChangePasswordForm />)
 
     await user.type(screen.getByLabelText('New password'), 'correct-horse-battery')
+
+    await user.type(screen.getByLabelText('New password again'), 'correct-horse-battery')
     await user.click(screen.getByRole('button', { name: 'Change password' }))
 
     expect(await screen.findByText('Enter your password.')).toBeTruthy()
@@ -46,6 +48,7 @@ describe('ChangePasswordForm', () => {
 
     await user.type(screen.getByLabelText('Current password'), 'old-password')
     await user.type(screen.getByLabelText('New password'), 'short')
+    await user.type(screen.getByLabelText('New password again'), 'short')
     await user.click(screen.getByRole('button', { name: 'Change password' }))
 
     expect(await screen.findByText('Use at least 8 characters.')).toBeTruthy()
@@ -59,6 +62,7 @@ describe('ChangePasswordForm', () => {
 
     await user.type(screen.getByLabelText('Current password'), 'old-password')
     await user.type(screen.getByLabelText('New password'), 'correct-horse-battery')
+    await user.type(screen.getByLabelText('New password again'), 'correct-horse-battery')
     await user.click(screen.getByRole('button', { name: 'Change password' }))
 
     expect(toast.success).toHaveBeenCalledWith('Password changed.')
@@ -79,6 +83,7 @@ describe('ChangePasswordForm', () => {
 
     await user.type(screen.getByLabelText('Current password'), 'wrong')
     await user.type(screen.getByLabelText('New password'), 'correct-horse-battery')
+    await user.type(screen.getByLabelText('New password again'), 'correct-horse-battery')
     await user.click(screen.getByRole('button', { name: 'Change password' }))
 
     expect(await screen.findByText('Wrong password.')).toBeTruthy()
@@ -96,6 +101,7 @@ describe('ChangePasswordForm', () => {
 
     await user.type(screen.getByLabelText('Current password'), 'wrong')
     await user.type(screen.getByLabelText('New password'), 'correct-horse-battery')
+    await user.type(screen.getByLabelText('New password again'), 'correct-horse-battery')
     await user.click(screen.getByRole('button', { name: 'Change password' }))
 
     expect(await screen.findByText('Slow down.')).toBeTruthy()
@@ -108,8 +114,25 @@ describe('ChangePasswordForm', () => {
 
     await user.type(screen.getByLabelText('Current password'), 'wrong')
     await user.type(screen.getByLabelText('New password'), 'correct-horse-battery')
+    await user.type(screen.getByLabelText('New password again'), 'correct-horse-battery')
     await user.click(screen.getByRole('button', { name: 'Change password' }))
 
     await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('Could not change your password.'))
+  })
+
+  it('sends nothing while the repeat differs, and says so beside it', async () => {
+    const fetchMock = vi.fn()
+    globalThis.fetch = fetchMock as never
+    const user = userEvent.setup()
+    render(<ChangePasswordForm />)
+
+    await user.type(screen.getByLabelText('Current password'), 'old-password')
+    await user.type(screen.getByLabelText('New password'), 'correct-horse-battery')
+    await user.type(screen.getByLabelText('New password again'), 'correct-horse-batery')
+    await user.click(screen.getByRole('button', { name: 'Change password' }))
+
+    expect(await screen.findByText("The two passwords don't match.")).toBeTruthy()
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect((screen.getByLabelText('New password again') as HTMLInputElement).autocomplete).toBe('new-password')
   })
 })

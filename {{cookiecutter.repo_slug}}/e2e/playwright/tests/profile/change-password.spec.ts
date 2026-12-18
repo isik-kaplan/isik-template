@@ -15,12 +15,14 @@ test('changing your password while logged in requires the current one and takes 
 
   await page.goto('/profile/password')
   await page.getByLabel('Current password').fill('definitely-the-wrong-password')
-  await page.getByLabel('New password').fill(newPassword)
+  await page.getByLabel('New password', { exact: true }).fill(newPassword)
+  await page.getByLabel('New password again').fill(newPassword)
   await page.getByRole('button', { name: 'Change password' }).click()
   await expect(page.getByText('Please type your current password.')).toBeVisible()
 
   await page.getByLabel('Current password').fill(oldPassword)
-  await page.getByLabel('New password').fill(newPassword)
+  await page.getByLabel('New password', { exact: true }).fill(newPassword)
+  await page.getByLabel('New password again').fill(newPassword)
   await page.getByRole('button', { name: 'Change password' }).click()
   await expect(page.getByText('Password changed.')).toBeVisible()
 

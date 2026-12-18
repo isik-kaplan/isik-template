@@ -21,9 +21,20 @@ import { z } from 'zod'
 export function ResetPasswordForm({ resetKey }: { resetKey: string }) {
   const { t } = useClientTranslation(['auth'])
   const router = useRouter()
-  const schema = useMemo(() => z.object({ password: z.string().min(8, t('auth:validationPasswordMinLength')) }), [t])
+  const schema = useMemo(
+    () =>
+      z
+        .object({ password: z.string().min(8, t('auth:validationPasswordMinLength')), password_again: z.string() })
+        // Typed twice, so a slip of the finger doesn't become a password nobody knows.
+        .refine((value) => value.password_again === value.password, {
+          message: t('auth:validationPasswordsDiffer'),
+          path: ['password_again'],
+        }),
+    [t]
+  )
   const { formState, formErrors, handleFormStateEvent, isSubmitting, submit } = useAuthValidatedFormState(schema, {
     password: '',
+    password_again: '',
   })
 
   async function handleSubmit(event: React.FormEvent) {
@@ -50,6 +61,17 @@ export function ResetPasswordForm({ resetKey }: { resetKey: string }) {
           onChange={handleFormStateEvent('password')}
         />
         {formErrors?.password && <p className="text-destructive text-sm">{formErrors.password[0]}</p>}
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="password_again">{t('auth:resetPasswordAgainLabel')}</Label>
+        <PasswordInput
+          id="password_again"
+          name="password_again"
+          autoComplete="new-password"
+          value={formState.password_again}
+          onChange={handleFormStateEvent('password_again')}
+        />
+        {formErrors?.password_again && <p className="text-destructive text-sm">{formErrors.password_again[0]}</p>}
       </div>
       {formErrors?.non_field_errors && <p className="text-destructive text-sm">{formErrors.non_field_errors[0]}</p>}
       <Button type="submit" className="w-full" disabled={isSubmitting}>

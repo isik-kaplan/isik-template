@@ -89,6 +89,7 @@ describe('a reset link', () => {
         const posted = answering(respond(status, field))
         render(<ResetPasswordForm resetKey={resetKey} />)
         fireEvent.change(screen.getByLabelText('New password'), { target: { value: secret } })
+        fireEvent.change(screen.getByLabelText('New password again'), { target: { value: secret } })
         fireEvent.click(screen.getByRole('button', { name: 'Set new password' }))
         await vi.waitFor(() => expect(posted()).toBeDefined())
         expect(await (posted() as Request).json()).toEqual({ key: resetKey, password: secret })
@@ -135,6 +136,7 @@ describe('changing a password', () => {
         render(<ChangePasswordForm />)
         fireEvent.change(screen.getByLabelText('Current password'), { target: { value: current } })
         fireEvent.change(screen.getByLabelText('New password'), { target: { value: next } })
+        fireEvent.change(screen.getByLabelText('New password again'), { target: { value: next } })
         fireEvent.click(screen.getByRole('button', { name: 'Change password' }))
         await vi.waitFor(() => expect(posted()).toBeDefined())
         expect(await (posted() as Request).json()).toEqual({ current_password: current, new_password: next })
@@ -144,6 +146,30 @@ describe('changing a password', () => {
         } else {
           await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith('Password changed.'))
           expect((screen.getByLabelText('New password') as HTMLInputElement).value).toBe('')
+        }
+      }
+    )
+})
+
+describe('a new password typed twice', () => {
+  for (const form of ['change', 'reset'] as const)
+    // Matching twice is one draw in billions, so the agreeing case is given outright.
+    test.prop([key, password, password], { examples: [['reset-key', 'abcdefgh1', 'abcdefgh1']] })(
+      `is sent only when both match, saying beside the repeat when they don't: ${form}`,
+      async (resetKey, first, again) => {
+        freshDom()
+        const posted = answering(() => json(200, { status: 200 }))
+        render(form === 'change' ? <ChangePasswordForm /> : <ResetPasswordForm resetKey={resetKey} />)
+        if (form === 'change') fireEvent.change(screen.getByLabelText('Current password'), { target: { value: first } })
+        fireEvent.change(screen.getByLabelText('New password'), { target: { value: first } })
+        fireEvent.change(screen.getByLabelText('New password again'), { target: { value: again } })
+        fireEvent.click(
+          screen.getByRole('button', { name: form === 'change' ? 'Change password' : 'Set new password' })
+        )
+        if (again === first) await vi.waitFor(() => expect(posted()).toBeDefined())
+        else {
+          expect(await screen.findByText("The two passwords don't match.")).toBeTruthy()
+          expect(posted()).toBeUndefined()
         }
       }
     )

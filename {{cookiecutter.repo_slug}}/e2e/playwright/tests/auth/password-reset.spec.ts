@@ -17,7 +17,8 @@ test('forgot password sends a reset link that lets you set a new password and lo
 
   const resetLink = await extractLinkFromEmail(email, '/auth/password-reset/')
   await page.goto(resetLink)
-  await page.getByLabel('New password').fill(newPassword)
+  await page.getByLabel('New password', { exact: true }).fill(newPassword)
+  await page.getByLabel('New password again').fill(newPassword)
   await page.getByRole('button', { name: 'Set new password' }).click()
   await expect(page).toHaveURL('/auth/login')
 

@@ -43,6 +43,8 @@ describe('ResetPasswordForm', () => {
     render(<ResetPasswordForm resetKey="abc:def" />)
 
     await user.type(screen.getByLabelText('New password'), 'correct-horse-battery')
+
+    await user.type(screen.getByLabelText('New password again'), 'correct-horse-battery')
     await user.click(screen.getByRole('button', { name: 'Set new password' }))
 
     expect(push).toHaveBeenCalledWith('/')
@@ -58,6 +60,8 @@ describe('ResetPasswordForm', () => {
     render(<ResetPasswordForm resetKey="abc:def" />)
 
     await user.type(screen.getByLabelText('New password'), 'correct-horse-battery')
+
+    await user.type(screen.getByLabelText('New password again'), 'correct-horse-battery')
     await user.click(screen.getByRole('button', { name: 'Set new password' }))
 
     expect(push).toHaveBeenCalledWith('/auth/login')
@@ -71,9 +75,26 @@ describe('ResetPasswordForm', () => {
     render(<ResetPasswordForm resetKey="abc:def" />)
 
     await user.type(screen.getByLabelText('New password'), 'correct-horse-battery')
+
+    await user.type(screen.getByLabelText('New password again'), 'correct-horse-battery')
     await user.click(screen.getByRole('button', { name: 'Set new password' }))
 
     expect(await screen.findByText('That key has expired.')).toBeTruthy()
     expect(push).not.toHaveBeenCalled()
+  })
+
+  it('sends nothing while the repeat differs, and says so beside it', async () => {
+    const fetchMock = vi.fn()
+    globalThis.fetch = fetchMock as never
+    const user = userEvent.setup()
+    render(<ResetPasswordForm resetKey="key-1" />)
+
+    await user.type(screen.getByLabelText('New password'), 'correct-horse-battery')
+    await user.type(screen.getByLabelText('New password again'), 'correct-horse-batery')
+    await user.click(screen.getByRole('button', { name: 'Set new password' }))
+
+    expect(await screen.findByText("The two passwords don't match.")).toBeTruthy()
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect((screen.getByLabelText('New password again') as HTMLInputElement).autocomplete).toBe('new-password')
   })
 })

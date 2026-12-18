@@ -143,6 +143,8 @@
   "profilePasswordHeading": "Change password",
   "profilePasswordCurrentPlaceholder": "Current password",
   "profilePasswordNewPlaceholder": "New password",
+  "profilePasswordAgainPlaceholder": "New password again",
+  "profilePasswordMismatch": "The two passwords don't match.",
   "profilePasswordError": "Could not change the password - check the fields above.",
   "profilePasswordSuccess": "Password changed.",
   "profilePasswordSubmit": "Save",

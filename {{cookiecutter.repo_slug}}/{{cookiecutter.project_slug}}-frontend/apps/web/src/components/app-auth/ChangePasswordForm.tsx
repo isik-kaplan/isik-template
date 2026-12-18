@@ -19,25 +19,37 @@ export function ChangePasswordForm() {
   // allauth's param names, not camelCase: toFormErrors groups server errors by the literal param.
   const schema = useMemo(
     () =>
-      z.object({
-        current_password: z.string().min(1, t('auth:validationPasswordRequired')),
-        new_password: z.string().min(8, t('auth:validationPasswordMinLength')),
-      }),
+      z
+        .object({
+          current_password: z.string().min(1, t('auth:validationPasswordRequired')),
+          new_password: z.string().min(8, t('auth:validationPasswordMinLength')),
+          new_password_again: z.string(),
+        })
+        // Typed twice, so a slip of the finger doesn't become a password nobody knows.
+        .refine((value) => value.new_password_again === value.new_password, {
+          message: t('auth:validationPasswordsDiffer'),
+          path: ['new_password_again'],
+        }),
     [t]
   )
   const { formState, formErrors, handleFormStateEvent, setFormState, isSubmitting, submit } = useAuthValidatedFormState(
     schema,
-    { current_password: '', new_password: '' }
+    { current_password: '', new_password: '', new_password_again: '' }
   )
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
 
-    await submit((value) => createAuthApi(authOrigin()).changePassword(value), {
-      success: t('auth:changePasswordSuccess'),
-      failure: t('auth:changePasswordError'),
-      onSuccess: () => setFormState({ current_password: '', new_password: '' }),
-    })
+    await submit(
+      // The repeat is this form's own check; allauth is sent the two it asks for.
+      ({ current_password, new_password }) =>
+        createAuthApi(authOrigin()).changePassword({ current_password, new_password }),
+      {
+        success: t('auth:changePasswordSuccess'),
+        failure: t('auth:changePasswordError'),
+        onSuccess: () => setFormState({ current_password: '', new_password: '', new_password_again: '' }),
+      }
+    )
   }
 
   return (
@@ -64,6 +76,19 @@ export function ChangePasswordForm() {
             onChange={handleFormStateEvent('new_password')}
           />
           {formErrors?.new_password && <p className="text-destructive text-sm">{formErrors.new_password[0]}</p>}
+        </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="new_password_again">{t('auth:changePasswordAgainLabel')}</Label>
+          <PasswordInput
+            id="new_password_again"
+            name="new_password_again"
+            autoComplete="new-password"
+            value={formState.new_password_again}
+            onChange={handleFormStateEvent('new_password_again')}
+          />
+          {formErrors?.new_password_again && (
+            <p className="text-destructive text-sm">{formErrors.new_password_again[0]}</p>
+          )}
         </div>
         {formErrors?.non_field_errors && <p className="text-destructive text-sm">{formErrors.non_field_errors[0]}</p>}
       </div>

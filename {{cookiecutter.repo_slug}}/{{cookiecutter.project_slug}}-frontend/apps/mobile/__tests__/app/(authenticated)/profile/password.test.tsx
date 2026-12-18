@@ -22,6 +22,8 @@ describe('ProfilePassword', () => {
     await render(<ProfilePassword />)
     expect(screen.getByTestId('current-password-input').props.value).toBe('')
     expect(screen.getByTestId('new-password-input').props.value).toBe('')
+    expect(screen.getByTestId('new-password-again-input').props.value).toBe('')
+    expect(screen.getByTestId('new-password-again-input').props.value).toBe('')
   })
 
   it('shows the heading and input placeholders', async () => {
@@ -29,6 +31,7 @@ describe('ProfilePassword', () => {
     expect(screen.getByTestId('profile-password-heading').props.children).toBe('Change password')
     expect(screen.getByTestId('current-password-input').props.placeholder).toBe('Current password')
     expect(screen.getByTestId('new-password-input').props.placeholder).toBe('New password')
+    expect(screen.getByTestId('new-password-again-input').props.placeholder).toBe('New password again')
   })
 
   it('shows the idle "Save" label before any submission', async () => {
@@ -46,6 +49,7 @@ describe('ProfilePassword', () => {
     await render(<ProfilePassword />)
     await fireEvent.changeText(screen.getByTestId('current-password-input'), 'old-pw')
     await fireEvent.changeText(screen.getByTestId('new-password-input'), 'new-pw-12345')
+    await fireEvent.changeText(screen.getByTestId('new-password-again-input'), 'new-pw-12345')
     await fireEvent.press(screen.getByTestId('profile-password-submit'))
     await waitFor(() => expect(screen.getByTestId('profile-password-success')).toBeTruthy())
     expect(mockChangePassword).toHaveBeenCalledWith({ current_password: 'old-pw', new_password: 'new-pw-12345' })
@@ -156,6 +160,17 @@ describe('ProfilePassword', () => {
         'Too many requests. Wait a moment, then try again.'
       )
     )
+  })
+
+  it('sends nothing while the repeat differs, and says so', async () => {
+    await render(<ProfilePassword />)
+    await fireEvent.changeText(screen.getByTestId('new-password-input'), 'new-pw-12345')
+    await fireEvent.changeText(screen.getByTestId('new-password-again-input'), 'new-pw-1234')
+    await fireEvent.press(screen.getByTestId('profile-password-submit'))
+
+    expect(mockChangePassword).not.toHaveBeenCalled()
+    expect(screen.getByTestId('profile-password-error').props.children).toBe("The two passwords don't match.")
+    expect(screen.getByTestId('new-password-again-input').props.secureTextEntry).toBe(true)
   })
 })
 

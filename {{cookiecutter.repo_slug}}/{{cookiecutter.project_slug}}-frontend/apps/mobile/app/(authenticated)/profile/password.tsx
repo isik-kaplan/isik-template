@@ -13,14 +13,20 @@ export default function ProfilePassword() {
   const { t } = useTranslation()
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
+  const [newPasswordAgain, setNewPasswordAgain] = useState('')
   const [error, setError] = useState<string | undefined>()
   const [success, setSuccess] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
   async function submit() {
-    setSubmitting(true)
     setError(undefined)
     setSuccess(false)
+    // Typed twice, so a slip of the finger doesn't become a password nobody knows.
+    if (newPasswordAgain !== newPassword) {
+      setError(t('profilePasswordMismatch'))
+      return
+    }
+    setSubmitting(true)
     try {
       const {
         data,
@@ -38,6 +44,7 @@ export default function ProfilePassword() {
       if (data) {
         setCurrentPassword('')
         setNewPassword('')
+        setNewPasswordAgain('')
         setSuccess(true)
         return
       }
@@ -64,6 +71,13 @@ export default function ProfilePassword() {
         secureTextEntry
         value={newPassword}
         onChangeText={setNewPassword}
+      />
+      <TextField
+        testID="new-password-again-input"
+        placeholder={t('profilePasswordAgainPlaceholder')}
+        secureTextEntry
+        value={newPasswordAgain}
+        onChangeText={setNewPasswordAgain}
       />
       {error && <ErrorText testID="profile-password-error">{error}</ErrorText>}
       {success && <Text testID="profile-password-success">{t('profilePasswordSuccess')}</Text>}
@@ -99,14 +113,20 @@ function ChangePasswordForm() {
   const { t } = useTranslation()
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
+  const [newPasswordAgain, setNewPasswordAgain] = useState('')
   const [error, setError] = useState<string | undefined>()
   const [success, setSuccess] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
   async function submit() {
-    setSubmitting(true)
     setError(undefined)
     setSuccess(false)
+    // Typed twice, so a slip of the finger doesn't become a password nobody knows.
+    if (newPasswordAgain !== newPassword) {
+      setError(t('profilePasswordMismatch'))
+      return
+    }
+    setSubmitting(true)
     try {
       const {
         data,
@@ -124,6 +144,7 @@ function ChangePasswordForm() {
       if (data) {
         setCurrentPassword('')
         setNewPassword('')
+        setNewPasswordAgain('')
         setSuccess(true)
         return
       }
@@ -150,6 +171,13 @@ function ChangePasswordForm() {
         secureTextEntry
         value={newPassword}
         onChangeText={setNewPassword}
+      />
+      <TextField
+        testID="new-password-again-input"
+        placeholder={t('profilePasswordAgainPlaceholder')}
+        secureTextEntry
+        value={newPasswordAgain}
+        onChangeText={setNewPasswordAgain}
       />
       {error && <ErrorText testID="profile-password-error">{error}</ErrorText>}
       {success && <Text testID="profile-password-success">{t('profilePasswordSuccess')}</Text>}

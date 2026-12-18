@@ -69,7 +69,8 @@ test('somebody with no password proves it at their provider, and can set a passw
 
   const resetLink = await extractLinkFromEmail(IDENTITY_EMAIL, '/auth/password-reset/')
   await page.goto(resetLink)
-  await page.getByLabel('New password').fill('a-password-set-by-email')
+  await page.getByLabel('New password', { exact: true }).fill('a-password-set-by-email')
+  await page.getByLabel('New password again').fill('a-password-set-by-email')
   await page.getByRole('button', { name: 'Set new password' }).click()
   await expect(page).not.toHaveURL(/password-reset/)
 
