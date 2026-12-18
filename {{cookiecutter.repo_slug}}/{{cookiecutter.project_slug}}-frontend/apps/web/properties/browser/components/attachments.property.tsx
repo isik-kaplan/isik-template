@@ -325,7 +325,13 @@ describe("a legal text's editor", () => {
               JSON.stringify({
                 total_pages: 1,
                 results: [
-                  { id: 'a1', name: 'logo.png', alt: alt ? 'Our logo' : '', libraries: ['legal'] },
+                  // The library a legal text draws on: its own, or the shared one when the bake chose no documents.
+                  {
+                    id: 'a1',
+                    name: 'logo.png',
+                    alt: alt ? 'Our logo' : '',
+                    libraries: ['{{ "shared" if cookiecutter.legal_documents == "none" else "legal" }}'],
+                  },
                   { id: 'a2', name: 'brand.png', alt: '', libraries: ['brand'] },
                 ],
               }),

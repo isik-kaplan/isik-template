@@ -183,7 +183,8 @@ def caller(client, settings, db):
         size=3,
     )
 {%- if cookiecutter.legal_documents != "excluded" %}
-    AttachmentMembership.objects.create(attachment=attachment, library="legal")
+    # Where a legal text's images come from: its own library, or the shared one with no documents chosen.
+    AttachmentMembership.objects.create(attachment=attachment, library="{{ 'shared' if cookiecutter.legal_documents == 'none' else 'legal' }}")
     version = published()
     image = {"type": "image", "attrs": {"src": None, "attachment": ATTACHMENT_ID}}
     draft = version.document.new_draft()

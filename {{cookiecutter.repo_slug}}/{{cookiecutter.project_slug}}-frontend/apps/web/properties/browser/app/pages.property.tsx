@@ -371,6 +371,9 @@ describe('the legal documents, with none generated', () => {
     async (w, doc, language) => {
       const reader = backend({ ...w, me: { ...w.me, language } }, 'member', 'everything') as unknown as typeof fetch
       expect(await open(DocumentPage, { params: Promise.resolve({ doc }) }, reader)).toBe('not found')
+      expect(await open(PublishedVersionPage, { params: Promise.resolve({ doc, version: '1' }) }, reader)).toBe(
+        'not found'
+      )
       const superuser = backend(w, 'superuser', 'everything') as unknown as typeof fetch
       expect(await open(DocumentsPage, {}, superuser)).toBe('not found')
       const id = w.legalVersions[0]?.id ?? '00000000-0000-1000-8000-000000000000'
