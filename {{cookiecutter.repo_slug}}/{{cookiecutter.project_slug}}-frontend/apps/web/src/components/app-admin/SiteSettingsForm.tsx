@@ -12,8 +12,9 @@ import { createApi } from '@/lib/apiClients'
 import { apiOrigin } from '@/lib/apiOrigin'
 import { useAPISubmit } from '@/lib/submit'
 
-import { useIdempotencyKey } from '@isikk/core/hooks'
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
+
+import { useIdempotencyKey } from '@isikk/core/hooks'
 import { toast } from 'sonner'
 
 type Policy = ApiType<'SiteSettingsLoginPolicy'>
