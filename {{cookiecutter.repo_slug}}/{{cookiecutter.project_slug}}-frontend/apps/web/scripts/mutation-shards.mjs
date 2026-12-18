@@ -410,6 +410,7 @@ export const SHARDS = {
     'src/components/base/popover.tsx',
     'src/components/base/segmented-code-input.tsx',
     'src/components/base/select.tsx',
+    'src/components/base/switch.tsx',
 {%- if cookiecutter.social_login != "excluded" %}
     'src/components/base/separator.tsx',
 {%- endif %}

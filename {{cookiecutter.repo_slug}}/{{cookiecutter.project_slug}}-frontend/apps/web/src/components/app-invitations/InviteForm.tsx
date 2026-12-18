@@ -12,6 +12,7 @@ import { RemoteMultiPicker } from '@/components/app/RemoteMultiPicker'
 import { Button } from '@/components/base/button'
 import { Input } from '@/components/base/input'
 import { Label } from '@/components/base/label'
+import { Switch } from '@/components/base/switch'
 
 import { useClientTranslation } from '@/i18n/client'
 import { createApi } from '@/lib/apiClients'
@@ -38,6 +39,9 @@ export function InviteForm({ permissions }: { permissions: Scope[] }) {
   const [granted, setGranted] = useState<string[]>([])
   const [groups, setGroups] = useState<RemoteOption[]>([])
 
+  // As shown and sent: a superuser is staff too, since the admin lets either in.
+  const shown = { ...flags, grants_is_staff: flags.grants_is_staff || flags.grants_is_superuser }
+
   // Spelled out because i18next-parser only finds a literal key.
   const labels: Record<Flag, string> = {
     grants_is_staff: t('auth:peopleIsStaff'),
@@ -58,7 +62,7 @@ export function InviteForm({ permissions }: { permissions: Scope[] }) {
       strict_to_email: strict,
       // The end of the day picked, in the inviter's own time.
       expires_at: expires ? new Date(`${expires}T23:59:59`).toISOString() : null,
-      ...flags,
+      ...shown,
       grants_permissions: granted as NonNullable<Asked['grants_permissions']>,
       grants_groups: groups.map((group) => group.value),
     }
@@ -85,13 +89,8 @@ export function InviteForm({ permissions }: { permissions: Scope[] }) {
           value={email}
           onChange={(event) => setEmail(event.target.value)}
         />
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            name="strict_to_email"
-            checked={strict}
-            onChange={(event) => setStrict(event.target.checked)}
-          />
+        <label className="flex items-center gap-3 text-sm">
+          <Switch name="strict_to_email" checked={strict} onChange={(event) => setStrict(event.target.checked)} />
           {t('auth:invitationStrictLabel')}
         </label>
       </div>
@@ -108,32 +107,39 @@ export function InviteForm({ permissions }: { permissions: Scope[] }) {
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-sm font-medium">{t('auth:invitationAccessLegend')}</legend>
         {(Object.keys(labels) as Flag[]).map((flag) => (
-          <label key={flag} className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
+          <label key={flag} className="flex items-center gap-3 text-sm">
+            <Switch
               name={flag}
-              checked={flags[flag]}
+              checked={shown[flag]}
+              // Staff comes with superuser, so it can't be turned off while that is on.
+              disabled={flag === 'grants_is_staff' && flags.grants_is_superuser}
               onChange={(event) => setFlags((current) => ({ ...current, [flag]: event.target.checked }))}
             />
             {labels[flag]}
           </label>
         ))}
       </fieldset>
-      <ScopeChecklist
-        legend={t('auth:peoplePermissionsLegend')}
-        scopes={permissions}
-        value={granted}
-        onChange={setGranted}
-      />
-      <RemoteMultiPicker
-        label={t('auth:peopleGroupsLegend')}
-        chosen={groups}
-        onChange={setGroups}
-        search={REMOTE_SOURCES.groups}
-        addLabel={t('auth:peopleGroupsAdd')}
-        removeLabel={(name) => t('auth:peopleGroupsRemove', { name })}
-        labels={pickLabels}
-      />
+      {/* Kept as picked while superuser is on, and back in reach when it goes off. */}
+      <fieldset disabled={flags.grants_is_superuser} className="flex flex-col gap-4 disabled:opacity-60">
+        {flags.grants_is_superuser && (
+          <p className="text-sm text-muted-foreground">{t('auth:peopleSuperuserHasAll')}</p>
+        )}
+        <ScopeChecklist
+          legend={t('auth:peoplePermissionsLegend')}
+          scopes={permissions}
+          value={granted}
+          onChange={setGranted}
+        />
+        <RemoteMultiPicker
+          label={t('auth:peopleGroupsLegend')}
+          chosen={groups}
+          onChange={setGroups}
+          search={REMOTE_SOURCES.groups}
+          addLabel={t('auth:peopleGroupsAdd')}
+          removeLabel={(name) => t('auth:peopleGroupsRemove', { name })}
+          labels={pickLabels}
+        />
+      </fieldset>
       <Button type="submit" className="self-start" disabled={isSubmitting}>
         {t('auth:invitationSend')}
       </Button>

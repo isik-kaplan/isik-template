@@ -10,6 +10,7 @@ import { REMOTE_SOURCES } from '@/components/app/Filters/RemoteFilter'
 import type { RemoteOption } from '@/components/app/RemoteCombobox'
 import { RemoteMultiPicker } from '@/components/app/RemoteMultiPicker'
 import { Button } from '@/components/base/button'
+import { Switch } from '@/components/base/switch'
 
 import { useClientTranslation } from '@/i18n/client'
 import { createApi } from '@/lib/apiClients'
@@ -49,6 +50,9 @@ export function ManageUserForm({
   const [granted, setGranted] = useState<string[]>(user.permissions ?? [])
   const [memberOf, setMemberOf] = useState<RemoteOption[]>(groups)
 
+  // As shown and sent: a superuser is staff too, since the admin lets either in.
+  const shown = { ...flags, is_staff: flags.is_staff || flags.is_superuser }
+
   // Spelled out because i18next-parser only finds a literal key.
   const labels: Record<Flag, string> = {
     is_active: t('auth:peopleIsActive'),
@@ -66,7 +70,7 @@ export function ManageUserForm({
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
     const changes = {
-      ...flags,
+      ...shown,
       permissions: granted as NonNullable<ManagedUser['permissions']>,
       groups: memberOf.map((group) => group.value),
     }
@@ -91,32 +95,37 @@ export function ManageUserForm({
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-sm font-medium">{t('auth:peopleAccessLegend')}</legend>
         {(Object.keys(labels) as Flag[]).map((flag) => (
-          <label key={flag} className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
+          <label key={flag} className="flex items-center gap-3 text-sm">
+            <Switch
               name={flag}
-              checked={flags[flag]}
+              checked={shown[flag]}
+              // Staff comes with superuser, so it can't be turned off while that is on.
+              disabled={flag === 'is_staff' && flags.is_superuser}
               onChange={(event) => setFlags((current) => ({ ...current, [flag]: event.target.checked }))}
             />
             {labels[flag]}
           </label>
         ))}
       </fieldset>
-      <ScopeChecklist
-        legend={t('auth:peoplePermissionsLegend')}
-        scopes={permissions}
-        value={granted}
-        onChange={setGranted}
-      />
-      <RemoteMultiPicker
-        label={t('auth:peopleGroupsLegend')}
-        chosen={memberOf}
-        onChange={setMemberOf}
-        search={REMOTE_SOURCES.groups}
-        addLabel={t('auth:peopleGroupsAdd')}
-        removeLabel={(name) => t('auth:peopleGroupsRemove', { name })}
-        labels={pickLabels}
-      />
+      {/* Kept as they are while superuser is on, and back in reach when it goes off. */}
+      <fieldset disabled={flags.is_superuser} className="flex flex-col gap-4 disabled:opacity-60">
+        {flags.is_superuser && <p className="text-sm text-muted-foreground">{t('auth:peopleSuperuserHasAll')}</p>}
+        <ScopeChecklist
+          legend={t('auth:peoplePermissionsLegend')}
+          scopes={permissions}
+          value={granted}
+          onChange={setGranted}
+        />
+        <RemoteMultiPicker
+          label={t('auth:peopleGroupsLegend')}
+          chosen={memberOf}
+          onChange={setMemberOf}
+          search={REMOTE_SOURCES.groups}
+          addLabel={t('auth:peopleGroupsAdd')}
+          removeLabel={(name) => t('auth:peopleGroupsRemove', { name })}
+          labels={pickLabels}
+        />
+      </fieldset>
       <Button type="submit" className="self-start" disabled={isSubmitting}>
         {t('auth:peopleSave')}
       </Button>

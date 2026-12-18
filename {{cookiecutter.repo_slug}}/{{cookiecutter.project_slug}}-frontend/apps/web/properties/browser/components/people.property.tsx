@@ -81,22 +81,41 @@ describe('managing somebody', () => {
         is_superuser: user.is_superuser ?? false,
       }
       for (const flag of FLAGS)
-        expect((document.querySelector(`input[name=${flag}]`) as HTMLInputElement).checked).toBe(held[flag])
-      for (const flag of flipped) fireEvent.click(document.querySelector(`input[name=${flag}]`) as HTMLInputElement)
-      const granted = offered.slice(0, 1)
-      for (const scope of granted)
-        fireEvent.click(screen.getByRole('checkbox', { name: new RegExp(`^${scope.label} `) }))
+        expect((document.querySelector(`input[name=${flag}]`) as HTMLInputElement).checked).toBe(
+          held[flag] || (flag === 'is_staff' && held.is_superuser)
+        )
+      // A superuser's staff flag, permissions and groups are out of reach: a click on them changes nothing.
+      const locked = held.is_superuser
+      const flip = (flag: string) => fireEvent.click(document.querySelector(`input[name=${flag}]`) as HTMLInputElement)
+      for (const flag of flipped.filter((flag) => flag !== 'is_superuser')) flip(flag)
+      // A browser sends nothing to a control in a disabled fieldset, where jsdom still would: asked, not clicked.
+      const reach = (control: HTMLElement) =>
+        locked ? expect(control.matches(':disabled')).toBe(true) : fireEvent.click(control)
+      const granted = locked ? [] : offered.slice(0, 1)
+      for (const scope of offered.slice(0, 1))
+        reach(screen.getByRole('checkbox', { name: new RegExp(`^${scope.label} `) }))
       const left = groups.filter((_, index) => leaving.includes(index))
-      for (const group of left) fireEvent.click(screen.getByRole('button', { name: `Take out of ${group.label}` }))
+      for (const group of left) reach(screen.getByRole('button', { name: `Take out of ${group.label}` }))
+      const gone = locked ? [] : left
+      // Last: turning superuser on keeps what was changed below it, sent as changed.
+      if (flipped.includes('is_superuser')) flip('is_superuser')
       fireEvent.click(screen.getByRole('button', { name: 'Save' }))
       await vi.waitFor(() => expect(sent).toHaveBeenCalled())
       const request = calls(sent)[0][0] as Request
       expect(request.headers.get('If-Match')).toBe('"1"')
       expect(request.headers.get('Idempotency-Key')).toBeTruthy()
+      const after = Object.fromEntries(
+        FLAGS.map((flag) => [
+          flag,
+          flipped.includes(flag) && !(locked && flag === 'is_staff') ? !held[flag] : held[flag],
+        ])
+      ) as typeof held
       expect(await request.json()).toEqual({
-        ...Object.fromEntries(FLAGS.map((flag) => [flag, flipped.includes(flag) ? !held[flag] : held[flag]])),
+        ...after,
+        // A superuser is staff too.
+        is_staff: after.is_staff || after.is_superuser,
         permissions: granted.map((scope) => scope.name),
-        groups: groups.filter((group) => !left.includes(group)).map((group) => group.value),
+        groups: groups.filter((group) => !gone.includes(group)).map((group) => group.value),
       })
       if (status === 400) await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('Not yours to change.'))
       else await vi.waitFor(() => expect(navigation.refresh).toHaveBeenCalled())

@@ -402,9 +402,10 @@ describe('acting on invitations and links', () => {
       if (loose) fireEvent.click(screen.getByRole('checkbox', { name: 'They must sign up with this address' }))
       if (expires) fireEvent.change(screen.getByLabelText('Expires (optional)'), { target: { value: expires } })
       if (staff) fireEvent.click(screen.getByRole('checkbox', { name: /^Staff/ }))
-      if (superuser) fireEvent.click(screen.getByRole('checkbox', { name: /^Superuser/ }))
       for (const name of picked) fireEvent.click(screen.getByRole('checkbox', { name: new RegExp(name) }))
       if (grouped) fireEvent.click(screen.getByRole('button', { name: 'pick a group' }))
+      // Last: superuser puts what was picked out of reach, and sends it as picked.
+      if (superuser) fireEvent.click(screen.getByRole('checkbox', { name: /^Superuser/ }))
       fireEvent.click(screen.getByRole('button', { name: 'Send invitation' }))
 
       await waitFor(() => expect(sent).toHaveBeenCalledTimes(1))
@@ -414,7 +415,7 @@ describe('acting on invitations and links', () => {
         email,
         strict_to_email: !loose,
         expires_at: expires ? new Date(`${expires}T23:59:59`).toISOString() : null,
-        grants_is_staff: staff,
+        grants_is_staff: staff || superuser,
         grants_is_superuser: superuser,
         grants_permissions: [...picked].sort(),
         grants_groups: grouped ? ['g2'] : [],

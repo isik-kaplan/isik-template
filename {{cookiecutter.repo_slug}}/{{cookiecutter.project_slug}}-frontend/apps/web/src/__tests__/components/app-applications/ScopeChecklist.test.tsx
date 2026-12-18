@@ -1,6 +1,6 @@
 import { ScopeChecklist } from '@/components/app-applications/ScopeChecklist'
 
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -42,5 +42,45 @@ describe('ScopeChecklist', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: /Read x/ }))
 
     expect(onChange).toHaveBeenCalledWith(['b:write:x'])
+  })
+
+  it('groups scopes by what they are about, each area titled, a known one in words and any other by its name', () => {
+    const scopes = [
+      { name: 'users:manage:user', label: 'Manage people' },
+      { name: 'users:grant:rights', label: 'Grant rights' },
+      { name: 'invitations:issue:invitation', label: 'Invite' },
+      { name: 'reports:read:report', label: 'Read reports' },
+      { name: 'openid', label: 'Sign in' },
+    ]
+    render(<ScopeChecklist legend="Pick" scopes={scopes} value={[]} onChange={vi.fn()} />)
+
+    const people = screen.getByRole('group', { name: 'People' })
+    expect(
+      within(people)
+        .getAllByRole('checkbox')
+        .map((box) => box.closest('label')!.textContent)
+    ).toEqual(['Manage peopleusers:manage:user', 'Grant rightsusers:grant:rights'])
+    expect(within(screen.getByRole('group', { name: 'Invitations' })).getByRole('checkbox', { name: /Invite/ }))
+    expect(within(screen.getByRole('group', { name: 'reports' })).getByRole('checkbox', { name: /Read reports/ }))
+    expect(within(screen.getByRole('group', { name: 'Other' })).getByRole('checkbox', { name: /Sign in/ }))
+  })
+
+  it('titles every area the template knows in words', () => {
+    const areas = ['attachments', 'documents', 'features', 'invitations', 'notifications', 'scheduling', 'users']
+    const scopes = areas.map((area) => ({ name: `${area}:do:thing`, label: `Do ${area}` }))
+    render(<ScopeChecklist legend="Pick" scopes={scopes} value={[]} onChange={vi.fn()} />)
+
+    expect(
+      screen
+        .getAllByRole('group')
+        .slice(1)
+        .map((group) => group.querySelector('legend')!.textContent)
+    ).toEqual(['Images', 'Legal documents', 'Features', 'Invitations', 'Notifications', 'Scheduled tasks', 'People'])
+  })
+
+  it('titles no area when every scope is about the same thing', () => {
+    render(<ScopeChecklist legend="Pick" scopes={SCOPES.slice(0, 1)} value={[]} onChange={vi.fn()} />)
+
+    expect(screen.getAllByRole('group')).toHaveLength(1)
   })
 })

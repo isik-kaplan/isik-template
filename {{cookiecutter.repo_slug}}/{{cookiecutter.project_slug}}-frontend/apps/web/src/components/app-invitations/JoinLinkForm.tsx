@@ -8,6 +8,7 @@ import { useState } from 'react'
 import { Button } from '@/components/base/button'
 import { Input } from '@/components/base/input'
 import { Label } from '@/components/base/label'
+import { Switch } from '@/components/base/switch'
 
 import { useClientTranslation } from '@/i18n/client'
 import { createApi } from '@/lib/apiClients'
@@ -83,13 +84,8 @@ export function JoinLinkForm() {
           onChange={(event) => setMaxUses(event.target.value)}
         />
       </div>
-      <label className="flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          name="names_issuer"
-          checked={namesIssuer}
-          onChange={(event) => setNamesIssuer(event.target.checked)}
-        />
+      <label className="flex items-center gap-3 text-sm">
+        <Switch name="names_issuer" checked={namesIssuer} onChange={(event) => setNamesIssuer(event.target.checked)} />
         {t('auth:joinLinkNamesIssuerLabel')}
       </label>
       <Button type="submit" className="self-start" disabled={isSubmitting}>

@@ -3384,6 +3384,14 @@
   ]{% endif %},
   "src/components/app-people/ManageUserForm.tsx": [
     {
+      "mutator": "LogicalOperator",
+      "fingerprint": "05a6460deaf9",
+      "reason": [
+        "equivalent mutant. `user.is_staff && false` leaves an unset flag undefined rather than false, but the flag",
+        "is only ever read through `shown`, which ORs it with is_superuser, always a boolean: shown and sent false."
+      ]
+    },
+    {
       "mutator": "ArrayDeclaration",
       "fingerprint": "56eb6d8002e5",
       "reason": [
@@ -3400,6 +3408,24 @@
       ]
     }
   ]{% if cookiecutter.oauth_provider != "excluded" or cookiecutter.personal_access_tokens != "excluded" %},
+  "src/components/app-applications/ScopeChecklist.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    }
+  ],
   "src/components/app-applications/fieldClass.ts": [
     {
       "mutator": "StringLiteral",

@@ -63,6 +63,22 @@ describe('InviteForm', () => {
     expect((screen.getByRole('button', { name: 'Send invitation' }) as HTMLButtonElement).disabled).toBe(true)
   })
 
+  it('locks staff on and the rights out of reach while superuser is on, and frees them when it goes off', async () => {
+    render(<InviteForm permissions={PERMISSIONS} />)
+    const staff = () => screen.getByRole('checkbox', { name: /^Staff/ }) as HTMLInputElement
+    const superuser = () => screen.getByRole('checkbox', { name: /^Superuser/ }) as HTMLInputElement
+    const rights = () => screen.getByRole('checkbox', { name: /Manage people/ })
+
+    expect([staff().checked, staff().disabled, rights().matches(':disabled')]).toEqual([false, false, false])
+    await userEvent.click(superuser())
+    expect([staff().checked, staff().disabled, rights().matches(':disabled')]).toEqual([true, true, true])
+    expect(superuser().disabled).toBe(false)
+    expect(screen.getByText("A superuser may do everything already, so these don't apply while it's on.")).toBeTruthy()
+    await userEvent.click(superuser())
+    expect([staff().checked, staff().disabled, rights().matches(':disabled')]).toEqual([false, false, false])
+    expect(screen.queryByText("A superuser may do everything already, so these don't apply while it's on.")).toBeNull()
+  })
+
   it('carries what is picked, until the end of the day it expires on', async () => {
     answering(201)
     render(<InviteForm permissions={PERMISSIONS} />)
@@ -70,8 +86,6 @@ describe('InviteForm', () => {
     await userEvent.type(screen.getByLabelText('Email address'), 'new@example.test')
     await userEvent.click(screen.getByRole('checkbox', { name: 'They must sign up with this address' }))
     await userEvent.type(screen.getByLabelText('Expires (optional)'), '2027-03-04')
-    await userEvent.click(screen.getByRole('checkbox', { name: /^Staff/ }))
-    await userEvent.click(screen.getByRole('checkbox', { name: /^Superuser/ }))
     await userEvent.click(screen.getByRole('checkbox', { name: /Manage people/ }))
     const search = screen.getByRole('combobox', { name: 'Groups' }) as HTMLInputElement
     expect([search.value, search.placeholder]).toEqual(['Add to a group', 'Type to search'])
@@ -80,6 +94,14 @@ describe('InviteForm', () => {
     expect(screen.getByRole('button', { name: 'Take out of support' })).toBeTruthy()
     expect(screen.getByRole('group', { name: 'Access' })).toBeTruthy()
     expect(screen.getByRole('group', { name: 'Permissions' })).toBeTruthy()
+    await userEvent.click(screen.getByRole('checkbox', { name: /^Superuser/ }))
+    // Staff comes with it; what was picked stays, out of reach, and is sent as picked.
+    const staff = screen.getByRole('checkbox', { name: /^Staff/ }) as HTMLInputElement
+    expect([staff.checked, staff.disabled]).toEqual([true, true])
+    expect(screen.getByText("A superuser may do everything already, so these don't apply while it's on.")).toBeTruthy()
+    // Through its fieldset, which the element's own disabled property doesn't say.
+    expect(screen.getByRole('checkbox', { name: /Manage people/ }).matches(':disabled')).toBe(true)
+    expect(screen.getByRole('button', { name: 'Take out of support' }).matches(':disabled')).toBe(true)
     await userEvent.click(screen.getByRole('button', { name: 'Send invitation' }))
 
     expect(await posted().json()).toEqual({

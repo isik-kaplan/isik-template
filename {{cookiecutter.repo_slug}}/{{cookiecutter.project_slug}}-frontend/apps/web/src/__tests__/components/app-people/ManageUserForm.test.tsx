@@ -86,6 +86,57 @@ describe('ManageUserForm', () => {
     expect(box(/^Superuser/).checked).toBe(true)
   })
 
+  it('locks staff on and the rights out of reach while superuser is on, and frees them when it goes off', async () => {
+    const fetchMock = vi.fn(async () => jsonResponse(200, BOB))
+    globalThis.fetch = fetchMock
+    render(<ManageUserForm user={BOB} etag={ETAG} permissions={PERMISSIONS} />)
+    const rights = () => box(/Change what other people may do/)
+
+    expect([box(/^Staff/).checked, box(/^Staff/).disabled, rights().matches(':disabled')]).toEqual([
+      false,
+      false,
+      false,
+    ])
+    expect(screen.queryByText("A superuser may do everything already, so these don't apply while it's on.")).toBeNull()
+    await userEvent.click(box(/^Superuser/))
+    expect([box(/^Staff/).checked, box(/^Staff/).disabled, rights().matches(':disabled')]).toEqual([true, true, true])
+    // Superuser itself stays in reach, to be turned off again.
+    expect(box(/^Superuser/).disabled).toBe(false)
+    expect(screen.getByText("A superuser may do everything already, so these don't apply while it's on.")).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    // Staff was never turned on by hand, but a superuser is staff.
+    expect(await (fetchMock.mock.calls[0] as unknown as [Request])[0].json()).toMatchObject({
+      is_staff: true,
+      is_superuser: true,
+    })
+
+    await userEvent.click(box(/^Superuser/))
+    expect([box(/^Staff/).checked, box(/^Staff/).disabled, rights().matches(':disabled')]).toEqual([
+      false,
+      false,
+      false,
+    ])
+    expect(screen.queryByText("A superuser may do everything already, so these don't apply while it's on.")).toBeNull()
+  })
+
+  it('reads a person with no staff flag as not staff', () => {
+    const unsaid = { ...BOB, is_staff: undefined } as never
+    render(<ManageUserForm user={unsaid} etag={ETAG} permissions={PERMISSIONS} />)
+
+    expect(box(/^Staff/).checked).toBe(false)
+  })
+
+  it('sends a person with no staff flag as not staff', async () => {
+    const fetchMock = vi.fn(async () => jsonResponse(200, BOB))
+    globalThis.fetch = fetchMock
+    const unsaid = { ...BOB, is_staff: undefined } as never
+    render(<ManageUserForm user={unsaid} etag={ETAG} permissions={PERMISSIONS} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await (fetchMock.mock.calls[0] as unknown as [Request])[0].json()).toMatchObject({ is_staff: false })
+  })
+
   it('saves every flag and the permissions together, then reads the page again', async () => {
     const fetchMock = vi.fn(async () => jsonResponse(200, BOB))
     globalThis.fetch = fetchMock
@@ -93,8 +144,12 @@ describe('ManageUserForm', () => {
 
     await userEvent.click(box(/May sign in/))
     await userEvent.click(box(/^Staff/))
-    await userEvent.click(box(/^Superuser/))
     await userEvent.click(box(/Change what other people may do/))
+    await userEvent.click(box(/^Superuser/))
+    // Staff turned off comes back on with superuser, and the permissions stay as they are, out of reach.
+    expect([box(/^Staff/).checked, box(/^Staff/).disabled]).toEqual([true, true])
+    // Through its fieldset, which the element's own disabled property doesn't say.
+    expect(box(/Change what other people may do/).matches(':disabled')).toBe(true)
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     const [request] = fetchMock.mock.calls[0] as unknown as [Request]
