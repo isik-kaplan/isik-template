@@ -1,6 +1,6 @@
 {%- set pages = cookiecutter.social_login != "excluded" or cookiecutter.personal_access_tokens != "excluded" -%}
 {%- set banner = cookiecutter.impersonation != "excluded" -%}
-{%- set legal = cookiecutter.legal_documents not in ("none", "excluded") -%}
+{%- set legal = cookiecutter.legal_documents != "excluded" -%}
 {%- set documents = cookiecutter.legal_documents != "excluded" -%}
 {%- set switching = documents or cookiecutter.social_login != "excluded" or cookiecutter.personal_access_tokens != "excluded" -%}
 {%- set switches = switching or cookiecutter.phone != "excluded" -%}

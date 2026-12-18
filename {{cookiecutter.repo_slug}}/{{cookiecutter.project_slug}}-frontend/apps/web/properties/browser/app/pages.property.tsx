@@ -363,25 +363,7 @@ describe('the staff pages', () => {
         }
       )
 })
-{%- if cookiecutter.legal_documents == "none" %}
-
-describe('the legal documents, with none generated', () => {
-  test.prop([answered, fc.constantFrom('terms-of-service', 'privacy-policy'), fc.constantFrom(...languages)])(
-    'are no page, on the site or in the admin',
-    async (w, doc, language) => {
-      const reader = backend({ ...w, me: { ...w.me, language } }, 'member', 'everything') as unknown as typeof fetch
-      expect(await open(DocumentPage, { params: Promise.resolve({ doc }) }, reader)).toBe('not found')
-      expect(await open(PublishedVersionPage, { params: Promise.resolve({ doc, version: '1' }) }, reader)).toBe(
-        'not found'
-      )
-      const superuser = backend(w, 'superuser', 'everything') as unknown as typeof fetch
-      expect(await open(DocumentsPage, {}, superuser)).toBe('not found')
-      const id = w.legalVersions[0]?.id ?? '00000000-0000-1000-8000-000000000000'
-      expect(await open(DocumentVersionPage, { params: Promise.resolve({ id }) }, superuser)).toBe('not found')
-    }
-  )
-})
-{%- elif cookiecutter.legal_documents != "excluded" %}
+{%- if cookiecutter.legal_documents != "excluded" %}
 
 describe('a legal document', () => {
   test.prop([

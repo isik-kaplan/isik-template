@@ -22,8 +22,9 @@ process.env.{{ cookiecutter.config_prefix }}__SOCIAL_LOGIN__ENABLED = 'true'
 
 {% endif -%}
 // Every feature switch on, whatever the environment holds, as the backend's tests have them: a project generated with
-// one off still has its code, which these properties reach. A test of one off mocks the config.
-{% if cookiecutter.legal_documents not in ("none", "excluded") -%}
+// one off still has its code, which these properties reach - legal documents too where the bake chose none, since
+// documents.json takes them later and the tests bring their own. A test of one off mocks the config.
+{% if cookiecutter.legal_documents != "excluded" -%}
 process.env.{{ cookiecutter.config_prefix }}__LEGAL_DOCUMENTS__ENABLED = 'true'
 {% endif -%}
 {% if cookiecutter.__attachments != "excluded" -%}
