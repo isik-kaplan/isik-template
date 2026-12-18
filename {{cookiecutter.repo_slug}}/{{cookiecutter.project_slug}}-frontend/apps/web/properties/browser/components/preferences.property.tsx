@@ -307,6 +307,10 @@ describe('a setting that may be None', () => {
           })
         } else if (each.value === null) {
           expected = 7
+          // Opened, backed out of, and opened again: backing out sends nothing.
+          fireEvent.click(screen.getByRole('button', { name: 'Set a value' }))
+          fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+          expect(sent).not.toHaveBeenCalled()
           fireEvent.click(screen.getByRole('button', { name: 'Set a value' }))
           fireEvent.change(document.getElementById(`setting_${each.name}`) as HTMLInputElement, {
             target: { value: '7' },

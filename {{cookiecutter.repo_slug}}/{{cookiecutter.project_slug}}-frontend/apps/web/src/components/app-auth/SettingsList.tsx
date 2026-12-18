@@ -191,6 +191,22 @@ export function SettingsList({
             {t('auth:profileSettingsSave')}
           </Button>
         )}
+        {setting.value === null && (
+          // Back to no value at all: with none, only opening the editor got here.
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              setDrafts((current) => {
+                const { [setting.name]: _dropped, ...rest } = current
+                return rest
+              })
+            }
+          >
+            {t('auth:profileSettingsCancel')}
+          </Button>
+        )}
         {setting.may_change && nullLabel !== null && setting.value !== null && (
           <Button
             type="button"

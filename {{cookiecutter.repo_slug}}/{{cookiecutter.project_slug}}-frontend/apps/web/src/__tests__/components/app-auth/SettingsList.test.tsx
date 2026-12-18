@@ -400,11 +400,31 @@ describe('SettingsList', () => {
     expect((screen.getByLabelText('Most items') as HTMLInputElement).value).toBe('3')
   })
 
+  it('backs out of setting a value, sending nothing and showing None again', async () => {
+    const fetchMock = vi.fn()
+    globalThis.fetch = fetchMock as never
+    render(<SettingsList initialSettings={[NO_LIMIT]} initialEtag='"v1"' features={[]} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Set a value' }))
+    await userEvent.type(screen.getByLabelText('Most items'), '3')
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.getByText('No limit')).toBeTruthy()
+    expect(screen.queryByLabelText('Most items')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull()
+    // Opened again, it starts empty rather than from what was typed before.
+    await userEvent.click(screen.getByRole('button', { name: 'Set a value' }))
+    expect((screen.getByLabelText('Most items') as HTMLInputElement).value).toBe('')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it('sets a value back to None with the button named for it', async () => {
     const three = { ...NO_LIMIT, value: 3, origin: 'own' }
     const fetchMock = vi.fn(async () => jsonResponse(200, NO_LIMIT, { ETag: '"v2"' }))
     globalThis.fetch = fetchMock as never
     render(<SettingsList initialSettings={[three as Setting]} initialEtag='"v1"' features={[]} />)
+    // A value to go back to None from, not an editor to back out of.
+    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull()
 
     await userEvent.click(screen.getByRole('button', { name: 'No limit' }))
 
