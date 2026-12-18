@@ -38,7 +38,7 @@ describe('legalDocuments', () => {
 
   it('asks again, in the new language, when the language changes', async () => {
     mockLegalDocuments.mockResolvedValue({ data: DOCUMENTS })
-    const { rerender } = await renderHook(({ language }) => useLegalDocuments(language), {
+    const { rerender } = await renderHook(({ language }: { language: string }) => useLegalDocuments(language), {
       initialProps: { language: 'en' },
     })
     await rerender({ language: 'tr' })
