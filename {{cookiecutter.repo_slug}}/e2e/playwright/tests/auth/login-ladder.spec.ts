@@ -17,13 +17,16 @@ import {
 async function setLoginPolicy(browser: Browser, policy: string): Promise<Page> {
   const page = await signInToAdmin(browser)
   await page.goto(`${ADMIN}/settings`)
+  const rung = page.getByRole('radio', { name: policy })
+  // Already there, Save stays off: there is nothing to change.
+  if (await rung.isChecked()) return page
   // Changing who may sign in asks the superuser to prove it is them, unless they just did.
   const saved = page.getByText(/^Saved\. \d+ sessions? signed out\.$/)
   await act(
     page,
     SUPERUSER_PASSWORD,
     async () => {
-      await page.getByRole('radio', { name: policy }).check()
+      await rung.check()
       await page.getByRole('button', { name: 'Save' }).click()
     },
     saved
