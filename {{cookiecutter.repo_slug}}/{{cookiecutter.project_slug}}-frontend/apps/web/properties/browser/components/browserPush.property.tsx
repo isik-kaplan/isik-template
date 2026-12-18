@@ -213,6 +213,9 @@ describe('browser push', () => {
     examples: [
       [CALM, new Uint8Array([7])],
       [{ ...CALM, held: HELD }, new Uint8Array([7])],
+      // Corners the 25 runs often miss: turning on where the backend refuses the browser, and a blocked one.
+      [{ ...CALM, broken: true }, new Uint8Array([7])],
+      [{ ...CALM, permission: 'denied' }, new Uint8Array([7])],
     ],
   })('the panel shows only with a key and push, and its button says what pressing it does', async (w, key) => {
     freshDom()
