@@ -346,6 +346,7 @@ export const SHARDS = {
 {%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
     'src/lib/legalDocuments.ts',
+    'src/lib/legalDocumentList.ts',
 {%- endif %}
     'src/lib/storageDisclosure.ts',
   ],

@@ -26,7 +26,7 @@ import { isAdminHost{% if cookiecutter.impersonation != "excluded" %}, siblingOr
 import { impersonation } from '@/lib/impersonation'
 {%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
-import { legalDocuments } from '@/lib/legalDocuments'
+import { legalDocuments } from '@/lib/legalDocumentList'
 {%- endif %}
 {%- if cookiecutter.impersonation != "excluded" %}
 import { requestOrigin } from '@/lib/requestOrigin'
@@ -79,7 +79,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <LanguageProvider language={language}>
               <TooltipProvider>
                 <div className="flex flex-1 flex-col">{children}</div>
-                {!admin && <SiteFooter{% if cookiecutter.legal_documents != "excluded" %} documents={legalDocuments()}{% endif %} />}
+                {!admin && <SiteFooter{% if cookiecutter.legal_documents != "excluded" %} documents={await legalDocuments()}{% endif %} />}
 {%- if cookiecutter.impersonation != "excluded" %}
                 {/* Support signed in as somebody is no one to remind; their own banner holds the spot. */}
                 {session && mfaIsOn() && !impersonating && <SecondFactorBanner />}

@@ -9,22 +9,22 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 
-PROJECT_NAME = {{ cookiecutter.project_name|tojson }}
-PROJECT_SLUG = {{ cookiecutter.project_slug|tojson }}
-DOMAIN = {{ cookiecutter.domain|tojson }}
+PROJECT_NAME = {{cookiecutter.project_name | tojson}}
+PROJECT_SLUG = {{cookiecutter.project_slug | tojson}}
+DOMAIN = {{cookiecutter.domain | tojson}}
 # Validated in _validate.py: empty, or an absolute path to a square PNG.
-ICON = {{ cookiecutter.icon|tojson }}
-INCLUDE_MOBILE = {{ cookiecutter.include_mobile }}
-WEBHOOKS = {{ cookiecutter.webhooks|tojson }}
-PHONE = {{ cookiecutter.phone|tojson }}
-OAUTH_PROVIDER = {{ cookiecutter.oauth_provider|tojson }}
-PERSONAL_ACCESS_TOKENS = {{ cookiecutter.personal_access_tokens|tojson }}
-IMPERSONATION = {{ cookiecutter.impersonation|tojson }}
-INVITATIONS = {{ cookiecutter.invitations|tojson }}
+ICON = {{cookiecutter.icon | tojson}}
+INCLUDE_MOBILE = {{cookiecutter.include_mobile}}
+WEBHOOKS = {{cookiecutter.webhooks | tojson}}
+PHONE = {{cookiecutter.phone | tojson}}
+OAUTH_PROVIDER = {{cookiecutter.oauth_provider | tojson}}
+PERSONAL_ACCESS_TOKENS = {{cookiecutter.personal_access_tokens | tojson}}
+IMPERSONATION = {{cookiecutter.impersonation | tojson}}
+INVITATIONS = {{cookiecutter.invitations | tojson}}
 # What the bake used, which legal documents may have raised from what was asked: see cookiecutter.json.
-ATTACHMENTS = {{ cookiecutter.__attachments|tojson }}
-SOCIAL_LOGIN = {{ cookiecutter.social_login|tojson }}
-CONFIG_PREFIX = {{ cookiecutter.config_prefix|tojson }}
+ATTACHMENTS = {{cookiecutter.__attachments | tojson}}
+SOCIAL_LOGIN = {{cookiecutter.social_login | tojson}}
+CONFIG_PREFIX = {{cookiecutter.config_prefix | tojson}}
 # Which legal documents signing up agrees to, by the answer that chose them, each with its title.
 LEGAL_TITLES = {"terms-of-service": "Terms of Service", "privacy-policy": "Privacy Policy"}
 LEGAL_CHOICES = {
@@ -34,14 +34,14 @@ LEGAL_CHOICES = {
     "none": [],
     "excluded": [],
 }
-LEGAL_DOCUMENTS = {{ cookiecutter.legal_documents|tojson }}
+LEGAL_DOCUMENTS = {{cookiecutter.legal_documents | tojson}}
 LEGAL_SLUGS = LEGAL_CHOICES[LEGAL_DOCUMENTS]
 
 
-AUTHOR_NAME = {{ cookiecutter.author_name|tojson }}
-AUTHOR_EMAIL = {{ cookiecutter.author_email|tojson }}
+AUTHOR_NAME = {{cookiecutter.author_name | tojson}}
+AUTHOR_EMAIL = {{cookiecutter.author_email | tojson}}
 # "en" first, always (validated in _validate.py).
-LANGUAGES = [code.strip() for code in {{ cookiecutter.languages|tojson }}.split(",") if code.strip()]
+LANGUAGES = [code.strip() for code in {{cookiecutter.languages | tojson}}.split(",") if code.strip()]
 EXTRA_LANGUAGES = LANGUAGES[1:]
 
 WEB_SRC = Path(f"{PROJECT_SLUG}-frontend/apps/web/src")
@@ -51,7 +51,7 @@ MOBILE_LIB = Path(f"{PROJECT_SLUG}-frontend/apps/mobile/lib")
 OPEN_BRACE, CLOSE_BRACE = "{", "}"
 
 GENERATED_FILE_NOTICE = (
-    "// Generated at bake time from cookiecutter's own \"languages\" answer (see\n"
+    '// Generated at bake time from cookiecutter\'s own "languages" answer (see\n'
     "// hooks/post_gen_project.py) - edit the source there, not this file, to change its shape.\n"
     "// Editing the locale json files themselves (the actual translations) is fine.\n\n"
 )
@@ -218,14 +218,6 @@ def regenerate_mobile_i18n() -> None:
     (MOBILE_LIB / "i18n.ts").write_text(content)
 
 
-def write_legal_documents() -> None:
-    """documents.json, which the pages, signup and the footer all read. Each lives at /docs/legal/<slug>."""
-    documents = [
-        {"slug": slug, **({"disclosesStorage": True} if slug == "privacy-policy" else {})} for slug in LEGAL_SLUGS
-    ]
-    (LEGAL / "documents.json").write_text(json.dumps({"documents": documents}, indent=2) + "\n")
-
-
 def launch_checklist() -> str:
     """SETUP.md's own checklist, so the two can't drift, with each legal document named and where it goes."""
     steps = [line for line in Path("SETUP.md").read_text().splitlines() if line.startswith("- [ ] [")]
@@ -352,9 +344,13 @@ def remove_legal_documents() -> None:
     os.remove(f"{web}/__tests__/components/app/Markdown.test.tsx")
     os.remove(f"{web}/__tests__/lib/markdownHeadings.test.ts")
     os.remove(f"{PROJECT_SLUG}-frontend/apps/web/properties/browser/lib/markdownHeadings.property.ts")
+    os.remove(f"{PROJECT_SLUG}-frontend/apps/web/properties/browser/lib/legalDocumentList.property.ts")
     os.remove(f"{web}/lib/legalDocuments.ts")
+    os.remove(f"{web}/lib/legalDocumentList.ts")
     os.remove(f"{web}/__tests__/lib/legalDocuments.test.ts")
+    os.remove(f"{web}/__tests__/lib/legalDocumentList.test.ts")
     os.remove(f"{web}/__tests__/support/legalDocuments.json")
+    os.remove(f"{web}/__tests__/support/legalDocumentList.ts")
     os.remove("e2e/playwright/tests/legal/legal-pages.spec.ts")
     if INCLUDE_MOBILE:
         mobile = f"{PROJECT_SLUG}-frontend/apps/mobile"
@@ -363,6 +359,7 @@ def remove_legal_documents() -> None:
             "components/LegalConsentNotice.tsx",
             "jest/legalDocuments.js",
             "__tests__/lib/legalDocuments.test.ts",
+            "properties/lib/legalDocuments.property.ts",
             "__tests__/components/LegalConsentNotice.test.tsx",
             "__tests__/components/LegalConsentNotice.none.test.tsx",
             "__tests__/components/LegalConsentNotice.longer-list.test.tsx",
@@ -426,8 +423,6 @@ def main() -> None:
         remove_attachments()
     if LEGAL_DOCUMENTS == "excluded":
         remove_legal_documents()
-    else:
-        write_legal_documents()
     # The one source every icon is drawn from; without one, the placeholder stays.
     if ICON:
         shutil.copyfile(os.path.expanduser(ICON), f"{PROJECT_SLUG}-frontend/packages/brand/icon.png")

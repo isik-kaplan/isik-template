@@ -1,7 +1,7 @@
 import { Fragment } from 'react'
 
 import { useTranslation } from '@/lib/i18n'
-import { LEGAL_SLUGS, legalTitles, legalUrl } from '@/lib/legalDocuments'
+import { legalUrl, useLegalDocuments } from '@/lib/legalDocuments'
 import { look, useTheme } from '@/theme'
 
 import { Linking, Text } from 'react-native'
@@ -11,25 +11,25 @@ const LIST = '\u0000'
 
 /** Joined by hand: Hermes does not ship Intl.ListFormat. */
 export function LegalConsentNotice() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const theme = useTheme()
-  if (LEGAL_SLUGS.length === 0) return null
-  const titles = legalTitles(t)
+  const documents = useLegalDocuments(i18n.language)
+  if (documents.length === 0) return null
   const [before, after] = t('legalConsentNotice', { documents: LIST }).split(LIST)
 
   return (
     <Text testID="legal-consent-notice" style={look.notice(theme)}>
       {before}
-      {LEGAL_SLUGS.map((slug, index) => (
+      {documents.map(({ key: slug, title }, index) => (
         <Fragment key={slug}>
-          {index > 0 && (index === LEGAL_SLUGS.length - 1 ? t('legalListFinalSeparator') : t('legalListSeparator'))}
+          {index > 0 && (index === documents.length - 1 ? t('legalListFinalSeparator') : t('legalListSeparator'))}
           <Text
             testID={`legal-link-${slug}`}
             accessibilityRole="link"
             style={look.link()}
             onPress={() => void Linking.openURL(legalUrl(slug))}
           >
-            {titles[slug]}
+            {title}
           </Text>
         </Fragment>
       ))}

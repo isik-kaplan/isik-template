@@ -175,8 +175,10 @@ Each legal document is served at `https://{{ cookiecutter.domain }}/docs/legal/<
 and every signup, by password or social login, is told that continuing means agreeing to them. No legal text ships:
 you write it in the admin, at `https://admin.{{ cookiecutter.domain }}/documents`.
 
-**Which documents.** `{{ cookiecutter.project_slug }}-frontend/apps/web/src/legal/documents.json` lists them, from the
-bake's answer. It is the one list the pages, the footer, the signup line and the admin read.
+**Which documents.** `{{ cookiecutter.project_slug }}/apps/documents/declarations.py` declares them, from the bake's
+answer: one `LegalDocument` each, with its slug and its title. It is the one list the pages, the footer, the signup line
+and the admin read, through the API. A document added there gets its row and its place in the admin after the next
+`migrate`; one taken out loses its page, and its versions and who agreed to them stay.
 
 **Writing and publishing.** Each document has numbered versions. A version is a draft until it is published, and can't
 change after, so what somebody agreed to stays what they read. Start a draft (from a copy of the last published version,
@@ -199,8 +201,10 @@ and when: the person's page in the admin lists them. Accounts created while noth
 there was nothing to agree to.
 {%- else %}
 The bake was told to have no legal documents, so signup asks no one to agree to anything and there are no legal pages.
-To add one later, list its slug (one the web app titles) in
-`{{ cookiecutter.project_slug }}-frontend/apps/web/src/legal/documents.json`, then write and publish it in the admin, at
+To add one later, declare it in `{{ cookiecutter.project_slug }}/apps/documents/declarations.py`, set
+`LEGAL_DOCUMENTS_ENABLED = True` in `{{ cookiecutter.project_slug }}/{{ cookiecutter.project_slug }}/settings.py` and
+`{{ cookiecutter.config_prefix }}__LEGAL_DOCUMENTS__ENABLED=true` in the frontend's environment, then migrate, and write and
+publish it in the admin, at
 `https://admin.{{ cookiecutter.domain }}/documents`.
 {%- endif %}
 

@@ -2,8 +2,6 @@ import { notFound } from 'next/navigation'
 
 import { legalDocumentMetadata, legalDocumentPage } from '@/components/app-legal/legalDocumentPage'
 
-import { isLegalSlug } from '@/lib/legalDocuments'
-
 type Props = { params: Promise<{ doc: string; version: string }> }
 
 /** `latest` for the version in force, `v2` for version 2, `v2.1.0` for 2.1.0; anything else is no page. */
@@ -22,6 +20,6 @@ export async function generateMetadata({ params }: Props) {
 export default async function DocumentVersionPage({ params }: Props) {
   const { doc, version } = await params
   const label = versionLabel(version)
-  if (!isLegalSlug(doc) || label === undefined) notFound()
+  if (label === undefined) notFound()
   return legalDocumentPage(doc, label)
 }

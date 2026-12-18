@@ -36,7 +36,7 @@ bake-real-ci, with every suite) and `excluded` (unit suites too) run on top.
 | `impersonation` | code | on, off, excluded | excluded drops apps/impersonation |
 | `invitations` | code | on, off, excluded | excluded drops apps/invitations and its pages |
 | `name_requirement` | default | username_with_optional_full, full_only, full_and_username, full_with_optional_username, username_only | ACCOUNTS__NAME_REQUIREMENT's default |
-| `legal_documents` | code | terms-and-privacy, terms, privacy, none, excluded | none drops the legal library; excluded drops apps/documents; which ones is documents.json alone |
+| `legal_documents` | code | terms-and-privacy, terms, privacy, none, excluded | none drops the legal library; excluded drops apps/documents; which ones is declarations.py alone |
 | `legal_documents_enabled` | default | on, off | LEGAL_DOCUMENTS__ENABLED's default |
 | `attachments` | code | on, off, excluded | excluded drops apps/attachments and the rich-text editor; legal documents raise it to what they need |
 | `mfa_required` | default | off, superusers, staff, everyone | MFA__REQUIRED's default |

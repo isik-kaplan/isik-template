@@ -1,5 +1,5 @@
-import json
 import os
+import re
 
 import pytest
 import yaml
@@ -16,8 +16,14 @@ def _bake(cookies, context_name, **overrides):
 
 
 def _documents(project_path, project_slug):
-    definition = project_path / f"{project_slug}-frontend/apps/web/src/legal/documents.json"
-    return json.loads(definition.read_text())["documents"]
+    """Each declared document's slug, and whether it carries the storage disclosure, in order."""
+    declarations = (project_path / f"{project_slug}/apps/documents/declarations.py").read_text()
+    return [
+        (slug, bool(disclosing))
+        for slug, disclosing in re.findall(
+            r'^    [A-Z_]+ = LegalDocument\("([a-z-]+)".*?(discloses_storage=True)?\)$', declarations, re.M
+        )
+    ]
 
 
 def test_the_bake_ends_with_setup_md_s_checklist_and_each_legal_document_to_write(cookies, capfd):
@@ -43,12 +49,9 @@ def test_the_bake_ends_with_setup_md_s_checklist_and_each_legal_document_to_writ
 @pytest.mark.parametrize(
     ("answer", "documents"),
     [
-        (
-            "terms-and-privacy",
-            [{"slug": "terms-of-service"}, {"slug": "privacy-policy", "disclosesStorage": True}],
-        ),
-        ("terms", [{"slug": "terms-of-service"}]),
-        ("privacy", [{"slug": "privacy-policy", "disclosesStorage": True}]),
+        ("terms-and-privacy", [("terms-of-service", False), ("privacy-policy", True)]),
+        ("terms", [("terms-of-service", False)]),
+        ("privacy", [("privacy-policy", True)]),
         ("none", []),
     ],
 )
@@ -102,7 +105,7 @@ def test_setup_md_is_linked_from_the_readme_and_covers_every_first_step(cookies,
         assert "documents:manage:legal" in setup
     else:
         assert "told to have no legal documents" in setup
-    assert f"{slug}-frontend/apps/web/src/legal/documents.json" in setup
+    assert f"{slug}/apps/documents/declarations.py" in setup
     if result.context["legal_documents"] != "none":
         assert "reviewed by someone" in setup
     assert all(len(line) <= 120 for line in setup.splitlines()), "SETUP.md keeps to the 120-column limit"

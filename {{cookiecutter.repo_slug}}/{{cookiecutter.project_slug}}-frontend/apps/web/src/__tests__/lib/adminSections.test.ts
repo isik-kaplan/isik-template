@@ -95,16 +95,8 @@ describe('adminSections', () => {
 {%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
 
-  it('lists the legal documents for whoever may write them, and the files even when the bake chose none', async () => {
+  it('lists the legal documents for whoever may write them', () => {
     expect(hrefs(me({ permissions: ['documents:manage:legal'] }))).toEqual(['/documents'])
-
-    vi.resetModules()
-    vi.doMock('@/legal/documents.json', () => ({ default: { documents: [] } }))
-    const { adminSections: sections } = await import('@/lib/adminSections')
-    const left = sections(me({ is_staff: true })).map((section) => section.href)
-    expect(left).not.toContain('/documents')
-    expect(left).toContain('/attachments')
-    vi.doUnmock('@/legal/documents.json')
   })
 
   it('lists no legal documents while they are switched off, but still the files', () => {

@@ -1,11 +1,10 @@
 import { LegalConsentNotice } from '@/components/app-legal/LegalConsentNotice'
 
+import { LEGAL_DOCUMENTS as DOCUMENTS } from '@/__tests__/support/legalDocumentList'
 import { LanguageProvider } from '@/lib/LanguageContext'
 
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-
-const DOCUMENTS = [{ slug: 'terms-of-service' }, { slug: 'privacy-policy', disclosesStorage: true }] as const
 
 describe('LegalConsentNotice', () => {
   it('says nothing with no documents to agree to, none chosen or switched off', () => {

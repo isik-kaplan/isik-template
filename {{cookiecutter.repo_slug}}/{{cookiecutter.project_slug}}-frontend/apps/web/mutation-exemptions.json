@@ -866,22 +866,6 @@
       ]
     },
     {
-      "mutator": "ArrayDeclaration",
-      "fingerprint": "dbeed507b247",
-      "reason": [
-        "equivalent mutant. Every t() call here names its full 'legal:key', so this array only matters for an",
-        "unprefixed lookup - none of them are."
-      ]
-    },
-    {
-      "mutator": "StringLiteral",
-      "fingerprint": "dbeed507b247",
-      "reason": [
-        "equivalent mutant. Every t() call here names its full 'legal:key', so this array only matters for an",
-        "unprefixed lookup - none of them are."
-      ]
-    },
-    {
       "mutator": "StringLiteral",
       "fingerprint": "dbeed507b247",
       "reason": [
@@ -1095,36 +1079,36 @@
     },
     {
       "mutator": "ArrayDeclaration",
-      "fingerprint": "5793eb205133",
+      "fingerprint": "8abfebfaf906",
       "reason": [
-        "equivalent mutant. Every t() call here names its full 'auth:key' or 'legal:key', so this array only matters",
-        "for an unprefixed lookup - none of them are."
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
       ]
     },
     {
       "mutator": "StringLiteral",
-      "fingerprint": "5793eb205133",
+      "fingerprint": "8abfebfaf906",
       "reason": [
-        "equivalent mutant. Every t() call here names its full 'auth:key' or 'legal:key', so this array only matters",
-        "for an unprefixed lookup - none of them are."
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
       ]
     }
   ],
   "src/app/admin/documents/page.tsx": [
     {
       "mutator": "ArrayDeclaration",
-      "fingerprint": "5793eb205133",
+      "fingerprint": "8abfebfaf906",
       "reason": [
-        "equivalent mutant. Every t() call here names its full 'auth:key' or 'legal:key', so this array only matters",
-        "for an unprefixed lookup - none of them are."
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
       ]
     },
     {
       "mutator": "StringLiteral",
-      "fingerprint": "5793eb205133",
+      "fingerprint": "8abfebfaf906",
       "reason": [
-        "equivalent mutant. Every t() call here names its full 'auth:key' or 'legal:key', so this array only matters",
-        "for an unprefixed lookup - none of them are."
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
       ]
     }
   ],

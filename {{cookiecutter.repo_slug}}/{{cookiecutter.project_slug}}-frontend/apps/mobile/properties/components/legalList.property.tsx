@@ -3,13 +3,11 @@ import { LegalConsentNotice } from '@/components/LegalConsentNotice'
 import { render, screen } from '@testing-library/react-native'
 import fc from 'fast-check'
 
-// Any number of documents, not only the shipped definition's: a third is what reaches the middle separator.
+// Any number of documents, not only what a bake declares: a third is what reaches the middle separator.
 const documents = { slugs: ['a'] as string[] }
 jest.mock('@/lib/legalDocuments', () => ({
-  get LEGAL_SLUGS() {
-    return documents.slugs
-  },
-  legalTitles: () => Object.fromEntries(documents.slugs.map((slug) => [slug, slug.toUpperCase()])),
+  useLegalDocuments: () =>
+    documents.slugs.map((slug) => ({ key: slug, title: slug.toUpperCase(), discloses_storage: false })),
   legalUrl: (slug: string) => slug,
 }))
 

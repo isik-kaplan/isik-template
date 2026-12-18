@@ -44,7 +44,7 @@ def test_a_version_published_ahead_of_its_date_is_not_in_force_yet(client):
     published(text="Later.", effective_at=timezone.now() + timedelta(days=7))
 
     assert client.get(_current("terms-of-service")).json()["markdown"].strip() == "Now."
-    assert Document.objects.get().current_version().label == "1"
+    assert Document.objects.get(key="terms-of-service").current_version().label == "1"
 
 
 @pytest.mark.django_db
@@ -60,7 +60,7 @@ def test_a_version_whose_date_has_come_is_in_force(client):
 @pytest.mark.django_db
 @pytest.mark.parametrize("key", ["privacy-policy", "no-such-document"])
 def test_a_document_with_nothing_published_is_not_found(client, key):
-    Document.objects.create(key="privacy-policy").new_draft()
+    Document.objects.get_or_create(key="privacy-policy")[0].new_draft()
 
     assert client.get(_current(key)).status_code == 404
 

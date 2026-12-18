@@ -2,10 +2,9 @@ import { LegalConsentNotice } from '@/components'
 
 import { render, screen } from '@testing-library/react-native'
 
-// A bake that chose no documents: nothing to agree to.
+// None declared, or none answered yet: nothing to agree to.
 jest.mock('@/lib/legalDocuments', () => ({
-  LEGAL_SLUGS: [],
-  legalTitles: () => ({}),
+  useLegalDocuments: () => [],
   legalUrl: (slug: string) => slug,
 }))
 

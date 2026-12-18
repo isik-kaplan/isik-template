@@ -1,31 +1,34 @@
+import { useEffect, useState } from 'react'
+
+import { getApi } from '@/lib/api'
 import { webOrigin } from '@/lib/config'
 
-import type { TFunction } from 'i18next'
-import definition from 'web/src/legal/documents.json'
+/** A legal document as the backend declares it, titled in the reader's language. */
+export type LegalDocument = { key: string; title: string; discloses_storage: boolean }
 
-// Its test fails when these titles and documents.json name different documents.
-export function legalTitles(t: TFunction) {
-  return {
-    'terms-of-service': t('termsOfServiceTitle'),
-    'privacy-policy': t('privacyPolicyTitle'),
-  }
+/** EXPO_PUBLIC_LEGAL_DOCUMENTS_ENABLED, the backend's LEGAL_DOCUMENTS__ENABLED; unset, the answer given at
+ *  generation. */
+export function legalDocumentsAreOn(): boolean {
+  return (process.env.EXPO_PUBLIC_LEGAL_DOCUMENTS_ENABLED ?? '{{ "true" if cookiecutter.legal_documents != "none" and cookiecutter.legal_documents_enabled == "on" else "false" }}') === 'true'
 }
 
-export type LegalSlug = keyof ReturnType<typeof legalTitles>
+/** The documents signing up agrees to, as the backend declares them, titled in `language`: none while they are
+ *  switched off, and none until the backend answers. */
+export function useLegalDocuments(language: string): readonly LegalDocument[] {
+  const [documents, setDocuments] = useState<readonly LegalDocument[]>([])
 
-// A named function rather than an arrow: a mutant of this runs at import, and one that crashes the module measures
-// nothing.
-function slugOf(document: { slug: string }): string {
-  return document.slug
+  useEffect(() => {
+    if (!legalDocumentsAreOn()) return
+    // An unreachable backend comes back as a 503 (lib/session's answered), never as a rejection.
+    void getApi()
+      .legalDocuments(language)
+      .then(({ data }) => setDocuments(data ?? []))
+  }, [language])
+
+  return documents
 }
-
-// EXPO_PUBLIC_LEGAL_DOCUMENTS_ENABLED, the backend's LEGAL_DOCUMENTS__ENABLED; unset, the answer given at generation.
-const ENABLED = process.env.EXPO_PUBLIC_LEGAL_DOCUMENTS_ENABLED ?? '{{ "true" if cookiecutter.legal_documents != "none" and cookiecutter.legal_documents_enabled == "on" else "false" }}'
-
-/** The documents signing up agrees to, in display order; maybe none, and none while they are switched off. */
-export const LEGAL_SLUGS = (ENABLED === 'true' ? definition.documents.map(slugOf) : []) as readonly LegalSlug[]
 
 /** Where a legal document lives on the web app. */
-export function legalUrl(slug: LegalSlug): string {
+export function legalUrl(slug: string): string {
   return `${webOrigin()}/docs/legal/${slug}`
 }

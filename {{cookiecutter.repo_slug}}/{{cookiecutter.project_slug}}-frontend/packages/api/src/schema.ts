@@ -382,6 +382,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v0/documents/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every declared document, in the order they are shown, whether or not anything is published yet. */
+        get: operations["documents_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v0/documents/{key}/": {
         parameters: {
             query?: never;
@@ -389,7 +406,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The legal documents as anyone reads them: the version in force, and every published one to download. */
+        /**
+         * @description The legal documents as anyone reads them: which there are, the version in force, and every published one to
+         *     download. One no longer declared is not found, though its versions stay.
+         */
         get: operations["documents_retrieve"];
         put?: never;
         post?: never;
@@ -3508,6 +3528,17 @@ export interface components {
         /** @enum {string} */
         Kind: "personal" | "public";
 {%- endif %}
+{%- if not (cookiecutter.__attachments == "excluded" or (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded")) %}
+        /** @description A declared legal document, titled in the request's language. */
+        LegalDocument: {
+            /** @description The document's slug: terms-of-service. */
+            key: string;
+            /** @description Its name, in the request's language. */
+            title: string;
+            /** @description Whether its page also lists what the site keeps in a browser. */
+            discloses_storage: boolean;
+        };
+{%- endif %}
         /** @description Somebody's account as an account manager sees it: identity read-only, access editable. */
         ManagedUser: {
             /**
@@ -6408,6 +6439,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NextLabel"];
+                };
+            };
+        };
+    };
+    documents_list: {
+        parameters: {
+            query?: {
+                /** @description The language wanted; unset, the request's. */
+                language?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegalDocument"][];
                 };
             };
         };

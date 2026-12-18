@@ -59,6 +59,23 @@ def _a_cache_of_its_own():
 
     with override_settings(CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}):
         yield
+{%- if cookiecutter.legal_documents != "excluded" %}
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _both_legal_documents_declared():
+    """Both documents a bake can choose, whichever it declared: a test of fewer or none declares its own."""
+    from apps.documents import declarations
+    from apps.documents.declarations import LegalDocument
+
+    class Both:
+        TERMS_OF_SERVICE = LegalDocument("terms-of-service", "Terms of Service")
+        PRIVACY_POLICY = LegalDocument("privacy-policy", "Privacy Policy", discloses_storage=True)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(declarations, "LegalDocuments", Both)
+        yield
+{%- endif %}
 
 {%- if cookiecutter.social_login != "excluded" %}
 

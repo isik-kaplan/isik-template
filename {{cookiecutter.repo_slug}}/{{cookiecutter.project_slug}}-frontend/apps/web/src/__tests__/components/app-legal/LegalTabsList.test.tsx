@@ -1,10 +1,10 @@
 import { LegalTabsList } from '@/components/app-legal/LegalTabsList'
 
+import { LEGAL_DOCUMENTS as DOCUMENTS } from '@/__tests__/support/legalDocumentList'
+
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-
-const DOCUMENTS = [{ slug: 'terms-of-service' }, { slug: 'privacy-policy', disclosesStorage: true }] as const
 
 const push = vi.fn()
 let pathname = '/docs/legal/terms-of-service'

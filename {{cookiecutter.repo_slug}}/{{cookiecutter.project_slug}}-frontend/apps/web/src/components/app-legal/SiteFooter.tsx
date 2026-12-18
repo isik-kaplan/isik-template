@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation'
 
 import { useClientTranslation } from '@/i18n/client'
 {%- if cookiecutter.legal_documents != "excluded" %}
-import { type LegalDocument, legalHref, legalTitles } from '@/lib/legalDocuments'
+import { type LegalDocument, legalHref } from '@/lib/legalDocuments'
 {%- endif %}
 import { inTheShell } from '@/lib/shellSurface'
 import { {% if cookiecutter.legal_documents != "excluded" %}STORAGE_DISCLOSURE_ANCHOR, {% endif %}STORAGE_PAGE } from '@/lib/storageDisclosure'
@@ -16,14 +16,13 @@ export function SiteFooter({% if cookiecutter.legal_documents != "excluded" %}{ 
   const { t } = useClientTranslation(['legal'])
   const pathname = usePathname()
 {%- if cookiecutter.legal_documents != "excluded" %}
-  const titles = legalTitles(t)
-  const disclosing = documents.find((document) => document.disclosesStorage)
+  const disclosing = documents.find((document) => document.discloses_storage)
 {%- endif %}
   // The shell fills the window: a footer under it would only scroll the shell away.
   if (inTheShell(pathname)) return null
 {%- if cookiecutter.legal_documents != "excluded" %}
   // The policy carries the list while it's on; otherwise the list's own page, so the line never goes.
-  const disclosure = disclosing ? `${legalHref(disclosing.slug)}#${STORAGE_DISCLOSURE_ANCHOR}` : STORAGE_PAGE
+  const disclosure = disclosing ? `${legalHref(disclosing.key)}#${STORAGE_DISCLOSURE_ANCHOR}` : STORAGE_PAGE
 {%- else %}
   // With no documents, the list's own page carries it.
   const disclosure = STORAGE_PAGE
@@ -35,10 +34,10 @@ export function SiteFooter({% if cookiecutter.legal_documents != "excluded" %}{ 
       {documents.length > 0 && (
         <nav aria-label={t('legal:footerNavLabel')}>
           <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1">
-            {documents.map(({ slug }) => (
-              <li key={slug}>
-                <Link href={legalHref(slug)} className="underline-offset-4 hover:text-foreground hover:underline">
-                  {titles[slug]}
+            {documents.map(({ key, title }) => (
+              <li key={key}>
+                <Link href={legalHref(key)} className="underline-offset-4 hover:text-foreground hover:underline">
+                  {title}
                 </Link>
               </li>
             ))}

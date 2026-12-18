@@ -1,7 +1,7 @@
 import { apiOrigin, authOrigin, webOrigin } from '@/lib/config'
 import { installCrypto } from '@/lib/crypto'
 {% if cookiecutter.legal_documents != "excluded" -%}
-import { LEGAL_SLUGS, legalUrl } from '@/lib/legalDocuments'
+import { legalUrl } from '@/lib/legalDocuments'
 {% endif -%}
 import type { NameRequirement } from '@/lib/nameRequirement'
 import { type NameField, handleLogsIn, offeredNames, offeredValues } from '@/lib/names'
@@ -109,7 +109,8 @@ describe('the origins', () => {
             process.env.EXPO_PUBLIC_API_ORIGIN = `https://api.${domain}`
             expect(webOrigin()).toBe(`https://${domain}`)
             expect(apiOrigin()).toBe(`https://api.${domain}`)
-{% if cookiecutter.legal_documents != "excluded" %}            for (const slug of LEGAL_SLUGS) expect(legalUrl(slug)).toBe(`https://${domain}/docs/legal/${slug}`)
+{% if cookiecutter.legal_documents != "excluded" %}            for (const slug of ['terms-of-service', 'privacy-policy'])
+              expect(legalUrl(slug)).toBe(`https://${domain}/docs/legal/${slug}`)
 {% endif %}          } else {
             delete process.env.EXPO_PUBLIC_AUTH_ORIGIN
             delete process.env.EXPO_PUBLIC_API_ORIGIN

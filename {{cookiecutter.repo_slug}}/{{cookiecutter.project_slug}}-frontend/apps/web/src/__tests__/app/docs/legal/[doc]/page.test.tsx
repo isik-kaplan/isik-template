@@ -1,5 +1,5 @@
+import { LEGAL_DOCUMENTS } from '@/__tests__/support/legalDocumentList'
 import DocumentPage, { generateMetadata } from '@/app/docs/legal/[doc]/page'
-import { LEGAL_DOCUMENTS } from '@/lib/legalDocuments'
 
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -44,7 +44,7 @@ describe('DocumentPage', () => {
     currentDocument.mockReset()
   })
 
-  it.each(LEGAL_DOCUMENTS.map(({ slug }) => slug))(
+  it.each(LEGAL_DOCUMENTS.map(({ key }) => key))(
     'renders the version of %s in force, under its title',
     async (slug) => {
       currentDocument.mockResolvedValue(current({ key: slug }))
@@ -52,7 +52,7 @@ describe('DocumentPage', () => {
       await pageFor(slug)
 
       expect(currentDocument).toHaveBeenCalledWith(slug, 'en')
-      expect(screen.getByRole('heading', { level: 1, name: TITLES[slug] })).toBeTruthy()
+      expect(screen.getByRole('heading', { level: 1, name: TITLES[slug as keyof typeof TITLES] })).toBeTruthy()
       expect(screen.getByRole('heading', { name: 'Heading' })).toBeTruthy()
       expect(screen.getByText('text').tagName).toBe('EM')
       expect(screen.getByRole('article').getAttribute('lang')).toBe('en')
@@ -165,7 +165,7 @@ describe('DocumentPage', () => {
     CONFIG.LEGAL_DOCUMENTS.ENABLED = true
   })
 
-  it('is a 404 for a slug the definition does not name, without asking the API', async () => {
+  it('is a 404 for a slug no document is declared under, without asking the API', async () => {
     for (const doc of ['unknown', 'constructor', '..%2Fsecrets', 'terms-of-service.md']) {
       await expect(DocumentPage({ params: Promise.resolve({ doc }) })).rejects.toThrow('NOT_FOUND')
     }

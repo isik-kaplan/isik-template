@@ -5,7 +5,7 @@ import { LegalConsentNotice } from '@/components/LegalConsentNotice'
 import { NameFields } from '@/components/NameFields'
 
 {% if cookiecutter.legal_documents != "excluded" -%}
-import { LEGAL_SLUGS, legalUrl } from '@/lib/legalDocuments'
+import { legalUrl } from '@/lib/legalDocuments'
 {% endif -%}
 import type { NameField } from '@/lib/names'
 import { themeOf } from '@/theme'
@@ -57,7 +57,7 @@ describe('the legal consent notice', () => {
       fc.asyncProperty(fc.nat(), async (pick) => {
         const opened = jest.spyOn(Linking, 'openURL').mockResolvedValue(true)
         const view = await render(<LegalConsentNotice />)
-        const slug = LEGAL_SLUGS[pick % LEGAL_SLUGS.length]
+        const slug = ['terms-of-service', 'privacy-policy'][pick % 2]
         await fireEvent.press(screen.getByTestId(`legal-link-${slug}`))
         expect(opened).toHaveBeenCalledWith(legalUrl(slug))
         opened.mockRestore()

@@ -10,7 +10,7 @@ import { LegalConsentNotice } from '@/components/app-legal/LegalConsentNotice'
 import { sUseTranslation } from '@/i18n'
 import { siblingOrigin } from '@/lib/hosts'
 {%- if cookiecutter.legal_documents != "excluded" %}
-import { legalDocuments } from '@/lib/legalDocuments'
+import { legalDocuments } from '@/lib/legalDocumentList'
 {%- endif %}
 import { fetchOrigin } from '@/lib/requestOrigin'
 import { visitorFetch } from '@/lib/visitor'
@@ -36,7 +36,7 @@ export default async function CompleteSignupPage() {
     <AuthCard title={t('auth:completeSignupTitle')}>
       <CompleteSignupForm email={data.data.user.email} suggestedUsername={data.data.user.username} />
 {%- if cookiecutter.legal_documents != "excluded" %}
-      <LegalConsentNotice documents={legalDocuments()} />
+      <LegalConsentNotice documents={await legalDocuments()} />
 {%- endif %}
     </AuthCard>
   )

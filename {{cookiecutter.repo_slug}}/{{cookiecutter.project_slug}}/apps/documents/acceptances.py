@@ -4,6 +4,7 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import translation
 
+from apps.documents.declarations import legal_documents
 from apps.documents.models.acceptance import Acceptance
 from apps.documents.models.document import Document
 
@@ -14,8 +15,9 @@ def accept_documents_in_force(user):
     if not settings.LEGAL_DOCUMENTS_ENABLED:
         return
     language = user.language or translation.get_language()
-    # Legal documents alone: a help page is read, not agreed to.
-    for document in Document.objects.filter(kind=Document.Kind.LEGAL):
+    # Declared documents alone, which are legal ones: one taken out is no longer agreed to.
+    declared = [document.slug for document in legal_documents()]
+    for document in Document.objects.filter(key__in=declared):
         version = document.current_version()
         text = version and version.text(language)
         if text is not None:

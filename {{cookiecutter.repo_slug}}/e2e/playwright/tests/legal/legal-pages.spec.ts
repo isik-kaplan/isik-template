@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test'
 
 import { ADMIN, signInToAdmin, signUpAndVerify } from '../helpers'
-import { DOCUMENTS, pathOf, publishDocument } from '../legal'
+import { legalDocuments, pathOf, publishDocument } from '../legal'
 
 
 test('every legal document is one footer click away, and shows its text or says it is missing', async ({ page }) => {
-  for (const { slug } of DOCUMENTS) {
+  const documents = await legalDocuments(page.request)
+  for (const { key: slug } of documents) {
     const path = pathOf(slug)
     await page.goto('/')
     const link = page.getByRole('navigation', { name: 'Legal' }).locator(`a[href="${path}"]`)
@@ -21,19 +22,21 @@ test('every legal document is one footer click away, and shows its text or says 
 })
 
 test("the footer's cookie line leads to the disclosure on the document that carries it", async ({ page }) => {
-  const disclosing = DOCUMENTS.find((document) => document.disclosesStorage)
+  const documents = await legalDocuments(page.request)
+  const disclosing = documents.find((document) => document.discloses_storage)
   test.skip(!disclosing, 'the bake chose no document that carries the disclosure')
 
   await page.goto('/auth/login')
   await page.getByRole('contentinfo').getByRole('link', { name: 'Cookies and storage' }).click()
 
-  await expect(page).toHaveURL(`${pathOf(disclosing!.slug)}#cookies`)
+  await expect(page).toHaveURL(`${pathOf(disclosing!.key)}#cookies`)
   await expect(page.getByRole('region', { name: 'Cookies and storage' })).toBeVisible()
   await expect(page.getByRole('rowheader', { name: 'sessionid' })).toBeVisible()
 })
 
 test('with no documents there are no legal links, but the cookie line still leads to the list', async ({ page }) => {
-  test.skip(DOCUMENTS.length > 0, 'the bake chose documents')
+  const documents = await legalDocuments(page.request)
+  test.skip(documents.length > 0, 'the bake chose documents')
 
   await page.goto('/auth/login')
   await expect(page.getByRole('navigation', { name: 'Legal' })).toHaveCount(0)
@@ -51,8 +54,9 @@ test('a slug no document has is a 404', async ({ page }) => {
 })
 
 test('a version published in the admin is what the page shows, and downloads as Markdown', async ({ page, browser }) => {
-  test.skip(DOCUMENTS.length === 0, 'the bake chose no documents')
-  const [{ slug }] = DOCUMENTS
+  const documents = await legalDocuments(page.request)
+  test.skip(documents.length === 0, 'the bake chose no documents')
+  const [{ key: slug }] = documents
   const path = pathOf(slug)
   const title = `Published ${Date.now()}`
   await publishDocument(browser, slug, title)
@@ -67,12 +71,13 @@ test('a version published in the admin is what the page shows, and downloads as 
 })
 
 test('signing up records which version of each document the new account agreed to', async ({ page, browser }) => {
-  test.skip(DOCUMENTS.length === 0, 'the bake chose no documents')
-  await publishDocument(browser, DOCUMENTS[0].slug, `Agreed ${Date.now()}`)
+  const documents = await legalDocuments(page.request)
+  test.skip(documents.length === 0, 'the bake chose no documents')
+  await publishDocument(browser, documents[0].key, `Agreed ${Date.now()}`)
   const username = `terms-${Date.now()}`
   await page.goto('/auth/signup')
   const notice = page.getByText(/By continuing, you agree to the/)
-  for (const { slug } of DOCUMENTS) {
+  for (const { key: slug } of documents) {
     await expect(notice.locator(`a[href="${pathOf(slug)}"]`)).toBeVisible()
   }
   await signUpAndVerify(page, username, `${username}@example.test`, 'correct-horse-battery-staple')

@@ -18,6 +18,7 @@ from apps.attachments.libraries import {% if cookiecutter.legal_documents != "no
 from apps.common.links import api_path
 from apps.documents.acceptances import accept_documents_in_force
 from apps.documents.attachments_check import legal_documents_have_their_images
+from apps.documents.declarations import legal_document
 from apps.documents.models.document import Document
 from apps.documents.tests.conftest import published, tiptap
 from apps.users.models.user import User
@@ -51,7 +52,7 @@ def _draft(published_first):
     """A draft version, after a published one or as the document's first."""
     if published_first:
         return published().new_draft()
-    return Document.objects.create(key="terms-of-service").new_draft()
+    return Document.objects.get_or_create(key="terms-of-service")[0].new_draft()
 
 
 # Markdown the schema can't hold, pinned: a link definition alone is one draw in many.
@@ -129,6 +130,17 @@ def test_a_draft_starts_from_the_version_asked_or_is_refused(writer, source, eff
         transaction.set_rollback(True)
 
 
+@example(document="terms-of-service")
+@example(document="no-such-document")
+@given(document=st.from_regex(r"[a-z][a-z0-9-]{0,30}", fullmatch=True))
+def test_a_draft_is_started_of_a_declared_document_alone(writer, document):
+    with transaction.atomic():
+        response = writer.post(VERSIONS, {"document": document}, content_type="application/json")
+
+        assert response.status_code == (201 if legal_document(document) else 400)
+        transaction.set_rollback(True)
+
+
 @example(label="2")
 @example(label="1")
 @given(label=st.text(max_size=70))
@@ -142,7 +154,7 @@ def test_a_draft_labelled_by_hand_is_saved_as_given_or_refused(writer, label):
         assert response.status_code in (201, 400)
         if response.status_code == 201:
             assert response.json()["label"] == label.strip()
-            assert Document.objects.get().version_scheme().sort_key(label.strip()) > 1
+            assert Document.objects.get(key="terms-of-service").version_scheme().sort_key(label.strip()) > 1
         transaction.set_rollback(True)
 
 
@@ -185,7 +197,7 @@ def test_a_versions_change_reaches_a_draft_of_its_own_document_alone(writer, fro
 )
 def test_the_next_label_is_the_one_an_unlabelled_draft_then_takes(writer, document, steps):
     with transaction.atomic():
-        terms = Document.objects.create(key="terms-of-service")
+        terms = Document.objects.get_or_create(key="terms-of-service")[0]
         highest = 0
         # Hand labels with gaps between them: the next one follows the highest, not the count.
         for step in steps:
@@ -281,7 +293,7 @@ def test_an_image_is_seen_by_anyone_once_published_and_by_staff_before(writer, s
             api_path("attachments:attachments-list"),
             {"file": upload, "libraries": [MAIN.key], "field": "documents.DocumentText.body"},
         ).json()["id"]
-        version = Document.objects.create(key="terms-of-service").new_draft()
+        version = Document.objects.get_or_create(key="terms-of-service")[0].new_draft()
         image = {"type": "image", "attrs": {"src": None, "attachment": attachment}}
         version.texts.create(language="en", body={"format": "tiptap", "doc": {"type": "doc", "content": [image]}})
         if shown_by == "published":

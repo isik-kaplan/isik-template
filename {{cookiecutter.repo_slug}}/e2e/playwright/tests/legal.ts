@@ -1,5 +1,5 @@
 {% if cookiecutter.legal_documents != "excluded" -%}
-import { type Browser, expect } from '@playwright/test'
+import { type APIRequestContext, type Browser, expect } from '@playwright/test'
 {% endif -%}
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -13,10 +13,13 @@ const LEGAL = '/legal'
 
 {%- if cookiecutter.legal_documents != "excluded" %}
 
-// What the bake chose, maybe nothing; each lives at /docs/legal/<slug>.
-export const DOCUMENTS: { slug: string; disclosesStorage?: boolean }[] = JSON.parse(
-  readFileSync(join(LEGAL, 'documents.json'), 'utf8')
-).documents
+export type LegalDocument = { key: string; title: string; discloses_storage: boolean }
+
+/** What the backend declares, maybe nothing, and nothing while they are off; each lives at /docs/legal/<slug>. */
+export async function legalDocuments(request: APIRequestContext): Promise<LegalDocument[]> {
+  const response = await request.get('http://api.{{ cookiecutter.domain }}/v0/documents/')
+  return response.ok() ? await response.json() : []
+}
 
 export const pathOf = (slug: string) => `/docs/legal/${slug}`
 {%- endif %}
@@ -31,8 +34,9 @@ export const STORAGE_ITEMS: { name: string; kind: 'cookie' | 'localStorage' }[] 
 export async function publishDocument(browser: Browser, slug: string, text: string): Promise<void> {
   const admin = await signInToAdmin(browser)
   await admin.goto(`${ADMIN}/documents`)
-  // A panel per document, in documents.json's order.
-  const panel = admin.getByRole('main').getByRole('region').nth(DOCUMENTS.findIndex((document) => document.slug === slug))
+  // A panel per document, in the order they are declared.
+  const documents = await legalDocuments(admin.request)
+  const panel = admin.getByRole('main').getByRole('region').nth(documents.findIndex((document) => document.key === slug))
   await panel.getByRole('button', { name: 'New draft' }).click()
   // Numbered versions: the draft takes the next label, so only the dialog's own button is left to press.
   await admin.getByRole('dialog').getByRole('button', { name: 'Start draft' }).click()

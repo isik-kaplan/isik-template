@@ -24,11 +24,11 @@ def test_either_switch_on_its_own_is_fine(settings):
         assert legal_documents_have_their_images(None) == []
 
 
-def test_ready_registers_the_check(monkeypatch):
+def test_ready_registers_the_check_and_the_rows_written_after_migrating(monkeypatch):
     """Run again here: the run at startup happened before any test could change what it does."""
     imported = []
     monkeypatch.setattr("apps.documents.apps.import_module", imported.append)
 
     apps.get_app_config("documents").ready()
 
-    assert imported == ["apps.documents.attachments_check"]
+    assert imported == ["apps.documents.attachments_check", "apps.documents.receivers"]

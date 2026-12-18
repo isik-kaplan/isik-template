@@ -4,7 +4,7 @@ import Link from 'next/link'
 
 import { useClientTranslation } from '@/i18n/client'
 import { useLanguage } from '@/lib/LanguageContext'
-import { type LegalDocument, type LegalSlug, legalHref, legalTitles } from '@/lib/legalDocuments'
+import { type LegalDocument, legalHref } from '@/lib/legalDocuments'
 
 // A placeholder for the list, so the links go where the translation puts it.
 const LIST = '\u0000'
@@ -15,10 +15,10 @@ export function LegalConsentNotice({ documents }: { documents: readonly LegalDoc
   const { t } = useClientTranslation(['legal'])
   const language = useLanguage()
   if (documents.length === 0) return null
-  const titles = legalTitles(t)
+  const titles = new Map(documents.map(({ key, title }) => [key, title]))
   const [before, after] = t('legal:consentNotice', { documents: LIST }).split(LIST)
   // A conjunction ("A, B and C") is ListFormat's default.
-  const parts = new Intl.ListFormat(language).formatToParts(documents.map(({ slug }) => slug))
+  const parts = new Intl.ListFormat(language).formatToParts(documents.map(({ key }) => key))
 
   return (
     <p className="text-muted-foreground text-center text-xs">
@@ -28,11 +28,11 @@ export function LegalConsentNotice({ documents }: { documents: readonly LegalDoc
           // A new tab, so reading the terms does not throw away a half-filled signup form.
           <Link
             key={index}
-            href={legalHref(part.value as LegalSlug)}
+            href={legalHref(part.value)}
             target="_blank"
             className="text-primary underline underline-offset-4"
           >
-            {titles[part.value as LegalSlug]}
+            {titles.get(part.value)}
             <span className="sr-only"> {t('legal:opensInNewTab')}</span>
           </Link>
         ) : (

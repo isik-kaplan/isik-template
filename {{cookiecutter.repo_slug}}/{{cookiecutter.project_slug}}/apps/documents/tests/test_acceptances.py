@@ -114,7 +114,7 @@ def test_a_social_signup_finished_on_the_signup_form_keeps_what_the_form_chose()
 
 @pytest.mark.django_db
 def test_a_signup_agrees_to_nothing_while_nothing_is_published(client):
-    Document.objects.create(key="terms-of-service").new_draft()
+    Document.objects.get_or_create(key="terms-of-service")[0].new_draft()
 
     for user in (_sign_up(client, "jane"), _adapter_sign_up("sam")):
         assert _agreed(user) == []

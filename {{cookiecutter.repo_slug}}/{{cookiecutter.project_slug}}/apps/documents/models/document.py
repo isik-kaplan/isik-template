@@ -9,7 +9,7 @@ class Document(bases.AbstractDocument):
     """A document edited in the admin and read by anyone. Its kind decides who writes it and what it is for."""
 
     class Kind(models.TextChoices):
-        # What signing up agrees to, keyed by its slug in web/src/legal/documents.json; writing one takes
+        # What signing up agrees to, keyed by its slug in apps/documents/declarations.py; writing one takes
         # documents:manage:legal. A kind added later gets a permission of its own.
         LEGAL = "legal", _("Legal")
 

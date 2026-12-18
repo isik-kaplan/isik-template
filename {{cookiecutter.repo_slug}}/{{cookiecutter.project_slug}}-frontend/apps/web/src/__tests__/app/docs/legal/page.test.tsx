@@ -1,4 +1,5 @@
 import LegalIndexPage from '@/app/docs/legal/page'
+import { legalDocuments } from '@/lib/legalDocumentList'
 
 import { describe, expect, it, vi } from 'vitest'
 
@@ -14,16 +15,12 @@ vi.mock('next/navigation', () => ({
 }))
 
 describe('LegalIndexPage', () => {
-  it('sends a bare /docs/legal to the first document', () => {
-    expect(() => LegalIndexPage()).toThrow('REDIRECT:/docs/legal/terms-of-service')
+  it('sends a bare /docs/legal to the first document', async () => {
+    await expect(LegalIndexPage()).rejects.toThrow('REDIRECT:/docs/legal/terms-of-service')
   })
 
-  it('is not found when the bake chose no documents', async () => {
-    vi.resetModules()
-    vi.doMock('@/legal/documents.json', () => ({ default: { documents: [] } }))
-    const { default: Page } = await import('@/app/docs/legal/page')
-
-    expect(() => Page()).toThrow('NOT_FOUND')
-    vi.doUnmock('@/legal/documents.json')
+  it('is not found when no document is declared', async () => {
+    vi.mocked(legalDocuments).mockResolvedValueOnce([])
+    await expect(LegalIndexPage()).rejects.toThrow('NOT_FOUND')
   })
 })

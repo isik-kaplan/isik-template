@@ -513,8 +513,9 @@ left the attachments out too: no uploads, no rich-text editor, and no `attachmen
 {%- endif %}
 {%- else %}
 
-The bake asks which legal documents signup agrees to and where each lives on the domain, and writes them to
-`apps/web/src/legal/documents.json`. Their text lives in the database (isik's documents app, owned here as
+The bake asks which legal documents signup agrees to and declares them in `apps/documents/declarations.py`, one
+`LegalDocument` each with its slug and title; each gets a row after `migrate`, and the web and mobile apps list them from
+`GET /v0/documents/`, titled in the reader's language. Their text lives in the database (isik's documents app, owned here as
 `apps.documents`): numbered versions per document, a draft until published and frozen after, one rich text per language in
 the Tiptap editor's own JSON, checked against the schema `apps/web/scripts/tiptap-schema.ts` writes from the editor's
 extensions. Staff read them in the admin's **Legal documents**; `documents:manage:legal` drafts, publishes (optionally

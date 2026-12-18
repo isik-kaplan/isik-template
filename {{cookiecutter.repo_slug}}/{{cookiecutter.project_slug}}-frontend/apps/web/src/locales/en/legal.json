@@ -3,9 +3,6 @@
   "backHome": "Back to home",
 {%- endraw %}{% if cookiecutter.legal_documents != "excluded" %}{% raw %}
 
-  "termsOfServiceTitle": "Terms of Service",
-  "privacyPolicyTitle": "Privacy Policy",
-
   "documentsNavLabel": "Legal documents",
   "missingTitle": "This document hasn't been added yet",
   "missingBody": "Its text will appear here once it has been published.",

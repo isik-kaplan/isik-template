@@ -50,8 +50,6 @@
 {% endraw %}{% if cookiecutter.legal_documents != "excluded" %}{% raw %}  "legalConsentNotice": "By continuing, you agree to the {{documents}}.",
   "legalListSeparator": ", ",
   "legalListFinalSeparator": " and ",
-  "termsOfServiceTitle": "Terms of Service",
-  "privacyPolicyTitle": "Privacy Policy",
 
 {% endraw %}{% endif %}{% raw %}  "homeHeading": "You're logged in",
   "homeHeadingWithEmail": "You're logged in as {{email}}",

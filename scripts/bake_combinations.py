@@ -93,7 +93,7 @@ AXES = [
         ("terms-and-privacy", "terms", "privacy", "none", "excluded"),
         "code",
         {"terms-and-privacy": "some", "terms": "some", "privacy": "some"},
-        "none drops the legal library; excluded drops apps/documents; which ones is documents.json alone",
+        "none drops the legal library; excluded drops apps/documents; which ones is declarations.py alone",
     ),
     Axis("legal_documents_enabled", ("on", "off"), "default", why="LEGAL_DOCUMENTS__ENABLED's default"),
     Axis(

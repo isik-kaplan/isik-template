@@ -29,7 +29,7 @@ import {
 } from './access'
 import { type AdminPath } from './adminPaths'
 {%- if cookiecutter.legal_documents != "excluded" %}
-import { legalDocuments } from './legalDocuments'
+import { legalDocumentsAreOn } from './legalDocuments'
 {%- endif %}
 
 type Me = ApiType<'User'>
@@ -74,9 +74,9 @@ export function adminSections(me: Me): AdminSection[] {
     maySeeEveryToken(me) && { href: '/tokens', labelKey: 'auth:adminTokens', group: 'access' },
 {%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
-    // Legal documents only where the bake chose some and they're on: with none there is nothing to write.
+    // Legal documents only while they're on: a bake that chose none has them off, with nothing to write.
     maySeeDocuments(me) &&
-      legalDocuments().length > 0 && { href: '/documents', labelKey: 'auth:adminDocuments', group: 'content' },
+      legalDocumentsAreOn() && { href: '/documents', labelKey: 'auth:adminDocuments', group: 'content' },
 {%- endif %}
 {%- if cookiecutter.__attachments != "excluded" %}
     maySeeAttachments(me) && { href: '/attachments', labelKey: 'auth:adminAttachments', group: 'content' },

@@ -23,17 +23,13 @@ const on = (value: string | undefined, generated: boolean) => (value === undefin
 
 describe('the switches a build sets', () => {
 {%- if cookiecutter.legal_documents != "excluded" %}
-  it('lists the legal documents only while they are on', () => {
+  it('asks for the legal documents only while they are on', () => {
     fc.assert(
       fc.property(SETTINGS, (value) => {
-        const slugs = withSwitch(
-          'EXPO_PUBLIC_LEGAL_DOCUMENTS_ENABLED',
-          value,
-          // eslint-disable-next-line @typescript-eslint/no-require-imports
-          () => (require('@/lib/legalDocuments') as typeof import('@/lib/legalDocuments')).LEGAL_SLUGS
+        const isOn = withSwitch('EXPO_PUBLIC_LEGAL_DOCUMENTS_ENABLED', value, () =>
+          (jest.requireActual('@/lib/legalDocuments') as typeof import('@/lib/legalDocuments')).legalDocumentsAreOn()
         )
-        // The documents themselves are mocked to some, whatever the bake chose.
-        expect(slugs.length > 0).toBe(on(value, {{ "true" if cookiecutter.legal_documents != "none" and cookiecutter.legal_documents_enabled == "on" else "false" }}))
+        expect(isOn).toBe(on(value, {{ "true" if cookiecutter.legal_documents != "none" and cookiecutter.legal_documents_enabled == "on" else "false" }}))
       })
     )
   })

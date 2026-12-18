@@ -20,7 +20,7 @@ import { mayDeletePerson, mayGrantFeatures, {% if cookiecutter.impersonation != 
 import { siblingOrigin } from '@/lib/hosts'
 {%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
-import { isLegalSlug, legalTitles } from '@/lib/legalDocuments'
+import { legalDocuments } from '@/lib/legalDocumentList'
 {%- endif %}
 import { personLabel } from '@/lib/names'
 {%- if cookiecutter.impersonation != "excluded" %}
@@ -51,7 +51,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
     : []
 {%- if cookiecutter.legal_documents != "excluded" %}
   const { t, i18n } = await sUseTranslation(['auth', 'legal'])
-  const titles = legalTitles(t)
+  const titles = new Map((await legalDocuments()).map(({ key, title }) => [key, title]))
 {%- else %}
   const { t, i18n } = await sUseTranslation(['auth'])
 {%- endif %}
@@ -123,7 +123,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
               {person.acceptances.map((acceptance) => (
                 <li key={`${acceptance.document}-${acceptance.label}`}>
                   {t('auth:peopleTermsAcceptance', {
-                    document: isLegalSlug(acceptance.document) ? titles[acceptance.document] : acceptance.document,
+                    document: titles.get(acceptance.document) ?? acceptance.document,
                     label: acceptance.label,
                     language: acceptance.language,
                     when: acceptance.accepted_at,

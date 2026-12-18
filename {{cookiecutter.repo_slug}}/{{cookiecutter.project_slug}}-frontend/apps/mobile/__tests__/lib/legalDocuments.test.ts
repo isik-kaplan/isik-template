@@ -1,47 +1,64 @@
-import { LEGAL_SLUGS, legalTitles, legalUrl } from '@/lib/legalDocuments'
+import { legalDocumentsAreOn, legalUrl, useLegalDocuments } from '@/lib/legalDocuments'
 
-import type { TFunction } from 'i18next'
-import definition from 'web/src/legal/documents.json'
+import { renderHook, waitFor } from '@testing-library/react-native'
 
+jest.unmock('@/lib/legalDocuments')
+
+const mockLegalDocuments = jest.fn()
+jest.mock('@/lib/api', () => ({ getApi: () => ({ legalDocuments: mockLegalDocuments }) }))
+
+const DOCUMENTS = [{ key: 'terms-of-service', title: 'Terms of Service', discloses_storage: false }]
 const GENERATED_ON = {{ 'true' if cookiecutter.legal_documents != 'none' and cookiecutter.legal_documents_enabled == 'on' else 'false' }}
-
-const echoKeys = ((key: string) => key) as unknown as TFunction
+const BEFORE = process.env.EXPO_PUBLIC_LEGAL_DOCUMENTS_ENABLED
 
 describe('legalDocuments', () => {
-  it("lists the web app's documents, in its order", () => {
-    expect(LEGAL_SLUGS).toEqual(definition.documents.map(({ slug }) => slug))
+  beforeEach(() => {
+    mockLegalDocuments.mockReset()
+    process.env.EXPO_PUBLIC_LEGAL_DOCUMENTS_ENABLED = 'true'
+  })
+  afterAll(() => {
+    process.env.EXPO_PUBLIC_LEGAL_DOCUMENTS_ENABLED = BEFORE
   })
 
-  it('titles exactly the documents the definition names', () => {
-    expect(legalTitles(echoKeys)).toEqual({
-      'terms-of-service': 'termsOfServiceTitle',
-      'privacy-policy': 'privacyPolicyTitle',
+  it("lists the backend's documents in the language asked for, once they arrive", async () => {
+    mockLegalDocuments.mockResolvedValue({ data: DOCUMENTS })
+    const { result } = await renderHook(() => useLegalDocuments('tr'))
+
+    await waitFor(() => expect(result.current).toEqual(DOCUMENTS))
+    expect(mockLegalDocuments).toHaveBeenCalledWith('tr')
+  })
+
+  it('lists none when the backend gives no answer', async () => {
+    mockLegalDocuments.mockResolvedValue({ data: undefined })
+    const { result } = await renderHook(() => useLegalDocuments('en'))
+
+    await waitFor(() => expect(mockLegalDocuments).toHaveBeenCalled())
+    expect(result.current).toEqual([])
+  })
+
+  it('asks again, in the new language, when the language changes', async () => {
+    mockLegalDocuments.mockResolvedValue({ data: DOCUMENTS })
+    const { rerender } = await renderHook(({ language }) => useLegalDocuments(language), {
+      initialProps: { language: 'en' },
     })
-    expect(Object.keys(legalTitles(echoKeys)).sort()).toEqual([...LEGAL_SLUGS].sort())
+    await rerender({ language: 'tr' })
+
+    await waitFor(() => expect(mockLegalDocuments.mock.calls).toEqual([['en'], ['tr']]))
+  })
+
+  it('asks nothing while EXPO_PUBLIC_LEGAL_DOCUMENTS_ENABLED is off, and follows the generated answer while unset', async () => {
+    process.env.EXPO_PUBLIC_LEGAL_DOCUMENTS_ENABLED = 'false'
+    const { result } = await renderHook(() => useLegalDocuments('en'))
+
+    expect(result.current).toEqual([])
+    expect(mockLegalDocuments).not.toHaveBeenCalled()
+    expect(legalDocumentsAreOn()).toBe(false)
+    delete process.env.EXPO_PUBLIC_LEGAL_DOCUMENTS_ENABLED
+    expect(legalDocumentsAreOn()).toBe(GENERATED_ON)
   })
 
   it("points at the document's page on the web app", () => {
     process.env.EXPO_PUBLIC_AUTH_ORIGIN = 'http://auth.example.test'
     expect(legalUrl('terms-of-service')).toBe('http://example.test/docs/legal/terms-of-service')
-  })
-
-  it('lists none while EXPO_PUBLIC_LEGAL_DOCUMENTS_ENABLED is off, and the answer given at generation while unset', () => {
-    const slugs = (enabled: string | undefined) => {
-      const before = process.env.EXPO_PUBLIC_LEGAL_DOCUMENTS_ENABLED
-      if (enabled === undefined) delete process.env.EXPO_PUBLIC_LEGAL_DOCUMENTS_ENABLED
-      else process.env.EXPO_PUBLIC_LEGAL_DOCUMENTS_ENABLED = enabled
-      let found: readonly string[] = []
-      jest.isolateModules(() => {
-        // eslint-disable-next-line @typescript-eslint/no-require-imports
-        found = (require('@/lib/legalDocuments') as typeof import('@/lib/legalDocuments')).LEGAL_SLUGS
-      })
-      process.env.EXPO_PUBLIC_LEGAL_DOCUMENTS_ENABLED = before
-      return found
-    }
-
-    expect(slugs('false')).toEqual([])
-    expect(slugs('true')).toEqual(definition.documents.map(({ slug }) => slug))
-    // Unset, whatever this project was generated with.
-    expect(slugs(undefined)).toEqual(GENERATED_ON ? definition.documents.map(({ slug }) => slug) : [])
   })
 })

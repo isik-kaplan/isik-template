@@ -20,10 +20,13 @@ import { Editor } from '@/components/app/Editor'
 import { SelectFilter } from '@/components/app/Filters/SelectFilter'
 import { Drawer, DrawerContent } from '@/components/base/drawer'
 
+{% if cookiecutter.legal_documents != "excluded" -%}
+import { LEGAL_DOCUMENTS } from '@/__tests__/support/legalDocumentList'
+{% endif -%}
 import { i18next, useClientTranslation } from '@/i18n/client'
 import { LanguageProvider } from '@/lib/LanguageContext'
 {%- if cookiecutter.legal_documents != "excluded" %}
-import { LEGAL_DOCUMENTS, legalHref } from '@/lib/legalDocuments'
+import { legalHref } from '@/lib/legalDocuments'
 {%- endif %}
 import { profileSections } from '@/lib/profileSections'
 
@@ -197,7 +200,7 @@ describe("the profile's sections", () => {
 {%- if cookiecutter.legal_documents != "excluded" %}
 
 describe('the legal tabs', () => {
-  test.prop([fc.option(fc.constantFrom(...LEGAL_DOCUMENTS.map(({ slug }) => slug)), { nil: null }), fc.nat()])(
+  test.prop([fc.option(fc.constantFrom(...LEGAL_DOCUMENTS.map(({ key }) => key)), { nil: null }), fc.nat()])(
     'mark the document shown, none off a document, and go to the one chosen',
     async (here, pick) => {
       freshDom()
@@ -206,7 +209,7 @@ describe('the legal tabs', () => {
       render(<LegalTabsList documents={LEGAL_DOCUMENTS} />)
       const tabs = screen.getAllByRole('tab')
       expect(tabs.filter((tab) => tab.getAttribute('aria-selected') === 'true').length).toBe(here ? 1 : 0)
-      const chosen = LEGAL_DOCUMENTS[pick % LEGAL_DOCUMENTS.length].slug
+      const chosen = LEGAL_DOCUMENTS[pick % LEGAL_DOCUMENTS.length].key
       fireEvent.click(tabs[pick % tabs.length])
       await settle()
       if (chosen !== here) expect(navigation.push).toHaveBeenCalledWith(legalHref(chosen))

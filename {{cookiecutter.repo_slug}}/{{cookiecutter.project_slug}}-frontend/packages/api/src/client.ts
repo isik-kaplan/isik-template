@@ -359,6 +359,10 @@ export class Api {
   }
 {%- if cookiecutter.legal_documents != "excluded" %}
 
+  async legalDocuments(language?: string) {
+    return this.client.GET('/v0/documents/', { params: { query: { language } } })
+  }
+
   async currentDocument(key: string, language?: string) {
     return this.client.GET('/v0/documents/{key}/', { params: { path: { key }, query: { language } } })
   }

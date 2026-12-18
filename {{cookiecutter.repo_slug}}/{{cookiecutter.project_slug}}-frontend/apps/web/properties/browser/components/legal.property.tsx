@@ -10,7 +10,7 @@ import { languages } from '@/i18n/config'
 
 import { freshDom } from '../../support/dom'
 {%- if cookiecutter.legal_documents != "excluded" %}
-import { calls, navigation, toast } from '../../support/requests'
+import { NOT_FOUND, calls, navigation, toast } from '../../support/requests'
 {%- endif %}
 import { test } from '@fast-check/vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
@@ -415,11 +415,11 @@ describe('a project with no legal documents', () => {
     'shows no consent line, no legal links and no /docs/legal, but the cookie line',
     async () => {
       freshDom()
-      vi.resetModules()
-      vi.doMock('@/legal/documents.json', () => ({ default: { documents: [] } }))
       const { LegalConsentNotice } = await import('@/components/app-legal/LegalConsentNotice')
       const { SiteFooter } = await import('@/components/app-legal/SiteFooter')
       const { default: LegalIndexPage } = await import('@/app/docs/legal/page')
+      const { legalDocuments } = await import('@/lib/legalDocumentList')
+      vi.mocked(legalDocuments).mockResolvedValueOnce([])
 
       const { container } = render(
         <>
@@ -433,8 +433,7 @@ describe('a project with no legal documents', () => {
       expect(Array.from(container.querySelectorAll('a')).map((link) => link.getAttribute('href'))).toEqual([
         '/docs/storage',
       ])
-      expect(() => LegalIndexPage()).toThrow()
-      vi.doUnmock('@/legal/documents.json')
+      await expect(LegalIndexPage()).rejects.toThrow(NOT_FOUND)
     }
   )
 })

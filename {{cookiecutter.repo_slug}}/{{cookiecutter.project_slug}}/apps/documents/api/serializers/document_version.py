@@ -7,6 +7,7 @@ from rest_framework import serializers
 
 from apps.common.api.serializers import BaseModelSerializer
 from apps.documents.api.serializers.document_version_text import DocumentVersionTextSerializer
+from apps.documents.declarations import legal_document
 from apps.documents.models.document import Document
 from apps.documents.models.document_version import DocumentVersion
 
@@ -44,6 +45,11 @@ class DocumentVersionSerializer(BaseModelSerializer):
             "updated_at",
         ]
         read_only_fields = ["status"]
+
+    def validate_document(self, key):
+        if legal_document(key) is None:
+            raise serializers.ValidationError(_("No document of that slug is declared."))
+        return key
 
     def validate(self, attrs):
         attrs = super().validate(attrs)

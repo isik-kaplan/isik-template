@@ -1,11 +1,12 @@
-{
-  "documents": [
-    {
-      "slug": "terms-of-service"
-    },
-    {
-      "slug": "privacy-policy",
-      "disclosesStorage": true
-    }
-  ]
-}
+[
+  {
+    "key": "terms-of-service",
+    "title": "Terms of Service",
+    "discloses_storage": false
+  },
+  {
+    "key": "privacy-policy",
+    "title": "Privacy Policy",
+    "discloses_storage": true
+  }
+]

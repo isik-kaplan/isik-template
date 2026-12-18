@@ -3,8 +3,8 @@ import fc from 'fast-check'
 import { afterEach, beforeEach, vi } from 'vitest'
 
 {% if cookiecutter.legal_documents != "excluded" -%}
-// Whatever documents the bake chose; a test of fewer, none or a moved one mocks @/legal/documents.json itself.
-vi.mock('@/legal/documents.json', async () => await import('@/__tests__/support/legalDocuments.json'))
+// The backend's list, which needs a request; a test of fewer, none or a failed answer sets its own.
+vi.mock('@/lib/legalDocumentList', async () => (await import('@/__tests__/support/legalDocumentList')).standIn())
 
 {% endif -%}
 // next/font is compiled by Next, never run, so every test stands in for the fonts it would build.
@@ -23,7 +23,7 @@ process.env.{{ cookiecutter.config_prefix }}__SOCIAL_LOGIN__ENABLED = 'true'
 {% endif -%}
 // Every feature switch on, whatever the environment holds, as the backend's tests have them: a project generated with
 // one off still has its code, which these properties reach - legal documents too where the bake chose none, since
-// documents.json takes them later and the tests bring their own. A test of one off mocks the config.
+// a document can be declared later and the tests bring their own. A test of one off mocks the config.
 {% if cookiecutter.legal_documents != "excluded" -%}
 process.env.{{ cookiecutter.config_prefix }}__LEGAL_DOCUMENTS__ENABLED = 'true'
 {% endif -%}

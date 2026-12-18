@@ -12,7 +12,7 @@ import { sUseTranslation } from '@/i18n'
 import { languages } from '@/i18n/config'
 import { mayManageDocuments, maySeeDocuments } from '@/lib/access'
 import { siblingOrigin } from '@/lib/hosts'
-import { isLegalSlug, legalDocumentsAreOn, legalTitles } from '@/lib/legalDocuments'
+import { legalDocument } from '@/lib/legalDocumentList'
 import { requestOrigin } from '@/lib/requestOrigin'
 import { serverApi } from '@/lib/serverApi'
 
@@ -26,20 +26,22 @@ export default async function DocumentVersionPage({ params }: { params: Promise<
   if (!me || !maySeeDocuments(me)) notFound()
   const response = await api.documentVersion(id)
   const version = response.data
-  if (!version || !legalDocumentsAreOn() || !isLegalSlug(version.document)) notFound()
+  // One no longer declared, or switched off, has no page here either.
+  const document = version && (await legalDocument(version.document))
+  if (!version || !document) notFound()
   // Each with its own ETag, so a save is refused when somebody else saved since.
   const reads = await Promise.all(version.texts.map(({ id: textId }) => api.documentText(textId)))
   // A text that could not be read would open as empty, and saving it would make a second one: no page instead.
   if (reads.some((read) => !read.data)) notFound()
   const texts = reads.map((read) => ({ text: read.data!, etag: etagOf(read.response) }))
-  const { t } = await sUseTranslation(['auth', 'legal'])
+  const { t } = await sUseTranslation(['auth'])
 
   const back = { href: '/documents', label: t('auth:documentsBack') }
   // This version's own address on the site, which keeps showing it after a later one comes into force.
   const published = `${siblingOrigin(requestOrigin(await headers()), null)}/docs/legal/${version.document}/v${version.label}`
   return (
     <AdminPage
-      title={`${legalTitles(t)[version.document]} · ${t('auth:documentsVersionLabel', { label: version.label })}`}
+      title={`${document.title} · ${t('auth:documentsVersionLabel', { label: version.label })}`}
       back={back}
       actions={
         version.status === 'published' && (

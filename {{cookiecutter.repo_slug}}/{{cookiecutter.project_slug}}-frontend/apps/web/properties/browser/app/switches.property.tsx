@@ -12,6 +12,9 @@ import { ProfileHeading } from '@/components/app-auth/ProfileHeading'
 import { SiteFooter } from '@/components/app-legal/SiteFooter'
 import { SettingsRow } from '@/components/app/SettingsPanel'
 
+{% if documents -%}
+import { LEGAL_DOCUMENTS } from '@/__tests__/support/legalDocumentList'
+{% endif -%}
 {% if cookiecutter.phone != "excluded" -%}
 import { phoneRequirement } from '@/config/phone'
 {% endif -%}
@@ -19,7 +22,7 @@ import { phoneRequirement } from '@/config/phone'
 import { CONFIG } from '@/config/public'
 {% endif -%}
 {% if documents -%}
-import { LEGAL_DOCUMENTS, legalDocuments } from '@/lib/legalDocuments'
+import { legalDocumentsAreOn } from '@/lib/legalDocuments'
 {% endif -%}
 import { PENDING_ACT_LIFETIME_MS, proveHere, takePendingAct, useResumableAct } from '@/lib/pendingAct'
 
@@ -91,7 +94,7 @@ describe('the switches', () => {
 {%- if documents %}
   test.prop([fc.boolean()])('offer the legal documents only while they are on', (on) => {
     switched('LEGAL_DOCUMENTS', on)
-    expect(legalDocuments()).toEqual(on ? LEGAL_DOCUMENTS : [])
+    expect(legalDocumentsAreOn()).toBe(on)
     delete overrides.LEGAL_DOCUMENTS
   })
 {%- endif %}
@@ -242,7 +245,7 @@ describe('a legal document at a version', () => {
     requestHeaders.value = new Headers({ host: 'test-project.test' })
     const { default: DocumentVersionPage } = await import('@/app/docs/legal/[doc]/[version]/page')
     await expect(
-      DocumentVersionPage({ params: Promise.resolve({ doc: LEGAL_DOCUMENTS[0].slug, version }) })
+      DocumentVersionPage({ params: Promise.resolve({ doc: LEGAL_DOCUMENTS[0].key, version }) })
     ).rejects.toThrow('NEXT_NOT_FOUND')
     delete overrides.LEGAL_DOCUMENTS
   })
@@ -288,7 +291,7 @@ describe('a legal document at a version', () => {
       freshDom()
       requestHeaders.value = new Headers({ host: 'test-project.test' })
       const { default: DocumentVersionPage } = await import('@/app/docs/legal/[doc]/[version]/page')
-      const doc = LEGAL_DOCUMENTS[0].slug
+      const doc = LEGAL_DOCUMENTS[0].key
       const label = labelled(version)
       let shown = true
       try {
@@ -465,7 +468,7 @@ describe('the pieces a page opens', () => {
     freshDom()
     const version = {
       id: 'v1',
-      document: LEGAL_DOCUMENTS[0].slug,
+      document: LEGAL_DOCUMENTS[0].key,
       label: '1',
       requires_reacceptance: true,
       status: 'draft',

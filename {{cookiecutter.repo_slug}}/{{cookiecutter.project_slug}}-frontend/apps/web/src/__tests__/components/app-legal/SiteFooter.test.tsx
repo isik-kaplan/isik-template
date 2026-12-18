@@ -1,10 +1,10 @@
 import { SiteFooter } from '@/components/app-legal/SiteFooter'
 
 {% if cookiecutter.legal_documents != "excluded" -%}
+import { LEGAL_DOCUMENTS as DOCUMENTS } from '@/__tests__/support/legalDocumentList'
+
 import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-
-const DOCUMENTS = [{ slug: 'terms-of-service' }, { slug: 'privacy-policy', disclosesStorage: true }] as const
 {%- else -%}
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
@@ -75,7 +75,7 @@ describe('SiteFooter', () => {
   })
 
   it('points the cookie line at its own page when no document carries the disclosure', () => {
-    render(<SiteFooter documents={[{ slug: 'terms-of-service' }]} />)
+    render(<SiteFooter documents={[DOCUMENTS[0]]} />)
 
     expect(screen.getByText(/This site uses only the cookies/)).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Cookies and storage' }).getAttribute('href')).toBe('/docs/storage')

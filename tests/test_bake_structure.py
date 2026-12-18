@@ -729,7 +729,7 @@ def test_a_project_generated_without_legal_documents_has_no_documents_app_and_ke
     assert not (web / "src" / "app" / "docs" / "legal").exists()
     assert not (web / "src" / "app" / "admin" / "documents").exists()
     assert not (web / "src" / "lib" / "legalDocuments.ts").exists()
-    assert not (web / "src" / "legal" / "documents.json").exists()
+    assert not (web / "src" / "lib" / "legalDocumentList.ts").exists()
     for kept in ("app/admin/attachments/page.tsx", "app/admin/libraries/page.tsx", "app/docs/storage/page.tsx"):
         assert (web / "src" / kept).is_file(), kept
     assert not (root / "e2e" / "playwright" / "tests" / "legal" / "legal-pages.spec.ts").exists()

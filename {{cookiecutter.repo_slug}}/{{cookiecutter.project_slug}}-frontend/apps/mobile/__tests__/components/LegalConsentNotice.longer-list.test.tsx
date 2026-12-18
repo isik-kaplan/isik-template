@@ -2,10 +2,13 @@ import { LegalConsentNotice } from '@/components'
 
 import { render, screen } from '@testing-library/react-native'
 
-// A definition with more documents than the shipped one, which only reaches the final separator.
+// More documents than a bake declares, which only reaches the final separator.
 jest.mock('@/lib/legalDocuments', () => ({
-  LEGAL_SLUGS: ['a', 'b', 'c'],
-  legalTitles: () => ({ a: 'A', b: 'B', c: 'C' }),
+  useLegalDocuments: () => [
+    { key: 'a', title: 'A', discloses_storage: false },
+    { key: 'b', title: 'B', discloses_storage: false },
+    { key: 'c', title: 'C', discloses_storage: true },
+  ],
   legalUrl: (slug: string) => slug,
 }))
 

@@ -1,4 +1,5 @@
 import DocumentsPage from '@/app/admin/documents/page'
+import { legalDocuments } from '@/lib/legalDocumentList'
 
 import { render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -106,12 +107,8 @@ describe('DocumentsPage', () => {
     await expect(DocumentsPage()).rejects.toThrow('NEXT_NOT_FOUND')
   })
 
-  it('is not found when the bake chose no documents', async () => {
-    vi.resetModules()
-    vi.doMock('@/legal/documents.json', () => ({ default: { documents: [] } }))
-    const { default: Page } = await import('@/app/admin/documents/page')
-
-    await expect(Page()).rejects.toThrow('NEXT_NOT_FOUND')
-    vi.doUnmock('@/legal/documents.json')
+  it('is not found when no document is declared', async () => {
+    vi.mocked(legalDocuments).mockResolvedValueOnce([])
+    await expect(DocumentsPage()).rejects.toThrow('NEXT_NOT_FOUND')
   })
 })

@@ -10,33 +10,32 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/compon
 
 import { sUseTranslation } from '@/i18n'
 import { mayManageDocuments, maySeeDocuments } from '@/lib/access'
-import { legalDocuments, legalTitles } from '@/lib/legalDocuments'
+import { legalDocuments } from '@/lib/legalDocumentList'
 import { serverApi } from '@/lib/serverApi'
 
-/** Every legal document the bake chose and its versions: staff read them, holders of the permission write them. */
+/** Every declared legal document and its versions: staff read them, holders of the permission write them. */
 export default async function DocumentsPage() {
   const api = await serverApi()
   const { data: me } = await api.me()
-  const chosen = legalDocuments()
+  const chosen = await legalDocuments()
   if (!me || !maySeeDocuments(me) || chosen.length === 0) notFound()
   const mayManage = mayManageDocuments(me)
-  const { t } = await sUseTranslation(['auth', 'legal'])
-  const titles = legalTitles(t)
+  const { t } = await sUseTranslation(['auth'])
   const documents = await Promise.all(
-    chosen.map(async ({ slug }) => {
+    chosen.map(async ({ key: slug, title }) => {
       const [versions, next] = await Promise.all([api.documentVersions(slug), api.nextDocumentLabel(slug)])
-      return { slug, versions: versions.data?.results ?? [], nextLabel: next.data?.next_label ?? null }
+      return { slug, title, versions: versions.data?.results ?? [], nextLabel: next.data?.next_label ?? null }
     })
   )
 
   return (
     <AdminPage title={t('auth:documentsTitle')} description={t('auth:documentsHint')}>
-      {documents.map(({ slug, versions, nextLabel }) => {
+      {documents.map(({ slug, title, versions, nextLabel }) => {
         const published = versions.find((version) => version.status === 'published')
         return (
           <TablePanel
             key={slug}
-            title={titles[slug]}
+            title={title}
             actions={
               mayManage && (
                 <NewDraftButton document={slug} fromVersion={published?.label ?? null} nextLabel={nextLabel} />

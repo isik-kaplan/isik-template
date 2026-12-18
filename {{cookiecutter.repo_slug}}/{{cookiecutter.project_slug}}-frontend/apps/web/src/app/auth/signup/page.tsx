@@ -13,7 +13,7 @@ import { LegalConsentNotice } from '@/components/app-legal/LegalConsentNotice'
 import { sUseTranslation } from '@/i18n'
 import { redirectIfAuthenticated } from '@/lib/getSession'
 {%- if cookiecutter.legal_documents != "excluded" %}
-import { legalDocuments } from '@/lib/legalDocuments'
+import { legalDocuments } from '@/lib/legalDocumentList'
 {%- endif %}
 import { signupOpen } from '@/lib/signupOpen'
 
@@ -37,7 +37,7 @@ export default async function SignupPage() {
 {%- endif %}
       <SignupForm />
 {%- if cookiecutter.legal_documents != "excluded" %}
-      <LegalConsentNotice documents={legalDocuments()} />
+      <LegalConsentNotice documents={await legalDocuments()} />
 {%- endif %}
     </AuthCard>
   )
@@ -60,7 +60,7 @@ import { sUseTranslation } from '@/i18n'
 import { redirectIfAuthenticated } from '@/lib/getSession'
 import { siblingOrigin } from '@/lib/hosts'
 {%- if cookiecutter.legal_documents != "excluded" %}
-import { legalDocuments } from '@/lib/legalDocuments'
+import { legalDocuments } from '@/lib/legalDocumentList'
 {%- endif %}
 import { passwordsSignIn } from '@/lib/passwords'
 import { requestOrigin } from '@/lib/requestOrigin'
@@ -96,7 +96,7 @@ export default async function SignupPage() {
       {passwords && <SignupForm />}
 {%- if cookiecutter.legal_documents != "excluded" %}
       {/* Below both provider buttons and form, covering every way an account starts. */}
-      <LegalConsentNotice documents={legalDocuments()} />
+      <LegalConsentNotice documents={await legalDocuments()} />
 {%- endif %}
     </AuthCard>
   )
