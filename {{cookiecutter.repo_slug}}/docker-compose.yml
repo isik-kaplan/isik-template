@@ -157,6 +157,13 @@ services:
       backend:
         condition: service_healthy
     restart: unless-stopped
+    healthcheck:
+      # Healthy while this worker answers through the broker; a worker cut off from it stops answering.
+      test: ["CMD-SHELL", "celery -A {{ cookiecutter.project_slug }} inspect ping -d celery@$$HOSTNAME --timeout 10 > /dev/null"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+      start_period: 60s
 
   scheduler:
     image: ${COMPOSE_PROJECT_NAME:-{{ cookiecutter.repo_slug }}}-backend:latest
