@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 
 import type { Scope } from '@/components/app-applications/ScopeChecklist'
 import { EmptyState } from '@/components/app/EmptyState'
@@ -11,7 +11,7 @@ import { useClientTranslation } from '@/i18n/client'
 import { createApi } from '@/lib/apiClients'
 import { apiOrigin } from '@/lib/apiOrigin'
 import { describedScopes, scopeLabel } from '@/lib/oauthScopes'
-import { useResumableAct } from '@/lib/pendingAct'
+import { hasPendingAct, useResumableAct } from '@/lib/pendingAct'
 
 import { type ApiType, detailOf } from '@{{ cookiecutter.repo_slug }}/api'
 
@@ -20,6 +20,9 @@ import { useIdempotencyKey } from '@isikk/core/hooks'
 import { toast } from 'sonner'
 
 type Token = ApiType<'PersonalAccessToken'>
+
+// The act waiting is in this page's address and session storage, which nothing here changes from under it.
+const staysPut = () => () => {}
 
 /** Whether a moment has passed - read when the list renders, which is close enough for "expired". */
 export function hasPassed(iso: string, now: number = Date.now()): boolean {
@@ -35,6 +38,14 @@ export function PersonalAccessTokensList({ initialTokens, scopes }: { initialTok
   const { t } = useClientTranslation(['auth'])
   const [tokens, setTokens] = useState(initialTokens)
   const [making, setMaking] = useState(false)
+  // Back from proving who's making one, the form comes back too, to send it again. Read in the browser alone, where the
+  // act is kept: the server's render and hydration's say no.
+  const resumed = useSyncExternalStore(
+    staysPut,
+    () => hasPendingAct('tokens:make'),
+    () => false
+  )
+  if (resumed && !making) setMaking(true)
   const [issued, setIssued] = useState<string | null>(null)
   const [pending, setPending] = useState<string | null>(null)
   // Keyed by which one, so a retry after a lost answer is the same delete rather than a second.

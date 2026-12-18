@@ -3,6 +3,8 @@ import { JoinLinkActions } from '@/components/app-invitations/JoinLinkActions'
 import { JoinLinkUrl } from '@/components/app-invitations/JoinLinkUrl'
 import { WithdrawInvitationButton } from '@/components/app-invitations/WithdrawInvitationButton'
 
+import { afterProving, returningFrom } from '@/__tests__/support/proving'
+
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
@@ -144,4 +146,14 @@ describe('InvitationAnswer', () => {
     ])
     expect(push).not.toHaveBeenCalled()
   })
+})
+
+describe('JoinLinkActions on the way back from proving who is revoking', () => {
+  it('revokes the link it was asked for', () =>
+    afterProving(async (sent) => {
+      returningFrom('join-links:revoke', 'l2', '/join-links')
+      render(<JoinLinkActions id="l1" used={false} revoked={false} />)
+
+      await sent('POST', '/v0/join-links/l2/revoke/')
+    }))
 })

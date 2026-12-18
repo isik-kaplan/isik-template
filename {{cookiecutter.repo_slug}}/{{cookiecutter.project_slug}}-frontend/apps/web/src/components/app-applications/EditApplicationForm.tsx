@@ -10,10 +10,11 @@ import { Button } from '@/components/base/button'
 import { Input } from '@/components/base/input'
 import { Label } from '@/components/base/label'
 
-import { useClientTranslation } from '@/i18n/client'
+import { i18next, useClientTranslation } from '@/i18n/client'
 import { createApi } from '@/lib/apiClients'
 import { apiOrigin } from '@/lib/apiOrigin'
 import { DEVICE_GRANT } from '@/lib/applicationGrant'
+import { useResumableForm } from '@/lib/pendingAct'
 import { redirectUrisFrom } from '@/lib/redirectUris'
 import { useVersionedFormState } from '@/lib/submit'
 
@@ -21,6 +22,7 @@ import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
 
 import { type Scope, ScopeChecklist } from './ScopeChecklist'
 import { FIELD_CLASS } from './fieldClass'
+import { toast } from 'sonner'
 import { z } from 'zod'
 
 /** An application as this form holds it: its redirect URIs one to a line. */
@@ -63,6 +65,11 @@ export function EditApplicationForm({
       }),
     [t, device]
   )
+  const form = useVersionedFormState(schema, asForm(application), {
+    // A save names the version it was opened on, so somebody else's save is not overwritten.
+    etag,
+    fromServer: (current) => asForm(current as ApiType<'Application'>),
+  })
   const {
     formState,
     formErrors,
@@ -73,22 +80,24 @@ export function EditApplicationForm({
     conflict,
     takeTheirs,
     keepMine,
-  } = useVersionedFormState(schema, asForm(application), {
-    // A save names the version it was opened on, so somebody else's save is not overwritten.
-    etag,
-    fromServer: (current) => asForm(current as ApiType<'Application'>),
-  })
+  } = form
 
-  async function handleSubmit(event: React.FormEvent) {
-    event.preventDefault()
-    await submit(
-      (changes, headers) => createApi(apiOrigin()).updateOAuthApplication(application.id, changes, headers),
-      {
+  // Saved again, as edited, on the way back from proving who's changing it - unless it changed meanwhile.
+  const save = useResumableForm(
+    'applications:edit',
+    form,
+    () =>
+      submit((changes, headers) => createApi(apiOrigin()).updateOAuthApplication(application.id, changes, headers), {
         success: t('auth:applicationSaved'),
         failure: t('auth:applicationSaveError'),
         onSuccess: () => router.refresh(),
-      }
-    )
+      }),
+    { version: etag, onChanged: () => toast.error(i18next.t('common:staleChanged')) }
+  )
+
+  async function handleSubmit(event: React.FormEvent) {
+    event.preventDefault()
+    await save()
   }
 
   return (

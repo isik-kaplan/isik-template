@@ -6,6 +6,8 @@ import { TokensBulkActions } from '@/components/app-admin/TokensBulkActions'
 {%- endif %}
 import { BulkSelection, RowBox } from '@/components/app/BulkSelection'
 
+import { afterProving, returningFrom } from '@/__tests__/support/proving'
+
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -131,5 +133,35 @@ describe('bulk actions', () => {
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Couldn't revoke it - try again."))
   })
+{%- endif %}
+})
+
+describe('bulk actions on the way back from proving who is acting', () => {
+  it('lets the people picked then sign in, or stops them', () =>
+    afterProving(async (sent) => {
+      returningFrom('people:set-active', { ids: ['a'], isActive: false }, '/people')
+      render(
+        <BulkSelection ids={['a']}>
+          <PeopleBulkActions />
+        </BulkSelection>
+      )
+
+      expect(await (await sent('POST', '/v0/users/set-active/')).json()).toMatchObject({ ids: ['a'], is_active: false })
+    }))
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
+
+  it('revokes the tokens picked then', () =>
+    afterProving(async (sent) => {
+      returningFrom('staff-tokens:revoke-picked', ['a', 'b'], '/tokens')
+      render(
+        <BulkSelection ids={['a', 'b']}>
+          <TokensBulkActions />
+        </BulkSelection>
+      )
+
+      expect(JSON.stringify(await (await sent('POST', '/v0/staff-personal-access-tokens/revoke/')).json())).toContain(
+        '"b"'
+      )
+    }))
 {%- endif %}
 })

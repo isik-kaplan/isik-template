@@ -17,6 +17,7 @@ import { useClientTranslation } from '@/i18n/client'
 import type { Translate } from '@/i18n/config'
 import { createApi } from '@/lib/apiClients'
 import { apiOrigin } from '@/lib/apiOrigin'
+import { useResumableAct, useResumableForm } from '@/lib/pendingAct'
 import { useAPISubmit, useValidatedFormState } from '@/lib/submit'
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
@@ -70,8 +71,9 @@ export function WebhookEndpoints({
       }),
     [t]
   )
+  const form = useValidatedFormState(schema, { url: '', kinds: [] as string[] })
   const { formState, formErrors, handleFormStateEvent, handleFormStateValue, isSubmitting, resetFormState, submit } =
-    useValidatedFormState(schema, { url: '', kinds: [] as string[] })
+    form
   // An endpoint may ask only for kinds that go out by webhook; the backend refuses the rest. Every kind names
   // the webhook, as it names every channel turned on.
   const choices = kinds
@@ -80,9 +82,9 @@ export function WebhookEndpoints({
   const labelOf = (name: string) => kinds.find((kind) => kind.kind === name)?.label ?? name
   const api = () => createApi(apiOrigin())
 
-  async function register(event: React.FormEvent) {
-    event.preventDefault()
-    await submit(
+  // Each resumes on the way back from proving who's acting: the form as filled in, a change with what it asked.
+  const registerIt = useResumableForm('webhooks:register', form, () =>
+    submit(
       ({ url, kinds: wanted }, idempotencyKey) =>
         api().registerNotificationEndpoint({ url, kinds: wanted.map((kind) => ({ kind })) }, idempotencyKey),
       {
@@ -94,6 +96,26 @@ export function WebhookEndpoints({
         },
       }
     )
+  )
+  const toggle = useResumableAct('webhooks:toggle', ({ id, is_active }: { id: string; is_active: boolean }) =>
+    change(
+      () => api().updateNotificationEndpoint(id, { is_active }, headers(toggling, { id, is_active })),
+      toggling,
+      t('auth:webhooksActionError')
+    )
+  )
+  const rotate = useResumableAct('webhooks:rotate-secret', (id: string) =>
+    change(
+      () => api().rotateNotificationEndpointSecret(id, headers(rotating, id)),
+      rotating,
+      t('auth:webhooksActionError'),
+      (rotated) => setIssued({ id, secret: rotated.secret, rotated: true })
+    )
+  )
+
+  async function register(event: React.FormEvent) {
+    event.preventDefault()
+    await registerIt()
   }
 
   // The list carries no version per row, so a change is made against whatever is current.
@@ -219,35 +241,11 @@ export function WebhookEndpoints({
                         variant="outline"
                         size="sm"
                         disabled={isActing}
-                        onClick={() => {
-                          const body = { is_active: !endpoint.is_active }
-                          change(
-                            () =>
-                              api().updateNotificationEndpoint(
-                                endpoint.id,
-                                body,
-                                headers(toggling, { id: endpoint.id, ...body })
-                              ),
-                            toggling,
-                            t('auth:webhooksActionError')
-                          )
-                        }}
+                        onClick={() => toggle({ id: endpoint.id, is_active: !endpoint.is_active })}
                       >
                         {endpoint.is_active ? t('auth:webhooksPause') : t('auth:webhooksResume')}
                       </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={isActing}
-                        onClick={() =>
-                          change(
-                            () => api().rotateNotificationEndpointSecret(endpoint.id, headers(rotating, endpoint.id)),
-                            rotating,
-                            t('auth:webhooksActionError'),
-                            (rotated) => setIssued({ id: endpoint.id, secret: rotated.secret, rotated: true })
-                          )
-                        }
-                      >
+                      <Button variant="outline" size="sm" disabled={isActing} onClick={() => rotate(endpoint.id)}>
                         {t('auth:webhooksRotate')}
                       </Button>
                       <Button

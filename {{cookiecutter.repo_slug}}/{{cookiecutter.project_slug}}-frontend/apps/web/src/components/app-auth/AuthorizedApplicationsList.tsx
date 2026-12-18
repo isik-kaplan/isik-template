@@ -10,6 +10,7 @@ import { useClientTranslation } from '@/i18n/client'
 import { createApi } from '@/lib/apiClients'
 import { apiOrigin } from '@/lib/apiOrigin'
 import { scopeLabel } from '@/lib/oauthScopes'
+import { useResumableAct } from '@/lib/pendingAct'
 
 import { type ApiType, detailOf } from '@{{ cookiecutter.repo_slug }}/api'
 
@@ -30,7 +31,8 @@ export function AuthorizedApplicationsList({ initialApplications, described = {}
   // Keyed by which one, so a retry after a lost answer is the same revoke rather than a second.
   const revoking = useIdempotencyKey()
 
-  async function revoke(id: number) {
+  // Resumes on the way back from proving who's revoking it.
+  const revoke = useResumableAct('authorized-applications:revoke', async (id: number) => {
     setPending(id)
     const { error, response } = await createApi(apiOrigin()).revokeAuthorizedApplication(id, revoking.keyFor(id))
     setPending(null)
@@ -43,7 +45,7 @@ export function AuthorizedApplicationsList({ initialApplications, described = {}
     }
 
     toast.error(detailOf(error) ?? t('auth:profileAuthorizedApplicationsRevokeError'))
-  }
+  })
 
   return (
     <SettingsPanel

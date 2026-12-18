@@ -1,5 +1,7 @@
 import { AuthorizedApplicationsList } from '@/components/app-auth/AuthorizedApplicationsList'
 
+import { afterProving, returningFrom } from '@/__tests__/support/proving'
+
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
@@ -129,4 +131,14 @@ describe('AuthorizedApplicationsList', () => {
     expect((within(rowOf('Beta Sync')).getByRole('button') as HTMLButtonElement).disabled).toBe(false)
     finish(new Response(null, { status: 204 }))
   })
+})
+
+describe('AuthorizedApplicationsList on the way back from proving who is revoking', () => {
+  it('revokes the application it was asked for', () =>
+    afterProving(async (sent) => {
+      returningFrom('authorized-applications:revoke', 8, '/profile/applications')
+      render(<AuthorizedApplicationsList initialApplications={[ACME, BETA] as never} />)
+
+      await sent('DELETE', '/v0/authorized-applications/8/')
+    }, null))
 })

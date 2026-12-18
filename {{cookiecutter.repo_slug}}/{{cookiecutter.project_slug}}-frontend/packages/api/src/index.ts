@@ -1,4 +1,5 @@
 export { Api } from './client'
+export { GATED_OPERATIONS, isGated } from './gated'
 export type { ApiOptions, VersionedHeaders, VersionedKeyedHeaders, WriteHeaders } from './client'
 export type { components, paths } from './schema'
 export type { ApiQuery, ApiResponse, ApiType, Includes } from './typeHelpers'

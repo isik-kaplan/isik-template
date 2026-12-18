@@ -86,11 +86,13 @@ describe('managing somebody', () => {
         )
       // A superuser's staff flag, permissions and groups are out of reach: a click on them changes nothing.
       const locked = held.is_superuser
-      const flip = (flag: string) => fireEvent.click(document.querySelector(`input[name=${flag}]`) as HTMLInputElement)
-      for (const flag of flipped.filter((flag) => flag !== 'is_superuser')) flip(flag)
-      // A browser sends nothing to a control in a disabled fieldset, where jsdom still would: asked, not clicked.
+      // A browser sends nothing to a disabled control, where jsdom still would: one locked is asked, not clicked.
       const reach = (control: HTMLElement) =>
         locked ? expect(control.matches(':disabled')).toBe(true) : fireEvent.click(control)
+      const flip = (flag: string) => fireEvent.click(document.querySelector(`input[name=${flag}]`) as HTMLInputElement)
+      for (const flag of flipped.filter((flag) => flag !== 'is_superuser'))
+        if (flag === 'is_staff') reach(document.querySelector(`input[name=${flag}]`) as HTMLInputElement)
+        else flip(flag)
       const granted = locked ? [] : offered.slice(0, 1)
       for (const scope of offered.slice(0, 1))
         reach(screen.getByRole('checkbox', { name: new RegExp(`^${scope.label} `) }))

@@ -7,6 +7,7 @@ import { Button } from '@/components/base/button'
 import { useClientTranslation } from '@/i18n/client'
 import { createApi } from '@/lib/apiClients'
 import { apiOrigin } from '@/lib/apiOrigin'
+import { useResumableAct } from '@/lib/pendingAct'
 import { useAPISubmit } from '@/lib/submit'
 
 import { anyVersion } from '@isikk/core'
@@ -24,22 +25,19 @@ export function JoinLinkActions({ id, used, revoked }: { id: string; used: boole
     key.used()
     router.refresh()
   }
+  // By the link it was asked for, so whichever row takes it on the way back from proving revokes that one.
+  const revoke = useResumableAct('join-links:revoke', (link: string) =>
+    submit(() => api().revokeJoinLink(link, { ...anyVersion(), ...revoking.headerFor(link) }), {
+      success: t('auth:joinLinkRevoked'),
+      failure: t('auth:joinLinkRevokeError'),
+      onSuccess: done(revoking),
+    })
+  )
 
   return (
     <div className="flex justify-end gap-2">
       {!revoked && (
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={isSubmitting}
-          onClick={() =>
-            submit(() => api().revokeJoinLink(id, { ...anyVersion(), ...revoking.headerFor(id) }), {
-              success: t('auth:joinLinkRevoked'),
-              failure: t('auth:joinLinkRevokeError'),
-              onSuccess: done(revoking),
-            })
-          }
-        >
+        <Button variant="outline" size="sm" disabled={isSubmitting} onClick={() => revoke(id)}>
           {t('auth:joinLinkRevoke')}
         </Button>
       )}

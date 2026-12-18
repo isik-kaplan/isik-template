@@ -9,6 +9,7 @@ import { Button } from '@/components/base/button'
 import { useClientTranslation } from '@/i18n/client'
 import { createApi } from '@/lib/apiClients'
 import { apiOrigin } from '@/lib/apiOrigin'
+import { useResumableAct } from '@/lib/pendingAct'
 import { useAPISubmit } from '@/lib/submit'
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
@@ -42,6 +43,39 @@ export function ApprovalPanel({
   const requested = scopes.filter((scope) => application.requested_scopes.includes(scope.name))
   const api = () => createApi(apiOrigin())
 
+  // Each resumes on the way back from proving who's acting, with what was asked then, against the version shown.
+  const approve = useResumableAct(
+    'applications:approve',
+    ({ scopes, version }: { scopes: string[]; version: string | null }) =>
+      submit((headers) => api().approveOAuthApplication(application.id, scopes, approval.keyFor(scopes), headers), {
+        success: t('auth:applicationReviewApproved'),
+        failure: t('auth:applicationReviewApproveError'),
+        // Against what it asked for when this page loaded, which may have changed since.
+        etag: version,
+        onStale: () => router.refresh(),
+        onSuccess: () => {
+          approval.used()
+          router.refresh()
+        },
+      })
+  )
+  const remove = useResumableAct('applications:delete-reviewed', (version: string | null) =>
+    submit(
+      (headers) => api().deleteReviewedOAuthApplication(application.id, { ...headers, ...deletion.headerFor(null) }),
+      {
+        success: t('auth:applicationReviewDeleted'),
+        failure: t('auth:applicationReviewDeleteError'),
+        etag: version,
+        leavesOnSuccess: true,
+        onStale: () => router.refresh(),
+        onSuccess: () => {
+          deletion.used()
+          router.push('/app-approvals')
+        },
+      }
+    )
+  )
+
   return (
     <div className="flex flex-col gap-4">
       {application.approval !== 'disabled' && (
@@ -55,23 +89,7 @@ export function ApprovalPanel({
           <Button
             className="self-start"
             disabled={isSubmitting}
-            onClick={() =>
-              submit(
-                (headers) =>
-                  api().approveOAuthApplication(application.id, approved, approval.keyFor(approved), headers),
-                {
-                  success: t('auth:applicationReviewApproved'),
-                  failure: t('auth:applicationReviewApproveError'),
-                  // Against what it asked for when this page loaded, which may have changed since.
-                  etag,
-                  onStale: () => router.refresh(),
-                  onSuccess: () => {
-                    approval.used()
-                    router.refresh()
-                  },
-                }
-              )
-            }
+            onClick={() => approve({ scopes: approved, version: etag })}
           >
             {t('auth:applicationReviewApprove')}
           </Button>
@@ -106,24 +124,8 @@ export function ApprovalPanel({
             variant="destructive"
             className="self-start"
             disabled={isSubmitting}
-            onClick={() =>
-              // Against the version shown, so a change made since is not deleted unseen.
-              submit(
-                (headers) =>
-                  api().deleteReviewedOAuthApplication(application.id, { ...headers, ...deletion.headerFor(null) }),
-                {
-                  success: t('auth:applicationReviewDeleted'),
-                  failure: t('auth:applicationReviewDeleteError'),
-                  etag,
-                  leavesOnSuccess: true,
-                  onStale: () => router.refresh(),
-                  onSuccess: () => {
-                    deletion.used()
-                    router.push('/app-approvals')
-                  },
-                }
-              )
-            }
+            // Against the version shown, so a change made since is not deleted unseen.
+            onClick={() => remove(etag)}
           >
             {t('auth:applicationReviewDelete')}
           </Button>

@@ -15,6 +15,7 @@ import { useClientTranslation } from '@/i18n/client'
 import { createApi } from '@/lib/apiClients'
 import { apiOrigin } from '@/lib/apiOrigin'
 import { grantStatusLabel } from '@/lib/featureGrants'
+import { useResumableAct } from '@/lib/pendingAct'
 import { useAPISubmit } from '@/lib/submit'
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
@@ -48,9 +49,9 @@ export function PersonFeatures({
   const labelOf = (name: string) => declared.find((each) => each.name === name)?.label ?? name
   const when = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' })
   const failure = t('auth:personFeatureError')
-  const grantIt = () => {
-    const data = { holder, feature, reference: '', expires_at: until ? new Date(until).toISOString() : null }
-    return submit(() => api().grantFeature(data, granting.keyFor(data)), {
+  // Each resumes on the way back from proving who's acting, with what was asked then.
+  const issueGrant = useResumableAct('features:grant', (data: Parameters<ReturnType<typeof api>['grantFeature']>[0]) =>
+    submit(() => api().grantFeature(data, granting.keyFor(data)), {
       success: t('auth:personFeatureGranted'),
       failure,
       onSuccess: () => {
@@ -59,7 +60,19 @@ export function PersonFeatures({
         router.refresh()
       },
     })
-  }
+  )
+  const revoke = useResumableAct('features:revoke', (id: string) =>
+    submit(() => api().revokeFeatureGrant(id, revoking.keyFor(id)), {
+      success: t('auth:personFeatureRevoked'),
+      failure,
+      onSuccess: () => {
+        revoking.used()
+        router.refresh()
+      },
+    })
+  )
+  const grantIt = () =>
+    issueGrant({ holder, feature, reference: '', expires_at: until ? new Date(until).toISOString() : null })
 
   const action = mayGrant && declared.length > 0 && (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -111,21 +124,7 @@ export function PersonFeatures({
                   {grantStatusLabel(grant.status, t)}
                 </Badge>
                 {mayGrant && grant.status === 'active' && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={isSubmitting}
-                    onClick={() =>
-                      submit(() => api().revokeFeatureGrant(grant.id, revoking.keyFor(grant.id)), {
-                        success: t('auth:personFeatureRevoked'),
-                        failure,
-                        onSuccess: () => {
-                          revoking.used()
-                          router.refresh()
-                        },
-                      })
-                    }
-                  >
+                  <Button variant="outline" size="sm" disabled={isSubmitting} onClick={() => revoke(grant.id)}>
                     {t('auth:personFeatureRevoke')}
                   </Button>
                 )}

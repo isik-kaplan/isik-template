@@ -7,6 +7,7 @@ import { Button } from '@/components/base/button'
 import { useClientTranslation } from '@/i18n/client'
 import { createApi } from '@/lib/apiClients'
 import { apiOrigin } from '@/lib/apiOrigin'
+import { useResumableAct } from '@/lib/pendingAct'
 import { useAPISubmit } from '@/lib/submit'
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
@@ -47,6 +48,17 @@ export function ApplicationLifecycle({
   }
 
   // Switching it off and on again go under an idempotency key, not a version.
+  // Resumes on the way back from proving who's deleting it, against the version shown when it was asked.
+  const remove = useResumableAct('applications:delete', (version: string | null) =>
+    submit((headers) => api().deleteOAuthApplication(application.id, { ...headers, ...deleting.headerFor(null) }), {
+      ...settled(t('auth:applicationDeleted'), t('auth:applicationDeleteError'), {
+        then: '/applications',
+        used: deleting.used,
+      }),
+      etag: version,
+    })
+  )
+
   async function act(
     call: () => Promise<{ response: Response }>,
     success: string,
@@ -101,19 +113,8 @@ export function ApplicationLifecycle({
           <Button
             variant="destructive"
             disabled={isSubmitting}
-            onClick={() =>
-              // Against the version shown, so a change made since is not deleted unseen.
-              submit(
-                (headers) => api().deleteOAuthApplication(application.id, { ...headers, ...deleting.headerFor(null) }),
-                {
-                  ...settled(t('auth:applicationDeleted'), t('auth:applicationDeleteError'), {
-                    then: '/applications',
-                    used: deleting.used,
-                  }),
-                  etag,
-                }
-              )
-            }
+            // Against the version shown, so a change made since is not deleted unseen.
+            onClick={() => remove(etag)}
           >
             {t('auth:applicationDelete')}
           </Button>

@@ -11,6 +11,7 @@ import { useClientTranslation } from '@/i18n/client'
 import { createApi } from '@/lib/apiClients'
 import { apiOrigin } from '@/lib/apiOrigin'
 import { DEVICE_GRANT, type Grant, grantLabel } from '@/lib/applicationGrant'
+import { useResumableForm } from '@/lib/pendingAct'
 import { redirectUrisFrom } from '@/lib/redirectUris'
 import { useValidatedFormState } from '@/lib/submit'
 
@@ -56,20 +57,20 @@ export function RegisterApplicationForm({
         ),
     [t]
   )
-  const { formState, formErrors, handleFormStateEvent, handleFormStateValue, isSubmitting, submit } =
-    useValidatedFormState(schema, {
-      name: '',
-      description: '',
-      authorization_grant_type: 'authorization-code' as Grant,
-      client_type: 'confidential' as 'confidential' | 'public',
-      redirect_uris: '',
-      requested_scopes: [] as string[],
-    })
+  const form = useValidatedFormState(schema, {
+    name: '',
+    description: '',
+    authorization_grant_type: 'authorization-code' as Grant,
+    client_type: 'confidential' as 'confidential' | 'public',
+    redirect_uris: '',
+    requested_scopes: [] as string[],
+  })
+  const { formState, formErrors, handleFormStateEvent, handleFormStateValue, isSubmitting, submit } = form
   const device = formState.authorization_grant_type === DEVICE_GRANT
 
-  async function handleSubmit(event: React.FormEvent) {
-    event.preventDefault()
-    await submit(
+  // Submitted again, as filled in, on the way back from proving who's registering it.
+  const register = useResumableForm('applications:register', form, () =>
+    submit(
       (application, idempotencyKey) => createApi(apiOrigin()).registerOAuthApplication(application, idempotencyKey),
       {
         failure: t('auth:registerApplicationError'),
@@ -78,6 +79,11 @@ export function RegisterApplicationForm({
         onSuccess: ({ data }) => onRegistered(data),
       }
     )
+  )
+
+  async function handleSubmit(event: React.FormEvent) {
+    event.preventDefault()
+    await register()
   }
 
   return (

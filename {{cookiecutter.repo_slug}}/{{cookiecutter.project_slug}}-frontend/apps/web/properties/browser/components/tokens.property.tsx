@@ -176,3 +176,26 @@ describe("this person's tokens", () => {
     expect(screen.getByRole('button', { name: 'New token' })).toBeTruthy()
   })
 })
+
+describe('making a token after proving who is making it', () => {
+  test.prop([fc.stringMatching(/^[A-Za-z][A-Za-z ]{0,14}$/)])(
+    'opens the form again, which sends the token as it was filled in',
+    async (name) => {
+      freshDom()
+      const sent = vi.fn(async () => json(201, { id: 't1', name, token: 'pat_secret', scopes: [], expires_at: null }))
+      vi.stubGlobal('fetch', sent)
+      const pending = { token: 'proved', name: 'tokens:make', path: '/profile/tokens', at: Date.now() }
+      sessionStorage.setItem(
+        'pending-act',
+        JSON.stringify({ ...pending, args: { state: { name, scopes: [], expiry: 'lifetime' }, version: null } })
+      )
+      window.history.replaceState(null, '', '/profile/tokens?resume=proved')
+      render(<PersonalAccessTokensList initialTokens={[]} scopes={[]} />)
+
+      await vi.waitFor(() => expect(sent).toHaveBeenCalled())
+      expect(await (calls(sent)[0][0] as Request).json()).toMatchObject({ name: name.trim() })
+      sessionStorage.clear()
+      window.history.replaceState(null, '', '/')
+    }
+  )
+})

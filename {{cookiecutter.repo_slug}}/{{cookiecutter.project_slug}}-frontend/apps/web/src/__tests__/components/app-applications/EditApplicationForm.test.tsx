@@ -1,5 +1,7 @@
 import { EditApplicationForm } from '@/components/app-applications/EditApplicationForm'
 
+import { afterProving, returningFrom } from '@/__tests__/support/proving'
+
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
 
 import { render, screen } from '@testing-library/react'
@@ -193,4 +195,28 @@ describe('EditApplicationForm', () => {
 
     expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true)
   })
+})
+
+describe('EditApplicationForm on the way back from proving who is changing it', () => {
+  const state = { name: 'Acme', description: 'Notes', redirect_uris: 'https://a.test/new', requested_scopes: [] }
+
+  it('saves it as edited, when it has not changed meanwhile', () =>
+    afterProving(async (sent) => {
+      returningFrom('applications:edit', { state, version: ETAG }, '/applications/7')
+      render(<EditApplicationForm application={ACME} etag={ETAG} scopes={SCOPES} />)
+
+      expect(await (await sent('PATCH', '/v0/oauth-applications/7/')).json()).toMatchObject({
+        redirect_uris: ['https://a.test/new'],
+      })
+    }, ACME))
+
+  it('puts the edit back for another look, saving nothing, when it changed meanwhile', () =>
+    afterProving(async () => {
+      returningFrom('applications:edit', { state, version: '"0"' }, '/applications/7')
+      render(<EditApplicationForm application={ACME} etag={ETAG} scopes={SCOPES} />)
+
+      await vi.waitFor(() => expect(screen.getByDisplayValue('https://a.test/new')).toBeTruthy())
+      expect(toast.error).toHaveBeenCalledWith('Someone else changed this since you opened it. Review their changes.')
+      expect(globalThis.fetch).not.toHaveBeenCalled()
+    }))
 })

@@ -1,5 +1,7 @@
 import { GroupForm } from '@/components/app-admin/GroupForm'
 
+import { afterProving, returningFrom } from '@/__tests__/support/proving'
+
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
@@ -134,4 +136,38 @@ describe('GroupForm', () => {
     expect(toast.error).toHaveBeenCalledWith('Could not save the group.')
     expect(toast.error).toHaveBeenCalledWith('Could not delete the group.')
   })
+})
+
+describe('GroupForm on the way back from proving who is acting', () => {
+  const SUPPORT = { id: 3, name: 'Support', permissions: [] } as never
+
+  it('makes the group as it was asked', () =>
+    afterProving(
+      async (sent) => {
+        const changes = { name: 'Support', permissions: ['users:manage:user'] }
+        returningFrom('groups:save', { changes, version: null }, '/groups/new')
+        render(<GroupForm permissions={PERMISSIONS} />)
+
+        expect(await (await sent('POST', '/v0/groups/')).json()).toEqual(changes)
+      },
+      { id: 3, name: 'Support', permissions: [] }
+    ))
+
+  it('saves a group as it was asked, against the version shown then', () =>
+    afterProving(async (sent) => {
+      const changes = { name: 'Ops', permissions: [] }
+      returningFrom('groups:save', { changes, version: '"2"' }, '/groups/3')
+      render(<GroupForm group={SUPPORT} etag={'"5"'} permissions={PERMISSIONS} />)
+
+      const request = await sent('PATCH', '/v0/groups/3/')
+      expect([await request.json(), request.headers.get('If-Match')]).toEqual([changes, '"2"'])
+    }))
+
+  it('deletes the group it was asked for, against the version shown then', () =>
+    afterProving(async (sent) => {
+      returningFrom('groups:delete', { id: 3, version: '"2"' }, '/groups/3')
+      render(<GroupForm group={SUPPORT} etag={'"5"'} permissions={PERMISSIONS} />)
+
+      expect((await sent('DELETE', '/v0/groups/3/')).headers.get('If-Match')).toBe('"2"')
+    }, null))
 })

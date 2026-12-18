@@ -1,5 +1,7 @@
 import { PersonFeatures } from '@/components/app-admin/PersonFeatures'
 
+import { afterProving, returningFrom } from '@/__tests__/support/proving'
+
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
@@ -128,4 +130,23 @@ describe('PersonFeatures', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Revoke' }))
     expect(toast.error).toHaveBeenCalledWith("That didn't work - try again.")
   })
+})
+
+describe('PersonFeatures on the way back from proving who is acting', () => {
+  it('grants the feature as it was asked', () =>
+    afterProving(async (sent) => {
+      const asked = { holder: 'u2', feature: 'webhooks', reference: '', expires_at: null }
+      returningFrom('features:grant', asked, '/people/u2')
+      render(<PersonFeatures holder="u2" grants={GRANTS} declared={DECLARED} mayGrant />)
+
+      expect(await (await sent('POST', '/v0/feature-grants/')).json()).toEqual(asked)
+    }))
+
+  it('revokes the grant it was asked for', () =>
+    afterProving(async (sent) => {
+      returningFrom('features:revoke', 'g1', '/people/u2')
+      render(<PersonFeatures holder="u2" grants={GRANTS} declared={DECLARED} mayGrant />)
+
+      await sent('DELETE', '/v0/feature-grants/g1/')
+    }, null))
 })

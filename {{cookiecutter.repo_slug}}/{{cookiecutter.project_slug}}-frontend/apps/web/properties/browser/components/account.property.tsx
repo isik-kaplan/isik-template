@@ -409,8 +409,8 @@ describe('deleting this account', () => {
           )
           expect(toast.error).not.toHaveBeenCalled()
         } else if (outcome === 'prove first') {
-          // The page leaves for the proof, so nothing is said here.
-          await vi.waitFor(() => expect(location.href).toBe('/auth/prove?next=%2Fprofile%2Fdetails'))
+          // The page leaves for the proof, carrying the ask back with it, so nothing is said here.
+          await vi.waitFor(() => expect(location.href).toMatch(/^\/auth\/prove\?next=%2Fprofile%2Fdetails%3Fresume%3D/))
           expect(toast.error).not.toHaveBeenCalled()
         } else {
           await vi.waitFor(() =>

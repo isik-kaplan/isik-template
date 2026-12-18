@@ -43,7 +43,7 @@ describe('the scope checklist', () => {
         const area = scope.name.includes(':') ? scope.name.split(':')[0] : ''
         expect(
           within(screen.getByRole('group', { name: TITLE[area] })).getByRole('checkbox', {
-            name: new RegExp(`^${scope.label}`),
+            name: new RegExp(`^${scope.label}\\s*${scope.name}$`),
           })
         )
       }

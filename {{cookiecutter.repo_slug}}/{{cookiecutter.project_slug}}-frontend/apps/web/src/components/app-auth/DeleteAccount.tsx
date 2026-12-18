@@ -8,6 +8,7 @@ import { Button } from '@/components/base/button'
 import { useClientTranslation } from '@/i18n/client'
 import { createApi } from '@/lib/apiClients'
 import { apiOrigin } from '@/lib/apiOrigin'
+import { useResumableAct } from '@/lib/pendingAct'
 import { broadcastSessionCleared } from '@/lib/sessionChannel'
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
@@ -24,7 +25,8 @@ export function DeleteAccount({ deletion }: { deletion: ApiType<'AccountDeletion
   const [asking, setAsking] = useState(false)
   const deleting = useIdempotencyKey()
 
-  async function ask() {
+  // Resumes on the way back from proving it's them.
+  const ask = useResumableAct('account:request-deletion', async () => {
     setAsking(true)
     const { data } = await createApi(apiOrigin()).requestAccountDeletion(deleting.keyFor('me'))
     if (data) {
@@ -38,7 +40,7 @@ export function DeleteAccount({ deletion }: { deletion: ApiType<'AccountDeletion
     }
     setAsking(false)
     toast.error(t('auth:profileDeleteError'))
-  }
+  })
 
   return (
     <SettingsPanel
@@ -50,7 +52,7 @@ export function DeleteAccount({ deletion }: { deletion: ApiType<'AccountDeletion
             <Button variant="outline" disabled={asking} onClick={() => setConfirming(false)}>
               {t('auth:profileDeleteKeep')}
             </Button>
-            <Button variant="destructive" disabled={asking} onClick={ask}>
+            <Button variant="destructive" disabled={asking} onClick={() => ask(undefined)}>
               {t('auth:profileDeleteConfirm')}
             </Button>
           </>

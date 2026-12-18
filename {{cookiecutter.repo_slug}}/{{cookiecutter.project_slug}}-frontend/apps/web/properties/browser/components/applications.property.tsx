@@ -306,3 +306,36 @@ describe('editing an application', () => {
       }
     )
 })
+
+describe('editing an application after proving who is changing it', () => {
+  test.prop([fc.boolean()])(
+    'saves the edit as it was, or, changed meanwhile, puts it back and says so',
+    async (changed) => {
+      freshDom()
+      const app = { id: 7, name: 'Acme', description: '', redirect_uris: ['https://a.test/cb'], requested_scopes: [] }
+      const sent = vi.fn(async () => json(200, app, { ETag: '"2"' }))
+      vi.stubGlobal('fetch', sent)
+      const state = { name: 'Acme', description: '', redirect_uris: 'https://a.test/new', requested_scopes: [] }
+      sessionStorage.setItem(
+        'pending-act',
+        JSON.stringify({
+          token: 'proved',
+          name: 'applications:edit',
+          args: { state, version: changed ? '"0"' : '"1"' },
+          path: '/applications/7',
+          at: Date.now(),
+        })
+      )
+      window.history.replaceState(null, '', '/applications/7?resume=proved')
+      render(<EditApplicationForm application={app as never} etag='"1"' scopes={[]} />)
+
+      await vi.waitFor(() => expect(screen.getByDisplayValue('https://a.test/new')).toBeTruthy())
+      if (changed) {
+        await vi.waitFor(() => expect(toast.error).toHaveBeenCalled())
+        expect(sent).not.toHaveBeenCalled()
+      } else await vi.waitFor(() => expect((calls(sent)[0][0] as Request).method).toBe('PATCH'))
+      sessionStorage.clear()
+      window.history.replaceState(null, '', '/')
+    }
+  )
+})

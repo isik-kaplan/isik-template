@@ -1,5 +1,7 @@
 import { RevokeTokenButton } from '@/components/app-admin/RevokeTokenButton'
 
+import { afterProving, returningFrom } from '@/__tests__/support/proving'
+
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
@@ -38,4 +40,15 @@ describe('RevokeTokenButton', () => {
 
     expect(toast.error).toHaveBeenCalledWith("Couldn't revoke it - try again.")
   })
+})
+
+describe('RevokeTokenButton on the way back from proving who is revoking', () => {
+  it('revokes the token it was asked for', () =>
+    afterProving(async (sent) => {
+      returningFrom('staff-tokens:revoke', 't9', '/tokens')
+      render(<RevokeTokenButton id="t1" />)
+
+      await sent('DELETE', '/v0/staff-personal-access-tokens/t9/')
+      await vi.waitFor(() => expect(refresh).toHaveBeenCalled())
+    }, null))
 })

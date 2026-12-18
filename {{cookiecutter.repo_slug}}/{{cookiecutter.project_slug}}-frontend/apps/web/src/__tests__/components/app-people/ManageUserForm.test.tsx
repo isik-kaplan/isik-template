@@ -1,5 +1,7 @@
 import { ManageUserForm } from '@/components/app-people/ManageUserForm'
 
+import { afterProving, returningFrom } from '@/__tests__/support/proving'
+
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
@@ -256,4 +258,16 @@ describe('ManageUserForm', () => {
     answers.shift()!(jsonResponse(200, { count: 2, total_pages: 2, results: [{ id: 'g2', name: 'support' }] }))
     expect(await screen.findByRole('button', { name: 'Show more' })).toBeTruthy()
   })
+})
+
+describe('ManageUserForm on the way back from proving who is changing them', () => {
+  it('saves what was asked, against the version shown then', () =>
+    afterProving(async (sent) => {
+      const changes = { is_active: false, is_staff: false, is_superuser: false, permissions: [], groups: [] }
+      returningFrom('people:save', { changes, version: '"6"' }, '/people/u1')
+      render(<ManageUserForm user={BOB} etag={ETAG} permissions={PERMISSIONS} />)
+
+      const request = await sent('PATCH', '/v0/users/u1/')
+      expect([await request.json(), request.headers.get('If-Match')]).toEqual([changes, '"6"'])
+    }, BOB))
 })

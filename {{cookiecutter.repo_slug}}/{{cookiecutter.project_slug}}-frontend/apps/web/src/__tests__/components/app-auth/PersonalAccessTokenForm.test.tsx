@@ -1,5 +1,7 @@
 import { PersonalAccessTokenForm, expiresAt } from '@/components/app-auth/PersonalAccessTokenForm'
 
+import { afterProving, returningFrom } from '@/__tests__/support/proving'
+
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
@@ -169,4 +171,23 @@ describe('PersonalAccessTokenForm', () => {
     expect(onCancel).toHaveBeenCalled()
     expect(fetchMock).not.toHaveBeenCalled()
   })
+})
+
+describe('PersonalAccessTokenForm on the way back from proving who is making it', () => {
+  it('makes the token as filled in', () =>
+    afterProving(
+      async (sent) => {
+        const onMade = vi.fn()
+        returningFrom(
+          'tokens:make',
+          { state: { name: 'CI', scopes: [], expiry: 'lifetime' }, version: null },
+          '/profile/tokens'
+        )
+        render(<PersonalAccessTokenForm scopes={SCOPES} onMade={onMade} onCancel={vi.fn()} />)
+
+        expect(await (await sent('POST', '/v0/personal-access-tokens/')).json()).toMatchObject({ name: 'CI' })
+        await vi.waitFor(() => expect(onMade).toHaveBeenCalled())
+      },
+      { id: 't1', name: 'CI', token: 'pat_secret' }
+    ))
 })

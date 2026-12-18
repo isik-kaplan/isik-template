@@ -1,5 +1,7 @@
 import { PersonSettings, valueFrom } from '@/components/app-admin/PersonSettings'
 
+import { afterProving, returningFrom } from '@/__tests__/support/proving'
+
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
@@ -146,4 +148,26 @@ describe('PersonSettings', () => {
 
     expect(toast.error).toHaveBeenCalledWith("That didn't work - try again.")
   })
+})
+
+describe('PersonSettings on the way back from proving who is acting', () => {
+  it('forces the setting as it was asked', () =>
+    afterProving(async (sent) => {
+      const asked = { holder: 'u2', name: 'two_factor', value: true, reason: 'Policy' }
+      returningFrom('feature-settings:force', asked, '/people/u2')
+      render(<PersonSettings holder="u2" settings={[setting('two_factor', false)]} mayForce />)
+
+      expect(await (await sent('POST', '/v0/feature-settings/force/')).json()).toEqual(asked)
+    }))
+
+  it('releases the setting it was asked for', () =>
+    afterProving(async (sent) => {
+      returningFrom('feature-settings:release', { holder: 'u2', name: 'two_factor' }, '/people/u2')
+      render(<PersonSettings holder="u2" settings={[setting('two_factor', true, 'staff')]} mayForce />)
+
+      expect(await (await sent('POST', '/v0/feature-settings/release/')).json()).toEqual({
+        holder: 'u2',
+        name: 'two_factor',
+      })
+    }))
 })

@@ -1028,6 +1028,14 @@
 {%- endif %}
   "src/lib/pendingAct.ts": [
     {
+      "mutator": "ObjectLiteral",
+      "fingerprint": "793a5bd0d6dc",
+      "reason": [
+        "equivalent mutant. useResumableForm's ref starts empty instead of holding the first render's form, but the",
+        "effect refreshing it is declared first, so it runs before any other effect or click reads it."
+      ]
+    },
+    {
       "mutator": "BlockStatement",
       "fingerprint": "30c64a33a853",
       "reason": [
@@ -3535,6 +3543,22 @@
     }
   ]{% if cookiecutter.personal_access_tokens != "excluded" %},
   "src/components/app-auth/PersonalAccessTokensList.tsx": [
+    {
+      "mutator": "ArrowFunction",
+      "fingerprint": "e36c2a39b77c",
+      "reason": [
+        "equivalent mutant. The server's answer becomes undefined instead of false; both are falsy, so neither the",
+        "server's render nor hydration opens the form."
+      ]
+    },
+    {
+      "mutator": "ArrowFunction",
+      "fingerprint": "9731ceb58ebe",
+      "reason": [
+        "equivalent mutant. The subscription hands back no unsubscribe instead of one that does nothing; nothing was",
+        "subscribed to, and React calls the unsubscribe only if it is a function."
+      ]
+    },
     {
       "mutator": "ArrayDeclaration",
       "fingerprint": "56eb6d8002e5",

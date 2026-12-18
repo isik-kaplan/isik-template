@@ -7,6 +7,7 @@ import { type BulkAction, BulkActions } from '@/components/app/BulkSelection'
 import { useClientTranslation } from '@/i18n/client'
 import { createApi } from '@/lib/apiClients'
 import { apiOrigin } from '@/lib/apiOrigin'
+import { useResumableAct } from '@/lib/pendingAct'
 import { useAPISubmit } from '@/lib/submit'
 
 import { useIdempotencyKey } from '@isikk/core/hooks'
@@ -18,17 +19,18 @@ export function PeopleBulkActions() {
   const { submit } = useAPISubmit()
   const setting = useIdempotencyKey()
 
-  const setActive = (isActive: boolean) => (ids: string[]) => {
-    const asked = { ids, isActive }
-    return submit(() => createApi(apiOrigin()).setPeopleActive(ids, isActive, setting.keyFor(asked)), {
-      success: isActive ? t('auth:peopleActivated') : t('auth:peopleDeactivated'),
+  // Resumes on the way back from proving who's doing it, with the people picked then.
+  const set = useResumableAct('people:set-active', (asked: { ids: string[]; isActive: boolean }) =>
+    submit(() => createApi(apiOrigin()).setPeopleActive(asked.ids, asked.isActive, setting.keyFor(asked)), {
+      success: asked.isActive ? t('auth:peopleActivated') : t('auth:peopleDeactivated'),
       failure: t('auth:peopleBulkError'),
       onSuccess: () => {
         setting.used()
         router.refresh()
       },
     })
-  }
+  )
+  const setActive = (isActive: boolean) => (ids: string[]) => set({ ids, isActive })
   const actions: BulkAction[] = [
     {
       label: t('auth:peopleDeactivate'),

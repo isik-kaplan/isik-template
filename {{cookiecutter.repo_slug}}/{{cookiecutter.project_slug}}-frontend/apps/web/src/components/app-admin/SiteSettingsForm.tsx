@@ -10,6 +10,7 @@ import { Button } from '@/components/base/button'
 import { useClientTranslation } from '@/i18n/client'
 import { createApi } from '@/lib/apiClients'
 import { apiOrigin } from '@/lib/apiOrigin'
+import { useResumableAct } from '@/lib/pendingAct'
 import { useAPISubmit } from '@/lib/submit'
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
@@ -23,6 +24,8 @@ const LADDER: Policy[] = ['everyone', 'staff', 'superusers']
 
 /** Who may sign in. Raising it signs out everybody it no longer admits; only a superuser may choose the top rung.
  * Without `mayChange` it is shown, not offered: staff read the settings without the permission to change them. */
+type Changes = { login_policy: Policy; mail_the_people_signed_out: boolean }
+
 export function SiteSettingsForm({
   settings,
   etag,
@@ -57,23 +60,29 @@ export function SiteSettingsForm({
     superusers: t('auth:settingsPolicySuperusersHint'),
   }
 
+  // Resumes on the way back from proving who's saving them, against the version shown when it was asked.
+  const save = useResumableAct(
+    'site-settings:save',
+    ({ changes, version }: { changes: Changes; version: string | null }) =>
+      submit(
+        (headers) => createApi(apiOrigin()).updateSiteSettings(changes, { ...headers, ...saving.headerFor(changes) }),
+        {
+          failure: t('auth:settingsSaveError'),
+          etag: version,
+          onStale: () => router.refresh(),
+          // Said here rather than as `success`: how many it signed out is only known from the answer.
+          onSuccess: ({ data }) => {
+            toast.success(t('auth:settingsSaved', { count: data.signed_out ?? 0 }))
+            saving.used()
+            router.refresh()
+          },
+        }
+      )
+  )
+
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
-    const changes = { login_policy: policy, mail_the_people_signed_out: raising && mail }
-    await submit(
-      (headers) => createApi(apiOrigin()).updateSiteSettings(changes, { ...headers, ...saving.headerFor(changes) }),
-      {
-        failure: t('auth:settingsSaveError'),
-        etag,
-        onStale: () => router.refresh(),
-        // Said here rather than as `success`: how many it signed out is only known from the answer.
-        onSuccess: ({ data }) => {
-          toast.success(t('auth:settingsSaved', { count: data.signed_out ?? 0 }))
-          saving.used()
-          router.refresh()
-        },
-      }
-    )
+    await save({ changes: { login_policy: policy, mail_the_people_signed_out: raising && mail }, version: etag })
   }
 
   return (

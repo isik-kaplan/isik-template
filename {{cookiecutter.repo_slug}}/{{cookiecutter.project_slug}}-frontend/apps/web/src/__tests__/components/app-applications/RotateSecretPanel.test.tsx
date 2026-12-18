@@ -1,5 +1,7 @@
 import { RotateSecretPanel } from '@/components/app-applications/RotateSecretPanel'
 
+import { afterProving, returningFrom } from '@/__tests__/support/proving'
+
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
@@ -117,4 +119,20 @@ describe('RotateSecretPanel', () => {
 
     expect((screen.getByRole('button', { name: 'Make a new secret' }) as HTMLButtonElement).disabled).toBe(true)
   })
+})
+
+describe('RotateSecretPanel on the way back from proving who is rotating it', () => {
+  it('makes the new secret as it was asked, and shows it', () =>
+    afterProving(
+      async (sent) => {
+        returningFrom('applications:rotate-secret', true, '/applications/7')
+        render(<RotateSecretPanel applicationId={7} clientId="the-client" />)
+
+        expect(JSON.stringify(await (await sent('POST', '/v0/oauth-applications/7/rotate-secret/')).json())).toContain(
+          'true'
+        )
+        expect(await screen.findByText('s3cret')).toBeTruthy()
+      },
+      { client_secret: 's3cret' }
+    ))
 })

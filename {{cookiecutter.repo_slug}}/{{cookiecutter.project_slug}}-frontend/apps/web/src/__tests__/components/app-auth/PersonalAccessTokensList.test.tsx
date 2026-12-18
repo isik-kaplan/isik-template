@@ -1,7 +1,10 @@
 import { PersonalAccessTokensList, hasPassed } from '@/components/app-auth/PersonalAccessTokensList'
 
+import { afterProving, returningFrom } from '@/__tests__/support/proving'
+
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { renderToString } from 'react-dom/server'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -246,5 +249,36 @@ describe('PersonalAccessTokensList', () => {
 
     expect(screen.queryByLabelText('Name')).toBeNull()
     expect(screen.getByRole('button', { name: 'New token' })).toBeTruthy()
+  })
+})
+
+describe('PersonalAccessTokensList on the way back from proving who is making one', () => {
+  it('opens the form again, which makes the token as filled in', () =>
+    afterProving(
+      async (sent) => {
+        returningFrom(
+          'tokens:make',
+          { state: { name: 'CI', scopes: [], expiry: 'lifetime' }, version: null },
+          '/profile/tokens'
+        )
+        render(<PersonalAccessTokensList initialTokens={[]} scopes={SCOPES} />)
+
+        expect(await (await sent('POST', '/v0/personal-access-tokens/')).json()).toMatchObject({ name: 'CI' })
+      },
+      { id: 't1', name: 'CI', token: 'pat_secret' }
+    ))
+})
+
+describe('PersonalAccessTokensList rendered on the server', () => {
+  it('shows no form, whatever this browser kept: only the browser knows what came back', () => {
+    returningFrom(
+      'tokens:make',
+      { state: { name: 'CI', scopes: [], expiry: 'lifetime' }, version: null },
+      '/profile/tokens'
+    )
+
+    expect(renderToString(<PersonalAccessTokensList initialTokens={[]} scopes={SCOPES} />)).not.toContain('<form')
+    sessionStorage.clear()
+    window.history.replaceState(null, '', '/')
   })
 })

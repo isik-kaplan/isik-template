@@ -1,5 +1,7 @@
 import { WebhookEndpoints } from '@/components/app-webhooks/WebhookEndpoints'
 
+import { afterProving, returningFrom } from '@/__tests__/support/proving'
+
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
@@ -355,4 +357,44 @@ describe('WebhookEndpoints', () => {
     expect(screen.getByRole('button', { name: 'Add endpoint' })).toHaveProperty('disabled', true)
     expect(within(row()).getByRole('button', { name: 'Pause' })).toHaveProperty('disabled', false)
   })
+})
+
+describe('WebhookEndpoints on the way back from proving who is acting', () => {
+  it('registers the endpoint as filled in', () =>
+    afterProving(
+      async (sent) => {
+        returningFrom(
+          'webhooks:register',
+          { state: { url: 'https://hooks.test/in', kinds: ['account_changed'] }, version: null },
+          '/webhooks'
+        )
+        render(<WebhookEndpoints endpoints={[]} kinds={KINDS} mayChange />)
+
+        expect(await (await sent('POST', '/v0/notifications/endpoints/')).json()).toEqual({
+          url: 'https://hooks.test/in',
+          kinds: [{ kind: 'account_changed' }],
+        })
+      },
+      { id: 'e9', secret: 's3cret' }
+    ))
+
+  it('pauses or resumes the endpoint it was asked for', () =>
+    afterProving(async (sent) => {
+      returningFrom('webhooks:toggle', { id: 'e1', is_active: false }, '/webhooks')
+      render(<WebhookEndpoints endpoints={[]} kinds={KINDS} mayChange />)
+
+      expect(await (await sent('PATCH', '/v0/notifications/endpoints/e1/')).json()).toEqual({ is_active: false })
+    }))
+
+  it('makes a new secret for the endpoint it was asked for, and shows it', () =>
+    afterProving(
+      async (sent) => {
+        returningFrom('webhooks:rotate-secret', 'e1', '/webhooks')
+        render(<WebhookEndpoints endpoints={[]} kinds={KINDS} mayChange />)
+
+        await sent('POST', '/v0/notifications/endpoints/e1/rotate-secret/')
+        expect(await screen.findByText('s3cret')).toBeTruthy()
+      },
+      { id: 'e1', secret: 's3cret' }
+    ))
 })

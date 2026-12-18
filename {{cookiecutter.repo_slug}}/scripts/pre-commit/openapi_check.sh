@@ -43,6 +43,9 @@ if ! diff -q "$GENERATED" "$SCRATCH/api.ts" > /dev/null; then
   failed=1
 fi
 
+# packages/api's list of the acts that need a fresh proof, against what the backend gates.
+node "$FRONTEND/packages/api/check-gated.mjs" "$SCRATCH/api.json" || failed=1
+
 # packages/auth-api is hand-written: its operations are checked against what allauth serves.
 node "$FRONTEND/packages/auth-api/check-schema-paths.mjs" "$SCRATCH/auth.json" || failed=1
 

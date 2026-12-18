@@ -1,5 +1,7 @@
 import { RegisterApplicationForm } from '@/components/app-applications/RegisterApplicationForm'
 
+import { afterProving, returningFrom } from '@/__tests__/support/proving'
+
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
@@ -195,4 +197,30 @@ describe('RegisterApplicationForm', () => {
 
     expect((screen.getByRole('button', { name: 'Register app' }) as HTMLButtonElement).disabled).toBe(true)
   })
+})
+
+describe('RegisterApplicationForm on the way back from proving who is registering', () => {
+  it('registers it as filled in', () =>
+    afterProving(
+      async (sent) => {
+        const onRegistered = vi.fn()
+        const state = {
+          name: 'Acme',
+          description: '',
+          authorization_grant_type: 'authorization-code',
+          client_type: 'confidential',
+          redirect_uris: 'https://a.test/cb',
+          requested_scopes: [],
+        }
+        returningFrom('applications:register', { state, version: null }, '/applications/new')
+        render(<RegisterApplicationForm scopes={SCOPES} onRegistered={onRegistered} />)
+
+        expect(await (await sent('POST', '/v0/oauth-applications/')).json()).toMatchObject({
+          name: 'Acme',
+          redirect_uris: ['https://a.test/cb'],
+        })
+        await vi.waitFor(() => expect(onRegistered).toHaveBeenCalled())
+      },
+      { id: 9, client_secret: 's3cret' }
+    ))
 })

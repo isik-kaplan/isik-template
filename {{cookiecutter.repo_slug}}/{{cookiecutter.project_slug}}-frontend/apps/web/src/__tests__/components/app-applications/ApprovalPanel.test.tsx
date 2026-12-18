@@ -1,5 +1,7 @@
 import { ApprovalPanel } from '@/components/app-applications/ApprovalPanel'
 
+import { afterProving, returningFrom } from '@/__tests__/support/proving'
+
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
@@ -261,4 +263,24 @@ describe('ApprovalPanel', () => {
     expect((screen.getByRole('button', { name: 'Approve' }) as HTMLButtonElement).disabled).toBe(true)
     expect((screen.getByRole('button', { name: 'Withdraw' }) as HTMLButtonElement).disabled).toBe(true)
   })
+})
+
+describe('ApprovalPanel on the way back from proving who is reviewing', () => {
+  it('approves the scopes picked, against the version shown then', () =>
+    afterProving(async (sent) => {
+      returningFrom('applications:approve', { scopes: ['openid'], version: '"4"' }, '/app-approvals/7')
+      render(<ApprovalPanel application={application('pending')} etag={'"5"'} scopes={SCOPES} />)
+
+      const request = await sent('POST', '/v0/oauth-application-reviews/7/approve/')
+      expect(request.headers.get('If-Match')).toBe('"4"')
+      expect(JSON.stringify(await request.json())).toContain('openid')
+    }))
+
+  it('deletes it against the version shown then', () =>
+    afterProving(async (sent) => {
+      returningFrom('applications:delete-reviewed', '"4"', '/app-approvals/7')
+      render(<ApprovalPanel application={application('withdrawn')} etag={'"5"'} scopes={SCOPES} />)
+
+      expect((await sent('DELETE', '/v0/oauth-application-reviews/7/')).headers.get('If-Match')).toBe('"4"')
+    }, null))
 })

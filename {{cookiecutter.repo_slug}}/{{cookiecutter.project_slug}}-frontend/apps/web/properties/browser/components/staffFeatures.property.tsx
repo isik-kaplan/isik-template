@@ -54,6 +54,8 @@ describe("a person's features", () => {
     {
       examples: [
         [[{ id: 'g1', feature: 'webhooks', source: 'staff', expires_at: null, status: 'active' }], true, true],
+        // A grant with no end, which only a refused one draws.
+        [[], true, false],
       ],
     }
   )('list each grant, and grant or revoke where allowed, saying how that went', async (grants, mayGrant, ok) => {

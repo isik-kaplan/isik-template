@@ -1,5 +1,7 @@
 import { ApplicationLifecycle } from '@/components/app-applications/ApplicationLifecycle'
 
+import { afterProving, returningFrom } from '@/__tests__/support/proving'
+
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
@@ -216,4 +218,14 @@ describe('ApplicationLifecycle', () => {
     expect(screen.getByText(said)).toBeTruthy()
     expect(screen.queryAllByRole('button')).toEqual([])
   })
+})
+
+describe('ApplicationLifecycle on the way back from proving who is deleting it', () => {
+  it('deletes it against the version shown when it was asked', () =>
+    afterProving(async (sent) => {
+      returningFrom('applications:delete', '"3"', '/applications/7')
+      render(<ApplicationLifecycle application={application('disabled')} etag={'"4"'} />)
+
+      expect((await sent('DELETE', '/v0/oauth-applications/7/')).headers.get('If-Match')).toBe('"3"')
+    }, null))
 })

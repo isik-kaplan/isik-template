@@ -1,6 +1,8 @@
 import { InviteForm } from '@/components/app-invitations/InviteForm'
 import { JoinLinkForm } from '@/components/app-invitations/JoinLinkForm'
 
+import { afterProving, returningFrom } from '@/__tests__/support/proving'
+
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
@@ -190,4 +192,25 @@ describe('JoinLinkForm', () => {
     expect(toast.error).toHaveBeenCalledWith("Couldn't make the join link.")
     expect(push).not.toHaveBeenCalled()
   })
+})
+
+describe('InviteForm on the way back from proving who is inviting', () => {
+  it('sends the invitation as it was asked, and goes to the list', () =>
+    afterProving(async (sent) => {
+      const asked = {
+        email: 'new@example.test',
+        strict_to_email: true,
+        expires_at: null,
+        grants_is_staff: false,
+        grants_is_superuser: false,
+        grants_permissions: [],
+        grants_groups: [],
+      }
+      returningFrom('invitations:send', asked, '/invitations/new')
+      render(<InviteForm permissions={PERMISSIONS} />)
+
+      expect(await (await sent('POST', '/v0/invitations/')).json()).toEqual(asked)
+      await vi.waitFor(() => expect(push).toHaveBeenCalledWith('/invitations'))
+      expect(toast.success).toHaveBeenCalledWith(expect.stringContaining('new@example.test'))
+    }))
 })

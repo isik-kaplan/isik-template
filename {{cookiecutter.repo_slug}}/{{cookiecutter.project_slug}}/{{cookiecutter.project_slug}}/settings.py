@@ -525,8 +525,8 @@ REST_FRAMEWORK = {
         "rest_framework.filters.SearchFilter",
         "rest_framework.filters.OrderingFilter",
     ],
-    # isik's own, for HistoryMixin's colliding operation ids and untyped paginated lists.
-    "DEFAULT_SCHEMA_CLASS": "isik.django.drf.spectacular.AutoSchema",
+    # isik's own, for HistoryMixin's colliding operation ids and untyped paginated lists, marking the gated acts.
+    "DEFAULT_SCHEMA_CLASS": "apps.common.api.schema.AutoSchema",
     "DEFAULT_PERMISSION_CLASSES": [
         "isik.django.drf.permissions.ReadOnly",
     ],

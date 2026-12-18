@@ -15,6 +15,7 @@ import { Switch } from '@/components/base/switch'
 import { useClientTranslation } from '@/i18n/client'
 import { createApi } from '@/lib/apiClients'
 import { apiOrigin } from '@/lib/apiOrigin'
+import { useResumableAct } from '@/lib/pendingAct'
 import { useAPISubmit } from '@/lib/submit'
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
@@ -23,6 +24,7 @@ import { useIdempotencyKey } from '@isikk/core/hooks'
 
 type ManagedUser = ApiType<'ManagedUser'>
 type Flag = 'is_active' | 'is_staff' | 'is_superuser'
+type Changes = Record<Flag, boolean> & { permissions: NonNullable<ManagedUser['permissions']>; groups: string[] }
 
 /** Whether somebody may sign in, their rank and grants; the backend decides what the editor may change. */
 export function ManageUserForm({
@@ -67,19 +69,14 @@ export function ManageUserForm({
     more: t('auth:adminPickMore'),
   }
 
-  async function handleSubmit(event: React.FormEvent) {
-    event.preventDefault()
-    const changes = {
-      ...shown,
-      permissions: granted as NonNullable<ManagedUser['permissions']>,
-      groups: memberOf.map((group) => group.value),
-    }
-    await submit(
+  // Resumes on the way back from proving who's changing them, against the version shown when it was asked.
+  const save = useResumableAct('people:save', ({ changes, version }: { changes: Changes; version: string | null }) =>
+    submit(
       (headers) => createApi(apiOrigin()).updateUser(user.id, changes, { ...headers, ...saving.headerFor(changes) }),
       {
         success: t('auth:peopleSaved'),
         failure: t('auth:peopleSaveError'),
-        etag,
+        etag: version,
         // Somebody else changed them since this page loaded: shown as they are now, to decide again.
         onStale: () => router.refresh(),
         onSuccess: () => {
@@ -88,6 +85,16 @@ export function ManageUserForm({
         },
       }
     )
+  )
+
+  async function handleSubmit(event: React.FormEvent) {
+    event.preventDefault()
+    const changes = {
+      ...shown,
+      permissions: granted as NonNullable<ManagedUser['permissions']>,
+      groups: memberOf.map((group) => group.value),
+    }
+    await save({ changes, version: etag })
   }
 
   return (

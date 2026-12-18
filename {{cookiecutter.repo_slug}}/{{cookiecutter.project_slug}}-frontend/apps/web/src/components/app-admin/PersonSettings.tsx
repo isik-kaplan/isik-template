@@ -15,6 +15,7 @@ import { useClientTranslation } from '@/i18n/client'
 import { createApi } from '@/lib/apiClients'
 import { apiOrigin } from '@/lib/apiOrigin'
 import { settingOriginLabel, settingValueText } from '@/lib/featureGrants'
+import { useResumableAct } from '@/lib/pendingAct'
 import { useAPISubmit } from '@/lib/submit'
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
@@ -39,18 +40,21 @@ function ForceDialog({ holder, setting }: { holder: string; setting: Setting }) 
   const [value, setValue] = useState(settingValueText(setting.value))
   const [reason, setReason] = useState('')
   const field = `force_${setting.name}`
-  const force = () => {
-    const data = { holder, name: setting.name, value: valueFrom(setting.value, value), reason }
-    return submit(() => createApi(apiOrigin()).forceFeatureSetting(data, forcing.keyFor(data)), {
-      success: t('auth:personSettingChanged'),
-      failure: t('auth:personSettingError'),
-      onSuccess: () => {
-        forcing.used()
-        setOpen(false)
-        router.refresh()
-      },
-    })
-  }
+  // Resumes on the way back from proving who's forcing it, with what was asked then: the setting is in it.
+  const forceIt = useResumableAct(
+    'feature-settings:force',
+    (data: Parameters<ReturnType<typeof createApi>['forceFeatureSetting']>[0]) =>
+      submit(() => createApi(apiOrigin()).forceFeatureSetting(data, forcing.keyFor(data)), {
+        success: t('auth:personSettingChanged'),
+        failure: t('auth:personSettingError'),
+        onSuccess: () => {
+          forcing.used()
+          setOpen(false)
+          router.refresh()
+        },
+      })
+  )
+  const force = () => forceIt({ holder, name: setting.name, value: valueFrom(setting.value, value), reason })
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={<Button variant="outline" size="sm" />}>{t('auth:personSettingForce')}</DialogTrigger>
@@ -104,17 +108,19 @@ export function PersonSettings({
   const router = useRouter()
   const { isSubmitting, submit } = useAPISubmit()
   const releasing = useIdempotencyKey()
-  const release = (name: string) => {
-    const data = { holder, name }
-    return submit(() => createApi(apiOrigin()).releaseFeatureSetting(data, releasing.keyFor(data)), {
-      success: t('auth:personSettingChanged'),
-      failure: t('auth:personSettingError'),
-      onSuccess: () => {
-        releasing.used()
-        router.refresh()
-      },
-    })
-  }
+  const releaseIt = useResumableAct(
+    'feature-settings:release',
+    (data: Parameters<ReturnType<typeof createApi>['releaseFeatureSetting']>[0]) =>
+      submit(() => createApi(apiOrigin()).releaseFeatureSetting(data, releasing.keyFor(data)), {
+        success: t('auth:personSettingChanged'),
+        failure: t('auth:personSettingError'),
+        onSuccess: () => {
+          releasing.used()
+          router.refresh()
+        },
+      })
+  )
+  const release = (name: string) => releaseIt({ holder, name })
 
   return (
     <SettingsPanel title={t('auth:personSettingsTitle')} description={t('auth:personSettingsHint')}>

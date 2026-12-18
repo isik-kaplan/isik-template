@@ -1,6 +1,16 @@
-import { PENDING_ACT_LIFETIME_MS, proveHere, takePendingAct, useResumableAct } from '@/lib/pendingAct'
+import { useState } from 'react'
 
-import { render, renderHook, waitFor } from '@testing-library/react'
+import {
+  PENDING_ACT_LIFETIME_MS,
+  hasPendingAct,
+  proveHere,
+  requireArmedAct,
+  takePendingAct,
+  useResumableAct,
+  useResumableForm,
+} from '@/lib/pendingAct'
+
+import { act, render, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // A page that ends a session, as SessionsList does: `ended` stands for the API call the proof is for.
@@ -171,5 +181,130 @@ describe('a resumable act', () => {
 
     expect(takePendingAct('sessions:end')).toBeNull()
     location.mockRestore()
+  })
+})
+
+const pendingFor = (name: string, args: unknown, path = '/profile/sessions') => {
+  sessionStorage.setItem('pending-act', JSON.stringify({ token: 't', name, args, path, at: Date.now() }))
+  window.history.replaceState(null, '', `${path}?resume=t`)
+}
+
+describe('requireArmedAct', () => {
+  it('refuses outside a resumable act and passes inside one', async () => {
+    expect(() => requireArmedAct('POST /v0/x/')).toThrow(
+      "POST /v0/x/ may need a fresh proof of who's acting: send it from useResumableAct, so it runs again once proved."
+    )
+    const { result } = renderHook(() => useResumableAct('x', () => requireArmedAct('POST /v0/x/')))
+    await expect(result.current(undefined)).resolves.toBeUndefined()
+    // Disarmed again once it's done.
+    expect(() => requireArmedAct('POST /v0/x/')).toThrow()
+  })
+})
+
+describe('hasPendingAct', () => {
+  beforeEach(() => {
+    sessionStorage.clear()
+    window.history.replaceState(null, '', '/profile/tokens')
+  })
+
+  it('says whether this page came back for the act named, and leaves it to be taken', () => {
+    expect(hasPendingAct('tokens:make')).toBe(false)
+    pendingFor('tokens:make', {}, '/profile/tokens')
+
+    expect(hasPendingAct('tokens:make')).toBe(true)
+    expect(hasPendingAct('tokens:revoke')).toBe(false)
+    expect(takePendingAct('tokens:make')).toEqual({ args: {} })
+  })
+
+  it('reads another return, or none stored, as not this one', () => {
+    pendingFor('tokens:make', {}, '/profile/tokens')
+    window.history.replaceState(null, '', '/profile/tokens?resume=other')
+    expect(hasPendingAct('tokens:make')).toBe(false)
+    sessionStorage.clear()
+    window.history.replaceState(null, '', '/profile/tokens?resume=t')
+    expect(hasPendingAct('tokens:make')).toBe(false)
+  })
+})
+
+describe('a resumable form', () => {
+  beforeEach(() => {
+    sessionStorage.clear()
+    window.history.replaceState(null, '', '/settings')
+  })
+
+  function useForm(submit: (state: string) => unknown, options?: { version?: string | null; onChanged?: () => void }) {
+    const [formState, setFormState] = useState('')
+    const run = useResumableForm('settings:save', { formState, setFormState }, async () => submit(formState), options)
+    return { formState, setFormState, run }
+  }
+
+  it('carries its state and version while submitting, armed', async () => {
+    let carried: string | null = null
+    const { result } = renderHook(() =>
+      useForm(
+        () => {
+          requireArmedAct('PATCH /v0/settings/')
+          carried = proveHere()
+        },
+        { version: '"4"' }
+      )
+    )
+    act(() => result.current.setFormState('typed'))
+    await act(() => result.current.run())
+
+    expect(carried).toMatch(/^\/auth\/prove\?next=/)
+    expect(JSON.parse(sessionStorage.getItem('pending-act')!).args).toEqual({ state: 'typed', version: '"4"' })
+  })
+
+  it('puts the state back on return and submits it, once, as the form holds it then', async () => {
+    const submit = vi.fn()
+    pendingFor('settings:save', { state: 'typed', version: null }, '/settings')
+    const { result } = renderHook(() => useForm(submit))
+
+    await waitFor(() => expect(submit).toHaveBeenCalledExactlyOnceWith('typed'))
+    expect(result.current.formState).toBe('typed')
+  })
+
+  it('puts the state back but saves nothing when what it was asked against changed meanwhile', async () => {
+    const submit = vi.fn()
+    const onChanged = vi.fn()
+    pendingFor('settings:save', { state: 'typed', version: '"4"' }, '/settings')
+    const { result } = renderHook(() => useForm(submit, { version: '"5"', onChanged }))
+
+    await waitFor(() => expect(result.current.formState).toBe('typed'))
+    expect(onChanged).toHaveBeenCalledOnce()
+    expect(submit).not.toHaveBeenCalled()
+  })
+
+  it('looks again for what came back when it is named another act', async () => {
+    const submit = vi.fn()
+    pendingFor('settings:other', { state: 'typed', version: null }, '/settings')
+    const { result, rerender } = renderHook(
+      ({ name }) => {
+        const [formState, setFormState] = useState('')
+        useResumableForm(name, { formState, setFormState }, async () => submit(formState))
+        return formState
+      },
+      { initialProps: { name: 'settings:save' } }
+    )
+
+    rerender({ name: 'settings:other' })
+    await waitFor(() => expect(submit).toHaveBeenCalledExactlyOnceWith('typed'))
+    expect(result.current).toBe('typed')
+  })
+
+  it('leaves a form alone when nothing came back for it, and needs no onChanged', async () => {
+    const submit = vi.fn()
+    const { result } = renderHook(() => useForm(submit))
+    pendingFor('other:act', { state: 'x', version: '"9"' }, '/settings')
+    const { result: changedWithoutListener } = renderHook(() => {
+      const [formState, setFormState] = useState('')
+      useResumableForm('other:act', { formState, setFormState }, submit, { version: '"1"' })
+      return formState
+    })
+
+    await waitFor(() => expect(changedWithoutListener.current).toBe('x'))
+    expect(result.current.formState).toBe('')
+    expect(submit).not.toHaveBeenCalled()
   })
 })

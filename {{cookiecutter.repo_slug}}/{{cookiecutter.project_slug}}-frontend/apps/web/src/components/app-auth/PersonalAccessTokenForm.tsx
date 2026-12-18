@@ -12,6 +12,7 @@ import { Label } from '@/components/base/label'
 import { useClientTranslation } from '@/i18n/client'
 import { createApi } from '@/lib/apiClients'
 import { apiOrigin } from '@/lib/apiOrigin'
+import { useResumableForm } from '@/lib/pendingAct'
 import { useValidatedFormState } from '@/lib/submit'
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
@@ -52,8 +53,8 @@ export function PersonalAccessTokenForm({
         .transform(({ expiry, ...token }) => ({ ...token, expires_at: expiresAt(expiry) })),
     [t]
   )
-  const { formState, formErrors, handleFormStateEvent, handleFormStateValue, isSubmitting, submit } =
-    useValidatedFormState(schema, { name: '', scopes: [] as string[], expiry: '30' as Expiry })
+  const form = useValidatedFormState(schema, { name: '', scopes: [] as string[], expiry: '30' as Expiry })
+  const { formState, formErrors, handleFormStateEvent, handleFormStateValue, isSubmitting, submit } = form
 
   // i18next-parser only detects a literal key, so each choice is spelled out.
   const labels: Record<Expiry, string> = {
@@ -64,12 +65,17 @@ export function PersonalAccessTokenForm({
     lifetime: t('auth:profileTokensExpiryLifetime'),
   }
 
-  async function handleSubmit(event: React.FormEvent) {
-    event.preventDefault()
-    await submit((token, idempotencyKey) => createApi(apiOrigin()).makePersonalAccessToken(token, idempotencyKey), {
+  // Sent again, as filled in, on the way back from proving who's making it.
+  const make = useResumableForm('tokens:make', form, () =>
+    submit((token, idempotencyKey) => createApi(apiOrigin()).makePersonalAccessToken(token, idempotencyKey), {
       failure: t('auth:profileTokensMakeError'),
       onSuccess: ({ data }) => onMade(data),
     })
+  )
+
+  async function handleSubmit(event: React.FormEvent) {
+    event.preventDefault()
+    await make()
   }
 
   return (

@@ -17,6 +17,7 @@ import { Switch } from '@/components/base/switch'
 import { useClientTranslation } from '@/i18n/client'
 import { createApi } from '@/lib/apiClients'
 import { apiOrigin } from '@/lib/apiOrigin'
+import { useResumableAct } from '@/lib/pendingAct'
 import { useAPISubmit } from '@/lib/submit'
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
@@ -55,6 +56,19 @@ export function InviteForm({ permissions }: { permissions: Scope[] }) {
     more: t('auth:adminPickMore'),
   }
 
+  // Resumes on the way back from proving who's sending it, with what was asked then.
+  const send = useResumableAct('invitations:send', async (asked: Asked) => {
+    await submit(() => createApi(apiOrigin()).invite(asked, inviting.keyFor(asked)), {
+      success: t('auth:invitationSent', { email: asked.email }),
+      failure: t('auth:invitationSendError'),
+      leavesOnSuccess: true,
+      onSuccess: () => {
+        inviting.used()
+        router.push('/invitations')
+      },
+    })
+  })
+
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
     const asked: Asked = {
@@ -66,15 +80,7 @@ export function InviteForm({ permissions }: { permissions: Scope[] }) {
       grants_permissions: granted as NonNullable<Asked['grants_permissions']>,
       grants_groups: groups.map((group) => group.value),
     }
-    await submit(() => createApi(apiOrigin()).invite(asked, inviting.keyFor(asked)), {
-      success: t('auth:invitationSent', { email }),
-      failure: t('auth:invitationSendError'),
-      leavesOnSuccess: true,
-      onSuccess: () => {
-        inviting.used()
-        router.push('/invitations')
-      },
-    })
+    await send(asked)
   }
 
   return (

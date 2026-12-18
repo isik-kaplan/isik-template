@@ -1,8 +1,10 @@
 import { redirect } from 'next/navigation'
 
 import { createApi, createAuthApi } from '@/lib/apiClients'
+import { useResumableAct } from '@/lib/pendingAct'
 import { broadcastSessionCleared } from '@/lib/sessionChannel'
 
+import { renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('next/navigation', () => ({ redirect: vi.fn() }))
@@ -169,6 +171,35 @@ describe('the re-authentication gate', () => {
 
     expect(response.headers.get('X-Reauthentication-Required')).toBe('1')
     expect(redirect).not.toHaveBeenCalled()
+  })
+})
+
+describe('a request the backend may ask a proof for', () => {
+  const ok = () => vi.fn<typeof fetch>(async () => new Response('{}', { status: 200 }))
+  const WRITE = { 'If-Match': '"1"', 'Idempotency-Key': 'k' } as never
+
+  it('is refused unsent outside a resumable act, naming what to do instead', async () => {
+    const baseFetch = ok()
+
+    await expect(
+      createApi('http://api.test', { baseFetch }).updateUser('u1', { is_active: false }, WRITE)
+    ).rejects.toThrow(
+      "PATCH /v0/users/{id}/ may need a fresh proof of who's acting: send it from useResumableAct, so it runs again once proved."
+    )
+    expect(baseFetch).not.toHaveBeenCalled()
+  })
+
+  it('is sent from inside one, as is anything ungated from anywhere', async () => {
+    const baseFetch = ok()
+    const { result } = renderHook(() =>
+      useResumableAct('people:save', () =>
+        createApi('http://api.test', { baseFetch }).updateUser('u1', { is_active: false }, WRITE)
+      )
+    )
+
+    await result.current(undefined)
+    await createApi('http://api.test', { baseFetch }).me()
+    expect(baseFetch).toHaveBeenCalledTimes(2)
   })
 })
 

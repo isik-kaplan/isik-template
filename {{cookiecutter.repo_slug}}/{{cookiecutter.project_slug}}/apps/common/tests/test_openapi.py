@@ -177,3 +177,32 @@ def test_the_command_fails_on_a_generator_warning(monkeypatch):
 def test_the_command_only_knows_its_two_documents():
     with pytest.raises(CommandError, match="invalid choice"):
         call_command("openapi_document", "admin", stdout=StringIO())
+
+
+def _gated(document):
+    return {
+        f"{method.upper()} {path}": operation["x-reauthentication"]
+        for path, operations in document["paths"].items()
+        for method, operation in operations.items()
+        if "x-reauthentication" in operation
+    }
+
+
+def test_the_api_document_marks_each_act_a_viewset_gates_and_nothing_else():
+    """The web client keeps its own list of these to the document: an act gated but unmarked would be sent from where
+    a proof can't bring it back."""
+    gated = _gated(openapi.api_document())
+
+    assert gated["PATCH /v0/users/{id}/"] is True
+    assert gated["POST /v0/users/set-active/"] is True
+    assert "GET /v0/users/{id}/" not in gated
+    assert "GET /v0/users/me/" not in gated
+    assert all(value is True or value == sorted(value) for value in gated.values())
+
+
+def test_an_act_gated_by_its_fields_is_marked_with_them_in_order(monkeypatch):
+    from apps.users.api.viewsets.user import UserViewSet
+
+    monkeypatch.setattr(UserViewSet, "reauthentication_acts", {"partial_update": {"is_staff", "is_active"}})
+
+    assert _gated(openapi.api_document())["PATCH /v0/users/{id}/"] == ["is_active", "is_staff"]

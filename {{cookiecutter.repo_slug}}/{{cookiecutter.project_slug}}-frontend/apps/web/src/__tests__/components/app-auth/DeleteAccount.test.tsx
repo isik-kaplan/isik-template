@@ -1,5 +1,7 @@
 import { DeleteAccount } from '@/components/app-auth/DeleteAccount'
 
+import { afterProving, returningFrom } from '@/__tests__/support/proving'
+
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
@@ -111,4 +113,31 @@ describe('DeleteAccount', () => {
     expect(window.location.href).toBe('')
     expect(broadcastSessionCleared).not.toHaveBeenCalled()
   })
+})
+
+describe('DeleteAccount on the way back from proving it is them', () => {
+  const originalLocation = window.location
+
+  it('asks for the deletion, and leaves for the page that says when', () =>
+    afterProving(
+      async (sent) => {
+        returningFrom('account:request-deletion', null, '/profile/details')
+        const standIn = {
+          href: `${originalLocation.origin}/profile/details?resume=proved`,
+          origin: originalLocation.origin,
+          pathname: '/profile/details',
+          search: '?resume=proved',
+        }
+        Object.defineProperty(window, 'location', { value: standIn, writable: true })
+        try {
+          render(<DeleteAccount deletion={ERASE} />)
+
+          await sent('POST', '/v0/users/me/deletion/')
+          await vi.waitFor(() => expect(window.location.href).toContain('on=2027-01-01'))
+        } finally {
+          Object.defineProperty(window, 'location', { value: originalLocation, writable: true })
+        }
+      },
+      { deletes_at: '2027-01-01T00:00:00Z' }
+    ))
 })

@@ -1,5 +1,7 @@
 import { SiteSettingsForm } from '@/components/app-admin/SiteSettingsForm'
 
+import { afterProving, returningFrom } from '@/__tests__/support/proving'
+
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
@@ -143,4 +145,19 @@ describe('SiteSettingsForm', () => {
 
     expect(toast.error).toHaveBeenCalledWith('Could not save the settings.')
   })
+})
+
+describe('SiteSettingsForm on the way back from proving who is changing them', () => {
+  it('saves what was asked, against the version shown then', () =>
+    afterProving(
+      async (sent) => {
+        const changes = { login_policy: 'staff', mail_the_people_signed_out: false }
+        returningFrom('site-settings:save', { changes, version: '"2"' }, '/settings')
+        render(<SiteSettingsForm settings={SETTINGS} etag={ETAG} isSuperuser={false} mayChange />)
+
+        const request = await sent('PATCH', '/v0/site-settings/')
+        expect([await request.json(), request.headers.get('If-Match')]).toEqual([changes, '"2"'])
+      },
+      { ...SETTINGS, signed_out: 0 }
+    ))
 })

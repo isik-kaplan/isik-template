@@ -7,6 +7,7 @@ import { Button } from '@/components/base/button'
 import { useClientTranslation } from '@/i18n/client'
 import { createApi } from '@/lib/apiClients'
 import { apiOrigin } from '@/lib/apiOrigin'
+import { useResumableAct } from '@/lib/pendingAct'
 import { useAPISubmit } from '@/lib/submit'
 
 import { IssuedSecret } from './IssuedSecret'
@@ -21,9 +22,11 @@ export function RotateSecretPanel({ applicationId, clientId }: { applicationId: 
   // A retry after a lost answer is the same rotation, not a second one voiding the first secret too.
   const rotation = useIdempotencyKey()
 
-  async function rotate() {
-    await submit(
-      () => createApi(apiOrigin()).rotateOAuthApplicationSecret(applicationId, revoke, rotation.keyFor(revoke)),
+  // Resumes on the way back from proving who's rotating it, showing the new secret then.
+  const rotateIt = useResumableAct('applications:rotate-secret', (revokeTokens: boolean) =>
+    submit(
+      () =>
+        createApi(apiOrigin()).rotateOAuthApplicationSecret(applicationId, revokeTokens, rotation.keyFor(revokeTokens)),
       {
         failure: t('auth:applicationRotateError'),
         onSuccess: ({ data }) => {
@@ -32,7 +35,8 @@ export function RotateSecretPanel({ applicationId, clientId }: { applicationId: 
         },
       }
     )
-  }
+  )
+  const rotate = () => rotateIt(revoke)
 
   return (
     <div className="flex flex-col gap-3">

@@ -1,3 +1,4 @@
+import { GATED_OPERATIONS, isGated } from './gated'
 import { createOpenApiClient } from './httpClient'
 import type { components, paths } from './schema'
 import type { ApiQuery } from './typeHelpers'
@@ -8,6 +9,9 @@ export type ApiOptions = {
   // Server-side only: the incoming request's Cookie header, forwarded verbatim.
   cookieHeader?: string
   baseFetch?: typeof fetch
+  /** Called before each request the backend asks a fresh proof for, with its `METHOD path`; it throws to refuse
+   *  one sent where a proof couldn't bring it back. Unset, nothing is checked. */
+  gate?: (operation: string) => void
 }
 
 export type WriteHeaders = { 'If-Match'?: string; 'Idempotency-Key'?: string }
@@ -27,12 +31,32 @@ function versionedKeyed(headers: VersionedKeyedHeaders) {
   return headers as VersionedKeyedHeaders & { 'If-Match': string; 'Idempotency-Key': string }
 }
 
+/** A request's JSON body, read from a copy so it's still sent; null for none, or none that parses. */
+async function jsonOf(request: Request): Promise<unknown> {
+  try {
+    return await request.clone().json()
+  } catch {
+    return null
+  }
+}
+
 export class Api {
   client: ReturnType<typeof createOpenApiClient<paths>>
 
-  constructor(baseUrl: string, { csrfCookieName = 'csrftoken', cookieHeader, baseFetch }: ApiOptions = {}) {
+  constructor(baseUrl: string, { csrfCookieName = 'csrftoken', cookieHeader, baseFetch, gate }: ApiOptions = {}) {
     const fetch = createDjangoFetch({ baseUrl, csrfCookieName, cookieHeader, baseFetch })
     this.client = createOpenApiClient<paths>({ baseUrl, fetch })
+    if (gate)
+      this.client.use({
+        async onRequest({ request, schemaPath }) {
+          const operation = `${request.method} ${schemaPath}`
+          if (!Object.prototype.hasOwnProperty.call(GATED_OPERATIONS, operation)) return request
+          // Read only where a field in it decides; a body-less PATCH gates on nothing.
+          const body = GATED_OPERATIONS[operation] === null ? null : await jsonOf(request)
+          if (isGated(operation, body)) gate(operation)
+          return request
+        },
+      })
   }
 
   async me() {
