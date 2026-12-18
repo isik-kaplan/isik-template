@@ -1,6 +1,6 @@
 import { ResetPasswordForm } from '@/components/app-auth/ResetPasswordForm'
 
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -93,7 +93,9 @@ describe('ResetPasswordForm', () => {
     await user.type(screen.getByLabelText('New password again'), 'correct-horse-batery')
     await user.click(screen.getByRole('button', { name: 'Set new password' }))
 
-    expect(await screen.findByText("The two passwords don't match.")).toBeTruthy()
+    // The repeat's own group, its label's: the input sits wrappers deeper.
+    const repeat = screen.getByText('New password again', { selector: 'label' }).parentElement as HTMLElement
+    expect(await within(repeat).findByText("The two passwords don't match.")).toBeTruthy()
     expect(fetchMock).not.toHaveBeenCalled()
     expect((screen.getByLabelText('New password again') as HTMLInputElement).autocomplete).toBe('new-password')
   })

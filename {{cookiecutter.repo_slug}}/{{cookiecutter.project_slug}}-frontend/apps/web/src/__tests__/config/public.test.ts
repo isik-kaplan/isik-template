@@ -145,6 +145,21 @@ describe('CONFIG (public)', () => {
     vi.resetModules()
   })
 {%- endif %}
+{%- if cookiecutter.invitations != "excluded" %}
+
+  it('starts invitations {{ "on" if cookiecutter.invitations == "on" else "off" }}, as the project was made, and reads them switched from their own variable', async () => {
+    vi.stubEnv('{{ cookiecutter.config_prefix }}__DOMAIN', 'example.test')
+    vi.resetModules()
+    expect((await import('@/config/public')).CONFIG.INVITATIONS.ENABLED).toBe({{ "true" if cookiecutter.invitations == "on" else "false" }})
+
+    vi.stubEnv('{{ cookiecutter.config_prefix }}__INVITATIONS__ENABLED', '{{ "false" if cookiecutter.invitations == "on" else "true" }}')
+    vi.resetModules()
+    expect((await import('@/config/public')).CONFIG.INVITATIONS.ENABLED).toBe({{ "false" if cookiecutter.invitations == "on" else "true" }})
+
+    vi.unstubAllEnvs()
+    vi.resetModules()
+  })
+{%- endif %}
 {%- if cookiecutter.impersonation != "excluded" %}
 
   it('starts impersonation {{ "on" if cookiecutter.impersonation == "on" else "off" }}, as the project was made, and reads it switched from its own variable', async () => {

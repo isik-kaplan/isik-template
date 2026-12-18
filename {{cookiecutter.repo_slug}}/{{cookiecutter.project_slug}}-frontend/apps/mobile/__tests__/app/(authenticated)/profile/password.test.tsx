@@ -23,7 +23,6 @@ describe('ProfilePassword', () => {
     expect(screen.getByTestId('current-password-input').props.value).toBe('')
     expect(screen.getByTestId('new-password-input').props.value).toBe('')
     expect(screen.getByTestId('new-password-again-input').props.value).toBe('')
-    expect(screen.getByTestId('new-password-again-input').props.value).toBe('')
   })
 
   it('shows the heading and input placeholders', async () => {
@@ -55,6 +54,7 @@ describe('ProfilePassword', () => {
     expect(mockChangePassword).toHaveBeenCalledWith({ current_password: 'old-pw', new_password: 'new-pw-12345' })
     expect(screen.getByTestId('current-password-input').props.value).toBe('')
     expect(screen.getByTestId('new-password-input').props.value).toBe('')
+    expect(screen.getByTestId('new-password-again-input').props.value).toBe('')
     expect(screen.getByTestId('profile-password-success').props.children).toBe('Password changed.')
   })
 

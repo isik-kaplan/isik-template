@@ -91,6 +91,14 @@ def test_a_strict_invitation_lets_in_only_its_address(client, headless, boss):
     response = headless.call("POST", "account:signup", signing_up("someone-else@example.test"))
 
     assert response.status_code == 400
+    # On the address field, in words that don't name the address it was sent to.
+    assert response.json()["errors"] == [
+        {
+            "message": "Your invitation was sent to a different address. Sign up with that one.",
+            "code": "invited_elsewhere",
+            "param": "email",
+        }
+    ]
     assert not User.objects.filter(email="someone-else@example.test").exists()
 
 

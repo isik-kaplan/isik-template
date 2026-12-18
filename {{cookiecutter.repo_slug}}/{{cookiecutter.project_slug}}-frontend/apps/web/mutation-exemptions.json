@@ -2450,7 +2450,7 @@
     },
     {
       "mutator": "ArrayDeclaration",
-      "fingerprint": "3775b7a6748e",
+      "fingerprint": "2b9f6a4a6bdb",
       "reason": [
         "equivalent mutant. t's reference never changes across renders in this single-language app, so this",
         "memo never actually recomputes either way."
@@ -2633,14 +2633,6 @@
         "equivalent mutant. Base UI's own Positioner falls back to 'center' for a falsy align value (verified",
         "directly: the resulting data-align attribute is unchanged either way) - same reasoning as",
         "tooltip.tsx's own align default."
-      ]
-    },
-    {
-      "mutator": "StringLiteral",
-      "fingerprint": "2ea11f925f53",
-      "reason": [
-        "equivalent mutant, same reasoning as align above - Base UI's Positioner falls back to 'bottom' for a",
-        "falsy side value too."
       ]
     }
   ],

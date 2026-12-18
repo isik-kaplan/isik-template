@@ -380,6 +380,15 @@ rather than the page's one; the count shown is the same."""
 reason = """select_related(None) instead of select_related("issued_by"). Each link's maker then arrives in
 a query of its own rather than the list's; the name shown is the same."""
 
+{%- if cookiecutter.social_login != "excluded" %}
+
+["apps.users.adapters.social_account.xǁSocialAccountAdapterǁis_open_for_signup__mutmut__57986ba30136"]
+reason = """Passes None instead of the sociallogin to super().is_open_for_signup(request, sociallogin).
+allauth's DefaultSocialAccountAdapter.is_open_for_signup() only asks the account adapter about the
+request and never reads its sociallogin, so no test can observe which one was passed."""
+verified_by = "apps/common/tests/test_library_assumptions.py::test_is_open_for_signup_never_reads_the_sociallogin"
+{%- endif %}
+
 ["apps.invitations.tokens.x_mint__mutmut__e6daf208a1cc"]
 reason = """secrets.token_urlsafe(None) instead of token_urlsafe(32). None asks for the module's default
 entropy, which is 32 bytes, so the token is drawn exactly as before."""

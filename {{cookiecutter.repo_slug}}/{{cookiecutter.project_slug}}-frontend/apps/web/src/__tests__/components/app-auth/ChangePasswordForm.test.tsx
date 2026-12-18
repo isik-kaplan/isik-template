@@ -1,6 +1,6 @@
 import { ChangePasswordForm } from '@/components/app-auth/ChangePasswordForm'
 
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -56,7 +56,10 @@ describe('ChangePasswordForm', () => {
   })
 
   it('shows a success toast and clears the form on success', async () => {
-    globalThis.fetch = vi.fn(async () => jsonResponse(200, { status: 200 }))
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+      jsonResponse(200, { status: 200 })
+    )
+    globalThis.fetch = fetchMock as never
     const user = userEvent.setup()
     render(<ChangePasswordForm />)
 
@@ -66,8 +69,16 @@ describe('ChangePasswordForm', () => {
     await user.click(screen.getByRole('button', { name: 'Change password' }))
 
     expect(toast.success).toHaveBeenCalledWith('Password changed.')
+    // allauth is sent the two fields it asks for, never the repeat.
+    // After the CSRF token's GET, the one POST.
+    const posted = fetchMock.mock.calls.map((call) => new Request(...call)).find((sent) => sent.method === 'POST')!
+    expect(await posted.json()).toEqual({
+      current_password: 'old-password',
+      new_password: 'correct-horse-battery',
+    })
     expect((screen.getByLabelText('Current password') as HTMLInputElement).value).toBe('')
     expect((screen.getByLabelText('New password') as HTMLInputElement).value).toBe('')
+    expect((screen.getByLabelText('New password again') as HTMLInputElement).value).toBe('')
   })
 
   it('shows a server error message when the current password is wrong, and no new-password error', async () => {
@@ -131,7 +142,9 @@ describe('ChangePasswordForm', () => {
     await user.type(screen.getByLabelText('New password again'), 'correct-horse-batery')
     await user.click(screen.getByRole('button', { name: 'Change password' }))
 
-    expect(await screen.findByText("The two passwords don't match.")).toBeTruthy()
+    // The repeat's own group, its label's: the input sits wrappers deeper.
+    const repeat = screen.getByText('New password again', { selector: 'label' }).parentElement as HTMLElement
+    expect(await within(repeat).findByText("The two passwords don't match.")).toBeTruthy()
     expect(fetchMock).not.toHaveBeenCalled()
     expect((screen.getByLabelText('New password again') as HTMLInputElement).autocomplete).toBe('new-password')
   })
