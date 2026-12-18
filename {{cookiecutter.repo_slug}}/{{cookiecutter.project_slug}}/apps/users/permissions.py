@@ -90,6 +90,24 @@ class Permission(PermissionDeclarations):
         delegatable=False,
     )
 {%- endif %}
+{%- if cookiecutter.invitations != "excluded" %}
+
+    # Brings somebody in by address; what it carries is capped by what the issuer may grant.
+    INVITATIONS_ISSUE_INVITATION = PermissionDeclaration(
+        "invitations:issue:invitation",
+        label="Invite people by email, and withdraw their invitations",
+        delegatable=True,
+    )
+
+    # A door anybody holding the link walks through. Non-delegatable: an application could open the site.
+    INVITATIONS_ISSUE_PUBLIC_INVITATION = PermissionDeclaration(
+        "invitations:issue:public_invitation",
+        label="Make, change and revoke join links",
+        delegatable=False,
+    )
+{%- endif %}
 
 
 VOCABULARY = PermissionVocabulary(Permission.declared())
+# The choices of every field taking a permission name.
+PERMISSION_NAMES = sorted(VOCABULARY.by_name)

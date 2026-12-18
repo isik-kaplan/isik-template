@@ -8,6 +8,9 @@ def test_every_scope_is_worded_for_the_consent_page():
         "openid": "Who you are",
         "profile": "Your name and username",
         "email": "Your email address",
+{%- if cookiecutter.invitations != "excluded" %}
+        "invitations:issue:invitation": "Invite people by email, and withdraw their invitations",
+{%- endif %}
         "users:grant:rights": "Change what other people may do",
         "users:manage:user": "See everybody's account, and activate or deactivate them",
     }

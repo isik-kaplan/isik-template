@@ -1,0 +1,68 @@
+from django.utils.translation import gettext_lazy as _
+from drf_spectacular.utils import extend_schema
+from isik.django.apps.permissions.rows import rows_named
+from rest_framework import status
+from rest_framework.exceptions import ValidationError
+from rest_framework.response import Response
+
+from apps.common.api.reauthentication import ProvesWhoTheyAre
+from apps.common.api.viewsets import BaseModelViewSet
+from apps.invitations.api.permissions.may_issue_invitations import MayIssueInvitations
+from apps.invitations.api.serializers.direct_invitation import DirectInvitationSerializer
+from apps.invitations.api.serializers.issue_direct_invitation import IssueDirectInvitationSerializer
+from apps.invitations.api.switch import WhileInvitationsAreOn
+from apps.invitations.mail import send_direct_invitation
+from apps.invitations.models import DirectInvitation
+from apps.invitations.services import InvitationError, issue_direct_invitation
+from apps.users.names import label
+
+
+class DirectInvitationViewSet(WhileInvitationsAreOn, ProvesWhoTheyAre, BaseModelViewSet):
+    """People invited by email, newest first. Staff read; `invitations:issue:invitation` invites and withdraws."""
+
+    model = DirectInvitation
+    endpoint = "invitations"
+    serializer_class = DirectInvitationSerializer
+    permission_classes = [MayIssueInvitations]
+    http_method_names = ["get", "post", "delete", "head", "options"]
+    filterset_fields = {"status": ["exact"], "email": ["iexact"]}
+    search_fields = ["email"]
+    ordering_fields = ["created_at", "expires_at", "email", "status"]
+    ordering = ["-created_at"]
+    # It may make somebody staff or more.
+    reauthentication_acts = {"create": None}
+
+    def get_queryset(self):
+        return (
+            super()
+            .get_queryset()
+            .select_related("issued_by", "accepted_by")
+            .prefetch_related("grants_permissions", "grants_groups")
+        )
+
+    @extend_schema(request=IssueDirectInvitationSerializer, responses={201: DirectInvitationSerializer})
+    def create(self, request, *args, **kwargs):
+        """Invites somebody by email, with what they may do once in; the link goes to them alone."""
+        body = IssueDirectInvitationSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        data = body.validated_data
+        try:
+            invitation, token = issue_direct_invitation(
+                email=data["email"],
+                issued_by=request.user,
+                is_staff=data["grants_is_staff"],
+                is_superuser=data["grants_is_superuser"],
+                permissions=list(rows_named(data["grants_permissions"])),
+                groups=data["grants_groups"],
+                expires_at=data["expires_at"],
+                strict_to_email=data["strict_to_email"],
+            )
+        except InvitationError as error:
+            raise ValidationError({"email": str(error)}) from error
+        send_direct_invitation(invitation, token=token, invited_by=label(request.user))
+        return Response(self.get_serializer(invitation).data, status=status.HTTP_201_CREATED)
+
+    def perform_destroy(self, invitation):
+        if invitation.status != DirectInvitation.Status.PENDING:
+            raise ValidationError(_("An answered invitation is kept; only a pending one can be withdrawn."))
+        super().perform_destroy(invitation)

@@ -24,6 +24,10 @@ vi.mock('next/navigation', () => ({
 }))
 const signup = vi.hoisted(() => ({ open: true }))
 vi.mock('@/lib/signupOpen', () => ({ signupOpen: async () => signup.open }))
+{%- if cookiecutter.invitations != "excluded" %}
+// The address an invitation needs, which its own test reads from the session.
+vi.mock('@/components/app-invitations/InvitedAsNotice', () => ({ InvitedAsNotice: () => <p>invited as</p> }))
+{%- endif %}
 
 describe('SignupPage', () => {
   afterEach(() => {
@@ -51,6 +55,9 @@ describe('SignupPage', () => {
     expect(screen.getByText(/Already have an account\?/)).toBeTruthy()
     const loginLink = screen.getByRole('link', { name: 'Log in' })
     expect(loginLink.getAttribute('href')).toBe('/auth/login')
+{%- if cookiecutter.invitations != "excluded" %}
+    expect(screen.getByText('invited as')).toBeTruthy()
+{%- endif %}
   })
 {%- if cookiecutter.legal_documents != "excluded" %}
 
@@ -98,6 +105,10 @@ const passwords = vi.hoisted(() => ({ signIn: true }))
 vi.mock('@/lib/passwords', () => ({ passwordsSignIn: () => passwords.signIn }))
 const signup = vi.hoisted(() => ({ open: true }))
 vi.mock('@/lib/signupOpen', () => ({ signupOpen: async () => signup.open }))
+{%- if cookiecutter.invitations != "excluded" %}
+// The address an invitation needs, which its own test reads from the session.
+vi.mock('@/components/app-invitations/InvitedAsNotice', () => ({ InvitedAsNotice: () => <p>invited as</p> }))
+{%- endif %}
 
 describe('SignupPage', () => {
   afterEach(() => {
@@ -137,6 +148,9 @@ describe('SignupPage', () => {
     expect(screen.getByText('Or')).toBeTruthy()
     const loginLink = screen.getByRole('link', { name: 'Log in' })
     expect(loginLink.getAttribute('href')).toBe('/auth/login')
+{%- if cookiecutter.invitations != "excluded" %}
+    expect(screen.getByText('invited as')).toBeTruthy()
+{%- endif %}
   })
 {%- if cookiecutter.legal_documents != "excluded" %}
 

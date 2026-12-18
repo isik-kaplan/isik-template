@@ -16,6 +16,10 @@ import {
   maySeeEveryWebhook,
 {%- endif %}
   maySeeFeatures,
+{%- if cookiecutter.invitations != "excluded" %}
+  maySeeInvitations,
+  maySeeJoinLinks,
+{%- endif %}
   maySeePeople,
   maySeeScheduledTasks,
   maySeeSiteSettings,
@@ -46,6 +50,8 @@ export type AdminSection = {
     | 'auth:adminAttachments'
     | 'auth:adminLibraries'
     | 'auth:adminWebhooks'
+    | 'auth:adminInvitations'
+    | 'auth:adminJoinLinks'
   // The titled run the navigation lists it under; settings sit apart, in the sidebar's footer.
   group: 'people' | 'access' | 'content' | 'system'
 }
@@ -55,6 +61,10 @@ export function adminSections(me: Me): AdminSection[] {
   const sections: (AdminSection | false)[] = [
     maySeePeople(me) && { href: '/people', labelKey: 'auth:adminPeople', group: 'people' },
     maySeePeople(me) && { href: '/groups', labelKey: 'auth:adminGroups', group: 'people' },
+{%- if cookiecutter.invitations != "excluded" %}
+    maySeeInvitations(me) && { href: '/invitations', labelKey: 'auth:adminInvitations', group: 'people' },
+    maySeeJoinLinks(me) && { href: '/join-links', labelKey: 'auth:adminJoinLinks', group: 'people' },
+{%- endif %}
 {%- if cookiecutter.impersonation != "excluded" %}
     maySeeSupportSessions(me) && { href: '/support-sessions', labelKey: 'auth:adminSupportSessions', group: 'people' },
 {%- endif %}

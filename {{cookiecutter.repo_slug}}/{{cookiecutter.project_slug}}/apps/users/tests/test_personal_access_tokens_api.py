@@ -224,7 +224,13 @@ def test_a_superuser_may_give_every_delegatable_scope(client, signed_in):
     signed_in.is_superuser = True
     signed_in.save()
 
-    assert [scope["name"] for scope in client.get(SCOPES).json()] == [GRANT, MANAGE]
+    assert [scope["name"] for scope in client.get(SCOPES).json()] == [
+{%- if cookiecutter.invitations != "excluded" %}
+        "invitations:issue:invitation",
+{%- endif %}
+        GRANT,
+        MANAGE,
+    ]
 
 
 @pytest.mark.django_db

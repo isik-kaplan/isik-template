@@ -20,6 +20,7 @@ PHONE = {{ cookiecutter.phone|tojson }}
 OAUTH_PROVIDER = {{ cookiecutter.oauth_provider|tojson }}
 PERSONAL_ACCESS_TOKENS = {{ cookiecutter.personal_access_tokens|tojson }}
 IMPERSONATION = {{ cookiecutter.impersonation|tojson }}
+INVITATIONS = {{ cookiecutter.invitations|tojson }}
 # What the bake used, which legal documents may have raised from what was asked: see cookiecutter.json.
 ATTACHMENTS = {{ cookiecutter.__attachments|tojson }}
 SOCIAL_LOGIN = {{ cookiecutter.social_login|tojson }}
@@ -691,6 +692,25 @@ def main() -> None:
         os.remove(f"{web}/properties/browser/app/impersonation.property.tsx")
         shutil.rmtree(f"{web}/src/app/admin/support-sessions")
         shutil.rmtree(f"{web}/src/__tests__/app/admin/support-sessions")
+    if INVITATIONS == "excluded":
+        # Its own app, mail and all.
+        shutil.rmtree(f"{PROJECT_SLUG}/apps/invitations")
+        shutil.rmtree(f"{PROJECT_SLUG}/templates/invitations")
+        shutil.rmtree(f"{PROJECT_SLUG}/properties/invitations")
+        web = f"{PROJECT_SLUG}-frontend/apps/web"
+        for tree in (
+            "src/components/app-invitations",
+            "src/app/admin/invitations",
+            "src/app/admin/join-links",
+            "src/app/auth/invitation",
+            "src/__tests__/components/app-invitations",
+            "src/__tests__/app/admin/invitations",
+            "src/__tests__/app/admin/join-links",
+            "src/__tests__/app/auth/invitation",
+        ):
+            shutil.rmtree(f"{web}/{tree}")
+        os.remove(f"{web}/properties/browser/components/invitations.property.tsx")
+        os.remove("e2e/playwright/tests/auth/invitations.spec.ts")
     if WEBHOOKS != "staff":
         os.remove(f"{notification_api}/deployment.py")
         os.remove(f"{notification_api}/permissions/may_manage_endpoints.py")

@@ -8,6 +8,12 @@ const READ = ifMatch('"3"')
 const KEY = idempotencyKey('the-key')['Idempotency-Key']
 const WRITE = { ...READ, ...idempotencyKey('the-key') }
 
+{%- if cookiecutter.invitations != "excluded" %}
+
+// An invitation carrying nothing, as the form sends it.
+const INVITE = { email: 'new@example.test', strict_to_email: true, grants_is_staff: false, grants_is_superuser: false }
+{%- endif %}
+
 describe('Api', () => {
   it('sends credentials and reads the CSRF token from the browser cookie', async () => {
     const baseFetch = vi.fn<typeof fetch>(async () => new Response('{}', { status: 200 }))
@@ -149,6 +155,19 @@ describe('Api', () => {
       'DELETE',
       '/v0/staff-personal-access-tokens/t1/',
     ],
+{%- endif %}
+{%- if cookiecutter.invitations != "excluded" %}
+    ['invitations', (api: Api) => api.invitations({ status: 'pending' }), 'GET', '/v0/invitations/?status=pending'],
+    ['invite', (api: Api) => api.invite(INVITE, KEY), 'POST', '/v0/invitations/'],
+    ['withdrawInvitation', (api: Api) => api.withdrawInvitation('i1', WRITE), 'DELETE', '/v0/invitations/i1/'],
+    ['joinLinks', (api: Api) => api.joinLinks(), 'GET', '/v0/join-links/'],
+    ['makeJoinLink', (api: Api) => api.makeJoinLink({ label: 'Onboarding' }, KEY), 'POST', '/v0/join-links/'],
+    ['revokeJoinLink', (api: Api) => api.revokeJoinLink('l1', WRITE), 'POST', '/v0/join-links/l1/revoke/'],
+    ['deleteJoinLink', (api: Api) => api.deleteJoinLink('l1', WRITE), 'DELETE', '/v0/join-links/l1/'],
+    ['invitationByToken', (api: Api) => api.invitationByToken('tok'), 'GET', '/v0/invitation-tokens/tok/'],
+    ['claimInvitation', (api: Api) => api.claimInvitation('tok'), 'POST', '/v0/invitation-tokens/tok/claim/'],
+    ['declineInvitation', (api: Api) => api.declineInvitation('tok'), 'POST', '/v0/invitation-tokens/tok/decline/'],
+    ['carriedInvitation', (api: Api) => api.carriedInvitation(), 'GET', '/v0/invitation-tokens/carried/'],
 {%- endif %}
 {%- if cookiecutter.impersonation != "excluded" %}
     ['everySupportSession', (api: Api) => api.everySupportSession(), 'GET', '/v0/support-sessions/'],
@@ -506,6 +525,10 @@ describe('Api', () => {
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
     ['revokeStaffPersonalAccessToken', (api: Api) => api.revokeStaffPersonalAccessToken('t1', KEY)],
 {%- endif %}
+{%- if cookiecutter.invitations != "excluded" %}
+    ['invite', (api: Api) => api.invite(INVITE, KEY)],
+    ['makeJoinLink', (api: Api) => api.makeJoinLink({ label: 'Onboarding' }, KEY)],
+{%- endif %}
 {%- if cookiecutter.impersonation != "excluded" %}
     ['startImpersonation', (api: Api) => api.startImpersonation('u2', KEY)],
     ['stopImpersonation', (api: Api) => api.stopImpersonation(KEY)],
@@ -572,6 +595,11 @@ describe('Api', () => {
     ['rotateNotificationEndpointSecret', (api: Api) => api.rotateNotificationEndpointSecret('e1', WRITE)],
     ['finishNotificationEndpointRotation', (api: Api) => api.finishNotificationEndpointRotation('e1', WRITE)],
     ['unparkNotificationEndpoint', (api: Api) => api.unparkNotificationEndpoint('e1', WRITE)],
+{%- endif %}
+{%- if cookiecutter.invitations != "excluded" %}
+    ['withdrawInvitation', (api: Api) => api.withdrawInvitation('i1', WRITE)],
+    ['revokeJoinLink', (api: Api) => api.revokeJoinLink('l1', WRITE)],
+    ['deleteJoinLink', (api: Api) => api.deleteJoinLink('l1', WRITE)],
 {%- endif %}
   ])('%s names the version it was made against', async (_name, call) => {
     const baseFetch = vi.fn<typeof fetch>(async () => new Response('{}', { status: 200 }))

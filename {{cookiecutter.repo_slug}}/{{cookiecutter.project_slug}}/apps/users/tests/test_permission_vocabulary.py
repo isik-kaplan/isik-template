@@ -21,6 +21,10 @@ def test_the_live_vocabulary_declares_what_exists_today():
 {%- if cookiecutter.impersonation != "excluded" %}
         "users:impersonate:user",
 {%- endif %}
+{%- if cookiecutter.invitations != "excluded" %}
+        "invitations:issue:invitation",
+        "invitations:issue:public_invitation",
+{%- endif %}
     }
     assert Permission.USERS_GRANT_RIGHTS.requires == ("users:manage:user",)
     assert Permission.USERS_DELETE_USER.requires == ("users:manage:user",)
@@ -42,5 +46,8 @@ def test_the_live_vocabulary_declares_what_exists_today():
 {%- endif %}
 {%- if cookiecutter.webhooks == "staff" %}
         "notifications:manage:webhook_endpoint",
+{%- endif %}
+{%- if cookiecutter.invitations != "excluded" %}
+        "invitations:issue:public_invitation",
 {%- endif %}
     ]

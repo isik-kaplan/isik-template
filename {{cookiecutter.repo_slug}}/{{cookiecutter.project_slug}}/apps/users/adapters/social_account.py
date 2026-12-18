@@ -6,6 +6,8 @@ from django.shortcuts import redirect
 from isik.django.apps.common.db.orm import with_python_defaults
 
 {% if cookiecutter.legal_documents != "excluded" %}from apps.documents.acceptances import accept_once_saved
+{% endif %}{% if cookiecutter.invitations != "excluded" %}from apps.invitations.lookup import carried_by
+from apps.invitations.services import meant_for
 {% endif %}from apps.users.login_policy import admits_signing_in
 from apps.users.reauthentication.proof import is_proving, proof_outcome_url, record_a_fresh_assertion, with_query
 
@@ -34,6 +36,18 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
                 settings.HEADLESS_FRONTEND_URLS["socialaccount_login_error"], {"error": LOGINS_CLOSED_ERROR}
             )
             raise ImmediateHttpResponse(redirect(error_url))
+
+{%- if cookiecutter.invitations != "excluded" %}
+
+    def is_open_for_signup(self, request, sociallogin):
+        """As a password signup's form does: carrying an invitation sent to another address, it is refused."""
+        invitation = carried_by(request)
+        if invitation is not None:
+            held = [address.email for address in sociallogin.email_addresses] + [sociallogin.user.email]
+            if not meant_for(invitation, [email for email in held if email]):
+                return False
+        return super().is_open_for_signup(request, sociallogin)
+{%- endif %}
 
     def populate_user(self, request, sociallogin, data):
         # The pending signup serializes this unsaved user into the session, which can't encode a db_default.

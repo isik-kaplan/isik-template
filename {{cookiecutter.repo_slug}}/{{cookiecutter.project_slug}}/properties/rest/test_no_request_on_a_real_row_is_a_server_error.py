@@ -22,7 +22,7 @@ from django.db import transaction
 {%- if cookiecutter.oauth_provider != "excluded" %}
 from django.utils import timezone
 {%- endif %}
-from hypothesis import given
+from hypothesis import example, given
 from hypothesis import strategies as st
 from isik.django.apps.notifications import pipeline
 from isik.django.apps.notifications.choices import DeliveryState
@@ -40,6 +40,11 @@ from apps.documents.tests.conftest import published
 from apps.features.models import Feature, FeatureGrant
 {%- if cookiecutter.impersonation != "excluded" %}
 from apps.impersonation.models.support_session import SupportSession
+{%- endif %}
+{%- if cookiecutter.invitations != "excluded" %}
+from apps.invitations.models import PublicInvitation
+from apps.invitations.services import issue_direct_invitation
+from apps.invitations.tokens import digest
 {%- endif %}
 from apps.notifications.kinds import ACCOUNT_CHANGED
 {%- if cookiecutter.webhooks != "excluded" %}
@@ -73,8 +78,15 @@ USER_CODE = "BCDFGHJK"
 ATTACHMENT_ID = "01900000-0000-7000-8000-00000000a771"
 ATTACHMENT_PATH = "attachments/a7/fuzzed.png"
 {%- endif %}
+{%- if cookiecutter.invitations != "excluded" %}
+# A join link's token, which the holder's routes look up by.
+LINK_TOKEN = "fuzzed-join-link-token"
+{%- endif %}
 # A collection with no list to read an id off.
 UNLISTED = {
+{%- if cookiecutter.invitations != "excluded" %}
+    "/v0/invitation-tokens/": LINK_TOKEN,
+{%- endif %}
 {%- if cookiecutter.oauth_provider != "excluded" %}
     "/v0/device-authorizations/": USER_CODE,
 {%- endif %}
@@ -103,7 +115,7 @@ SCALARS = (
 FIELD_NAMES = (
     "name url is_active is_staff scopes requested_scopes approved_scopes redirect_uris description revoke value "
     "kinds first_name last_name username language email note effective_at document from_version version body "
-    "markdown".split()
+    "markdown label max_uses expires_at names_issuer strict_to_email grants_is_staff grants_permissions".split()
 )
 FIELDS = st.sampled_from(FIELD_NAMES)
 BODIES = st.dictionaries(FIELDS | st.text(min_size=1, max_size=12), SCALARS, max_size=5)
@@ -130,6 +142,10 @@ def caller(client, settings, db):
     make_token(user=person, scopes=[], name="fuzzed")
 {%- endif %}
     Group.objects.create(name="fuzzed")
+{%- if cookiecutter.invitations != "excluded" %}
+    issue_direct_invitation(email="fuzzed-invitee@example.test", issued_by=person)
+    PublicInvitation.objects.create(token_hash=digest(LINK_TOKEN), token=LINK_TOKEN, issued_by=person, label="fuzzed")
+{%- endif %}
     # A grant straight in the table: a project may declare no feature at all, and the route still has to find one.
     FeatureGrant.objects.create(holder=person, feature=Feature.objects.get_or_create(name="fuzzed")[0], source="staff")
 {%- if cookiecutter.impersonation != "excluded" %}
@@ -210,6 +226,8 @@ def test_every_detail_route_found_a_row(caller):
 
 @pytest.mark.parametrize(("method", "path"), ROUTES)
 @given(body=BODIES)
+# A rename every run, which moves an attachment's bytes: drawn among this many field names, it's often missed.
+@example(body={"name": "renamed.png"})
 def test_no_request_is_a_server_error(body, method, path, caller):
     _assert_answered(caller, method, path, _an_id(caller, path), body)
 

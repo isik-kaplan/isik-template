@@ -35,6 +35,9 @@ process.env.{{ cookiecutter.config_prefix }}__PERSONAL_ACCESS_TOKENS__ENABLED = 
 {% if cookiecutter.impersonation != "excluded" -%}
 process.env.{{ cookiecutter.config_prefix }}__IMPERSONATION__ENABLED = 'true'
 {% endif -%}
+{% if cookiecutter.invitations != "excluded" -%}
+process.env.{{ cookiecutter.config_prefix }}__INVITATIONS__ENABLED = 'true'
+{% endif -%}
 {% if cookiecutter.webhooks != "excluded" -%}
 process.env.{{ cookiecutter.config_prefix }}__WEBHOOKS__ENABLED = 'true'
 {% endif -%}

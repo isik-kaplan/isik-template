@@ -1,0 +1,3 @@
+{% raw -%}
+{% autoescape off %}{% blocktrans %}You're invited to {{ site_name }}{% endblocktrans %}{% endautoescape %}
+{%- endraw %}

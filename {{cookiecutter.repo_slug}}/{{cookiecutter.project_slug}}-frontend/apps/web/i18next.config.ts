@@ -21,6 +21,8 @@ export default defineConfig({
       'auth:adminDocuments',
       'auth:adminFeatures',
       'auth:adminGroups',
+      'auth:adminInvitations',
+      'auth:adminJoinLinks',
       'auth:adminLibraries',
       'auth:adminNotifications',
       'auth:adminPeople',

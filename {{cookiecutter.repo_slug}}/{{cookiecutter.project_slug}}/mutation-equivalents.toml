@@ -343,3 +343,45 @@ reason = """Keys the support names cached in the serializer context under None i
 The key is written and read only here, so the cache holds the same names under either key and every row
 gets the same answer."""
 {%- endif %}
+{%- if cookiecutter.invitations != "excluded" %}
+
+["apps.invitations.api.switch.xǁWhileInvitationsAreOnǁinitial__mutmut__640fe4c87393"]
+reason = """Drops *args from super().initial(request, *args, **kwargs). A router hands a view its URL
+captures, the format suffix among them, as keyword arguments only, so args is always empty and the call
+is the same without it."""
+
+["apps.invitations.api.switch.xǁWhileInvitationsAreOnǁinitial__mutmut__ee94b063b1ed"]
+reason = """Drops **kwargs from super().initial(request, *args, **kwargs). No mixin after this one reads
+them, and DRF's initial() passes them only to determine_version(), which with no versioning class
+configured returns no version whatever it is given."""
+
+["apps.invitations.api.viewsets.direct_invitation.xǁDirectInvitationViewSetǁget_queryset__mutmut__89fa3d695053"]
+reason = """prefetch_related("grants_groups") alone instead of with "grants_permissions". It only decides
+whether each invitation's permissions arrive in one query for the page or one more apiece; what the list
+says is the same either way."""
+
+["apps.invitations.api.viewsets.direct_invitation.xǁDirectInvitationViewSetǁget_queryset__mutmut__e4b5c5880154"]
+reason = """prefetch_related("grants_permissions") alone instead of with "grants_groups" - the same
+query-count-only difference as the entry above, for the groups."""
+
+["apps.invitations.api.viewsets.direct_invitation.xǁDirectInvitationViewSetǁget_queryset__mutmut__f711908c927d"]
+reason = """select_related("accepted_by") alone instead of with "issued_by". The issuer then arrives in a
+query of its own rather than the list's; the name shown is the same."""
+
+["apps.invitations.api.viewsets.direct_invitation.xǁDirectInvitationViewSetǁget_queryset__mutmut__50fac784b0c2"]
+reason = """select_related("issued_by") alone instead of with "accepted_by" - the same query-count-only
+difference as the entry above, for whoever accepted."""
+
+["apps.invitations.api.viewsets.public_invitation.xǁPublicInvitationViewSetǁget_queryset__mutmut__bb662c6c76af"]
+reason = """Changes the prefetch of the links' redemptions. Each link's count then takes a query of its own
+rather than the page's one; the count shown is the same."""
+
+["apps.invitations.api.viewsets.public_invitation.xǁPublicInvitationViewSetǁget_queryset__mutmut__d13e56fb92a1"]
+reason = """select_related(None) instead of select_related("issued_by"). Each link's maker then arrives in
+a query of its own rather than the list's; the name shown is the same."""
+
+["apps.invitations.tokens.x_mint__mutmut__e6daf208a1cc"]
+reason = """secrets.token_urlsafe(None) instead of token_urlsafe(32). None asks for the module's default
+entropy, which is 32 bytes, so the token is drawn exactly as before."""
+verified_by = "apps/common/tests/test_library_assumptions.py::test_a_url_safe_token_defaults_to_32_bytes"
+{%- endif %}

@@ -649,6 +649,166 @@ export interface paths {
         trace?: never;
     };
 {%- endif %}
+{%- if not (cookiecutter.invitations == "excluded") %}
+    "/v0/invitation-tokens/{token}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Who invited them, and on what terms. */
+        get: operations["invitation_tokens_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/invitation-tokens/{token}/claim/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Carries the invitation into this session's signup, by password or provider. */
+        post: operations["invitation_tokens_claim_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/invitation-tokens/{token}/decline/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Says no without signing up. A join link asked nobody, so there is nothing to decline. */
+        post: operations["invitation_tokens_decline_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/invitation-tokens/carried/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Whether this session's signup comes through an invitation. Not the gate: signup asks that itself. */
+        get: operations["invitation_tokens_carried_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/invitations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description People invited by email, newest first. Staff read; `invitations:issue:invitation` invites and withdraws. */
+        get: operations["invitations_list"];
+        put?: never;
+        /** @description Invites somebody by email, with what they may do once in; the link goes to them alone. */
+        post: operations["invitations_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/invitations/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description People invited by email, newest first. Staff read; `invitations:issue:invitation` invites and withdraws. */
+        get: operations["invitations_retrieve"];
+        put?: never;
+        post?: never;
+        /** @description People invited by email, newest first. Staff read; `invitations:issue:invitation` invites and withdraws. */
+        delete: operations["invitations_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/join-links/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Join links, newest first. Staff read; `invitations:issue:public_invitation` makes, changes and revokes them. */
+        get: operations["join_links_list"];
+        put?: never;
+        /** @description Makes a join link; it grants nothing but a way to sign up. */
+        post: operations["join_links_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/join-links/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Join links, newest first. Staff read; `invitations:issue:public_invitation` makes, changes and revokes them. */
+        get: operations["join_links_retrieve"];
+        put?: never;
+        post?: never;
+        /** @description Join links, newest first. Staff read; `invitations:issue:public_invitation` makes, changes and revokes them. */
+        delete: operations["join_links_destroy"];
+        options?: never;
+        head?: never;
+        /** @description Join links, newest first. Staff read; `invitations:issue:public_invitation` makes, changes and revokes them. */
+        patch: operations["join_links_partial_update"];
+        trace?: never;
+    };
+    "/v0/join-links/{id}/revoke/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Shuts the link for good; revoking a revoked one changes nothing. */
+        post: operations["join_links_revoke_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+{%- endif %}
 {%- if not (cookiecutter.webhooks == "excluded") %}
     "/v0/notifications/deliveries/": {
         parameters: {
@@ -2303,6 +2463,18 @@ export interface components {
             /** @description Your own choice, or none yet. */
             chosen: boolean | null;
         };
+{%- if not (cookiecutter.invitations == "excluded") %}
+        /** @description Whether this visitor's signup comes through an invitation, and which address it then needs. */
+        CarriedInvitation: {
+            /** @description Whether an open invitation was claimed in this session. */
+            carried: boolean;
+            /**
+             * Format: email
+             * @description The address signing up must use, if it must.
+             */
+            email: string | null;
+        };
+{%- endif %}
         /** @description What a person gets of a kind on one channel, and what they may do about it. */
         ChannelState: {
             /** @description Who gets it here by default - never: it isn't available on this channel. */
@@ -2622,6 +2794,79 @@ export interface components {
             /** @description A web push subscription's authentication secret - its keys.auth. */
             auth?: string;
         };
+{%- if not (cookiecutter.invitations == "excluded") %}
+        /** @description An invitation as its issuers see it. Never the token: that goes to the address and nowhere else. */
+        DirectInvitation: {
+            /**
+             * Format: uuid
+             * @description Identifies this record. A UUIDv7, so ids sort roughly by when they were created.
+             */
+            readonly id: string;
+            /**
+             * Format: email
+             * @description Where it is sent.
+             */
+            readonly email: string;
+            /**
+             * Format: date-time
+             * @description When it stops working. Empty never lapses.
+             */
+            readonly expires_at: string | null;
+            /** @description Whoever accepts must sign up with the address it was sent to. */
+            readonly strict_to_email: boolean;
+            /**
+             * Grants staff
+             * @description Accepting makes them staff, if the issuer may still grant it.
+             */
+            readonly grants_is_staff: boolean;
+            /**
+             * Grants superuser
+             * @description Accepting makes them a superuser, if the issuer still is one.
+             */
+            readonly grants_is_superuser: boolean;
+            /** @description What accepting grants, as permission names. */
+            readonly grants_permissions: string[];
+            /** @description The groups accepting puts them in. */
+            readonly grants_groups: string[];
+            /**
+             * Format: uuid
+             * @description Who sent it. Empty once that account is gone, and then it grants nothing.
+             */
+            readonly issued_by: string | null;
+            /** @description Who sent it, while their account exists. */
+            readonly issued_by_name: string | null;
+            /** @description Only a pending one can still be accepted or declined. */
+            readonly status: components["schemas"]["DirectInvitationStatus"];
+            /** @description Pending, and past its expiry: it can no longer be used. */
+            readonly expired: boolean;
+            /**
+             * Format: uuid
+             * @description The account it made. Empty once that account is gone.
+             */
+            readonly accepted_by: string | null;
+            /** @description The account accepting made, while it exists. */
+            readonly accepted_by_name: string | null;
+            /**
+             * Format: date-time
+             * @description When the row was created, by the database's clock. Never changes.
+             */
+            readonly created_at: string;
+            /**
+             * Format: date-time
+             * @description When the row last changed, by the database's clock.
+             */
+            readonly updated_at: string;
+        };
+        /** @description A 412's body: the object as it is now, in `current`. */
+        DirectInvitationPreconditionFailed: {
+            detail: string;
+            /** @description Always precondition_failed. */
+            code: string;
+            current: components["schemas"]["DirectInvitation"];
+        };
+        /** @enum {string} */
+        DirectInvitationStatus: "pending" | "accepted" | "declined";
+{%- endif %}
 {%- if not (cookiecutter.__attachments == "excluded" or (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded")) %}
         /** @description One draft version's text in one language: the editor's document, or Markdown read into one. */
         DocumentText: {
@@ -3198,6 +3443,71 @@ export interface components {
             minimum: number | null;
             maximum: number | null;
         };
+{%- if not (cookiecutter.invitations == "excluded") %}
+        /** @description What the invitation page shows whoever holds the token: no more than the mail they were sent. */
+        InvitationSeenByHolder: {
+            /** @description An invitation by email, or a join link. */
+            kind: components["schemas"]["Kind"];
+            /**
+             * Format: email
+             * @description Where a personal one was sent; empty for a link.
+             */
+            email: string | null;
+            /** @description Whether signing up must use that address. */
+            strict_to_email: boolean;
+            /** @description Whether they join as staff. */
+            grants_is_staff: boolean;
+            /** @description Whether they join as a superuser. */
+            grants_is_superuser: boolean;
+            /**
+             * Format: date-time
+             * @description When it stops working.
+             */
+            expires_at: string | null;
+            /** @description Who sent it; a link names its maker only if made to. */
+            invited_by: string | null;
+        };
+        /** @description What an issuer sends; the issuer is whoever is signed in, and the token isn't a column. */
+        IssueDirectInvitationRequest: {
+            /**
+             * Format: email
+             * @description Where to send it.
+             */
+            email: string;
+            /**
+             * Format: date-time
+             * @description When it stops working. Empty never lapses.
+             */
+            expires_at?: string | null;
+            /**
+             * @description Whoever accepts must sign up with this address.
+             * @default true
+             */
+            strict_to_email: boolean;
+            /**
+             * @description Accepting makes them staff.
+             * @default false
+             */
+            grants_is_staff: boolean;
+            /**
+             * @description Accepting makes them a superuser.
+             * @default false
+             */
+            grants_is_superuser: boolean;
+            /** @description Permission names accepting grants them directly. */
+            grants_permissions?: components["schemas"]["Permissions"][];
+            /** @description Groups accepting puts them in. */
+            grants_groups?: string[];
+        };
+        /** @description A new join link with its token, which no other response carries for a moment-old link. */
+        IssuedPublicInvitation: {
+            readonly invitation: components["schemas"]["PublicInvitation"];
+            /** @description The link's token. */
+            readonly token: string;
+        };
+        /** @enum {string} */
+        Kind: "personal" | "public";
+{%- endif %}
         /** @description Somebody's account as an account manager sees it: identity read-only, access editable. */
         ManagedUser: {
             /**
@@ -3406,6 +3716,26 @@ export interface components {
             total_pages: number;
             results: components["schemas"]["Device"][];
         };
+{%- if not (cookiecutter.invitations == "excluded") %}
+        PaginatedDirectInvitationList: {
+            /**
+             * @description Total number of items available.
+             * @example 1102
+             */
+            count: number;
+            /**
+             * @description Number of results to return per page.
+             * @example 100
+             */
+            page_size: number;
+            /**
+             * @description Total number of pages.
+             * @example 17
+             */
+            total_pages: number;
+            results: components["schemas"]["DirectInvitation"][];
+        };
+{%- endif %}
 {%- if not (cookiecutter.__attachments == "excluded" or (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded")) %}
         PaginatedDocumentTextList: {
             /**
@@ -3554,6 +3884,26 @@ export interface components {
              */
             total_pages: number;
             results: components["schemas"]["PersonalAccessToken"][];
+        };
+{%- endif %}
+{%- if not (cookiecutter.invitations == "excluded") %}
+        PaginatedPublicInvitationList: {
+            /**
+             * @description Total number of items available.
+             * @example 1102
+             */
+            count: number;
+            /**
+             * @description Number of results to return per page.
+             * @example 100
+             */
+            page_size: number;
+            /**
+             * @description Total number of pages.
+             * @example 17
+             */
+            total_pages: number;
+            results: components["schemas"]["PublicInvitation"][];
         };
 {%- endif %}
 {%- if not (cookiecutter.oauth_provider == "excluded") %}
@@ -3929,6 +4279,22 @@ export interface components {
             /** @description The groups they are in, whose permissions they hold too. */
             groups?: string[];
         };
+{%- if not (cookiecutter.invitations == "excluded") %}
+        /** @description A join link. Its token is here so it can be copied again; issuers may already use the link. */
+        PatchedPublicInvitationRequest: {
+            /** @description What you call this link. Only people who manage links see it. */
+            label?: string;
+            /**
+             * Format: date-time
+             * @description When it stops working. Empty never lapses.
+             */
+            expires_at?: string | null;
+            /** @description How many people may sign up through it. Empty is unlimited. */
+            max_uses?: number | null;
+            /** @description Tells whoever opens the link who made it, by name only. */
+            names_issuer?: boolean;
+        };
+{%- endif %}
         PatchedSettingValueRequest: components["schemas"]["PatchedBoolSettingValueRequest"] | components["schemas"]["PatchedIntSettingValueRequest"] | components["schemas"]["PatchedDecimalSettingValueRequest"] | components["schemas"]["PatchedFloatSettingValueRequest"] | components["schemas"]["PatchedDurationSettingValueRequest"] | components["schemas"]["PatchedTextSettingValueRequest"] | components["schemas"]["PatchedChoiceSettingValueRequest"] | components["schemas"]["PatchedBoolOrNullSettingValueRequest"] | components["schemas"]["PatchedIntOrNullSettingValueRequest"] | components["schemas"]["PatchedDecimalOrNullSettingValueRequest"] | components["schemas"]["PatchedFloatOrNullSettingValueRequest"] | components["schemas"]["PatchedDurationOrNullSettingValueRequest"] | components["schemas"]["PatchedTextOrNullSettingValueRequest"] | components["schemas"]["PatchedChoiceOrNullSettingValueRequest"];
         /** @description The site-wide settings: for now, who may sign in at all. */
         PatchedSiteSettingsRequest: {
@@ -3996,30 +4362,54 @@ export interface components {
             readonly requires: string[];
         };
         /** @enum {string} */
-{%- if cookiecutter.__attachments == "excluded" and cookiecutter.impersonation == "excluded" and cookiecutter.webhooks == "staff" %}
+{%- if cookiecutter.__attachments == "excluded" and cookiecutter.impersonation == "excluded" and cookiecutter.invitations == "excluded" and cookiecutter.webhooks == "staff" %}
         Permissions: "features:grant:feature" | "notifications:manage:webhook_endpoint" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:manage:site_settings" | "users:manage:user";
-{%- elif cookiecutter.impersonation == "excluded" and (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded") and cookiecutter.webhooks == "staff" %}
+{%- elif cookiecutter.impersonation == "excluded" and cookiecutter.invitations == "excluded" and (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded") and cookiecutter.webhooks == "staff" %}
         Permissions: "attachments:manage:attachment" | "features:grant:feature" | "notifications:manage:webhook_endpoint" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:manage:site_settings" | "users:manage:user";
-{%- elif cookiecutter.__attachments == "excluded" and cookiecutter.impersonation == "excluded" %}
+{%- elif cookiecutter.__attachments == "excluded" and cookiecutter.impersonation == "excluded" and cookiecutter.invitations == "excluded" %}
         Permissions: "features:grant:feature" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:manage:site_settings" | "users:manage:user";
-{%- elif cookiecutter.__attachments == "excluded" and cookiecutter.webhooks == "staff" %}
+{%- elif cookiecutter.__attachments == "excluded" and cookiecutter.impersonation == "excluded" and cookiecutter.webhooks == "staff" %}
+        Permissions: "features:grant:feature" | "invitations:issue:invitation" | "invitations:issue:public_invitation" | "notifications:manage:webhook_endpoint" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:manage:site_settings" | "users:manage:user";
+{%- elif cookiecutter.__attachments == "excluded" and cookiecutter.invitations == "excluded" and cookiecutter.webhooks == "staff" %}
         Permissions: "features:grant:feature" | "notifications:manage:webhook_endpoint" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:impersonate:user" | "users:manage:site_settings" | "users:manage:user";
-{%- elif cookiecutter.impersonation == "excluded" and (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded") %}
+{%- elif cookiecutter.impersonation == "excluded" and cookiecutter.invitations == "excluded" and (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded") %}
         Permissions: "attachments:manage:attachment" | "features:grant:feature" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:manage:site_settings" | "users:manage:user";
-{%- elif cookiecutter.impersonation == "excluded" and cookiecutter.webhooks == "staff" %}
+{%- elif cookiecutter.impersonation == "excluded" and cookiecutter.invitations == "excluded" and cookiecutter.webhooks == "staff" %}
         Permissions: "attachments:manage:attachment" | "documents:manage:legal" | "features:grant:feature" | "notifications:manage:webhook_endpoint" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:manage:site_settings" | "users:manage:user";
-{%- elif (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded") and cookiecutter.webhooks == "staff" %}
+{%- elif cookiecutter.impersonation == "excluded" and (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded") and cookiecutter.webhooks == "staff" %}
+        Permissions: "attachments:manage:attachment" | "features:grant:feature" | "invitations:issue:invitation" | "invitations:issue:public_invitation" | "notifications:manage:webhook_endpoint" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:manage:site_settings" | "users:manage:user";
+{%- elif cookiecutter.invitations == "excluded" and (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded") and cookiecutter.webhooks == "staff" %}
         Permissions: "attachments:manage:attachment" | "features:grant:feature" | "notifications:manage:webhook_endpoint" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:impersonate:user" | "users:manage:site_settings" | "users:manage:user";
-{%- elif cookiecutter.__attachments == "excluded" %}
+{%- elif cookiecutter.__attachments == "excluded" and cookiecutter.impersonation == "excluded" %}
+        Permissions: "features:grant:feature" | "invitations:issue:invitation" | "invitations:issue:public_invitation" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:manage:site_settings" | "users:manage:user";
+{%- elif cookiecutter.__attachments == "excluded" and cookiecutter.invitations == "excluded" %}
         Permissions: "features:grant:feature" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:impersonate:user" | "users:manage:site_settings" | "users:manage:user";
-{%- elif cookiecutter.impersonation == "excluded" %}
+{%- elif cookiecutter.__attachments == "excluded" and cookiecutter.webhooks == "staff" %}
+        Permissions: "features:grant:feature" | "invitations:issue:invitation" | "invitations:issue:public_invitation" | "notifications:manage:webhook_endpoint" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:impersonate:user" | "users:manage:site_settings" | "users:manage:user";
+{%- elif cookiecutter.impersonation == "excluded" and cookiecutter.invitations == "excluded" %}
         Permissions: "attachments:manage:attachment" | "documents:manage:legal" | "features:grant:feature" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:manage:site_settings" | "users:manage:user";
-{%- elif (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded") %}
+{%- elif cookiecutter.impersonation == "excluded" and (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded") %}
+        Permissions: "attachments:manage:attachment" | "features:grant:feature" | "invitations:issue:invitation" | "invitations:issue:public_invitation" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:manage:site_settings" | "users:manage:user";
+{%- elif cookiecutter.impersonation == "excluded" and cookiecutter.webhooks == "staff" %}
+        Permissions: "attachments:manage:attachment" | "documents:manage:legal" | "features:grant:feature" | "invitations:issue:invitation" | "invitations:issue:public_invitation" | "notifications:manage:webhook_endpoint" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:manage:site_settings" | "users:manage:user";
+{%- elif cookiecutter.invitations == "excluded" and (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded") %}
         Permissions: "attachments:manage:attachment" | "features:grant:feature" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:impersonate:user" | "users:manage:site_settings" | "users:manage:user";
-{%- elif cookiecutter.webhooks == "staff" %}
+{%- elif cookiecutter.invitations == "excluded" and cookiecutter.webhooks == "staff" %}
         Permissions: "attachments:manage:attachment" | "documents:manage:legal" | "features:grant:feature" | "notifications:manage:webhook_endpoint" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:impersonate:user" | "users:manage:site_settings" | "users:manage:user";
-{%- else %}
+{%- elif (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded") and cookiecutter.webhooks == "staff" %}
+        Permissions: "attachments:manage:attachment" | "features:grant:feature" | "invitations:issue:invitation" | "invitations:issue:public_invitation" | "notifications:manage:webhook_endpoint" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:impersonate:user" | "users:manage:site_settings" | "users:manage:user";
+{%- elif cookiecutter.__attachments == "excluded" %}
+        Permissions: "features:grant:feature" | "invitations:issue:invitation" | "invitations:issue:public_invitation" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:impersonate:user" | "users:manage:site_settings" | "users:manage:user";
+{%- elif cookiecutter.impersonation == "excluded" %}
+        Permissions: "attachments:manage:attachment" | "documents:manage:legal" | "features:grant:feature" | "invitations:issue:invitation" | "invitations:issue:public_invitation" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:manage:site_settings" | "users:manage:user";
+{%- elif cookiecutter.invitations == "excluded" %}
         Permissions: "attachments:manage:attachment" | "documents:manage:legal" | "features:grant:feature" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:impersonate:user" | "users:manage:site_settings" | "users:manage:user";
+{%- elif (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded") %}
+        Permissions: "attachments:manage:attachment" | "features:grant:feature" | "invitations:issue:invitation" | "invitations:issue:public_invitation" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:impersonate:user" | "users:manage:site_settings" | "users:manage:user";
+{%- elif cookiecutter.webhooks == "staff" %}
+        Permissions: "attachments:manage:attachment" | "documents:manage:legal" | "features:grant:feature" | "invitations:issue:invitation" | "invitations:issue:public_invitation" | "notifications:manage:webhook_endpoint" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:impersonate:user" | "users:manage:site_settings" | "users:manage:user";
+{%- else %}
+        Permissions: "attachments:manage:attachment" | "documents:manage:legal" | "features:grant:feature" | "invitations:issue:invitation" | "invitations:issue:public_invitation" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:impersonate:user" | "users:manage:site_settings" | "users:manage:user";
 {%- endif %}
 {%- if not (cookiecutter.personal_access_tokens == "excluded") %}
         /** @description A token somebody made for themselves; the secret appears only in the answer to making it. */
@@ -4081,6 +4471,74 @@ export interface components {
             /** @description Always precondition_required. */
             code: string;
         };
+{%- if not (cookiecutter.invitations == "excluded") %}
+        /** @description A join link. Its token is here so it can be copied again; issuers may already use the link. */
+        PublicInvitation: {
+            /**
+             * Format: uuid
+             * @description Identifies this record. A UUIDv7, so ids sort roughly by when they were created.
+             */
+            readonly id: string;
+            /** @description What you call this link. Only people who manage links see it. */
+            label: string;
+            /**
+             * Format: date-time
+             * @description When it stops working. Empty never lapses.
+             */
+            expires_at?: string | null;
+            /** @description How many people may sign up through it. Empty is unlimited. */
+            max_uses?: number | null;
+            /** @description Tells whoever opens the link who made it, by name only. */
+            names_issuer?: boolean;
+            /**
+             * Revoked
+             * @description Shuts the link for good.
+             */
+            readonly is_revoked: boolean;
+            /** @description The link's token, for the URL it is shared at. */
+            readonly token: string;
+            /** @description How many people signed up through it. */
+            readonly redemption_count: number;
+            /**
+             * Format: uuid
+             * @description Who made it. Empty once that account is gone.
+             */
+            readonly issued_by: string | null;
+            /** @description Who made it, while their account exists. */
+            readonly issued_by_name: string | null;
+            /**
+             * Format: date-time
+             * @description When the row was created, by the database's clock. Never changes.
+             */
+            readonly created_at: string;
+            /**
+             * Format: date-time
+             * @description When the row last changed, by the database's clock.
+             */
+            readonly updated_at: string;
+        };
+        /** @description A 412's body: the object as it is now, in `current`. */
+        PublicInvitationPreconditionFailed: {
+            detail: string;
+            /** @description Always precondition_failed. */
+            code: string;
+            current: components["schemas"]["PublicInvitation"];
+        };
+        /** @description A join link. Its token is here so it can be copied again; issuers may already use the link. */
+        PublicInvitationRequest: {
+            /** @description What you call this link. Only people who manage links see it. */
+            label: string;
+            /**
+             * Format: date-time
+             * @description When it stops working. Empty never lapses.
+             */
+            expires_at?: string | null;
+            /** @description How many people may sign up through it. Empty is unlimited. */
+            max_uses?: number | null;
+            /** @description Tells whoever opens the link who made it, by name only. */
+            names_issuer?: boolean;
+        };
+{%- endif %}
         /** @enum {string} */
         Reason: "policy" | "setting";
         /** @description One way to prove it is you. Only the fields its flow carries are sent. */
@@ -6683,6 +7141,606 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
+{%- endif %}
+{%- if not (cookiecutter.invitations == "excluded") %}
+    invitation_tokens_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationSeenByHolder"];
+                };
+            };
+        };
+    };
+    invitation_tokens_claim_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    invitation_tokens_decline_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    invitation_tokens_carried_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarriedInvitation"];
+                };
+            };
+        };
+    };
+    invitations_list: {
+        parameters: {
+            query?: {
+                email__iexact?: string;
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+                /** @description Only a pending one can still be accepted or declined. */
+                status?: "accepted" | "declined" | "pending";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedDirectInvitationList"];
+                };
+            };
+        };
+    };
+    invitations_create: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueDirectInvitationRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["IssueDirectInvitationRequest"];
+                "multipart/form-data": components["schemas"]["IssueDirectInvitationRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DirectInvitation"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
+    invitations_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header?: {
+                /** @description The ETag of the version already held - a 304 with no body if it's still current. */
+                "If-None-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DirectInvitation"];
+                };
+            };
+            /** @description The version If-None-Match named is still current. */
+            304: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    invitations_destroy: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+                /** @description The ETag of the version this request was made against, or * for whatever is current. */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            412: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DirectInvitationPreconditionFailed"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreconditionRequired"];
+                };
+            };
+        };
+    };
+    join_links_list: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                is_revoked?: boolean;
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedPublicInvitationList"];
+                };
+            };
+        };
+    };
+    join_links_create: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicInvitationRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PublicInvitationRequest"];
+                "multipart/form-data": components["schemas"]["PublicInvitationRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssuedPublicInvitation"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyConflict"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
+    join_links_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header?: {
+                /** @description The ETag of the version already held - a 304 with no body if it's still current. */
+                "If-None-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicInvitation"];
+                };
+            };
+            /** @description The version If-None-Match named is still current. */
+            304: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    join_links_destroy: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+                /** @description The ETag of the version this request was made against, or * for whatever is current. */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            412: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicInvitationPreconditionFailed"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreconditionRequired"];
+                };
+            };
+        };
+    };
+    join_links_partial_update: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+                /** @description The ETag of the version this request was made against, or * for whatever is current. */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedPublicInvitationRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedPublicInvitationRequest"];
+                "multipart/form-data": components["schemas"]["PatchedPublicInvitationRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicInvitation"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            412: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicInvitationPreconditionFailed"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreconditionRequired"];
+                };
+            };
+        };
+    };
+    join_links_revoke_create: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+                /** @description The ETag of the version this request was made against, or * for whatever is current. */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicInvitation"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            412: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicInvitationPreconditionFailed"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreconditionRequired"];
                 };
             };
         };

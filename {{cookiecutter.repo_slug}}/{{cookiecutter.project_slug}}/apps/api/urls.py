@@ -11,6 +11,9 @@ urlpatterns = [
 {%- endif %}
     path("", include("apps.notifications.api.urls")),
     path("", include("apps.features.api.urls")),
+{%- if cookiecutter.invitations != "excluded" %}
+    path("", include("apps.invitations.api.urls")),
+{%- endif %}
     path("", include("apps.scheduling.api.urls")),
 {%- if cookiecutter.__attachments != "excluded" %}
     path("", include("apps.attachments.api.urls")),

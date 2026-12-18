@@ -123,6 +123,9 @@ INSTALLED_APPS = [
 {%- if cookiecutter.impersonation != "excluded" %}
     "apps.impersonation.apps.ImpersonationConfig",
 {%- endif %}
+{%- if cookiecutter.invitations != "excluded" %}
+    "apps.invitations.apps.InvitationsConfig",
+{%- endif %}
 {%- if cookiecutter.oauth_provider != "excluded" %}
     "apps.oauth_provider.apps.OAuthProviderConfig",
 {%- endif %}
@@ -378,6 +381,8 @@ LEGAL_DOCUMENTS_ENABLED = {% if cookiecutter.legal_documents == "none" %}False{%
 ATTACHMENTS_ENABLED = {% if cookiecutter.__attachments == "excluded" %}False{% else %}config.ATTACHMENTS.ENABLED{% endif %}
 # Off, nobody may sign in as somebody else; the support sessions already kept stay.
 IMPERSONATION_ENABLED = {% if cookiecutter.impersonation == "excluded" %}False{% else %}config.IMPERSONATION.ENABLED{% endif %}
+# Off, no invitation is issued, shown or lets anybody sign up; the ones already made stay.
+INVITATIONS_ENABLED = {% if cookiecutter.invitations == "excluded" %}False{% else %}config.INVITATIONS.ENABLED{% endif %}
 PERSONAL_ACCESS_TOKENS_ENABLED = {% if cookiecutter.personal_access_tokens == "excluded" %}False{% else %}config.PERSONAL_ACCESS_TOKENS.ENABLED{% endif %}
 # Off, nobody is served an endpoint and none is sent anything; its tables stay, so switching it on is a restart.
 WEBHOOKS_ENABLED = {% if cookiecutter.webhooks == "excluded" %}False{% else %}config.WEBHOOKS.ENABLED{% endif %}

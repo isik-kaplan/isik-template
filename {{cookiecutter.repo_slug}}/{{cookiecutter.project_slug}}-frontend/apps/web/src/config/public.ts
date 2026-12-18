@@ -47,6 +47,10 @@ export const { CONFIG, PublicConfigScript } = publicConfig(
     // The backend's IMPERSONATION__ENABLED: off, the admin offers nobody to sign in as.
     IMPERSONATION: { ENABLED: boolean({ missingDefault: {{ "true" if cookiecutter.impersonation == "on" else "false" }} }) },
 {%- endif %}
+{%- if cookiecutter.invitations != "excluded" %}
+    // The backend's INVITATIONS__ENABLED: off, the admin's invitations and join links are gone.
+    INVITATIONS: { ENABLED: boolean({ missingDefault: {{ "true" if cookiecutter.invitations == "on" else "false" }} }) },
+{%- endif %}
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
     // The backend's PERSONAL_ACCESS_TOKENS__ENABLED: off, the profile's Tokens and every way to it are gone.
     PERSONAL_ACCESS_TOKENS: { ENABLED: boolean({ missingDefault: {{ "true" if cookiecutter.personal_access_tokens == "on" else "false" }} }) },

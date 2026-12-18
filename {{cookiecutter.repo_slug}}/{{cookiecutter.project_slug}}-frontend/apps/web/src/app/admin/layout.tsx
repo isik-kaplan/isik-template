@@ -9,6 +9,7 @@ import type React from 'react'
   + (["Images"] if cookiecutter.__attachments != "excluded" else [])
   + (["KeyRound"] if cookiecutter.personal_access_tokens != "excluded" else [])
   + (["Library"] if cookiecutter.__attachments != "excluded" else [])
+  + (["Link", "MailPlus"] if cookiecutter.invitations != "excluded" else [])
   + ["Settings", "Sparkles", "Users", "UsersRound"]
   + (["Webhook"] if cookiecutter.webhooks != "excluded" else []) %}{% set one_line = "import { " ~ icons|join(", ") ~ " } from 'lucide-react'" %}{% if one_line|length <= 120 %}{{ one_line }}
 {% else %}import {
@@ -43,6 +44,10 @@ const ICONS: Record<AdminSection['href'], React.ReactNode> = {
 {%- endif %}
   '/features': <Sparkles />,
   '/notifications': <Bell />,
+{%- if cookiecutter.invitations != "excluded" %}
+  '/invitations': <MailPlus />,
+  '/join-links': <Link />,
+{%- endif %}
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
   '/tokens': <KeyRound />,
 {%- endif %}

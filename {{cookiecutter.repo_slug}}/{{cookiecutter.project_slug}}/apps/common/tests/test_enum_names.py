@@ -6,6 +6,7 @@ from django.conf import settings
 from isik.django.drf.spectacular import enum_name_overrides as with_generated_models
 
 from apps.common import enum_names
+from apps.users.permissions import PERMISSION_NAMES
 
 
 class _Meta:
@@ -127,6 +128,7 @@ def test_ready_names_the_overrides_in_the_setting_spectacular_reads(monkeypatch)
 
     apps.get_app_config("core").ready()
 
+    permissions = {"Permissions": [(name, name) for name in PERMISSION_NAMES]}
     assert dict(settings.SPECTACULAR_SETTINGS["ENUM_NAME_OVERRIDES"].items()) == dict(
-        with_generated_models(enum_names.enum_name_overrides()).items()
+        with_generated_models({**enum_names.enum_name_overrides(), **permissions}).items()
     )

@@ -37,7 +37,7 @@ DeviceGrant = get_device_grant_model()
 
 DEVICE_GRANT = Application.GRANT_DEVICE_CODE
 APPROVALS = ["pending", "approved", "withdrawn", "disabled"]
-DELEGATABLE = ["users:grant:rights", "users:manage:user"]
+DELEGATABLE = [{% if cookiecutter.invitations != "excluded" %}"invitations:issue:invitation", {% endif %}"users:grant:rights", "users:manage:user"]
 NAMES = st.text(st.characters(codec="ascii", categories=["L", "N"]), min_size=1, max_size=20)
 HOSTS = st.text(st.sampled_from("abcdefghijklmnopqrstuvwxyz"), min_size=1, max_size=8)
 URIS = st.lists(HOSTS.map(lambda host: f"https://{host}.example.test/callback"), min_size=1, max_size=3, unique=True)

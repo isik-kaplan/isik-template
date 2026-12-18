@@ -3,6 +3,9 @@ import { notFound } from 'next/navigation'
 
 import { AuthCard, AuthCardFooterLink } from '@/components/app-auth/AuthCard'
 import { SignupForm } from '@/components/app-auth/SignupForm'
+{%- if cookiecutter.invitations != "excluded" %}
+import { InvitedAsNotice } from '@/components/app-invitations/InvitedAsNotice'
+{%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
 import { LegalConsentNotice } from '@/components/app-legal/LegalConsentNotice'
 {%- endif %}
@@ -29,6 +32,9 @@ export default async function SignupPage() {
         </p>
       }
     >
+{%- if cookiecutter.invitations != "excluded" %}
+      <InvitedAsNotice />
+{%- endif %}
       <SignupForm />
 {%- if cookiecutter.legal_documents != "excluded" %}
       <LegalConsentNotice documents={legalDocuments()} />
@@ -43,6 +49,9 @@ import { notFound } from 'next/navigation'
 import { AuthCard, AuthCardFooterLink } from '@/components/app-auth/AuthCard'
 import { SignupForm } from '@/components/app-auth/SignupForm'
 import { SocialLoginSection } from '@/components/app-auth/SocialLoginSection'
+{%- if cookiecutter.invitations != "excluded" %}
+import { InvitedAsNotice } from '@/components/app-invitations/InvitedAsNotice'
+{%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
 import { LegalConsentNotice } from '@/components/app-legal/LegalConsentNotice'
 {%- endif %}
@@ -76,6 +85,9 @@ export default async function SignupPage() {
         </p>
       }
     >
+{%- if cookiecutter.invitations != "excluded" %}
+      <InvitedAsNotice />
+{%- endif %}
       <SocialLoginSection
         action={`${siblingOrigin(origin, 'auth')}${PROVIDER_REDIRECT_PATH}`}
         callbackUrl={`${origin}/auth/callback-complete?next=${encodeURIComponent('/')}`}

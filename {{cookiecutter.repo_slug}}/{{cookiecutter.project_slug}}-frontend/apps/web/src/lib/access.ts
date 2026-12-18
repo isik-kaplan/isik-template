@@ -14,6 +14,31 @@ export function personalAccessTokensAreOn(): boolean {
   return CONFIG.PERSONAL_ACCESS_TOKENS.ENABLED
 }
 
+{% endif %}{% if cookiecutter.invitations != "excluded" %}/** Whether anybody may be invited - the backend's INVITATIONS__ENABLED. */
+export function invitationsAreOn(): boolean {
+  return CONFIG.INVITATIONS.ENABLED
+}
+
+/** Holders of `invitations:issue:invitation` - the backend's MayIssueInvitations, for a change. */
+export function mayInvite(me: Me): boolean {
+  return invitationsAreOn() && (me.is_superuser || me.permissions.includes('invitations:issue:invitation'))
+}
+
+/** Staff read the invitations without the permission to send one. */
+export function maySeeInvitations(me: Me): boolean {
+  return invitationsAreOn() && (me.is_staff || mayInvite(me))
+}
+
+/** Holders of `invitations:issue:public_invitation` - the backend's MayIssueJoinLinks, for a change. */
+export function mayMakeJoinLinks(me: Me): boolean {
+  return invitationsAreOn() && (me.is_superuser || me.permissions.includes('invitations:issue:public_invitation'))
+}
+
+/** Staff read the join links without the permission to make one. */
+export function maySeeJoinLinks(me: Me): boolean {
+  return invitationsAreOn() && (me.is_staff || mayMakeJoinLinks(me))
+}
+
 {% endif %}/** Whether people are asked for a second factor at all - the backend's MFA__ENABLED. */
 export function mfaIsOn(): boolean {
   return CONFIG.MFA.ENABLED

@@ -225,6 +225,9 @@ services:
 {%- if cookiecutter.impersonation != "excluded" %}
       {{ cookiecutter.config_prefix }}__IMPERSONATION__ENABLED: {{ '${' + cookiecutter.config_prefix + '__IMPERSONATION__ENABLED:-' }}{{ "true" if cookiecutter.impersonation == "on" else "false" }}{{ '}' }}
 {%- endif %}
+{%- if cookiecutter.invitations != "excluded" %}
+      {{ cookiecutter.config_prefix }}__INVITATIONS__ENABLED: {{ '${' + cookiecutter.config_prefix + '__INVITATIONS__ENABLED:-' }}{{ "true" if cookiecutter.invitations == "on" else "false" }}{{ '}' }}
+{%- endif %}
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
       {{ cookiecutter.config_prefix }}__PERSONAL_ACCESS_TOKENS__ENABLED: {{ '${' + cookiecutter.config_prefix + '__PERSONAL_ACCESS_TOKENS__ENABLED:-' }}{{ "true" if cookiecutter.personal_access_tokens == "on" else "false" }}{{ '}' }}
 {%- endif %}

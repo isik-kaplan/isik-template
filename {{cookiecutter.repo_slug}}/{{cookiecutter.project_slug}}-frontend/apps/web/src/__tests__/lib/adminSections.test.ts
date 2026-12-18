@@ -8,6 +8,9 @@ const CONFIG = vi.hoisted(() => ({
   LEGAL_DOCUMENTS: { ENABLED: true },
   OAUTH_PROVIDER: { MODE: 'approval' },
   PERSONAL_ACCESS_TOKENS: { ENABLED: true },
+{%- if cookiecutter.invitations != "excluded" %}
+  INVITATIONS: { ENABLED: true },
+{%- endif %}
   IMPERSONATION: { ENABLED: true },
   WEBHOOKS: { ENABLED: true },
 }))
@@ -23,6 +26,10 @@ describe('adminSections', () => {
     expect(hrefs(me({ is_staff: true, is_superuser: true }))).toEqual([
       '/people',
       '/groups',
+{%- if cookiecutter.invitations != "excluded" %}
+      '/invitations',
+      '/join-links',
+{%- endif %}
 {%- if cookiecutter.impersonation != "excluded" %}
       '/support-sessions',
 {%- endif %}
@@ -51,6 +58,21 @@ describe('adminSections', () => {
     const groups = adminSections(me({ is_staff: true, is_superuser: true })).map((section) => section.group)
     expect(groups.filter((group, at) => group !== groups[at - 1])).toEqual(['people', 'access', 'content', 'system'])
   })
+
+{%- if cookiecutter.invitations != "excluded" %}
+
+  it('lists the invitations and the join links for whoever may issue each, and neither while they are off', () => {
+    expect(hrefs(me({ permissions: ['invitations:issue:invitation'] }))).toEqual(['/invitations'])
+    expect(hrefs(me({ permissions: ['invitations:issue:public_invitation'] }))).toEqual(['/join-links'])
+    CONFIG.INVITATIONS.ENABLED = false
+    try {
+      expect(hrefs(me({ is_staff: true, is_superuser: true }))).not.toContain('/invitations')
+      expect(hrefs(me({ is_staff: true, is_superuser: true }))).not.toContain('/join-links')
+    } finally {
+      CONFIG.INVITATIONS.ENABLED = true
+    }
+  })
+{%- endif %}
 
   it('lists the features for whoever may grant them, and nothing else of the staff pages', () => {
     expect(hrefs(me({ permissions: ['features:grant:feature'] }))).toEqual(['/features'])

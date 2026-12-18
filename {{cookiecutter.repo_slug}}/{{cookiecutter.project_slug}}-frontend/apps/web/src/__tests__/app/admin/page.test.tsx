@@ -17,6 +17,9 @@ vi.mock('@/config/public', () => ({
     LEGAL_DOCUMENTS: { ENABLED: true },
     OAUTH_PROVIDER: { MODE: 'approval' },
     PERSONAL_ACCESS_TOKENS: { ENABLED: true },
+{%- if cookiecutter.invitations != "excluded" %}
+    INVITATIONS: { ENABLED: true },
+{%- endif %}
     IMPERSONATION: { ENABLED: true },
     WEBHOOKS: { ENABLED: true },
   },
@@ -38,7 +41,7 @@ describe('AdminHomePage', () => {
     [
       'the first part a superuser who reads nobody sees',
       { is_staff: false, is_superuser: true, permissions: [] },
-      '{% if cookiecutter.impersonation != "excluded" %}/support-sessions{% else %}/features{% endif %}',
+      '{% if cookiecutter.invitations != "excluded" %}/invitations{% elif cookiecutter.impersonation != "excluded" %}/support-sessions{% else %}/features{% endif %}',
     ],
   ])('opens on %s', async (_case, data, to) => {
     me.mockResolvedValue({ data })

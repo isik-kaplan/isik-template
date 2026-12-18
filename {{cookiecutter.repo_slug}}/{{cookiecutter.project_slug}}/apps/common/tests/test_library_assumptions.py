@@ -180,3 +180,11 @@ def test_allauths_headless_resolvers_carry_no_default_kwargs():
     assert resolvers
     assert all(resolver.default_kwargs == {} for resolver in resolvers)
     assert URLResolver(resolvers[0].pattern, [], None).default_kwargs == {}
+
+
+def test_a_url_safe_token_defaults_to_32_bytes():
+    """`token_urlsafe(None)` draws the module's default entropy, the 32 bytes an invitation's token asks for."""
+    import secrets
+
+    assert secrets.DEFAULT_ENTROPY == 32
+    assert len(secrets.token_urlsafe(None)) == len(secrets.token_urlsafe(32)) == 43

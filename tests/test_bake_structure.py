@@ -674,6 +674,48 @@ def test_a_project_generated_without_personal_access_tokens_has_none_of_their_co
     assert "/v0/personal-access-tokens/" not in schema.read_text()
 
 
+def test_a_project_generated_without_invitations_has_none_of_their_code(cookies):
+    """Signup goes back to answering ACCOUNTS__SIGNUP_OPEN alone."""
+    result = cookies.bake(extra_context={**load_context("default"), "invitations": "excluded"})
+    assert result.exit_code == 0
+    root, slug = result.project_path, result.context["project_slug"]
+    apps, web = root / slug / "apps", root / f"{slug}-frontend" / "apps" / "web"
+
+    assert not (apps / "invitations").exists()
+    assert not (root / slug / "templates" / "invitations").exists()
+    for gone in ("app/admin/invitations", "app/admin/join-links", "app/auth/invitation", "components/app-invitations"):
+        assert not (web / "src" / gone).exists(), gone
+    assert not (web / "properties" / "browser" / "components" / "invitations.property.tsx").exists()
+    assert not (root / "e2e" / "playwright" / "tests" / "auth" / "invitations.spec.ts").exists()
+    settings = (root / slug / slug / "settings.py").read_text()
+    assert "apps.invitations" not in settings and "INVITATIONS_ENABLED = False" in settings
+    assert "invitations:issue" not in (apps / "users" / "permissions.py").read_text()
+    assert "INVITATIONS__" not in (root / ".env.example").read_text()
+    assert "INVITATIONS" not in (web / "src" / "config" / "public.ts").read_text()
+    schema = root / f"{slug}-frontend" / "packages" / "api" / "src" / "schema.ts"
+    assert "/v0/invitations/" not in schema.read_text()
+    leftovers = [
+        path.relative_to(root)
+        for path in [*(root / slug).rglob("*.py"), *(web / "src").rglob("*.ts*")]
+        if "migrations" not in path.parts and "invitations" in path.read_text()
+    ]
+    assert leftovers == []
+
+
+@pytest.mark.parametrize(("answer", "starts"), [("on", "True"), ("off", "False")])
+def test_the_invitations_answer_is_where_their_switch_starts(cookies, answer, starts):
+    result = cookies.bake(extra_context={**load_context("default"), "invitations": answer})
+    assert result.exit_code == 0
+    root, slug = result.project_path, result.context["project_slug"]
+
+    config = (root / slug / slug / "config.py").read_text()
+    invitations = config[config.index('"INVITATIONS": {') :]
+    assert f'"ENABLED": boolean(missing_default={starts})' in invitations.split("},")[0]
+    assert f"__INVITATIONS__ENABLED:-{starts.lower()}}}" in (root / "docker-compose.yml").read_text()
+    public = (root / f"{slug}-frontend" / "apps" / "web" / "src" / "config" / "public.ts").read_text()
+    assert f"INVITATIONS: {{ ENABLED: boolean({{ missingDefault: {starts.lower()} }}) }}" in public
+
+
 def test_a_project_generated_without_legal_documents_has_no_documents_app_and_keeps_the_attachments(cookies):
     result = cookies.bake(extra_context={**load_context("default"), "legal_documents": "excluded"})
     assert result.exit_code == 0

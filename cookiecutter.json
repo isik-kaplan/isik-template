@@ -28,6 +28,7 @@
   "oauth_provider": ["off", "approval", "auto", "excluded"],
   "personal_access_tokens": ["on", "off", "excluded"],
   "impersonation": ["on", "off", "excluded"],
+  "invitations": ["on", "off", "excluded"],
   "name_requirement": [
     "username_with_optional_full",
     "full_only",
@@ -126,6 +127,12 @@
       "on": "On: support may sign in as people, who are told each time",
       "off": "Off: the code is there, but nobody may start until IMPERSONATION__ENABLED is turned on",
       "excluded": "Excluded: no impersonation code"
+    },
+    "invitations": {
+      "__prompt__": "Invitations: by email, carrying staff, superuser, permissions and groups, and join links anybody may sign up through, even with signup closed (INVITATIONS__ENABLED; changeable later unless excluded)",
+      "on": "On: whoever holds the permissions invites people and makes join links",
+      "off": "Off: the code is there, but nobody is invited and no link works until INVITATIONS__ENABLED is turned on",
+      "excluded": "Excluded: no invitation code"
     },
     "legal_documents": {
       "__prompt__": "Legal documents signing up agrees to, at /docs/legal/<slug>. None are bundled: you write them in the admin",

@@ -22,6 +22,9 @@ from apps.common.logging import SMS_FAILED, log
 {%- if cookiecutter.legal_documents != "excluded" %}
 from apps.documents.acceptances import accept_once_saved
 {%- endif %}
+{%- if cookiecutter.invitations != "excluded" %}
+from apps.invitations.lookup import carried_by
+{%- endif %}
 from apps.notifications.kinds import ACCOUNT_CHANGED
 from apps.users.login_policy import admits
 {%- if cookiecutter.phone != "excluded" %}
@@ -52,8 +55,9 @@ class AccountAdapter(DefaultAccountAdapter):
         return user if user is None or admits(user, SiteSettings.current().login_policy) else None
 
     def is_open_for_signup(self, request):
-        """The social adapter asks this one too, so a provider can't open what this closes."""
-        return settings.SIGNUP_OPEN
+        """The social adapter asks this one too, so a provider can't open what this closes.{% if cookiecutter.invitations != "excluded" %} An invitation
+        opens it for whoever claimed one.{% endif %}"""
+        return settings.SIGNUP_OPEN{% if cookiecutter.invitations != "excluded" %} or carried_by(request) is not None{% endif %}
 
     def is_reauthentication_required(self, *, app, **kwargs):
         """Our proof answers allauth's own check, which counts no provider's proof and so would turn it away."""

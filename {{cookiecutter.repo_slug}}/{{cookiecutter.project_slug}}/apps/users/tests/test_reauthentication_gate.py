@@ -58,6 +58,11 @@ GATED = {
     "PersonalAccessTokenViewSet": {"create"},
     "StaffPersonalAccessTokenViewSet": {"destroy", "revoke"},
 {%- endif %}
+{%- if cookiecutter.invitations != "excluded" %}
+    # An invitation may carry staff and more; revoking a link shuts out everybody holding it.
+    "DirectInvitationViewSet": {"create"},
+    "PublicInvitationViewSet": {"revoke"},
+{%- endif %}
     "FeatureGrantViewSet": {"create", "destroy"},
     "FeatureSettingViewSet": {"force", "release"},
 {%- if cookiecutter.webhooks != "excluded" %}

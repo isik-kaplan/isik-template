@@ -92,6 +92,9 @@ def test_the_scopes_an_application_may_ask_for_are_listed_with_what_they_mean(cl
     response = client.get(api_path("oauth_provider:applications-delegatable-scopes"))
 
     assert response.json() == [
+{%- if cookiecutter.invitations != "excluded" %}
+        {"name": "invitations:issue:invitation", "label": "Invite people by email, and withdraw their invitations"},
+{%- endif %}
         {"name": "users:grant:rights", "label": "Change what other people may do"},
         {"name": "users:manage:user", "label": "See everybody's account, and activate or deactivate them"},
     ]

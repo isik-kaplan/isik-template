@@ -203,6 +203,22 @@ def _impersonation_on():
 def impersonation_off(settings):
     settings.IMPERSONATION_ENABLED = False
 {%- endif %}
+{%- if cookiecutter.invitations != "excluded" %}
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _invitations_on():
+    """Whatever INVITATIONS__ENABLED the environment holds: a test of it off asks for the fixture below."""
+    from django.test import override_settings
+
+    with override_settings(INVITATIONS_ENABLED=True):
+        yield
+
+
+@pytest.fixture
+def invitations_off(settings):
+    settings.INVITATIONS_ENABLED = False
+{%- endif %}
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
 
 

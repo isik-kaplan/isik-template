@@ -542,6 +542,71 @@ export class Api {
     })
   }
 {%- endif %}
+{%- if cookiecutter.invitations != "excluded" %}
+
+  /** People invited by email. The token goes to their address alone; no answer carries it. */
+  async invitations(query?: ApiQuery<'/v0/invitations/'>) {
+    return this.client.GET('/v0/invitations/', { params: { query } })
+  }
+
+  async invite(
+    data: paths['/v0/invitations/']['post']['requestBody']['content']['application/json'],
+    idempotencyKey: IdempotencyKey
+  ) {
+    return this.client.POST('/v0/invitations/', {
+      body: data,
+      params: { header: { 'Idempotency-Key': idempotencyKey } },
+    })
+  }
+
+  async withdrawInvitation(id: string, headers: VersionedKeyedHeaders) {
+    return this.client.DELETE('/v0/invitations/{id}/', { params: { path: { id }, header: versionedKeyed(headers) } })
+  }
+
+  async joinLinks(query?: ApiQuery<'/v0/join-links/'>) {
+    return this.client.GET('/v0/join-links/', { params: { query } })
+  }
+
+  /** A new join link; its answer is the only one that names the token beside the link it made. */
+  async makeJoinLink(
+    data: paths['/v0/join-links/']['post']['requestBody']['content']['application/json'],
+    idempotencyKey: IdempotencyKey
+  ) {
+    return this.client.POST('/v0/join-links/', {
+      body: data,
+      params: { header: { 'Idempotency-Key': idempotencyKey } },
+    })
+  }
+
+  async revokeJoinLink(id: string, headers: VersionedKeyedHeaders) {
+    return this.client.POST('/v0/join-links/{id}/revoke/', {
+      params: { path: { id }, header: versionedKeyed(headers) },
+    })
+  }
+
+  async deleteJoinLink(id: string, headers: VersionedKeyedHeaders) {
+    return this.client.DELETE('/v0/join-links/{id}/', { params: { path: { id }, header: versionedKeyed(headers) } })
+  }
+
+  /** An invitation as whoever holds its token sees it; no sign-in. */
+  async invitationByToken(token: string) {
+    return this.client.GET('/v0/invitation-tokens/{token}/', { params: { path: { token } } })
+  }
+
+  /** Carries the invitation into this browser's signup. */
+  async claimInvitation(token: string) {
+    return this.client.POST('/v0/invitation-tokens/{token}/claim/', { params: { path: { token } } })
+  }
+
+  async declineInvitation(token: string) {
+    return this.client.POST('/v0/invitation-tokens/{token}/decline/', { params: { path: { token } } })
+  }
+
+  /** Whether this browser's signup comes through an invitation, and the address it then needs. */
+  async carriedInvitation() {
+    return this.client.GET('/v0/invitation-tokens/carried/')
+  }
+{%- endif %}
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
 
   async personalAccessTokens() {

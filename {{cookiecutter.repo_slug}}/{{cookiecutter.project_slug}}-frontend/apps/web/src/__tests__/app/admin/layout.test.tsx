@@ -24,6 +24,9 @@ vi.mock('@/config/public', () => ({
     DOMAIN: 'example.test',
     OAUTH_PROVIDER: { MODE: 'approval' },
     PERSONAL_ACCESS_TOKENS: { ENABLED: true },
+{%- if cookiecutter.invitations != "excluded" %}
+    INVITATIONS: { ENABLED: true },
+{%- endif %}
     IMPERSONATION: { ENABLED: true },
     WEBHOOKS: { ENABLED: true },
   },
@@ -53,6 +56,10 @@ describe('AdminLayout', () => {
     expect(nav(props.navItems as never)).toEqual([
       ['/people', 'People', 'Users', 'People'],
       ['/groups', 'Groups', 'UsersRound', 'People'],
+{%- if cookiecutter.invitations != "excluded" %}
+      ['/invitations', 'Invitations', 'MailPlus', 'People'],
+      ['/join-links', 'Join links', 'Link', 'People'],
+{%- endif %}
 {%- if cookiecutter.impersonation != "excluded" %}
       ['/support-sessions', 'Support sessions', 'Headset', 'People'],
 {%- endif %}

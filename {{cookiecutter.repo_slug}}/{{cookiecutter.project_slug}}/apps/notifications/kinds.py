@@ -202,5 +202,8 @@ RECORDED_MAIL = {
         "socialaccount/email/account_connected",
         "socialaccount/email/account_disconnected",
 {%- endif %}
+{%- if cookiecutter.invitations != "excluded" %}
+        "invitations/email/direct_invitation",
+{%- endif %}
     )
 }

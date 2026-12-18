@@ -91,6 +91,12 @@ CONFIG = config(
             "ENABLED": boolean(missing_default={{ "True" if cookiecutter.impersonation == "on" else "False" }}),
         },
 {%- endif %}
+{%- if cookiecutter.invitations != "excluded" %}
+        "INVITATIONS": {
+            # Off, nobody is invited and no invitation or join link lets anybody sign up; the rows stay.
+            "ENABLED": boolean(missing_default={{ "True" if cookiecutter.invitations == "on" else "False" }}),
+        },
+{%- endif %}
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
         "PERSONAL_ACCESS_TOKENS": {
             # Off makes and accepts none, so a token made earlier stops working; the tables stay.

@@ -1,0 +1,436 @@
+import { InvitationAnswer } from '@/components/app-invitations/InvitationAnswer'
+import { InviteForm } from '@/components/app-invitations/InviteForm'
+import { InvitedAsNotice } from '@/components/app-invitations/InvitedAsNotice'
+import { JoinLinkActions } from '@/components/app-invitations/JoinLinkActions'
+import { JoinLinkForm } from '@/components/app-invitations/JoinLinkForm'
+import { WithdrawInvitationButton } from '@/components/app-invitations/WithdrawInvitationButton'
+
+import NewInvitationPage from '@/app/admin/invitations/new/page'
+import InvitationListPage from '@/app/admin/invitations/page'
+import NewJoinLinkPage from '@/app/admin/join-links/new/page'
+import JoinLinksPage from '@/app/admin/join-links/page'
+import InvitationPage from '@/app/auth/invitation/[token]/page'
+
+import { freshDom } from '../../support/dom'
+import { NOT_FOUND, navigation, toast } from '../../support/requests'
+import { resolveServerTree } from '../../support/serverTree'
+import { test } from '@fast-check/vitest'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import fc from 'fast-check'
+import { describe, expect, vi } from 'vitest'
+
+// Each page reads only these; the drawn answers stand in for the API.
+const api = vi.hoisted(() => ({
+  me: vi.fn(),
+  permissions: vi.fn(),
+  invitations: vi.fn(),
+  joinLinks: vi.fn(),
+  invitationByToken: vi.fn(),
+  carriedInvitation: vi.fn(),
+}))
+vi.mock('@/lib/serverApi', () => ({ serverApi: async () => api }))
+vi.mock('@/lib/getSession', async (actual) => ({
+  ...(await actual<typeof import('@/lib/getSession')>()),
+  redirectIfAuthenticated: async () => undefined,
+}))
+// The search behind it is the search property's; here only what it hands back counts.
+vi.mock('@/components/app/RemoteMultiPicker', () => ({
+  RemoteMultiPicker: ({
+    onChange,
+    removeLabel,
+  }: {
+    onChange: (picked: { value: string; label: string }[]) => void
+    removeLabel: (name: string) => string
+  }) => (
+    <button type="button" onClick={() => onChange([{ value: 'g2', label: 'support' }])} title={removeLabel('support')}>
+      pick a group
+    </button>
+  ),
+}))
+// INVITATIONS__ENABLED as the example draws it; every other setting as the project has it.
+const switches = vi.hoisted(() => ({ on: true }))
+vi.mock('@/config/public', async (actual) => {
+  const real = await actual<typeof import('@/config/public')>()
+  const CONFIG = new Proxy(real.CONFIG, {
+    get: (target, key: string) =>
+      key === 'INVITATIONS' ? { ENABLED: switches.on } : target[key as keyof typeof target],
+  })
+  return { ...real, CONFIG }
+})
+
+const json = (status: number, body: unknown) =>
+  new Response(status === 204 ? null : JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+
+const word = fc.stringMatching(/^[A-Z][a-z]{2,9}$/)
+const when = fc.option(fc.constantFrom('2027-01-02T12:00:00Z', '2029-06-30T08:00:00Z'), { nil: null })
+const NAMES = ['users:manage:user', 'users:grant:rights'] as const
+
+// Who is asking: the right to change, staff's read, both or neither.
+const asker = (permission: string) =>
+  fc.record({
+    is_superuser: fc.boolean(),
+    is_staff: fc.boolean(),
+    permissions: fc.subarray([permission]),
+  })
+
+const invitation = fc.record({
+  id: fc.uuid(),
+  email: fc.emailAddress(),
+  status: fc.constantFrom('pending', 'accepted', 'declined'),
+  expired: fc.boolean(),
+  expires_at: when,
+  grants_is_staff: fc.boolean(),
+  grants_is_superuser: fc.boolean(),
+  grants_permissions: fc.subarray([...NAMES]),
+  grants_groups: fc.array(fc.uuid(), { maxLength: 3 }),
+  issued_by_name: fc.option(word, { nil: null }),
+  accepted_by: fc.option(fc.uuid(), { nil: null }),
+})
+
+const link = fc.record({
+  id: fc.uuid(),
+  label: word,
+  token: fc.stringMatching(/^[A-Za-z0-9_-]{8,20}$/),
+  is_revoked: fc.boolean(),
+  max_uses: fc.option(fc.integer({ min: 1, max: 50 }), { nil: null }),
+  redemption_count: fc.nat({ max: 50 }),
+  expires_at: when,
+})
+
+const cells = (row: HTMLElement) =>
+  within(row)
+    .getAllByRole('cell')
+    .map((cell) => cell.textContent)
+
+async function opened(page: () => Promise<React.ReactNode>) {
+  try {
+    render(<>{await resolveServerTree(await page())}</>)
+    return 'shown'
+  } catch (error) {
+    if ((error as Error).message === NOT_FOUND) return 'not found'
+    throw error
+  }
+}
+
+describe('the invitations admin', () => {
+  test.prop(
+    [
+      asker('invitations:issue:invitation'),
+      fc.boolean(),
+      fc.uniqueArray(invitation, { maxLength: 4, selector: (i) => i.id }),
+    ],
+    {
+      // One giving nothing at all, and one of each answer: a shown list with all of them is a rare draw.
+      examples: [
+        [
+          { is_superuser: true, is_staff: true, permissions: [] },
+          true,
+          (['pending', 'accepted', 'declined'] as const).map((status, at) => ({
+            id: `00000000-0000-1000-8000-00000000000${at}`,
+            email: `${status}@example.test`,
+            status,
+            expired: false,
+            expires_at: null,
+            grants_is_staff: false,
+            grants_is_superuser: false,
+            grants_permissions: [],
+            grants_groups: [],
+            issued_by_name: null,
+            accepted_by: null,
+          })),
+        ],
+      ],
+    }
+  )(
+    'lists each invitation where it stands, to staff and inviters only, with withdraw only for a pending one',
+    async (me, on, rows) => {
+      freshDom()
+      switches.on = on
+      api.me.mockResolvedValue({ data: me })
+      api.invitations.mockResolvedValue({ data: { total_pages: 1, results: rows } })
+      const invites = on && (me.is_superuser || me.permissions.length > 0)
+      const sees = on && (me.is_staff || invites)
+
+      expect(await opened(() => InvitationListPage({ searchParams: Promise.resolve({}) }))).toBe(
+        sees ? 'shown' : 'not found'
+      )
+      if (!sees) return
+      expect(screen.queryByRole('link', { name: 'Invite someone' }) !== null).toBe(invites)
+      const shown = screen.queryAllByRole('row').slice(1)
+      expect(shown).toHaveLength(rows.length)
+      rows.forEach((row, at) => {
+        const [email, , status, issuer, , action] = cells(shown[at])
+        expect(email).toBe(row.email)
+        const standing = row.expired
+          ? 'Expired'
+          : { pending: 'Pending', accepted: 'Accepted', declined: 'Declined' }[row.status]
+        expect(status).toBe(standing)
+        expect(issuer).toBe(row.issued_by_name ?? 'Deleted account')
+        if (invites) expect(action).toBe(row.status === 'pending' ? 'Withdraw' : '')
+      })
+    }
+  )
+
+  test.prop([asker('invitations:issue:invitation'), fc.boolean(), fc.boolean()])(
+    'offers the invite form only to whoever may invite, while invitations are on',
+    async (me, on, readable) => {
+      freshDom()
+      switches.on = on
+      api.me.mockResolvedValue({ data: me })
+      api.permissions.mockResolvedValue({ data: readable ? [] : undefined })
+
+      expect(await opened(NewInvitationPage)).toBe(
+        on && (me.is_superuser || me.permissions.length > 0) ? 'shown' : 'not found'
+      )
+    }
+  )
+
+  test.prop([
+    asker('invitations:issue:public_invitation'),
+    fc.boolean(),
+    fc.uniqueArray(link, { maxLength: 4, selector: (l) => l.id }),
+  ])('lists each join link on the site itself, with its uses, to staff and makers only', async (me, on, rows) => {
+    freshDom()
+    switches.on = on
+    api.me.mockResolvedValue({ data: me })
+    api.joinLinks.mockResolvedValue({ data: { total_pages: 1, results: rows } })
+    const makes = on && (me.is_superuser || me.permissions.length > 0)
+    const sees = on && (me.is_staff || makes)
+
+    expect(await opened(() => JoinLinksPage({ searchParams: Promise.resolve({}) }))).toBe(sees ? 'shown' : 'not found')
+    if (!sees) return
+    expect(screen.queryByRole('link', { name: 'New join link' }) !== null).toBe(makes)
+    const shown = screen.queryAllByRole('row').slice(1)
+    rows.forEach((row, at) => {
+      const [label, , uses] = cells(shown[at])
+      expect(label).toBe(row.label)
+      expect(uses).toBe(
+        row.max_uses === null ? String(row.redemption_count) : `${row.redemption_count} of ${row.max_uses}`
+      )
+      const url = screen.queryByRole('textbox', { name: `Link for ${row.label}` }) as HTMLInputElement | null
+      if (row.is_revoked) expect(url).toBeNull()
+      // The site's own origin, never admin.<domain>: whoever opens it has no account there.
+      else {
+        fireEvent.focus(url!)
+        expect(url!.selectionStart === 0 && url!.selectionEnd === url!.value.length).toBe(true)
+        expect(url?.value).toMatch(new RegExp(`^https?://(?!admin\\.)[^/]+/auth/invitation/${row.token}$`))
+      }
+    })
+  })
+
+  test.prop([asker('invitations:issue:public_invitation'), fc.boolean()])(
+    'offers the join link form only to whoever may make one',
+    async (me, on) => {
+      freshDom()
+      switches.on = on
+      api.me.mockResolvedValue({ data: me })
+
+      expect(await opened(NewJoinLinkPage)).toBe(
+        on && (me.is_superuser || me.permissions.length > 0) ? 'shown' : 'not found'
+      )
+    }
+  )
+})
+
+describe('an invitation, as whoever holds its link sees it', () => {
+  const held = fc.option(
+    fc.record({
+      kind: fc.constantFrom('personal', 'public'),
+      email: fc.option(fc.emailAddress(), { nil: null }),
+      strict_to_email: fc.boolean(),
+      grants_is_staff: fc.boolean(),
+      grants_is_superuser: fc.boolean(),
+      expires_at: when,
+      invited_by: fc.option(word, { nil: null }),
+    }),
+    { nil: undefined }
+  )
+
+  test.prop([held])('says who sent it and on what terms, or that it is gone', async (invitation) => {
+    freshDom()
+    api.invitationByToken.mockResolvedValue({ data: invitation })
+
+    await opened(() => InvitationPage({ params: Promise.resolve({ token: 'tok' }) }))
+
+    if (!invitation) {
+      expect(screen.getByText('Invitation unavailable')).toBeTruthy()
+      return
+    }
+    expect(
+      screen.getByText(invitation.invited_by ? `${invitation.invited_by} invited you` : "You're invited")
+    ).toBeTruthy()
+    let rank = null
+    if (invitation.grants_is_superuser) rank = "You'll join as a superuser."
+    else if (invitation.grants_is_staff) rank = "You'll join as staff."
+    expect(screen.queryByText(/You'll join as/)?.textContent ?? null).toBe(rank)
+    expect(screen.queryByText(/the address it was sent to/) !== null).toBe(
+      invitation.strict_to_email && invitation.email !== null
+    )
+    expect(screen.queryByText(/works until/) !== null).toBe(invitation.expires_at !== null)
+    expect(screen.queryByRole('button', { name: 'Decline' }) !== null).toBe(invitation.kind === 'personal')
+  })
+
+  test.prop([fc.boolean(), fc.constantFrom('accept', 'decline'), fc.boolean()])(
+    'accepting leads into signup and declining answers in place, unless the invitation is gone',
+    async (declinable, answer, works) => {
+      freshDom()
+      const sent = vi.fn(async (_request: Request) => json(works ? 204 : 404, {}))
+      vi.stubGlobal('fetch', sent)
+      render(<InvitationAnswer token="tok" declinable={declinable} />)
+      if (answer === 'decline' && !declinable) {
+        expect(screen.queryByRole('button', { name: 'Decline' })).toBeNull()
+        return
+      }
+
+      fireEvent.click(screen.getByRole('button', { name: answer === 'accept' ? 'Accept and sign up' : 'Decline' }))
+      await waitFor(() => expect(sent).toHaveBeenCalledTimes(1))
+      const request = sent.mock.calls[0][0]
+      expect(new URL(request.url).pathname).toBe(
+        `/v0/invitation-tokens/tok/${answer === 'accept' ? 'claim' : 'decline'}/`
+      )
+
+      if (!works) {
+        await waitFor(() => expect(toast.error).toHaveBeenCalled())
+        expect(navigation.push).not.toHaveBeenCalled()
+      } else if (answer === 'accept') await waitFor(() => expect(navigation.push).toHaveBeenCalledWith('/auth/signup'))
+      else expect(await screen.findByText('You declined the invitation.')).toBeTruthy()
+    }
+  )
+
+  test.prop([fc.boolean(), fc.option(fc.emailAddress(), { nil: null }), fc.boolean()])(
+    'signup names the address only an invitation bound to one needs',
+    async (on, email, answered) => {
+      freshDom()
+      switches.on = on
+      api.carriedInvitation.mockReset()
+      api.carriedInvitation.mockResolvedValue({ data: answered ? { carried: email !== null, email } : undefined })
+
+      const notice = await InvitedAsNotice()
+
+      if (on && answered && email) {
+        render(<>{notice}</>)
+        expect(screen.getByText(`Your invitation was sent to ${email}. Sign up with that address.`)).toBeTruthy()
+      } else expect(notice).toBeNull()
+      expect(api.carriedInvitation).toHaveBeenCalledTimes(on ? 1 : 0)
+    }
+  )
+})
+
+describe('acting on invitations and links', () => {
+  test.prop([fc.uuid(), fc.boolean()])('withdraws an invitation whatever its version', async (id, works) => {
+    freshDom()
+    const sent = vi.fn(async (_request: Request) => json(works ? 204 : 500, {}))
+    vi.stubGlobal('fetch', sent)
+    render(<WithdrawInvitationButton id={id} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Withdraw' }))
+
+    await waitFor(() => expect(works ? toast.success : toast.error).toHaveBeenCalled())
+    const request = sent.mock.calls[0][0]
+    expect([request.method, new URL(request.url).pathname, request.headers.get('If-Match')]).toEqual([
+      'DELETE',
+      `/v0/invitations/${id}/`,
+      '*',
+    ])
+    expect(navigation.refresh).toHaveBeenCalledTimes(works ? 1 : 0)
+  })
+
+  test.prop([fc.uuid(), fc.boolean(), fc.boolean(), fc.constantFrom('Revoke', 'Delete'), fc.boolean()])(
+    'revokes an open link and deletes an unused one, offering neither otherwise',
+    async (id, used, revoked, act, works) => {
+      freshDom()
+      const sent = vi.fn(async (_request: Request) => json(works ? 200 : 500, {}))
+      vi.stubGlobal('fetch', sent)
+      render(<JoinLinkActions id={id} used={used} revoked={revoked} />)
+      const offered = act === 'Revoke' ? !revoked : !used
+      const button = screen.queryByRole('button', { name: act })
+      expect(button !== null).toBe(offered)
+      if (!button) return
+
+      fireEvent.click(button)
+
+      await waitFor(() => expect(works ? toast.success : toast.error).toHaveBeenCalled())
+      const request = sent.mock.calls[0][0]
+      expect([request.method, new URL(request.url).pathname]).toEqual(
+        act === 'Revoke' ? ['POST', `/v0/join-links/${id}/revoke/`] : ['DELETE', `/v0/join-links/${id}/`]
+      )
+      expect(navigation.refresh).toHaveBeenCalledTimes(works ? 1 : 0)
+    }
+  )
+
+  test.prop([
+    fc.emailAddress(),
+    fc.boolean(),
+    fc.option(fc.constantFrom('2027-03-04', '2028-11-30'), { nil: null }),
+    fc.boolean(),
+    fc.boolean(),
+    fc.subarray([...NAMES]),
+    fc.boolean(),
+    fc.boolean(),
+  ])(
+    'invites with exactly what was picked, and leaves for the list once sent',
+    async (email, loose, expires, staff, superuser, picked, grouped, works) => {
+      freshDom()
+      const sent = vi.fn(async (_request: Request) => json(works ? 201 : 400, {}))
+      vi.stubGlobal('fetch', sent)
+      render(<InviteForm permissions={NAMES.map((name) => ({ name, label: name }))} />)
+
+      fireEvent.change(screen.getByLabelText('Email address'), { target: { value: email } })
+      if (loose) fireEvent.click(screen.getByRole('checkbox', { name: 'They must sign up with this address' }))
+      if (expires) fireEvent.change(screen.getByLabelText('Expires (optional)'), { target: { value: expires } })
+      if (staff) fireEvent.click(screen.getByRole('checkbox', { name: /^Staff/ }))
+      if (superuser) fireEvent.click(screen.getByRole('checkbox', { name: /^Superuser/ }))
+      for (const name of picked) fireEvent.click(screen.getByRole('checkbox', { name: new RegExp(name) }))
+      if (grouped) fireEvent.click(screen.getByRole('button', { name: 'pick a group' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Send invitation' }))
+
+      await waitFor(() => expect(sent).toHaveBeenCalledTimes(1))
+      const body = await sent.mock.calls[0][0].json()
+      // In whatever order the checklist keeps them.
+      expect({ ...body, grants_permissions: [...body.grants_permissions].sort() }).toEqual({
+        email,
+        strict_to_email: !loose,
+        expires_at: expires ? new Date(`${expires}T23:59:59`).toISOString() : null,
+        grants_is_staff: staff,
+        grants_is_superuser: superuser,
+        grants_permissions: [...picked].sort(),
+        grants_groups: grouped ? ['g2'] : [],
+      })
+      await waitFor(() => expect(works ? toast.success : toast.error).toHaveBeenCalled())
+      expect(navigation.push.mock.calls).toEqual(works ? [['/invitations']] : [])
+    }
+  )
+
+  test.prop([
+    word,
+    fc.option(fc.constantFrom('2027-03-04', '2028-11-30'), { nil: null }),
+    fc.option(fc.integer({ min: 1, max: 999 }), { nil: null }),
+    fc.boolean(),
+    fc.boolean(),
+  ])('makes a link with exactly the limits given', async (label, expires, maxUses, names, works) => {
+    freshDom()
+    const sent = vi.fn(async (_request: Request) => json(works ? 201 : 400, {}))
+    vi.stubGlobal('fetch', sent)
+    render(<JoinLinkForm />)
+
+    fireEvent.change(screen.getByLabelText('Name (only people who manage links see it)'), { target: { value: label } })
+    if (expires) fireEvent.change(screen.getByLabelText('Expires (optional)'), { target: { value: expires } })
+    if (maxUses)
+      fireEvent.change(screen.getByLabelText('Maximum uses (optional)'), { target: { value: String(maxUses) } })
+    if (names) fireEvent.click(screen.getByRole('checkbox', { name: 'Show my name to people who open the link' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Make link' }))
+
+    await waitFor(() => expect(sent).toHaveBeenCalledTimes(1))
+    expect(await sent.mock.calls[0][0].json()).toEqual({
+      label,
+      expires_at: expires ? new Date(`${expires}T23:59:59`).toISOString() : null,
+      max_uses: maxUses,
+      names_issuer: names,
+    })
+    await waitFor(() => expect(works ? toast.success : toast.error).toHaveBeenCalled())
+    expect(navigation.push.mock.calls).toEqual(works ? [['/join-links']] : [])
+  })
+})

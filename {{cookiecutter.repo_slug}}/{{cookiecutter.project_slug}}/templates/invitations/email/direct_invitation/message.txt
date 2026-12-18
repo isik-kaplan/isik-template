@@ -1,0 +1,16 @@
+{% raw -%}
+{% extends "account/email/base/base.txt" %}
+
+{% block content %}
+    {% autoescape off %}
+        {% blocktrans %}{{ invited_by }} invites you to {{ site_name }}.{% endblocktrans %}
+        {% if grants_is_superuser %}{% blocktrans %}You will join as a superuser.{% endblocktrans %}{% elif grants_is_staff %}{% blocktrans %}You will join as staff.{% endblocktrans %}{% endif %}
+
+        {{ invitation_url }}
+        {% if expires_at %}
+        {% blocktrans with date=expires_at|date:"DATETIME_FORMAT" %}It works until {{ date }}.{% endblocktrans %}{% endif %}
+
+        {% blocktrans %}If you weren't expecting it, you can ignore this mail or decline on that page.{% endblocktrans %}
+    {% endautoescape %}
+{% endblock content %}
+{%- endraw %}

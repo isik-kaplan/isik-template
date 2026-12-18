@@ -264,6 +264,20 @@ export const SHARDS = {
     'src/app/admin/support-sessions/page.tsx',
     'src/components/app-admin/ImpersonateButton.tsx',
 {%- endif %}
+{%- if cookiecutter.invitations != "excluded" %}
+    'src/app/admin/invitations/new/page.tsx',
+    'src/app/admin/invitations/page.tsx',
+    'src/app/admin/join-links/new/page.tsx',
+    'src/app/admin/join-links/page.tsx',
+    'src/app/auth/invitation/[token]/page.tsx',
+    'src/components/app-invitations/InvitationAnswer.tsx',
+    'src/components/app-invitations/InviteForm.tsx',
+    'src/components/app-invitations/InvitedAsNotice.tsx',
+    'src/components/app-invitations/JoinLinkActions.tsx',
+    'src/components/app-invitations/JoinLinkForm.tsx',
+    'src/components/app-invitations/JoinLinkUrl.tsx',
+    'src/components/app-invitations/WithdrawInvitationButton.tsx',
+{%- endif %}
     'src/components/app-admin/DeleteAccountButton.tsx',
     'src/components/app-admin/GroupForm.tsx',
     'src/components/app-admin/PeopleBulkActions.tsx',

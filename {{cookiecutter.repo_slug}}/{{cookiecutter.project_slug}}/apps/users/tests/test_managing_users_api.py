@@ -259,6 +259,20 @@ def test_every_permission_there_is_to_grant_is_listed_with_what_it_does(client, 
             "requires": [],
         },
 {%- endif %}
+{%- if cookiecutter.invitations != "excluded" %}
+        {
+            "name": "invitations:issue:invitation",
+            "label": "Invite people by email, and withdraw their invitations",
+            "delegatable": True,
+            "requires": [],
+        },
+        {
+            "name": "invitations:issue:public_invitation",
+            "label": "Make, change and revoke join links",
+            "delegatable": False,
+            "requires": [],
+        },
+{%- endif %}
         {
             "name": "scheduling:manage:scheduled_task",
             "label": "Pause, resume and run the scheduled tasks",

@@ -14,6 +14,10 @@ export const ADMIN_PATHS = [
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
   '/tokens',
 {%- endif %}
+{%- if cookiecutter.invitations != "excluded" %}
+  '/invitations',
+  '/join-links',
+{%- endif %}
 {%- if cookiecutter.impersonation != "excluded" %}
   '/support-sessions',
 {%- endif %}

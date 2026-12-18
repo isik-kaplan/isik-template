@@ -1,0 +1,21 @@
+{% raw -%}
+{% extends "account/email/base/base.html" %}
+
+{% block content %}
+    {% autoescape off %}
+        <mj-text>{% blocktrans %}{{ invited_by }} invites you to {{ site_name }}.{% endblocktrans %}</mj-text>
+        {% if grants_is_superuser %}
+            <mj-text>{% blocktrans %}You will join as a superuser.{% endblocktrans %}</mj-text>
+        {% elif grants_is_staff %}
+            <mj-text>{% blocktrans %}You will join as staff.{% endblocktrans %}</mj-text>
+        {% endif %}
+        <mj-button href="{{ invitation_url }}">{% blocktrans %}See the invitation{% endblocktrans %}</mj-button>
+        {% if expires_at %}
+            <mj-text>{% blocktrans with date=expires_at|date:"DATETIME_FORMAT" %}It works until {{ date }}.{% endblocktrans %}</mj-text>
+        {% endif %}
+        <mj-text>{% blocktrans %}If the button doesn't work, copy and paste this URL into your browser:{% endblocktrans %}</mj-text>
+        <mj-text>{{ invitation_url }}</mj-text>
+        <mj-text>{% blocktrans %}If you weren't expecting it, you can ignore this mail or decline on that page.{% endblocktrans %}</mj-text>
+    {% endautoescape %}
+{% endblock content %}
+{%- endraw %}
