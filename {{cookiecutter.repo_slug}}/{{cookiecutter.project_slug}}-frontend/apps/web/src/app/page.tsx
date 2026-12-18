@@ -46,8 +46,8 @@ export default async function HomePage() {
               </Button>
             )}
 {%- endif %}
+            <LogoutButton />
           </nav>
-          <LogoutButton />
         </>
       ) : (
         <div className="flex gap-2">

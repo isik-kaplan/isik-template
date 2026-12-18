@@ -45,7 +45,8 @@ describe('HomePage', () => {
     render(await HomePage())
 
     expect(screen.getByText('Signed in as Jane Doe.')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Log out' })).toBeTruthy()
+    // On one row with where they can go.
+    expect(screen.getByRole('navigation').contains(screen.getByRole('button', { name: 'Log out' }))).toBe(true)
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('{{ cookiecutter.project_name }}')
   })
 
