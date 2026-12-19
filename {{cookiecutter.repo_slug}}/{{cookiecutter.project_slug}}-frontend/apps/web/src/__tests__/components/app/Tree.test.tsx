@@ -501,6 +501,13 @@ describe('the seed', () => {
   })
 })
 
+describe('hashSeed', () => {
+  // Pinned, not only compared: the hash seeds the drawing as well as the species, so its sign matters.
+  it('folds a string to the number it grows', () => {
+    expect(hashSeed('ab')).toBe(3105)
+  })
+})
+
 describe('treeFromSeed', () => {
   it('names a real rule for any number, negative or past the end of the list', () => {
     for (const seed of [0, -1, -2147483648, 2147483647, 24, 25]) {

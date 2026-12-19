@@ -183,4 +183,16 @@ describe('the seed that picks the individual', () => {
     expect(treeGeometry('sapling', 900)).not.toBe(first)
     expect(treeGeometry('sapling', 900)).toEqual(first)
   })
+
+  // Seeds no other test grows, so the cache holds only these once 256 of them are in, whatever came before.
+  it('keeps 256 drawings and lets the oldest go on the 257th', () => {
+    const first = treeGeometry('sapling', 70000)
+    for (let seed = 70001; seed < 70256; seed += 1) treeGeometry('sapling', seed)
+
+    expect(treeGeometry('sapling', 70000)).toBe(first)
+
+    treeGeometry('sapling', 70256)
+
+    expect(treeGeometry('sapling', 70000)).not.toBe(first)
+  })
 })

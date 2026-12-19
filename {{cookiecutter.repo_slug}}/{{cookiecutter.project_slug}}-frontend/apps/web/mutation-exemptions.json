@@ -3890,11 +3890,6 @@
   ],
   "src/components/app/Tree.tsx": [
     {
-      "mutator": "ArithmeticOperator",
-      "fingerprint": "fa78b00560e6",
-      "reason": ["equivalent mutant. Subtracting negates the hash, and Math.abs drops the sign before it picks a tree."]
-    },
-    {
       "mutator": "StringLiteral",
       "fingerprint": "9c1c16edb3b6",
       "reason": [
