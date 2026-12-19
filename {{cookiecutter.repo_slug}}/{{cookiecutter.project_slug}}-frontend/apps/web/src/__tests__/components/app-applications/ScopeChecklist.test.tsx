@@ -48,7 +48,7 @@ describe('ScopeChecklist', () => {
     const scopes = [
       { name: 'users:manage:user', label: 'Manage people' },
       { name: 'users:grant:rights', label: 'Grant rights' },
-      { name: 'invitations:issue:invitation', label: 'Invite' },
+      { name: 'features:grant:feature', label: 'Grant' },
       { name: 'reports:read:report', label: 'Read reports' },
       { name: 'openid', label: 'Sign in' },
     ]
@@ -60,13 +60,13 @@ describe('ScopeChecklist', () => {
         .getAllByRole('checkbox')
         .map((box) => box.closest('label')!.textContent)
     ).toEqual(['Manage peopleusers:manage:user', 'Grant rightsusers:grant:rights'])
-    expect(within(screen.getByRole('group', { name: 'Invitations' })).getByRole('checkbox', { name: /Invite/ }))
+    expect(within(screen.getByRole('group', { name: 'Features' })).getByRole('checkbox', { name: /Grant/ }))
     expect(within(screen.getByRole('group', { name: 'reports' })).getByRole('checkbox', { name: /Read reports/ }))
     expect(within(screen.getByRole('group', { name: 'Other' })).getByRole('checkbox', { name: /Sign in/ }))
   })
 
   it('titles every area the template knows in words', () => {
-    const areas = ['attachments', 'documents', 'features', 'invitations', 'notifications', 'scheduling', 'users']
+    const areas = ['attachments', 'documents', 'features', 'notifications', 'scheduling', 'users']
     const scopes = areas.map((area) => ({ name: `${area}:do:thing`, label: `Do ${area}` }))
     render(<ScopeChecklist legend="Pick" scopes={scopes} value={[]} onChange={vi.fn()} />)
 
@@ -75,8 +75,21 @@ describe('ScopeChecklist', () => {
         .getAllByRole('group')
         .slice(1)
         .map((group) => group.querySelector('legend')!.textContent)
-    ).toEqual(['Images', 'Legal documents', 'Features', 'Invitations', 'Notifications', 'Scheduled tasks', 'People'])
+    ).toEqual(['Images', 'Legal documents', 'Features', 'Notifications', 'Scheduled tasks', 'People'])
   })
+
+{%- if cookiecutter.invitations != "excluded" %}
+
+  it('titles the invitations area in words', () => {
+    const scopes = [
+      { name: 'invitations:issue:invitation', label: 'Invite' },
+      { name: 'users:manage:user', label: 'Manage people' },
+    ]
+    render(<ScopeChecklist legend="Pick" scopes={scopes} value={[]} onChange={vi.fn()} />)
+
+    expect(within(screen.getByRole('group', { name: 'Invitations' })).getByRole('checkbox', { name: /Invite/ }))
+  })
+{%- endif %}
 
   it('titles no area when every scope is about the same thing', () => {
     render(<ScopeChecklist legend="Pick" scopes={SCOPES.slice(0, 1)} value={[]} onChange={vi.fn()} />)

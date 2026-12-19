@@ -35,7 +35,9 @@ export function ScopeChecklist({
     attachments: t('auth:scopeAreaAttachments'),
     documents: t('auth:scopeAreaDocuments'),
     features: t('auth:scopeAreaFeatures'),
+{%- if cookiecutter.invitations != "excluded" %}
     invitations: t('auth:scopeAreaInvitations'),
+{%- endif %}
     notifications: t('auth:scopeAreaNotifications'),
     scheduling: t('auth:scopeAreaScheduling'),
     users: t('auth:scopeAreaUsers'),

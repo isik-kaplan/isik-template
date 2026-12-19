@@ -7,7 +7,7 @@ import fc from 'fast-check'
 import { describe, expect, vi } from 'vitest'
 
 // Known areas and made-up ones, and names with no area at all, as applications' scopes can be.
-const AREA = fc.constantFrom('users', 'invitations', 'reports', '')
+const AREA = fc.constantFrom('users', 'features', 'reports', '')
 const SCOPES = fc.uniqueArray(
   fc.record({ area: AREA, action: fc.stringMatching(/^[a-z]{1,6}$/) }).map(({ area, action }) => ({
     name: area ? `${area}:${action}:thing` : action,
@@ -15,7 +15,7 @@ const SCOPES = fc.uniqueArray(
   })),
   { selector: (scope) => scope.name, minLength: 1, maxLength: 8 }
 )
-const TITLE: Record<string, string> = { users: 'People', invitations: 'Invitations', reports: 'reports', '': 'Other' }
+const TITLE: Record<string, string> = { users: 'People', features: 'Features', reports: 'reports', '': 'Other' }
 
 describe('the scope checklist', () => {
   test.prop([SCOPES], {
@@ -25,7 +25,7 @@ describe('the scope checklist', () => {
       [
         [
           { name: 'users:a:thing', label: 'Do users a' },
-          { name: 'invitations:a:thing', label: 'Do invitations a' },
+          { name: 'features:a:thing', label: 'Do features a' },
           { name: 'reports:a:thing', label: 'Do reports a' },
           { name: 'a', label: 'Do plain a' },
         ],
