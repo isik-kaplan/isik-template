@@ -117,6 +117,9 @@ def test_support_signed_in_as_them_is_not_held(client, signed_in, required):
         ("api", "/v0/users/me/", True),
         ("api", "/v0/users/me/reauthentication/", True),
         ("api", "/v0/schema/", True),
+        # The footer's list, on the setup page too: held back, that page would send itself to itself.
+        ("api", "/v0/documents/", True),
+        ("api", "/v0/documents/terms-of-service/", False),
         ("api", "/v0/users/me/deletion/", False),
         ("auth", "/v0/app/auth/session", True),
         ("auth", "/v0/browser/config", True),

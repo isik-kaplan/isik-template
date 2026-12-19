@@ -1,5 +1,6 @@
 """Somebody signed in who must have a second factor and has none reaches only what setting one up needs: who they
-are, signing in and out, proving it is them, and the factors themselves. Everything else answers 403 with
+are, signing in and out, proving it is them, and the factors themselves - and the list of legal documents, which
+anyone reads and every page's footer shows, the setup page's too. Everything else answers 403 with
 SECOND_FACTOR_REQUIRED_CODE and the header, which web and mobile route to their setup page.
 
 A middleware rather than a DRF policy, so allauth's views are held too. Tokens are never asked here: see
@@ -26,7 +27,7 @@ SECOND_FACTOR_REQUIRED_HEADER = "X-Second-Factor-Required"
 
 # Per host, what is let through: the rest of each host is refused.
 LET_THROUGH = {
-    "api": re.compile(r"^/v0/(users/me/(reauthentication/)?|schema/.*)$"),
+    "api": re.compile(r"^/v0/(users/me/(reauthentication/)?|documents/|schema/.*)$"),
     # allauth's auth/ is signing in and out and proving it is them, which a provider finishes at its callback;
     # account/authenticators is the factors.
     "auth": re.compile(
