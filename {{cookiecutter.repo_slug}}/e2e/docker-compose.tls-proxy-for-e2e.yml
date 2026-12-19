@@ -38,3 +38,14 @@ services:
 {%- if cookiecutter.social_login != "excluded" %}
       - --address=/authentik.{{ cookiecutter.domain }}/${E2E_SUBNET_PREFIX:-172.30.0}.22
 {%- endif %}
+
+  playwright:
+    environment:
+      # Docker's own DNS answers server's api./admin./auth. aliases before dnsmasq, which the frontend's
+      # server-side fetches need; the browser goes through the proxy for every name, as a visitor's would.
+      E2E_BROWSER_HOST_RULES: >-
+        MAP {{ cookiecutter.domain }} ${E2E_SUBNET_PREFIX:-172.30.0}.24,
+        MAP *.{{ cookiecutter.domain }} ${E2E_SUBNET_PREFIX:-172.30.0}.24
+{%- if cookiecutter.social_login != "excluded" %},
+        EXCLUDE authentik.{{ cookiecutter.domain }}
+{%- endif %}
