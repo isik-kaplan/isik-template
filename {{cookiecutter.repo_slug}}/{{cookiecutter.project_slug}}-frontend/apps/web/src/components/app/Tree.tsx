@@ -25,6 +25,13 @@ export type TreeProps = {
    */
   treeType?: TreeName | typeof TreeType.RANDOM
   /**
+   * Which individual to grow - and, unless `treeType` names one, which species. A string is folded
+   * to a number, so an account's slug grows that account's tree wherever it is drawn. Left out,
+   * the rule's own tuned seed grows and the species comes from the instance id instead, which
+   * varies by position on the page rather than by what the tree stands for.
+   */
+  seed?: number | string
+  /**
    * Grow it on a loop, for while something is happening. Off - the default - draws the finished
    * tree instead: grown, leafed and not moving, a drawing rather than a signal.
    */
@@ -75,19 +82,29 @@ const DEFAULT_LEAF_BY_TONE = {
 
 const DEFAULT_GROUND = 'var(--border)'
 
+/** Folds a string to the number a seed is, so anything with a name can be one. */
+export function hashSeed(value: string): number {
+  let hash = 0
+  for (const char of value) hash = (hash * 31 + char.charCodeAt(0)) | 0
+  return hash
+}
+
+/** Which rule a seed names. Total over every number, since a seed is whatever the caller holds. */
+export function treeFromSeed(seed: number): TreeName {
+  return TREE_NAMES[Math.abs(seed) % TREE_NAMES.length]
+}
+
 /**
- * Picks the tree for an instance that did not name one.
+ * Picks the tree for an instance that named neither a type nor a seed.
  *
  * `useId` rather than `Math.random`: this renders on the server too, and a value drawn at render time
  * differs between the server's HTML and the client's, which is a hydration mismatch. An id is stable
  * across both and still differs per instance, so two of these on one page grow different trees. The
  * trade-off is honest and worth knowing: the same slot grows the same tree on every load, so this
- * varies by position rather than by visit.
+ * varies by position rather than by visit - which is what `seed` is for.
  */
 export function treeFromId(id: string): TreeName {
-  let hash = 0
-  for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) | 0
-  return TREE_NAMES[Math.abs(hash) % TREE_NAMES.length]
+  return treeFromSeed(hashSeed(id))
 }
 
 function leafElements(tree: TreeName, leaves: Leaf[], fill: string, shape: LeafShape) {
@@ -158,10 +175,12 @@ function leafElements(tree: TreeName, leaves: Leaf[], fill: string, shape: LeafS
  * One growth cycle is seed, trunk, branch, twig, leaf-out, dissolve. Every rule is a real option -
  * they differ in branching angle, taper, gravity and foliage, not in color.
  *
- * `bare` grows any of them without foliage.
+ * `bare` grows any of them without foliage, and `seed` grows a different individual of the same
+ * species - the rule bounds the randomness, so the oak stays an oak whatever seed it is handed.
  */
 export function Tree({
   treeType,
+  seed,
   loading = false,
   durationSeconds = 14,
   sway = true,
@@ -173,9 +192,11 @@ export function Tree({
   className,
 }: TreeProps) {
   const id = useId()
-  const chosen = !treeType || treeType === TreeType.RANDOM ? treeFromId(id) : treeType
+  const grown = typeof seed === 'string' ? hashSeed(seed) : seed
+  const named = !treeType || treeType === TreeType.RANDOM ? undefined : treeType
+  const chosen = named ?? (grown === undefined ? treeFromId(id) : treeFromSeed(grown))
   const rule = TREES[chosen]
-  const geometry = treeGeometry(chosen)
+  const geometry = treeGeometry(chosen, grown)
   const shape: LeafShape = bare ? 'none' : rule.leaf
   // A bare tree is drawn the way the leafless rules already are: the accent moves into the line,
   // since there is no foliage left to carry it. An explicit branchColor still wins over both.

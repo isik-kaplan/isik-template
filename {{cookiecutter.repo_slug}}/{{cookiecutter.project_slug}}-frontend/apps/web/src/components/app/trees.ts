@@ -15,7 +15,11 @@ export type TreeRule = {
   readonly name: string
   /** What the shape is doing, for anyone choosing between them. */
   readonly note: string
-  /** Fixes the geometry: the same tree is the same drawing every time it renders. */
+  /**
+   * The individual this rule was tuned on, and what `treeGeometry` grows when asked for no other.
+   * It is a default rather than the only one: every draw the generator makes is bounded by the rule
+   * around it, so any seed grows a different tree of the same species.
+   */
   readonly seed: number
   readonly depth: number
   readonly len: number
@@ -537,7 +541,8 @@ export const TreeType = {
    * a call site that says nothing cannot be told apart from one that forgot, and a drawing nobody
    * chose deliberately is worth saying out loud.
    *
-   * Which one it picks varies by where the component sits rather than by visit - see `treeFromId`.
+   * Which one it picks varies by where the component sits rather than by visit - see `treeFromId`,
+   * or hand the component a `seed` and the tree is named by what it stands for instead.
    */
   RANDOM: 'random',
 } as const
@@ -577,8 +582,8 @@ const FOLIAGE_REACH: Record<LeafShape, number> = {
   none: 0,
 }
 
-function grow(rule: TreeRule): { segments: Segment[]; leaves: Leaf[]; points: [number, number][] } {
-  const random = rng(rule.seed)
+function grow(rule: TreeRule, seed: number): { segments: Segment[]; leaves: Leaf[]; points: [number, number][] } {
+  const random = rng(seed)
   // What a branch has to clear: whatever hangs off its tip, plus air. Clamped to the ground exactly
   // the foliage sits on it, which reads as a mistake rather than as a low branch - so the floor is
   // held a share of the trunk above, and scales with the tree rather than being a number in pixels.
@@ -648,25 +653,39 @@ function grow(rule: TreeRule): { segments: Segment[]; leaves: Leaf[]; points: [n
   return { segments, leaves, points }
 }
 
-const cache = new Map<TreeName, TreeGeometry>()
+const cache = new Map<string, TreeGeometry>()
 
-/** Deterministic, so this is computed once per tree for the life of the process. */
-export function treeGeometry(tree: TreeName): TreeGeometry {
-  const cached = cache.get(tree)
+/**
+ * How many drawings are kept. A seed that moves - a slider, or a list long enough to name hundreds
+ * of things - would otherwise grow this without bound, so the oldest goes and costs a regrow.
+ */
+const CACHE_LIMIT = 256
+
+/**
+ * Grows a tree, and keeps it: the same name and seed is the same drawing for the life of the
+ * process. The seed chooses which individual of the species grows, which is a different thing from
+ * choosing the species - the rule bounds every draw the generator makes, so no seed grows a tangle.
+ */
+export function treeGeometry(tree: TreeName, seed: number = TREES[tree].seed): TreeGeometry {
+  // The generator takes the low 32 bits of its seed, so the key does too: two seeds it cannot
+  // tell apart grow one tree and should not be kept as two.
+  const key = `${tree}:${seed | 0}`
+  const cached = cache.get(key)
   if (cached) {
     return cached
   }
 
   const rule = TREES[tree]
-  const { segments, leaves, points } = grow(rule)
+  const { segments, leaves, points } = grow(rule, seed)
   const wide = rule.ls || 6
 
   let x0 = Infinity
   let x1 = -Infinity
   let y0 = Infinity
   let y1 = -Infinity
-  // Decides nothing for the 24 rules there are - the leaf padding below covers these points. It stays
-  // because that is a property of the rules: one growing no foliage would leave these at Infinity.
+  // At the tuned seeds the leaf padding below already covers these points, so this decides nothing.
+  // It stays because that is a property of those numbers rather than of the generator: another seed,
+  // or a rule growing no foliage at all, would leave these at Infinity.
   for (const [x, y] of points) {
     x0 = Math.min(x0, x)
     x1 = Math.max(x1, x)
@@ -695,6 +714,9 @@ export function treeGeometry(tree: TreeName): TreeGeometry {
     groundFrom: x0 + 12,
     groundTo: x1 - 12,
   }
-  cache.set(tree, geometry)
+  if (cache.size >= CACHE_LIMIT) {
+    cache.delete(cache.keys().next().value as string)
+  }
+  cache.set(key, geometry)
   return geometry
 }

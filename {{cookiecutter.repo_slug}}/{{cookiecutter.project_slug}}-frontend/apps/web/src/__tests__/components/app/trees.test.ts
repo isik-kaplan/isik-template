@@ -1,4 +1,4 @@
-import { TREE_NAMES, treeGeometry } from '@/components/app/trees'
+import { TREES, TREE_NAMES, treeGeometry } from '@/components/app/trees'
 import type { TreeName } from '@/components/app/trees'
 
 import { describe, expect, it } from 'vitest'
@@ -7,8 +7,8 @@ import { describe, expect, it } from 'vitest'
 // something. When one changes the tree changed: look at it, then record the new number.
 
 /** Everything a drawing is, folded to a number, so a moved coordinate is not silently the same tree. */
-function shapeOf(name: TreeName) {
-  const geometry = treeGeometry(name)
+function shapeOf(name: TreeName, seed?: number) {
+  const geometry = treeGeometry(name, seed)
   const drawn = [
     ...geometry.segments.map((segment) => `${segment.d}|${segment.w}|${segment.stage}`),
     ...geometry.leaves.map(
@@ -139,5 +139,48 @@ describe('the trees that were tuned', () => {
     const geometry = treeGeometry(name)
 
     for (const leaf of geometry.leaves) expect(leaf.y).toBeLessThanOrEqual(0)
+  })
+})
+
+// The seed is a second axis: the rule says what species grows, the seed says which individual of it.
+// Nothing above moves, because asking for no seed asks for the one the rule was tuned on.
+describe('the seed that picks the individual', () => {
+  it('grows the tuned drawing when no seed is named', () => {
+    expect(shapeOf('oak')).toBe(shapeOf('oak', TREES.oak.seed))
+  })
+
+  it.each(TREE_NAMES)('grows a different %s on a different seed', (name) => {
+    expect(shapeOf(name, 7)).not.toBe(shapeOf(name, 8))
+  })
+
+  // What makes a seed safe to expose: the rule bounds every draw the generator makes, so a seed
+  // cannot grow something that stops reading as a tree - including by burying its own foliage.
+  it.each(TREE_NAMES)('keeps %s above its ground on every seed, not only the tuned one', (name) => {
+    for (let seed = 1; seed <= 24; seed += 1) {
+      const geometry = treeGeometry(name, seed)
+
+      expect(geometry.segments.length).toBeGreaterThan(0)
+      for (const leaf of geometry.leaves) expect(leaf.y).toBeLessThan(0)
+    }
+  })
+
+  it('keeps one drawing per name and seed rather than one per name', () => {
+    expect(treeGeometry('maple', 3)).toBe(treeGeometry('maple', 3))
+    expect(treeGeometry('maple', 3)).not.toBe(treeGeometry('maple', 4))
+  })
+
+  it('keeps one drawing for seeds the generator cannot tell apart', () => {
+    // It takes the low 32 bits, so these are one tree - and one entry, not two holding the same.
+    expect(treeGeometry('birch', 12)).toBe(treeGeometry('birch', 2 ** 32 + 12))
+  })
+
+  // A seed that moves - a slider, or a list naming hundreds of things - would otherwise keep every
+  // drawing it ever grew. What the bound costs is the work of regrowing, never the answer.
+  it('drops the oldest drawing instead of holding every seed forever', () => {
+    const first = treeGeometry('sapling', 900)
+    for (let seed = 901; seed <= 1200; seed += 1) treeGeometry('sapling', seed)
+
+    expect(treeGeometry('sapling', 900)).not.toBe(first)
+    expect(treeGeometry('sapling', 900)).toEqual(first)
   })
 })

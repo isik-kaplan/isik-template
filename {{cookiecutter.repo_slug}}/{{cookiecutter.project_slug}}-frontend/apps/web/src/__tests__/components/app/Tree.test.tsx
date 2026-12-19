@@ -1,4 +1,13 @@
-import { TREES, TREE_NAMES, Tree, type TreeName, TreeType, treeFromId } from '@/components/app/Tree'
+import {
+  TREES,
+  TREE_NAMES,
+  Tree,
+  type TreeName,
+  TreeType,
+  hashSeed,
+  treeFromId,
+  treeFromSeed,
+} from '@/components/app/Tree'
 import { treeGeometry } from '@/components/app/trees'
 
 import { render, screen } from '@testing-library/react'
@@ -441,5 +450,69 @@ describe('treeGeometry', () => {
 
     expect(outermost.length).toBeGreaterThan(0)
     expect(outermost.every((segment) => tips.has(segment.d.split(' ').at(-1) as string))).toBe(true)
+  })
+})
+
+describe('the seed', () => {
+  const pathsOf = (scope: ParentNode) =>
+    Array.from(scope.querySelectorAll('.tree__segment')).map((path) => path.getAttribute('d'))
+
+  it('picks the species as well as the individual, for an instance that named no type', () => {
+    const { container } = render(<Tree loading seed={5} />)
+
+    expect(container.querySelector('svg')?.getAttribute('viewBox')).toBe(treeGeometry(treeFromSeed(5), 5).viewBox)
+  })
+
+  // The whole point of the prop: two instances in different slots grow the same tree, which is what
+  // the instance id cannot do - it varies by position on the page rather than by what is drawn.
+  it('grows one tree per seed wherever on the page it is drawn', () => {
+    const { container } = render(
+      <>
+        <Tree loading seed="acme" />
+        <span />
+        <Tree loading seed="acme" />
+      </>
+    )
+
+    const [first, second] = Array.from(container.querySelectorAll('svg'))
+    expect(pathsOf(first)).toEqual(pathsOf(second))
+    expect(pathsOf(first).length).toBeGreaterThan(0)
+  })
+
+  it('folds a string the same way the instance id is folded, so a slug can be one', () => {
+    const { container } = render(<Tree loading seed="acme" />)
+    const { container: numeric } = render(<Tree loading seed={hashSeed('acme')} />)
+
+    expect(pathsOf(container)).toEqual(pathsOf(numeric))
+  })
+
+  it('leaves the species to a named type and moves only the individual', () => {
+    const { container: tuned } = render(<Tree loading treeType="willow" />)
+    const { container: seeded } = render(<Tree loading treeType="willow" seed={404} />)
+
+    expect(seeded.querySelector('svg')?.getAttribute('viewBox')).toBe(treeGeometry('willow', 404).viewBox)
+    expect(pathsOf(seeded)).not.toEqual(pathsOf(tuned))
+  })
+
+  it('grows the tuned drawing for a type with no seed, which is what nothing moving means', () => {
+    const { container } = render(<Tree loading treeType="willow" />)
+
+    expect(pathsOf(container)).toEqual(treeGeometry('willow').segments.map((segment) => segment.d))
+  })
+})
+
+describe('treeFromSeed', () => {
+  it('names a real rule for any number, negative or past the end of the list', () => {
+    for (const seed of [0, -1, -2147483648, 2147483647, 24, 25]) {
+      expect(TREE_NAMES).toContain(treeFromSeed(seed))
+    }
+  })
+
+  it('is what treeFromId folds an id down to', () => {
+    expect(treeFromId('_r_0_')).toBe(treeFromSeed(hashSeed('_r_0_')))
+  })
+
+  it('mixes each character in, rather than letting an anagram collide', () => {
+    expect(hashSeed('ab')).not.toBe(hashSeed('ba'))
   })
 })

@@ -15,6 +15,7 @@ import { Paginator } from '@/components/app/Paginator'
 import { SessionWatcher } from '@/components/app/SessionWatcher'
 import { ThemeToggle } from '@/components/app/ThemeToggle'
 import { TREES, TREE_NAMES, Tree, TreeType } from '@/components/app/Tree'
+import { treeGeometry } from '@/components/app/trees'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/base/avatar'
 import {
   Card,
@@ -405,6 +406,51 @@ describe('a tree', () => {
         expect(container.querySelector('g[stroke]')?.getAttribute('stroke')).toBe(given)
         expect(container.querySelector('stop')?.getAttribute('stop-color')).toBe(given)
       }
+    }
+  )
+
+  const planted = fc.oneof(fc.integer(), fc.string(), fc.constant(undefined))
+  const pathsOf = (scope: ParentNode) =>
+    [...scope.querySelectorAll('.tree__segment')].map((segment) => segment.getAttribute('d'))
+
+  test.prop([choice, planted], {
+    // A number, a name and nothing at all, each beside a named type and without one: every arm every run.
+    examples: [
+      ['oak', 7],
+      ['oak', 'acme'],
+      ['oak', undefined],
+      [undefined, 7],
+      [undefined, 'acme'],
+      [undefined, undefined],
+      [TreeType.RANDOM, 12],
+    ],
+  })('grows the individual its seed names, and the species too where no type was named', (treeType, seed) => {
+    freshDom()
+    const { container } = render(
+      <div>
+        <Tree treeType={treeType} seed={seed} />
+        <span />
+        <Tree treeType={treeType} seed={seed} />
+      </div>
+    )
+
+    const [first, second] = [...container.querySelectorAll('svg')]
+    expect(pathsOf(first).length).toBeGreaterThan(0)
+    // One drawing in two slots, which is the thing the instance id alone cannot give and the point of a seed.
+    const settled = seed !== undefined || (treeType !== undefined && treeType !== TreeType.RANDOM)
+    if (settled) expect(pathsOf(first)).toEqual(pathsOf(second))
+  })
+
+  // A seed that moves - a slider, or a list long enough to name hundreds of things - would otherwise
+  // keep every drawing it ever grew. What the bound costs is the regrowing, never the answer.
+  test.prop([fc.constantFrom('sapling' as const, 'ancient' as const)], { numRuns: 2 })(
+    'keeps a bounded number of drawings, however far a seed moves',
+    (name) => {
+      const first = treeGeometry(name, -999)
+      for (let seed = 0; seed < 300; seed += 1) treeGeometry(name, 500_000 + seed)
+
+      expect(treeGeometry(name, -999)).not.toBe(first)
+      expect(treeGeometry(name, -999)).toEqual(first)
     }
   )
 })
