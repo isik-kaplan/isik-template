@@ -35,7 +35,7 @@ maestro ${DEVICE:+--device "$DEVICE"} test "$here" \
 {%- endif %}
   --format junit --output "$here/report.xml"
 }
-# A CI simulator now and then never brings Maestro's driver up, and no flow runs at all: that alone is tried again.
+# A CI simulator now and then never brings Maestro's driver up, or loses it midway: only those are tried again.
 log="$here/.native/maestro.log"
 mkdir -p "$here/.native"
 if run >"$log" 2>&1; then
@@ -43,6 +43,6 @@ if run >"$log" 2>&1; then
   exit 0
 fi
 cat "$log"
-grep -q "driver not ready in time" "$log" || exit 1
-echo "Maestro's driver did not start; trying once more."
+grep -qsE "driver not ready in time|Device became unreachable" "$log" "$here/report.xml" || exit 1
+echo "Maestro lost its driver; trying once more."
 run
