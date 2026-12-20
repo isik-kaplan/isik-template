@@ -7,7 +7,7 @@ jest.unmock('@/lib/legalDocuments')
 const mockLegalDocuments = jest.fn()
 jest.mock('@/lib/api', () => ({ getApi: () => ({ legalDocuments: mockLegalDocuments }) }))
 
-const DOCUMENTS = [{ key: 'terms-of-service', title: 'Terms of Service', discloses_storage: false }]
+const DOCUMENTS = [{ key: 'terms-of-service', title: 'Terms of Service' }]
 const GENERATED_ON = {{ 'true' if cookiecutter.legal_documents != 'none' and cookiecutter.legal_documents_enabled == 'on' else 'false' }}
 const BEFORE = process.env.EXPO_PUBLIC_LEGAL_DOCUMENTS_ENABLED
 

@@ -13,7 +13,7 @@ const LEGAL = '/legal'
 
 {%- if cookiecutter.legal_documents != "excluded" %}
 
-export type LegalDocument = { key: string; title: string; discloses_storage: boolean }
+export type LegalDocument = { key: string; title: string }
 
 /** What the backend declares, maybe nothing, and nothing while they are off; each lives at /docs/legal/<slug>. */
 export async function legalDocuments(request: APIRequestContext): Promise<LegalDocument[]> {

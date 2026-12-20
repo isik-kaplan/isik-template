@@ -5,7 +5,6 @@ import { notFound } from 'next/navigation'
 
 import type React from 'react'
 
-import { StorageDisclosure } from '@/components/app-legal/StorageDisclosure'
 import { Markdown } from '@/components/app/Markdown'
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/base/card'
 
@@ -128,7 +127,6 @@ export async function legalDocumentPage(doc: string, label: string | null) {
           </CardHeader>
         </Card>
       )}
-      {document.discloses_storage && <StorageDisclosure />}
     </>
   )
 }

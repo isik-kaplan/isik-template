@@ -171,17 +171,6 @@ describe('DocumentPage', () => {
     }
     expect(currentDocument).not.toHaveBeenCalled()
   })
-
-  it('adds the cookies and storage disclosure to the document that carries it, and only there', async () => {
-    currentDocument.mockResolvedValue({ data: undefined })
-
-    const { unmount } = await pageFor('privacy-policy')
-    expect(screen.getByRole('heading', { name: 'Cookies and storage' })).toBeTruthy()
-    unmount()
-
-    await pageFor('terms-of-service')
-    expect(screen.queryByRole('heading', { name: 'Cookies and storage' })).toBeNull()
-  })
 })
 
 describe('generateMetadata', () => {

@@ -212,7 +212,7 @@ publish it in the admin, at
 
 Everything the site stores in a browser is strictly necessary (the session and CSRF cookies) or remembers a choice
 the visitor made (the theme, in local storage). That needs disclosing, not consenting to, so there is no consent
-banner: the footer has a one-line disclosure linking to the privacy policy's cookies section, which is rendered from
+banner: the footer has a one-line disclosure linking to its own page, `/docs/storage`, rendered from
 `{{ cookiecutter.project_slug }}-frontend/apps/web/src/legal/storage.json`.
 
 Keep that list true. The e2e suite signs up, signs in and walks the app, then fails if the browser holds a cookie or

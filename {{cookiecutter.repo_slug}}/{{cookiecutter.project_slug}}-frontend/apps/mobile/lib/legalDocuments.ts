@@ -4,7 +4,7 @@ import { getApi } from '@/lib/api'
 import { webOrigin } from '@/lib/config'
 
 /** A legal document as the backend declares it, titled in the reader's language. */
-export type LegalDocument = { key: string; title: string; discloses_storage: boolean }
+export type LegalDocument = { key: string; title: string }
 
 /** EXPO_PUBLIC_LEGAL_DOCUMENTS_ENABLED, the backend's LEGAL_DOCUMENTS__ENABLED; unset, the answer given at
  *  generation. */

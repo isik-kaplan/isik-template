@@ -6,11 +6,10 @@ import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 describe('StorageDisclosure', () => {
-  it('is a section the footer can link to, named by its heading', () => {
+  it('is a section named by its heading', () => {
     render(<StorageDisclosure />)
 
-    const section = screen.getByRole('region', { name: 'Cookies and storage' })
-    expect(section.id).toBe('cookies')
+    expect(screen.getByRole('region', { name: 'Cookies and storage' })).toBeTruthy()
     expect(screen.getByText(/None of it is used for analytics or advertising/)).toBeTruthy()
   })
 

@@ -36,14 +36,13 @@ describe('SiteFooter', () => {
     ])
   })
 
-  it('discloses the cookies in one line, linking to the section that lists them', () => {
+  it('discloses the cookies in one line, linking to their own page', () => {
     render(<SiteFooter documents={DOCUMENTS} />)
 
     expect(screen.getByRole('contentinfo').textContent).toContain(
       'This site uses only the cookies and storage it needs to sign you in and remember your choices. Cookies'
     )
-    const link = screen.getByRole('link', { name: 'Cookies and storage' })
-    expect(link.getAttribute('href')).toBe('/docs/legal/privacy-policy#cookies')
+    expect(screen.getByRole('link', { name: 'Cookies and storage' }).getAttribute('href')).toBe('/docs/storage')
   })
 {%- endif %}
 
@@ -74,12 +73,5 @@ describe('SiteFooter', () => {
     expect(screen.getByRole('link', { name: 'Cookies and storage' }).getAttribute('href')).toBe('/docs/storage')
   })
 
-  it('points the cookie line at its own page when no document carries the disclosure', () => {
-    render(<SiteFooter documents={[DOCUMENTS[0]]} />)
-
-    expect(screen.getByText(/This site uses only the cookies/)).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Cookies and storage' }).getAttribute('href')).toBe('/docs/storage')
-    expect(screen.getAllByRole('link')).toHaveLength(2)
-  })
 {%- endif %}
 })

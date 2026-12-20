@@ -34,8 +34,7 @@ def terms_alone(monkeypatch):
 
 def test_the_declarations_are_read_in_order_and_found_by_slug():
     assert [document.slug for document in legal_documents()] == ["terms-of-service", "privacy-policy"]
-    assert legal_document("privacy-policy").discloses_storage is True
-    assert legal_document("terms-of-service").discloses_storage is False
+    assert legal_document("privacy-policy").title == "Privacy Policy"
     assert legal_document("no-such-document") is None
 
 
@@ -81,7 +80,7 @@ def test_anyone_lists_the_declared_documents_titled_in_the_language_asked_for(cl
     response = client.get(LIST, {"language": "tr"})
 
     assert response.status_code == 200
-    assert response.json() == [{"key": "terms-of-service", "title": "Terms (tr)", "discloses_storage": False}]
+    assert response.json() == [{"key": "terms-of-service", "title": "Terms (tr)"}]
     # Unasked, the request's own language.
     assert client.get(LIST, HTTP_ACCEPT_LANGUAGE="en").json()[0]["title"] == "Terms (en)"
 
@@ -90,10 +89,7 @@ def test_anyone_lists_the_declared_documents_titled_in_the_language_asked_for(cl
 def test_the_list_is_every_declared_document_in_order_published_or_not(client):
     published(key="privacy-policy")
 
-    assert [(document["key"], document["discloses_storage"]) for document in client.get(LIST).json()] == [
-        ("terms-of-service", False),
-        ("privacy-policy", True),
-    ]
+    assert [document["key"] for document in client.get(LIST).json()] == ["terms-of-service", "privacy-policy"]
 
 
 @pytest.mark.django_db

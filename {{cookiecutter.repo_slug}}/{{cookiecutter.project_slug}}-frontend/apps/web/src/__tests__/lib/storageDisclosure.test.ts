@@ -1,10 +1,5 @@
 import disclosure from '@/legal/storage.json'
-import {
-  STORAGE_DISCLOSURE_ANCHOR,
-  STORAGE_ITEMS,
-  storageKindLabels,
-  storagePurposeLabels,
-} from '@/lib/storageDisclosure'
+import { STORAGE_ITEMS, storageKindLabels, storagePurposeLabels } from '@/lib/storageDisclosure'
 
 import { echoKeys } from '../support/translate'
 import { describe, expect, it } from 'vitest'
@@ -45,11 +40,5 @@ describe('labels', () => {
       csrf: 'legal:storagePurposeCsrf',
       theme: 'legal:storagePurposeTheme',
     })
-  })
-})
-
-describe('STORAGE_DISCLOSURE_ANCHOR', () => {
-  it('is the fragment the footer links to', () => {
-    expect(STORAGE_DISCLOSURE_ANCHOR).toBe('cookies')
   })
 })

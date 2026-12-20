@@ -528,7 +528,7 @@ The template ships no legal text - [SETUP.md](SETUP.md) covers writing or genera
 
 There is no cookie banner because nothing needs one: the session and CSRF cookies are strictly necessary, and the
 theme, kept in local storage, is a choice the visitor made. Both kinds need disclosing, not consent, so the footer
-carries a one-line disclosure and the privacy policy page renders a cookies section from
+carries a one-line disclosure linking to its own page, `/docs/storage`, rendered from
 `apps/web/src/legal/storage.json`. `e2e/playwright/tests/legal/storage-disclosure.spec.ts` signs up, signs in and walks
 the app, then fails on any cookie or storage key that list leaves out.
 

@@ -6,8 +6,7 @@ import fc from 'fast-check'
 // Any number of documents, not only what a bake declares: a third is what reaches the middle separator.
 const documents = { slugs: ['a'] as string[] }
 jest.mock('@/lib/legalDocuments', () => ({
-  useLegalDocuments: () =>
-    documents.slugs.map((slug) => ({ key: slug, title: slug.toUpperCase(), discloses_storage: false })),
+  useLegalDocuments: () => documents.slugs.map((slug) => ({ key: slug, title: slug.toUpperCase() })),
   legalUrl: (slug: string) => slug,
 }))
 

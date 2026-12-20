@@ -16,11 +16,11 @@ describe('LegalTabsList', () => {
     pathname = '/docs/legal/terms-of-service'
   })
 
-  it('is a labelled tab strip with one tab per document, in order', () => {
+  it('is a labelled tab strip with one tab per document, in order, then the storage list', () => {
     render(<LegalTabsList documents={DOCUMENTS} />)
 
     const tabs = screen.getAllByRole('tab').map((tab) => tab.textContent)
-    expect(tabs).toEqual(['Terms of Service', 'Privacy Policy'])
+    expect(tabs).toEqual(['Terms of Service', 'Privacy Policy', 'Cookies and storage'])
     expect(screen.getByRole('tablist', { name: 'Legal documents' })).toBeTruthy()
   })
 
@@ -47,6 +47,23 @@ describe('LegalTabsList', () => {
     render(<LegalTabsList documents={DOCUMENTS} />)
 
     for (const tab of screen.getAllByRole('tab')) expect(tab.getAttribute('aria-selected')).toBe('false')
+  })
+
+  it('selects the storage tab on its page', () => {
+    pathname = '/docs/storage'
+    render(<LegalTabsList documents={DOCUMENTS} />)
+
+    expect(screen.getByRole('tab', { name: 'Cookies and storage' }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('tab', { name: 'Privacy Policy' }).getAttribute('aria-selected')).toBe('false')
+  })
+
+  it('opens the storage list from its tab', async () => {
+    const user = userEvent.setup()
+    render(<LegalTabsList documents={DOCUMENTS} />)
+
+    await user.click(screen.getByRole('tab', { name: 'Cookies and storage' }))
+
+    expect(push).toHaveBeenCalledWith('/docs/storage')
   })
 
   it("navigates to a document's page when its tab is chosen", async () => {

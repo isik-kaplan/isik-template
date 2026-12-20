@@ -5,9 +5,9 @@ import { render, screen } from '@testing-library/react-native'
 // More documents than a bake declares, which only reaches the final separator.
 jest.mock('@/lib/legalDocuments', () => ({
   useLegalDocuments: () => [
-    { key: 'a', title: 'A', discloses_storage: false },
-    { key: 'b', title: 'B', discloses_storage: false },
-    { key: 'c', title: 'C', discloses_storage: true },
+    { key: 'a', title: 'A' },
+    { key: 'b', title: 'B' },
+    { key: 'c', title: 'C' },
   ],
   legalUrl: (slug: string) => slug,
 }))

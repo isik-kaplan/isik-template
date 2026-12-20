@@ -13,8 +13,6 @@ from django.utils.translation import gettext_lazy as _
 class LegalDocument:
     slug: str
     title: str | Promise
-    # Whether its page also lists what the site keeps in a browser; the privacy policy's does.
-    discloses_storage: bool = False
 
 
 class LegalDocuments:
@@ -26,7 +24,7 @@ class LegalDocuments:
 {%- endif %}
 {%- if cookiecutter.legal_documents in ("terms-and-privacy", "privacy") %}
 
-    PRIVACY_POLICY = LegalDocument("privacy-policy", _("Privacy Policy"), discloses_storage=True)
+    PRIVACY_POLICY = LegalDocument("privacy-policy", _("Privacy Policy"))
 {%- endif %}
 {%- if cookiecutter.legal_documents == "none" %}
 

@@ -1,12 +1,10 @@
 [
   {
     "key": "terms-of-service",
-    "title": "Terms of Service",
-    "discloses_storage": false
+    "title": "Terms of Service"
   },
   {
     "key": "privacy-policy",
-    "title": "Privacy Policy",
-    "discloses_storage": true
+    "title": "Privacy Policy"
   }
 ]

@@ -16,14 +16,9 @@ def _bake(cookies, context_name, **overrides):
 
 
 def _documents(project_path, project_slug):
-    """Each declared document's slug, and whether it carries the storage disclosure, in order."""
+    """Each declared document's slug, in order."""
     declarations = (project_path / f"{project_slug}/apps/documents/declarations.py").read_text()
-    return [
-        (slug, bool(disclosing))
-        for slug, disclosing in re.findall(
-            r'^    [A-Z_]+ = LegalDocument\("([a-z-]+)".*?(discloses_storage=True)?\)$', declarations, re.M
-        )
-    ]
+    return re.findall(r'^    [A-Z_]+ = LegalDocument\("([a-z-]+)"', declarations, re.M)
 
 
 def test_the_bake_ends_with_setup_md_s_checklist_and_each_legal_document_to_write(cookies, capfd):
@@ -49,9 +44,9 @@ def test_the_bake_ends_with_setup_md_s_checklist_and_each_legal_document_to_writ
 @pytest.mark.parametrize(
     ("answer", "documents"),
     [
-        ("terms-and-privacy", [("terms-of-service", False), ("privacy-policy", True)]),
-        ("terms", [("terms-of-service", False)]),
-        ("privacy", [("privacy-policy", True)]),
+        ("terms-and-privacy", ["terms-of-service", "privacy-policy"]),
+        ("terms", ["terms-of-service"]),
+        ("privacy", ["privacy-policy"]),
         ("none", []),
     ],
 )

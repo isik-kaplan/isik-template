@@ -29,6 +29,9 @@ import { LanguageProvider } from '@/lib/LanguageContext'
 import { legalHref } from '@/lib/legalDocuments'
 {%- endif %}
 import { profileSections } from '@/lib/profileSections'
+{%- if cookiecutter.legal_documents != "excluded" %}
+import { STORAGE_PAGE } from '@/lib/storageDisclosure'
+{%- endif %}
 
 import { words } from '../../support/arbitraries'
 import { freshDom } from '../../support/dom'
@@ -200,19 +203,21 @@ describe("the profile's sections", () => {
 {%- if cookiecutter.legal_documents != "excluded" %}
 
 describe('the legal tabs', () => {
-  test.prop([fc.option(fc.constantFrom(...LEGAL_DOCUMENTS.map(({ key }) => key)), { nil: null }), fc.nat()])(
-    'mark the document shown, none off a document, and go to the one chosen',
+  // Each document's page, then the storage list's, in the order the tabs show them.
+  const PAGES = [...LEGAL_DOCUMENTS.map(({ key }) => legalHref(key)), STORAGE_PAGE]
+  test.prop([fc.option(fc.constantFrom(...PAGES), { nil: null }), fc.nat()])(
+    'mark the page shown, none off one, and go to the one chosen',
     async (here, pick) => {
       freshDom()
       navigation.push.mockClear()
-      navigation.pathname = here ? legalHref(here) : '/docs/legal'
+      navigation.pathname = here ?? '/docs/legal'
       render(<LegalTabsList documents={LEGAL_DOCUMENTS} />)
       const tabs = screen.getAllByRole('tab')
       expect(tabs.filter((tab) => tab.getAttribute('aria-selected') === 'true').length).toBe(here ? 1 : 0)
-      const chosen = LEGAL_DOCUMENTS[pick % LEGAL_DOCUMENTS.length].key
+      const chosen = PAGES[pick % PAGES.length]
       fireEvent.click(tabs[pick % tabs.length])
       await settle()
-      if (chosen !== here) expect(navigation.push).toHaveBeenCalledWith(legalHref(chosen))
+      if (chosen !== here) expect(navigation.push).toHaveBeenCalledWith(chosen)
     }
   )
 })

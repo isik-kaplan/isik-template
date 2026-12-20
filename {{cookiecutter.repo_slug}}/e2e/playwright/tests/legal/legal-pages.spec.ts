@@ -21,17 +21,18 @@ test('every legal document is one footer click away, and shows its text or says 
   }
 })
 
-test("the footer's cookie line leads to the disclosure on the document that carries it", async ({ page }) => {
+test("the footer's cookie line leads to the storage list, a tab beside the documents", async ({ page }) => {
   const documents = await legalDocuments(page.request)
-  const disclosing = documents.find((document) => document.discloses_storage)
-  test.skip(!disclosing, 'the bake chose no document that carries the disclosure')
+  test.skip(documents.length === 0, 'the bake chose no documents')
 
   await page.goto('/auth/login')
   await page.getByRole('contentinfo').getByRole('link', { name: 'Cookies and storage' }).click()
 
-  await expect(page).toHaveURL(`${pathOf(disclosing!.key)}#cookies`)
-  await expect(page.getByRole('region', { name: 'Cookies and storage' })).toBeVisible()
+  await expect(page).toHaveURL('/docs/storage')
+  await expect(page.getByRole('tab', { name: 'Cookies and storage' })).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByRole('rowheader', { name: 'sessionid' })).toBeVisible()
+  await page.getByRole('tab', { name: documents[0].title }).click()
+  await expect(page).toHaveURL(pathOf(documents[0].key))
 })
 
 test('with no documents there are no legal links, but the cookie line still leads to the list', async ({ page }) => {

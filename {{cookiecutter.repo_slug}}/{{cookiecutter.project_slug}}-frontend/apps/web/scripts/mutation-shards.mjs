@@ -308,9 +308,9 @@ export const SHARDS = {
     'src/app/admin/documents/[id]/page.tsx',
     'src/app/admin/documents/page.tsx',
     'src/app/docs/legal/[doc]/page.tsx',
-    'src/app/docs/legal/layout.tsx',
     'src/app/docs/legal/page.tsx',
 {%- endif %}
+    'src/app/docs/layout.tsx',
     'src/app/docs/storage/page.tsx',
 {%- if cookiecutter.legal_documents != "excluded" %}
     'src/components/app-legal/LegalConsentNotice.tsx',

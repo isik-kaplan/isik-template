@@ -11,7 +11,6 @@ jest.mock('@/lib/api', () => ({ getApi: () => ({ legalDocuments: mockAsked }) })
 const DOCUMENT = fc.record({
   key: fc.stringMatching(/^[a-z][a-z-]{0,12}$/),
   title: fc.string(),
-  discloses_storage: fc.boolean(),
 })
 
 describe('the legal documents', () => {

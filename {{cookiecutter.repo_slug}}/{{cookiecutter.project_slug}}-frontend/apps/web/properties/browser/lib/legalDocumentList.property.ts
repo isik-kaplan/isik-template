@@ -25,7 +25,7 @@ vi.mock('@/lib/getSession', () => ({ getLanguage: async () => 'en' }))
 const { legalDocument, legalDocuments } = await import('@/lib/legalDocumentList')
 
 const SLUG = fc.stringMatching(/^[a-z][a-z-]{0,15}$/)
-const DECLARED = fc.uniqueArray(fc.record({ key: SLUG, title: fc.string(), discloses_storage: fc.boolean() }), {
+const DECLARED = fc.uniqueArray(fc.record({ key: SLUG, title: fc.string() }), {
   selector: ({ key }) => key,
   maxLength: 4,
 })

@@ -1,10 +1,7 @@
 import type { Translate } from '@/i18n/config'
 import disclosure from '@/legal/storage.json'
 
-/** The id the disclosure renders under, so the footer can link straight to it. */
-export const STORAGE_DISCLOSURE_ANCHOR = 'cookies'
-
-/** The disclosure's own page, for when no legal document carries it. */
+/** The disclosure's page, a tab beside the legal documents. */
 export const STORAGE_PAGE = '/docs/storage'
 
 export function storageKindLabels(t: Translate) {

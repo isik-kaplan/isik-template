@@ -6,12 +6,11 @@ import { describe, expect, it, vi } from 'vitest'
 vi.mock('@/lib/getSession', () => ({ getLanguage: async () => 'en' }))
 
 describe('StoragePage', () => {
-  it('lists what the site stores under its own heading, with a way home', async () => {
+  it('lists what the site stores under its own heading', async () => {
     render(await StoragePage())
 
     expect(screen.getByRole('heading', { level: 1, name: 'Cookies and storage' })).toBeTruthy()
-    expect(screen.getByRole('region', { name: 'Cookies and storage' }).id).toBe('cookies')
-    expect(screen.getByRole('link', { name: 'Back to home' }).getAttribute('href')).toBe('/')
+    expect(screen.getByRole('region', { name: 'Cookies and storage' })).toBeTruthy()
   })
 
   it('is titled for the browser tab', async () => {

@@ -70,7 +70,7 @@ def _both_legal_documents_declared():
 
     class Both:
         TERMS_OF_SERVICE = LegalDocument("terms-of-service", "Terms of Service")
-        PRIVACY_POLICY = LegalDocument("privacy-policy", "Privacy Policy", discloses_storage=True)
+        PRIVACY_POLICY = LegalDocument("privacy-policy", "Privacy Policy")
 
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(declarations, "LegalDocuments", Both)

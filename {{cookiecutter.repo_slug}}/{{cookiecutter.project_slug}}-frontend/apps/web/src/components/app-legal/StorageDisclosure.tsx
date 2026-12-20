@@ -3,21 +3,16 @@
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/base/card'
 
 import { useClientTranslation } from '@/i18n/client'
-import {
-  STORAGE_DISCLOSURE_ANCHOR,
-  STORAGE_ITEMS,
-  storageKindLabels,
-  storagePurposeLabels,
-} from '@/lib/storageDisclosure'
+import { STORAGE_ITEMS, storageKindLabels, storagePurposeLabels } from '@/lib/storageDisclosure'
 
-/** Rendered from the disclosure list, so the policy cannot fall behind what the site sets. */
+/** Rendered from the disclosure list, so the page cannot fall behind what the site sets. */
 export function StorageDisclosure() {
   const { t } = useClientTranslation(['legal'])
   const kinds = storageKindLabels(t)
   const purposes = storagePurposeLabels(t)
 
   return (
-    <section id={STORAGE_DISCLOSURE_ANCHOR} aria-labelledby="storage-disclosure-heading" className="scroll-mt-6">
+    <section aria-labelledby="storage-disclosure-heading">
       <Card>
         <CardHeader>
           <h2 id="storage-disclosure-heading" className="leading-none font-semibold">

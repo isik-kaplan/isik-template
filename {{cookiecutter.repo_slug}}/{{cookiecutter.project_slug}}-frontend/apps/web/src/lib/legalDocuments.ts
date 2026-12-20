@@ -1,7 +1,7 @@
 import { CONFIG } from '@/config/public'
 
 /** A legal document as the backend declares it, titled in the reader's language. */
-export type LegalDocument = { key: string; title: string; discloses_storage: boolean }
+export type LegalDocument = { key: string; title: string }
 
 /** The backend's LEGAL_DOCUMENTS__ENABLED: read per call, since the config is resolved per request. */
 export function legalDocumentsAreOn(): boolean {

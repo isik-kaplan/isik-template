@@ -3535,8 +3535,6 @@ export interface components {
             key: string;
             /** @description Its name, in the request's language. */
             title: string;
-            /** @description Whether its page also lists what the site keeps in a browser. */
-            discloses_storage: boolean;
         };
 {%- endif %}
         /** @description Somebody's account as an account manager sees it: identity read-only, access editable. */

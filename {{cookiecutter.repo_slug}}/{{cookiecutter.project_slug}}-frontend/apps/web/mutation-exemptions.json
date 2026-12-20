@@ -1643,8 +1643,7 @@
       ]
     }
   ],
-{%- if cookiecutter.legal_documents != "excluded" %}
-  "src/app/docs/legal/layout.tsx": [
+  "src/app/docs/layout.tsx": [
     {
       "mutator": "ArrayDeclaration",
       "fingerprint": "dbeed507b247",
@@ -1662,7 +1661,6 @@
       ]
     }
   ],
-{%- endif %}
   "src/app/page.tsx": [
     {
       "mutator": "ArrayDeclaration",
