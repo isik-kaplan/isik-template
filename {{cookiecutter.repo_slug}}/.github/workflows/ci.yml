@@ -23,6 +23,11 @@ jobs:
       - name: Install frontend dependencies
         working-directory: {{ cookiecutter.project_slug }}-frontend
         run: npm ci
+      # npm ci installs a version outside what its dependents accept without failing; one such shipped a Hermes
+      # compiler newer than the app's engine, and every build crashed on launch.
+      - name: Every installed version fits what depends on it
+        working-directory: {{ cookiecutter.project_slug }}-frontend
+        run: npm ls --all > /dev/null
       - name: Build the API client packages
         working-directory: {{ cookiecutter.project_slug }}-frontend
         run: npm run build:packages
