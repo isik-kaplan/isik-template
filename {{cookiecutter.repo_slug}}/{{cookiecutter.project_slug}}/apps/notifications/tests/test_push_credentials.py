@@ -1,3 +1,5 @@
+import pytest
+
 from apps.notifications.push import push_credentials
 
 
@@ -5,6 +7,7 @@ NONE = {
     "apns_team_id": "",
     "apns_key_id": "",
     "apns_key": "",
+    "apns_keys": {"sandbox": ("", ""), "production": ("", "")},
     "apns_topic": "com.example.mobile",
     "fcm_credentials": "",
     "web_vapid_key": "",
@@ -46,3 +49,28 @@ def test_web_push_takes_its_vapid_key_with_its_line_breaks():
     assert push_credentials(**{**NONE, **web}) == {
         "WEB": {"VAPID_KEY": "-----BEGIN-----\nabc\n-----END-----", "SUBJECT": "https://example.test"}
     }
+
+
+def test_each_apns_environment_takes_a_key_of_its_own():
+    apns = {
+        "apns_team_id": "TEAM",
+        "apns_keys": {"sandbox": ("SANDBOX", "-----BEGIN-----\\ns\\n-----END-----"), "production": ("", "")},
+    }
+
+    assert push_credentials(**{**NONE, **apns}) == {
+        "APNS": {
+            "TEAM_ID": "TEAM",
+            "TOPIC": "com.example.mobile",
+            "KEYS": {"sandbox": {"KEY_ID": "SANDBOX", "KEY": "-----BEGIN-----\ns\n-----END-----"}},
+        }
+    }
+
+
+@pytest.mark.parametrize("single", [{"apns_key_id": "ONE"}, {"apns_key": "ONE"}])
+def test_a_single_key_beside_per_environment_ones_is_passed_on_for_startup_to_refuse(single):
+    apns = {**single, "apns_keys": {"sandbox": ("", ""), "production": ("PROD", "")}}
+
+    credentials = push_credentials(**{**NONE, **apns})["APNS"]
+
+    assert "ONE" in (credentials["KEY_ID"], credentials["KEY"])
+    assert credentials["KEYS"] == {"production": {"KEY_ID": "PROD", "KEY": ""}}

@@ -556,6 +556,10 @@ PUSH_CREDENTIALS = push_credentials(
     apns_team_id=config.PUSH.APNS.TEAM_ID,
     apns_key_id=config.PUSH.APNS.KEY_ID,
     apns_key=config.PUSH.APNS.KEY,
+    apns_keys={
+        "sandbox": (config.PUSH.APNS.KEYS.SANDBOX.KEY_ID, config.PUSH.APNS.KEYS.SANDBOX.KEY),
+        "production": (config.PUSH.APNS.KEYS.PRODUCTION.KEY_ID, config.PUSH.APNS.KEYS.PRODUCTION.KEY),
+    },
     apns_topic=config.PUSH.APNS.TOPIC,
     fcm_credentials=config.PUSH.FCM.CREDENTIALS,
     web_vapid_key=config.PUSH.WEB.VAPID_KEY,

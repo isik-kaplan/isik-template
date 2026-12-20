@@ -22,25 +22,43 @@ from apps.users.models.user import User
 KEY = st.text(st.sampled_from("ab\\n"), max_size=6)
 
 
-@given(team=KEY, key_id=KEY, key=KEY, topic=KEY, fcm=KEY, vapid=KEY, subject=KEY)
-def test_a_push_service_is_on_once_any_of_its_own_keys_is_set(team, key_id, key, topic, fcm, vapid, subject):
+@given(
+    team=KEY,
+    key_id=KEY,
+    key=KEY,
+    keys=st.fixed_dictionaries({"sandbox": st.tuples(KEY, KEY), "production": st.tuples(KEY, KEY)}),
+    topic=KEY,
+    fcm=KEY,
+    vapid=KEY,
+    subject=KEY,
+)
+def test_a_push_service_is_on_once_any_of_its_own_keys_is_set(team, key_id, key, keys, topic, fcm, vapid, subject):
     credentials = push_credentials(
         apns_team_id=team,
         apns_key_id=key_id,
         apns_key=key,
+        apns_keys=keys,
         apns_topic=topic,
         fcm_credentials=fcm,
         web_vapid_key=vapid,
         web_subject=subject,
     )
 
-    assert ("APNS" in credentials) is bool(team or key_id or key)
+    per_environment = {
+        environment: {"KEY_ID": each_id, "KEY": each.replace("\\n", "\n")}
+        for environment, (each_id, each) in keys.items()
+        if each_id or each
+    }
+    assert ("APNS" in credentials) is bool(team or key_id or key or per_environment)
     assert ("FCM" in credentials) is bool(fcm)
     assert ("WEB" in credentials) is bool(vapid)
     if "WEB" in credentials:
         assert credentials["WEB"] == {"VAPID_KEY": vapid.replace("\\n", "\n"), "SUBJECT": subject}
     if "APNS" in credentials:
-        assert credentials["APNS"]["KEY"] == key.replace("\\n", "\n")
+        # The single key is left out only where per-environment ones stand in for it.
+        single = {"KEY_ID": key_id, "KEY": key.replace("\\n", "\n")} if key_id or key or not per_environment else {}
+        assert {name: credentials["APNS"][name] for name in ("KEY_ID", "KEY") if name in credentials["APNS"]} == single
+        assert credentials["APNS"].get("KEYS", {}) == per_environment
         assert (credentials["APNS"]["TEAM_ID"], credentials["APNS"]["TOPIC"]) == (team, topic)
 
 {%- if cookiecutter.oauth_provider != "excluded" %}

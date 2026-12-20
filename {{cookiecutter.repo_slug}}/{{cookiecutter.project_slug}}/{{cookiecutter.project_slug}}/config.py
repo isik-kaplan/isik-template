@@ -196,6 +196,10 @@ CONFIG = config(
                 "TEAM_ID": string(missing_default=""),
                 "KEY_ID": string(missing_default=""),
                 "KEY": string(missing_default=""),
+                "KEYS": {
+                    environment: {"KEY_ID": string(missing_default=""), "KEY": string(missing_default="")}
+                    for environment in ("SANDBOX", "PRODUCTION")
+                },
                 "TOPIC": string(missing_default={{ cookiecutter.app_id|tojson }}),
             },
             "FCM": {
