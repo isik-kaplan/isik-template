@@ -43,7 +43,9 @@ def test_include_mobile_controls_whether_apps_mobile_exists(cookies):
 def test_the_app_id_defaults_to_the_reversed_domain_in_a_form_both_stores_take(cookies):
     result = cookies.bake(extra_context={**load_context("default"), "domain": "my-app.test"})
     assert result.exit_code == 0
-    app_config = (result.project_path / f"{result.context['project_slug']}-frontend/apps/mobile/app.config.ts").read_text()
+    app_config = (
+        result.project_path / f"{result.context['project_slug']}-frontend/apps/mobile/app.config.ts"
+    ).read_text()
     assert "bundleIdentifier: 'test.myapp.mobile'" in app_config
     assert "package: 'test.myapp.mobile'" in app_config
     assert "ITSAppUsesNonExemptEncryption: false" in app_config
@@ -848,3 +850,18 @@ def test_the_legal_documents_answers_are_where_their_switch_starts(cookies, docu
         assert "LEGAL_DOCUMENTS_ENABLED = config.LEGAL_DOCUMENTS.ENABLED" in settings
         assert f"#{prefix}__LEGAL_DOCUMENTS__ENABLED=\n" in (root / ".env.example").read_text()
         assert f"__LEGAL_DOCUMENTS__ENABLED:-{starts}}}" in (root / "docker-compose.yml").read_text()
+
+
+@pytest.mark.parametrize("context_name", ["default", "excluded"])
+def test_the_readme_lists_every_value_a_mobile_build_reads(cookies, context_name):
+    result = cookies.bake(extra_context={**load_context(context_name), "include_mobile": True})
+    assert result.exit_code == 0
+    mobile = result.project_path / f"{result.context['project_slug']}-frontend/apps/mobile"
+    sources = [
+        path for path in mobile.rglob("*.ts*") if not {"__tests__", "properties", "node_modules"} & set(path.parts)
+    ]
+    read = {name for path in sources for name in re.findall(r"EXPO_PUBLIC_[A-Z_]+", path.read_text())}
+    listed = set(
+        re.findall(r"^\| `(EXPO_PUBLIC_[A-Z_]+)` \|", (result.project_path / "README.md").read_text(), re.MULTILINE)
+    )
+    assert read and read == listed

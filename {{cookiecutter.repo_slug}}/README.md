@@ -276,6 +276,31 @@ Crashes and errors go to Sentry, or anything that speaks its protocol such as Gl
 `EXPO_PUBLIC_SENTRY_DSN`; `EXPO_PUBLIC_SENTRY_TRACES_SAMPLE_RATE` mirrors
 `{{ cookiecutter.config_prefix }}__SENTRY__TRACES_SAMPLE_RATE`, so a trace is sampled with the backend's. Unset, nothing is sent.
 
+Everything a build reads, inlined when it is built; a store build refuses to start without the ones
+`apps/mobile/release.config.json`'s `env` names:
+
+| Variable | What it is | Unset |
+|---|---|---|
+| `EXPO_PUBLIC_API_ORIGIN` | The backend's API origin | Required |
+| `EXPO_PUBLIC_AUTH_ORIGIN` | Its auth origin; the web app's is this without `auth.` | Required |
+| `EXPO_PUBLIC_SENTRY_DSN` | Where errors are reported | Nothing is sent |
+| `EXPO_PUBLIC_SENTRY_TRACES_SAMPLE_RATE` | `{{ cookiecutter.config_prefix }}__SENTRY__TRACES_SAMPLE_RATE` | 0 |
+| `EXPO_PUBLIC_SELF_DELETION` | `{{ cookiecutter.config_prefix }}__ACCOUNTS__SELF_DELETION` | true |
+| `EXPO_PUBLIC_NAME_REQUIREMENT` | `{{ cookiecutter.config_prefix }}__ACCOUNTS__NAME_REQUIREMENT` | {{ cookiecutter.name_requirement }} |
+{%- if cookiecutter.phone != "excluded" %}
+| `EXPO_PUBLIC_PHONE_ENABLED` | `{{ cookiecutter.config_prefix }}__ACCOUNTS__PHONE__ENABLED` | {{ "true" if cookiecutter.phone_enabled == "on" else "false" }} |
+{%- endif %}
+{%- if cookiecutter.legal_documents != "excluded" %}
+| `EXPO_PUBLIC_LEGAL_DOCUMENTS_ENABLED` | `{{ cookiecutter.config_prefix }}__LEGAL_DOCUMENTS__ENABLED` | {{ "true" if cookiecutter.legal_documents != "none" and cookiecutter.legal_documents_enabled == "on" else "false" }} |
+{%- endif %}
+{%- if cookiecutter.social_login != "excluded" %}
+| `EXPO_PUBLIC_SOCIAL_LOGIN_ENABLED` | `{{ cookiecutter.config_prefix }}__SOCIAL_LOGIN__ENABLED` | {{ "true" if cookiecutter.social_login == "on" else "false" }} |
+| `EXPO_PUBLIC_SOCIAL_LOGIN_ONLY` | `{{ cookiecutter.config_prefix }}__SOCIAL_LOGIN__ONLY` | {{ cookiecutter.social_login_only|lower }} |
+| `EXPO_PUBLIC_SOCIAL_LOGIN_PROVIDERS` | The native buttons shown: google, apple | None |
+| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | Google's Web application client, which native sign-in asks for a token | Google's button fails |
+| `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` | Google's iOS client | Google's button fails on iOS |
+{%- endif %}
+
 The native Google/Apple sign-in buttons show when `EXPO_PUBLIC_SOCIAL_LOGIN_PROVIDERS` (inlined at
 build time, like the two origins above) names `google` or `apple` - set it to the backend's own
 `{{ cookiecutter.config_prefix }}__SOCIAL_LOGIN__PROVIDERS`; `EXPO_PUBLIC_SOCIAL_LOGIN_ONLY` mirrors `..._SOCIAL_LOGIN__ONLY`

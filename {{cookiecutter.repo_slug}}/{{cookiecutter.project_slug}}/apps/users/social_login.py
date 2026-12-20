@@ -50,7 +50,8 @@ def social_app(entry: str, environ, prefix: str) -> dict:
     app = {
         "client_id": environ.get(f"{variables}__CLIENT_ID", ""),
         "secret": environ.get(f"{variables}__CLIENT_SECRET", ""),
-        "key": "",
+        # Apple's Team ID; its secret is the Key ID, and the key itself is __CERTIFICATE_KEY below.
+        "key": environ.get(f"{variables}__KEY", ""),
     }
     fresh = environ.get(f"{variables}__FRESH_SIGN_IN")
     if fresh is not None:
@@ -63,6 +64,10 @@ def social_app(entry: str, environ, prefix: str) -> dict:
             )
     if provider in FRESH_SIGN_IN:
         app["settings"] = {"fresh_sign_in": FRESH_SIGN_IN[provider] if fresh is None else fresh.lower() == "true"}
+    certificate_key = environ.get(f"{variables}__CERTIFICATE_KEY")
+    if certificate_key:
+        # One line in .env, with \n for its line breaks, like the APNs key.
+        app.setdefault("settings", {})["certificate_key"] = certificate_key.replace("\\n", "\n")
     if issuer:
         # The issuer's name builds its callback URL, so it must match the IdP's registered redirect_uri.
         app["provider_id"] = issuer

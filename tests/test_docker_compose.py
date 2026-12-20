@@ -394,3 +394,45 @@ def test_external_tls_nginx_binds_to_loopback_unless_told_otherwise(cookies, bin
     )
     server = json.loads(proc.stdout)["services"]["server"]
     assert [(port["host_ip"], port["published"]) for port in server["ports"]] == [(host_ip, "80")]
+
+
+def _server_config_keys(server_ts):
+    """The variables the web server's config reads: each key path under config({...}), joined by __."""
+    body = server_ts[server_ts.index("config(\n") :]
+    body = body[body.index("{") :]
+    keys, path, depth = [], [], 0
+    for match in re.finditer(r"([A-Z][A-Z0-9_]*):\s*(\{)?|(\{)|(\})", body):
+        name, opens, brace, closes = match.groups()
+        if name and opens:
+            path.append(name)
+            depth += 1
+        elif name:
+            keys.append("__".join([*path, name]))
+        elif brace:
+            depth += 1
+        elif closes:
+            depth -= 1
+            if depth == 0:
+                break
+            if path and depth == len(path):
+                path.pop()
+    return keys
+
+
+@pytest.mark.parametrize("context_name", ["default", "self-tls"])
+def test_compose_passes_every_setting_the_web_server_reads(cookies, context_name):
+    """A key missing here reads its default forever, silently: how a deployment's app links once came back empty."""
+    result = cookies.bake(extra_context=load_context(context_name))
+    assert result.exit_code == 0
+    slug, prefix = result.context["project_slug"], result.context["config_prefix"]
+    server_ts = (result.project_path / f"{slug}-frontend/apps/web/src/config/server.ts").read_text()
+    keys = _server_config_keys(server_ts)
+    assert {"SENTRY__DSN", "FRONTEND_KEY", "TLS__TERMINATION"} <= set(keys)
+
+    passed = set(_services(result.project_path)["frontend"]["environment"])
+    passed |= set(
+        _services(result.project_path, "-f", "docker-compose.yml", "-f", "docker-compose.self-tls.yml")["frontend"][
+            "environment"
+        ]
+    )
+    assert {f"{prefix}_SERVER__{key}" for key in keys} <= passed

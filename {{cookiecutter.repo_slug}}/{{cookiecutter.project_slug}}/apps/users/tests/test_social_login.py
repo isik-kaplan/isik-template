@@ -86,6 +86,28 @@ def test_a_providers_app_reads_its_credentials_from_its_own_variables():
     assert social_app("github", {}, PREFIX) == {"client_id": "", "secret": "", "key": ""}
 
 
+def test_apples_app_reads_its_team_and_signing_key_too():
+    environ = {
+        f"{PREFIX}__APPLE__CLIENT_ID": "com.example.web,com.example.app",
+        f"{PREFIX}__APPLE__CLIENT_SECRET": "KEYID12345",
+        f"{PREFIX}__APPLE__KEY": "TEAMID1234",
+        f"{PREFIX}__APPLE__CERTIFICATE_KEY": "-----BEGIN PRIVATE KEY-----\\nabc\\n-----END PRIVATE KEY-----",
+    }
+
+    assert social_app("apple", environ, PREFIX) == {
+        "client_id": "com.example.web,com.example.app",
+        "secret": "KEYID12345",
+        "key": "TEAMID1234",
+        "settings": {"certificate_key": "-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----"},
+    }
+
+
+def test_a_signing_key_sits_beside_a_providers_other_settings():
+    environ = {f"{PREFIX}__GOOGLE__CERTIFICATE_KEY": "a-key"}
+
+    assert social_app("google", environ, PREFIX)["settings"] == {"fresh_sign_in": False, "certificate_key": "a-key"}
+
+
 def test_an_issuers_app_reads_its_own_variables_and_is_called_by_its_name():
     environ = {
         f"{PREFIX}__CUSTOMERS_EU__CLIENT_ID": "an-id",

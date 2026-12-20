@@ -34,19 +34,23 @@ ISSUERS = st.from_regex(r"[a-z][a-z0-9_-]{0,11}", fullmatch=True)
     issuer=ISSUERS,
     client_id=ENV,
     secret=ENV,
+    key=ENV,
+    certificate_key=ENV,
     name=ENV,
     server_url=ENV,
     # Anything but true or false, in any case, refuses to start.
     fresh=st.none() | st.sampled_from(["true", "false", "True", "FALSE", "yes", ""]),
 )
 def test_a_providers_app_is_read_from_its_own_environment_keys(
-    provider, issuer, client_id, secret, name, server_url, fresh
+    provider, issuer, client_id, secret, key, certificate_key, name, server_url, fresh
 ):
     entry = f"{provider}:{issuer}" if provider == "openid_connect" else provider
     own = f"{PREFIX}__{(issuer if provider == 'openid_connect' else provider).upper().replace('-', '_')}"
     drawn = {
         "CLIENT_ID": client_id,
         "CLIENT_SECRET": secret,
+        "KEY": key,
+        "CERTIFICATE_KEY": certificate_key,
         "NAME": name,
         "SERVER_URL": server_url,
         "FRESH_SIGN_IN": fresh,
@@ -62,15 +66,19 @@ def test_a_providers_app_is_read_from_its_own_environment_keys(
 
     app = social_app(entry, environ, PREFIX)
 
-    assert (app["client_id"], app["secret"], app["key"]) == (client_id or "", secret or "", "")
+    assert (app["client_id"], app["secret"], app["key"]) == (client_id or "", secret or "", key or "")
     fresh_sign_in = FRESH_SIGN_IN.get(provider) if declared is None else declared
+    # A signing key, when one is set, joins whatever settings the provider has.
+    signing = {"certificate_key": certificate_key} if certificate_key else {}
     if provider == "openid_connect":
         named = " ".join(word.capitalize() for word in issuer.replace("-", "_").split("_"))
         assert (app["provider_id"], app["name"]) == (issuer, named if name is None else name)
-        assert app["settings"] == {"fresh_sign_in": fresh_sign_in, "server_url": server_url or ""}
+        assert app["settings"] == {"fresh_sign_in": fresh_sign_in, "server_url": server_url or "", **signing}
     elif provider in FRESH_SIGN_IN:
         assert set(app) == {"client_id", "secret", "key", "settings"}
-        assert app["settings"] == {"fresh_sign_in": fresh_sign_in}
+        assert app["settings"] == {"fresh_sign_in": fresh_sign_in, **signing}
+    elif signing:
+        assert app["settings"] == signing
     else:
         assert set(app) == {"client_id", "secret", "key"}
 
