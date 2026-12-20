@@ -167,6 +167,7 @@ def _signup(client, email, handle):
 )
 @example(open_=False, kind="personal", strict=True, same_address=True, demoted="gone", lapsed=False, switched_off=False)
 @example(open_=False, kind="personal", strict=True, same_address=True, demoted=False, lapsed=False, switched_off=True)
+@example(open_=False, kind="personal", strict=True, same_address=True, demoted=False, lapsed=True, switched_off=False)
 def test_signing_up_through_an_invitation_lets_in_whom_it_names_with_what_it_carries(
     settings, open_, kind, strict, same_address, demoted, lapsed, switched_off
 ):
