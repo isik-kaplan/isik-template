@@ -397,8 +397,15 @@ export const SHARDS = {
     'src/components/app/ListTable.tsx',
     'src/components/app/PageTitle.tsx',
     'src/components/app/TablePanel.tsx',
-    'src/components/app/Tree.tsx',
-    'src/components/app/trees.ts',
+    'src/hooks/use-mobile.ts',
+    'src/lib/queryGrammar.ts',
+    'src/lib/searchableResources.ts',
+    'src/lib/utils.ts',
+  ],
+  // The generated trees: almost half of what the shared components cost, so a shard of their own.
+  tree: ['src/components/app/Tree.tsx', 'src/components/app/trees.ts'],
+  // The base components every screen is built from.
+  base: [
     'src/components/base/avatar.tsx',
     'src/components/base/badge.tsx',
     'src/components/base/button.tsx',
@@ -420,10 +427,6 @@ export const SHARDS = {
     'src/components/base/table.tsx',
     'src/components/base/tabs.tsx',
     'src/components/base/tooltip.tsx',
-    'src/hooks/use-mobile.ts',
-    'src/lib/queryGrammar.ts',
-    'src/lib/searchableResources.ts',
-    'src/lib/utils.ts',
   ],
 }
 

@@ -8,7 +8,7 @@ export const SERVER_TEST_FILES = [
   'src/__tests__/app/icon.test.tsx',
   'src/__tests__/app/manifest.test.ts',
   'src/__tests__/app/profile/page.test.tsx',
-  'src/__tests__/config/public.test.ts',
+  // Not config/public.test.ts: its subject runs in both, and it must run among the browser tests (vitest.config.mts).
   'src/__tests__/config/server.test.ts',
   'src/__tests__/i18n/index.test.ts',
   'src/__tests__/i18n/server.test.ts',

@@ -11,11 +11,17 @@ process.env.TZ = 'UTC'
 process.env.LC_ALL = 'en_US.UTF-8'
 
 // Smallest test files first: a mutant usually dies to its own file's unit test, and run last that
-// test can outlast Stryker's timeout, counting the mutant alive.
+// test can outlast Stryker's timeout, counting the mutant alive. The config's tests come before all:
+// nearly every module reads the config at import, so Stryker runs every test for each of its mutants
+// and only an early failure stops the rest. That stop reaches only the project it happens in, so the
+// public config's test is a browser one: among the server's few, the whole browser project followed.
+const CONFIG_TESTS = `${path.sep}src${path.sep}__tests__${path.sep}config${path.sep}`
+
 class NarrowestFirst extends BaseSequencer {
   async sort(files: TestSpecification[]) {
+    const rank = (file: TestSpecification) => (file.moduleId.includes(CONFIG_TESTS) ? 0 : 1)
     const size = (file: TestSpecification) => statSync(file.moduleId).size
-    return [...files].sort((a, b) => size(a) - size(b) || a.moduleId.localeCompare(b.moduleId))
+    return [...files].sort((a, b) => rank(a) - rank(b) || size(a) - size(b) || a.moduleId.localeCompare(b.moduleId))
   }
 }
 
