@@ -256,6 +256,13 @@ services:
       backend:
         condition: service_healthy
     restart: unless-stopped
+    healthcheck:
+      # Beat ticks at least every CELERY_BEAT_MAX_LOOP_INTERVAL (30s), touching the heartbeat; two minutes is a hung beat.
+      test: ["CMD-SHELL", "find /tmp/beat-heartbeat -mmin -2 | grep -q ."]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
 
   # The frontend suites, as CI runs them: `docker compose run --rm frontend-test`.
   frontend-test:

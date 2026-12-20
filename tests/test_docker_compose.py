@@ -164,6 +164,17 @@ def test_nginx_is_on_a_network_docker_publishes_ports_from(cookies, context_name
     assert server["ports"]
 
 
+@pytest.mark.parametrize("context_name", ["default", "minimal", "disk-redis"])
+def test_every_container_a_deploy_runs_reports_its_health(cookies, context_name):
+    """What Coolify and the like show: a container with no healthcheck is never more than "running"."""
+    result = cookies.bake(extra_context=load_context(context_name))
+    assert result.exit_code == 0
+
+    services = _services(result.project_path)
+    assert {name for name, service in services.items() if "healthcheck" not in service} == set()
+    assert "/tmp/beat-heartbeat" in " ".join(services["scheduler"]["healthcheck"]["test"])
+
+
 @pytest.mark.parametrize("context_name", ["default", "self-tls", "minimal"])
 def test_every_project_runs_a_broker_a_worker_and_beat(cookies, context_name):
     result = cookies.bake(extra_context=load_context(context_name))

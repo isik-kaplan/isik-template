@@ -707,6 +707,8 @@ ISIK = {
         "SCHEDULING": {
             "TASKS": "apps.scheduling.declarations",
             "TASK_MODEL": "scheduling.ScheduledTaskState",
+            # Beat touches it every tick; the scheduler container's healthcheck reads its age.
+            "HEARTBEAT": "/tmp/beat-heartbeat",
         },
     },
 }
