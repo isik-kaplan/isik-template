@@ -70,6 +70,7 @@ def test_the_page_is_told_what_deleting_does_and_how_long_there_is_to_change_the
         "deletion_mode": settings.ACCOUNT_DELETION,
         "after_days": ACCOUNTS["DELETION_AFTER"].days,
         "self_deletion": True,
+        "store_subscription_renews": False,
     }
 
 

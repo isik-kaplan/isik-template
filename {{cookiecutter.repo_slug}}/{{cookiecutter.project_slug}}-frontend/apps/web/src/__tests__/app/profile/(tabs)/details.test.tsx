@@ -15,7 +15,7 @@ vi.mock('@/components/app-auth/AccountHistory', () => ({ AccountHistory: (props:
 const DeleteAccount = vi.fn((_props: object) => <p>delete</p>)
 vi.mock('@/components/app-auth/DeleteAccount', () => ({ DeleteAccount: (props: object) => DeleteAccount(props) }))
 
-const DELETION = { deletion_mode: 'erase', after_days: 14, self_deletion: true }
+const DELETION = { deletion_mode: 'erase', after_days: 14, self_deletion: true, store_subscription_renews: false }
 
 const valueOf = (label: string) => screen.getByText(label).nextElementSibling?.textContent
 

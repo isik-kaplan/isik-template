@@ -21,14 +21,28 @@ function deferred<T>() {
   return { promise, resolve }
 }
 
-async function confirming(mode: 'erase' | 'anonymize' = 'erase', afterDays = 14) {
-  mockDeletion.mockResolvedValue({ data: { deletion_mode: mode, after_days: afterDays, self_deletion: true } })
+async function confirming(mode: 'erase' | 'anonymize' = 'erase', afterDays = 14, renews = false) {
+  mockDeletion.mockResolvedValue({
+    data: { deletion_mode: mode, after_days: afterDays, self_deletion: true, store_subscription_renews: renews },
+  })
   await render(<DeleteAccount />)
   await waitFor(() => expect(screen.getByTestId('delete-account')).toBeTruthy())
 }
 
 describe('DeleteAccount', () => {
   beforeEach(() => jest.clearAllMocks())
+
+  it('warns that a store subscription renewing goes on charging', async () => {
+    await confirming('erase', 14, true)
+
+    expect(screen.getByText(/^Your subscription keeps renewing: deleting your account doesn't cancel it/)).toBeTruthy()
+  })
+
+  it('says nothing of a subscription when none renews', async () => {
+    await confirming()
+
+    expect(screen.queryByTestId('delete-account-store-subscription')).toBeNull()
+  })
 
   it('waits to be told what deleting does before offering it', async () => {
     mockDeletion.mockReturnValue(new Promise(() => {}))

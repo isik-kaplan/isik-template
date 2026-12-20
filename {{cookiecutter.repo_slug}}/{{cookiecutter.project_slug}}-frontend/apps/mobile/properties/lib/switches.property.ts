@@ -88,4 +88,20 @@ describe('the switches a build sets', () => {
       })
     )
   })
+{%- if cookiecutter.billing != "excluded" %}
+
+  it('offers membership only while billing is on', () => {
+    fc.assert(
+      fc.property(SETTINGS, (value) => {
+        const isOn = withSwitch(
+          'EXPO_PUBLIC_BILLING_ENABLED',
+          value,
+          // eslint-disable-next-line @typescript-eslint/no-require-imports
+          () => (require('@/lib/billing') as typeof import('@/lib/billing')).billingIsOn()
+        )
+        expect(isOn).toBe(on(value, {{ "true" if cookiecutter.billing == "on" else "false" }}))
+      })
+    )
+  })
+{%- endif %}
 })

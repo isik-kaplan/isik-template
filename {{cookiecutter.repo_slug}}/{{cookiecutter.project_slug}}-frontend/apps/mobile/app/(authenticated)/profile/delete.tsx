@@ -68,6 +68,9 @@ export default function DeleteAccount() {
         {deletion.deletion_mode === 'anonymize' ? t('deleteAccountAnonymizes') : t('deleteAccountErases')}
       </Text>
       <Text testID="delete-account-when">{t('deleteAccountWhen', { count: deletion.after_days })}</Text>
+      {deletion.store_subscription_renews && (
+        <Text testID="delete-account-store-subscription">{t('deleteAccountStoreSubscription')}</Text>
+      )}
       {confirming ? (
         <>
           <Button

@@ -77,6 +77,13 @@ AXES = [
         "excluded drops apps/invitations and its pages",
     ),
     Axis(
+        "billing",
+        ("on", "off", "excluded"),
+        "code",
+        {"on": INCLUDED, "off": INCLUDED},
+        "excluded drops apps/billing and the mobile membership screen",
+    ),
+    Axis(
         "name_requirement",
         (
             "username_with_optional_full",

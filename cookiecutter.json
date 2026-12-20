@@ -30,6 +30,7 @@
   "personal_access_tokens": ["on", "off", "excluded"],
   "impersonation": ["on", "off", "excluded"],
   "invitations": ["on", "off", "excluded"],
+  "billing": ["off", "on", "excluded"],
   "name_requirement": [
     "username_with_optional_full",
     "full_only",
@@ -42,8 +43,8 @@
   "attachments": ["on", "off", "excluded"],
   "__attachments": "{% if cookiecutter.legal_documents == 'excluded' %}{{ cookiecutter.attachments }}{% elif cookiecutter.legal_documents != 'none' and cookiecutter.legal_documents_enabled == 'on' %}on{% elif cookiecutter.attachments == 'excluded' %}off{% else %}{{ cookiecutter.attachments }}{% endif %}",
   "mfa_required": ["off", "superusers", "staff", "everyone"],
-  "isik_version": "0.74.0",
-  "isikk_core_version": "0.32.0",
+  "isik_version": "0.75.0",
+  "isikk_core_version": "0.33.0",
   "_copy_without_render": [
     "*/e2e/authentik-blueprints/*",
     "*/packages/brand/icon.png"
@@ -135,6 +136,12 @@
       "on": "On: whoever holds the permissions invites people and makes join links",
       "off": "Off: the code is there, but nobody is invited and no link works until INVITATIONS__ENABLED is turned on",
       "excluded": "Excluded: no invitation code"
+    },
+    "billing": {
+      "__prompt__": "Store subscriptions as feature grants: the App Store's and Play's, told by RevenueCat's webhook, sold in the mobile app (BILLING__ENABLED; changeable later unless excluded)",
+      "off": "Off: the code is there, but nothing is sold or granted until BILLING__ENABLED is turned on",
+      "on": "On: a purchase grants the features its entitlements map to, until the store's period ends",
+      "excluded": "Excluded: no billing code"
     },
     "legal_documents": {
       "__prompt__": "Legal documents signing up agrees to, at /docs/legal/<slug>. None are bundled: you write them in the admin",

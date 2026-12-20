@@ -11,7 +11,8 @@ from django.conf.locale import LANG_INFO
 from isik.django.apps.common.checks import Check, CheckOption, Severity
 from isik.django.apps.notifications.channels import Channel
 
-from apps.common.caches import configured_caches
+{% if cookiecutter.billing != "excluded" %}from apps.billing.pairs import pairs
+{% endif %}from apps.common.caches import configured_caches
 from apps.common.logging.scrub import scrub_event
 from apps.common.storages import configured_storage
 from apps.notifications.push import push_credentials
@@ -128,6 +129,12 @@ INSTALLED_APPS = [
 {%- endif %}
 {%- if cookiecutter.oauth_provider != "excluded" %}
     "apps.oauth_provider.apps.OAuthProviderConfig",
+{%- endif %}
+{%- if cookiecutter.billing != "excluded" %}
+    # isik's mechanisms; the tables are apps.billing's.
+    "isik.django.apps.inbound",
+    "isik.django.apps.billing",
+    "apps.billing.apps.BillingConfig",
 {%- endif %}
     "apps.notifications.apps.NotificationsConfig",
     "apps.features.apps.FeaturesConfig",
@@ -381,6 +388,8 @@ LEGAL_DOCUMENTS_ENABLED = {% if cookiecutter.legal_documents == "none" %}False{%
 ATTACHMENTS_ENABLED = {% if cookiecutter.__attachments == "excluded" %}False{% else %}config.ATTACHMENTS.ENABLED{% endif %}
 # Off, nobody may sign in as somebody else; the support sessions already kept stay.
 IMPERSONATION_ENABLED = {% if cookiecutter.impersonation == "excluded" %}False{% else %}config.IMPERSONATION.ENABLED{% endif %}
+# Off, the store's webhook isn't served and nothing is granted from it; subscriptions and grants already made stay.
+BILLING_ENABLED = {% if cookiecutter.billing == "excluded" %}False{% else %}config.BILLING.ENABLED{% endif %}
 # Off, no invitation is issued, shown or lets anybody sign up; the ones already made stay.
 INVITATIONS_ENABLED = {% if cookiecutter.invitations == "excluded" %}False{% else %}config.INVITATIONS.ENABLED{% endif %}
 PERSONAL_ACCESS_TOKENS_ENABLED = {% if cookiecutter.personal_access_tokens == "excluded" %}False{% else %}config.PERSONAL_ACCESS_TOKENS.ENABLED{% endif %}
@@ -698,8 +707,8 @@ ISIK = {
             "SWEEP_MODEL": "features.SweepCursor",
             "OVERRIDES_MODEL": "features.UserOverrides",
             "SETTINGS": "apps.features.declarations",
-            # A grant's source: given by staff, or a trial with an end.
-            "GRANT_SOURCES": ("staff", "trial"),
+            # A grant's source: given by staff, a trial with an end{% if cookiecutter.billing != "excluded" %}, or a store subscription through RevenueCat{% endif %}.
+            "GRANT_SOURCES": ("staff", "trial"{% if cookiecutter.billing != "excluded" %}, "revenuecat"{% endif %}),
             # One run at the next boundary, rather than a minute's tick that almost always finds nothing.
             "SWEEP": "next_boundary",
 {%- if cookiecutter.webhooks == "users" or cookiecutter.personal_access_tokens != "excluded" %}
@@ -708,6 +717,22 @@ ISIK = {
             "SETTINGS_VISIBLE": "apps.features.visible.visible_settings",
 {%- endif %}
         },
+{%- if cookiecutter.billing != "excluded" %}
+        "INBOUND": {
+            "EVENT_MODEL": "billing.InboundEvent",
+            # A webhook whose handling failed is tried again after a minute, five, then every half hour.
+            "BACKOFF": (60, 300, 1800),
+            "STRANDED_AFTER": timedelta(minutes=10),
+        },
+        "BILLING": {
+            "BACKEND": "isik.django.apps.billing.revenuecat.RevenueCat",
+            "OPTIONS": {"SECRETS": config.BILLING.REVENUECAT.WEBHOOK_SECRETS},
+            "ENTITLEMENTS": pairs("BILLING__ENTITLEMENTS", config.BILLING.ENTITLEMENTS),
+            "LEEWAY": timedelta(hours=config.BILLING.LEEWAY_HOURS),
+            "PERIODS": pairs("BILLING__PERIODS", config.BILLING.PERIODS),
+            "SUBSCRIPTION_MODEL": "billing.Subscription",
+        },
+{%- endif %}
         "SCHEDULING": {
             "TASKS": "apps.scheduling.declarations",
             "TASK_MODEL": "scheduling.ScheduledTaskState",

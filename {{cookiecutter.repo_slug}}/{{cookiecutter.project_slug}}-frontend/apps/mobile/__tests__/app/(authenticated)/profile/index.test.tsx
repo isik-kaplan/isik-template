@@ -64,6 +64,29 @@ describe('Profile without self-deletion', () => {
     expect(screen.getByTestId('profile-sessions-link')).toBeTruthy()
   })
 })
+{%- if cookiecutter.billing != "excluded" %}
+
+describe('Profile membership', () => {
+  afterEach(() => {
+    delete process.env.EXPO_PUBLIC_BILLING_ENABLED
+  })
+
+  it('offers membership while billing is on, and opens it', async () => {
+    process.env.EXPO_PUBLIC_BILLING_ENABLED = 'true'
+    await render(<Profile />)
+
+    await fireEvent.press(screen.getByText('Membership'))
+    expect(mockPush).toHaveBeenCalledWith('/profile/membership')
+  })
+
+  it('offers none while billing is off', async () => {
+    process.env.EXPO_PUBLIC_BILLING_ENABLED = 'false'
+    await render(<Profile />)
+
+    expect(screen.queryByTestId('profile-membership-link')).toBeNull()
+  })
+})
+{%- endif %}
 
 describe('Profile appearance', () => {
   it('offers the phone, light and dark, marks the one in use and hands on a new choice', async () => {

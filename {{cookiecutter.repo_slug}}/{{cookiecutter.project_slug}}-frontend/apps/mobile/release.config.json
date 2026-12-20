@@ -18,7 +18,8 @@
       "android.permission.RECEIVE_BOOT_COMPLETED",
       "android.permission.WAKE_LOCK",
       "com.google.android.c2dm.permission.RECEIVE",
-      "{{ cookiecutter.app_id }}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+      "{{ cookiecutter.app_id }}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"{% if cookiecutter.billing != "excluded" %},
+      "com.android.vending.BILLING"{% endif %}
     ]
   },
   "env": ["EXPO_PUBLIC_API_ORIGIN", "EXPO_PUBLIC_AUTH_ORIGIN"],

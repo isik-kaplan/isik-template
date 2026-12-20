@@ -11,6 +11,7 @@ const deletion = fc.record({
   deletion_mode: fc.constantFrom('erase', 'anonymize'),
   after_days: fc.integer({ min: 1, max: 60 }),
   self_deletion: fc.constant(true),
+  store_subscription_renews: fc.boolean(),
 })
 const deletesAt = fc
   .date({ min: new Date('2026-01-01T00:00:00Z'), max: new Date('2030-12-31T00:00:00Z'), noInvalidDate: true })
@@ -47,13 +48,16 @@ describe('the delete account screen', () => {
         expect(
           when.startsWith(described.after_days === 1 ? 'It happens a day' : `It happens ${described.after_days} days`)
         ).toBe(true)
+        expect(screen.queryByTestId('delete-account-store-subscription') !== null).toBe(
+          described.store_subscription_renews
+        )
         await view.unmount()
       }),
       // Both switches pinned, whatever the seed draws.
       {
         examples: [
-          [[{ deletion_mode: 'erase', after_days: 1, self_deletion: true }, false]],
-          [[{ deletion_mode: 'anonymize', after_days: 2, self_deletion: true }, true]],
+          [[{ deletion_mode: 'erase', after_days: 1, self_deletion: true, store_subscription_renews: false }, false]],
+          [[{ deletion_mode: 'anonymize', after_days: 2, self_deletion: true, store_subscription_renews: true }, true]],
         ],
       }
     )

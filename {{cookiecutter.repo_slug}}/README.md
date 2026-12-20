@@ -300,6 +300,12 @@ Everything a build reads, inlined when it is built; a store build refuses to sta
 | `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | Google's Web application client, which native sign-in asks for a token | Google's button fails |
 | `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` | Google's iOS client | Google's button fails on iOS |
 {%- endif %}
+{%- if cookiecutter.billing != "excluded" %}
+| `EXPO_PUBLIC_BILLING_ENABLED` | `{{ cookiecutter.config_prefix }}__BILLING__ENABLED` | {{ "true" if cookiecutter.billing == "on" else "false" }} |
+| `EXPO_PUBLIC_BILLING_ENTITLEMENTS` | `{{ cookiecutter.config_prefix }}__BILLING__ENTITLEMENTS` | None: a purchase opens nothing until the backend grants it |
+| `EXPO_PUBLIC_REVENUECAT_IOS_KEY` | RevenueCat's public SDK key for the App Store | Nothing is sold on iOS |
+| `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` | RevenueCat's public SDK key for Google Play | Nothing is sold on Android |
+{%- endif %}
 
 The native Google/Apple sign-in buttons show when `EXPO_PUBLIC_SOCIAL_LOGIN_PROVIDERS` (inlined at
 build time, like the two origins above) names `google` or `apple` - set it to the backend's own
@@ -516,7 +522,11 @@ Built on isik's features app, its tables this project's own in `apps/features/mo
 declared in `apps/features/declarations.py`:
 
 - **Features** a person is granted - by staff, or as a trial that ends (`grant(user, FEATURE,
-  source="trial", expires_at=...)`). Grants are a ledger: revoked, never edited or deleted.
+  source="trial", expires_at=...)`). Grants are a ledger: revoked, never edited or deleted.{% if cookiecutter.billing != "excluded" %} A store
+  subscription is one too: RevenueCat's webhook (`/v0/inbound/revenuecat/`) grants the feature each entitlement maps
+  to (`BILLING__ENTITLEMENTS`), until the period paid for ends plus `BILLING__LEEWAY_HOURS`, under the
+  subscription's own reference, so a renewal or a cancellation settles the same grant. The app gates on the
+  backend's features, never the store's, so the store can be swapped behind isik's `BillingBackend`.{% endif %}
 - **Settings** a person chooses, within a feature or not, each a column on `UserOverrides`, so adding one is a
   migration. {% if cookiecutter.personal_access_tokens != "excluded" %}`token_lifetime_days` is the most days a
   new personal access token may work for (empty, the default: no limit, so one may never expire); {% endif %}`two_factor_required` keeps the last second factor from being removed, and changing

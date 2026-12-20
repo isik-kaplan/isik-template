@@ -1934,6 +1934,25 @@ export interface paths {
         trace?: never;
     };
 {%- endif %}
+{%- if cookiecutter.billing != "excluded" %}
+    "/v0/subscriptions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The signed-in person's store subscriptions, as the store last told of them: for showing, never for access. */
+        get: operations["subscriptions_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+{%- endif %}
 {%- if not (cookiecutter.impersonation == "excluded") %}
     "/v0/support-sessions/": {
         parameters: {
@@ -2247,6 +2266,8 @@ export interface components {
             after_days: number;
             /** @description Whether people may ask for their own account to be deleted here (ACCOUNTS__SELF_DELETION). */
             self_deletion: boolean;
+            /** @description Whether a store subscription of theirs renews: deleting the account doesn't cancel it, the store does. */
+            store_subscription_renews: boolean;
         };
         /** @enum {string} */
         Actor: "self" | "staff" | "other";
@@ -4051,6 +4072,26 @@ export interface components {
             results: components["schemas"]["StaffWebhookEndpoint"][];
         };
 {%- endif %}
+{%- if cookiecutter.billing != "excluded" %}
+        PaginatedStoreSubscriptionList: {
+            /**
+             * @description Total number of items available.
+             * @example 1102
+             */
+            count: number;
+            /**
+             * @description Number of results to return per page.
+             * @example 100
+             */
+            page_size: number;
+            /**
+             * @description Total number of pages.
+             * @example 17
+             */
+            total_pages: number;
+            results: components["schemas"]["StoreSubscription"][];
+        };
+{%- endif %}
         PaginatedSubscriptionList: {
             /**
              * @description Total number of items available.
@@ -5001,6 +5042,30 @@ export interface components {
              * @description Whom support was signed in as, so the admin can go back to them.
              */
             user: string;
+        };
+{%- endif %}
+{%- if cookiecutter.billing != "excluded" %}
+        StoreSubscription: {
+            /**
+             * Format: uuid
+             * @description Identifies this record. A UUIDv7, so ids sort roughly by when they were created.
+             */
+            readonly id: string;
+            /** @description The product bought. */
+            readonly product: string;
+            /** @description How often it renews, as ISIK['DJANGO']['BILLING']['PERIODS'] names it. */
+            readonly period: string;
+            /** @description Whether it renews at its end. */
+            readonly renews: boolean;
+            /** @description Whether the period it's in is a free trial. */
+            readonly in_trial: boolean;
+            /** @description Whether the store couldn't charge for it. */
+            readonly billing_issue: boolean;
+            /**
+             * Format: date-time
+             * @description When its period ends, as the store says.
+             */
+            readonly expires_at: string | null;
         };
 {%- endif %}
         Subscription: {
@@ -10571,6 +10636,36 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
+{%- endif %}
+{%- if cookiecutter.billing != "excluded" %}
+    subscriptions_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedStoreSubscriptionList"];
                 };
             };
         };

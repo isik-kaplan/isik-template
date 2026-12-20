@@ -236,6 +236,22 @@ def _invitations_on():
 def invitations_off(settings):
     settings.INVITATIONS_ENABLED = False
 {%- endif %}
+{%- if cookiecutter.billing != "excluded" %}
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _billing_on():
+    """Whatever BILLING__ENABLED the environment holds: a test of it off asks for the fixture below."""
+    from django.test import override_settings
+
+    with override_settings(BILLING_ENABLED=True):
+        yield
+
+
+@pytest.fixture
+def billing_off(settings):
+    settings.BILLING_ENABLED = False
+{%- endif %}
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
 
 

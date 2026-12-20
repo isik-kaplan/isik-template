@@ -68,6 +68,9 @@ export function DeleteAccount({ deletion }: { deletion: ApiType<'AccountDeletion
           {deletion.deletion_mode === 'anonymize' ? t('auth:profileDeleteAnonymizes') : t('auth:profileDeleteErases')}
         </p>
         <p className="text-sm text-muted-foreground">{t('auth:profileDeleteWhen', { count: deletion.after_days })}</p>
+        {deletion.store_subscription_renews && (
+          <p className="text-sm font-medium">{t('auth:profileDeleteStoreSubscription')}</p>
+        )}
       </SettingsPanelBody>
     </SettingsPanel>
   )

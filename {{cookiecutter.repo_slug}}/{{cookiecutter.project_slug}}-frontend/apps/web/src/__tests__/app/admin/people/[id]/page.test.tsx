@@ -108,7 +108,9 @@ describe('PersonPage', () => {
     permissions.mockResolvedValue({ data: [{ name: 'users:manage:user', label: 'Manage people' }] })
     groups.mockResolvedValue({ data: { results: [{ id: 'g1', name: 'ops', permissions: [] }] } })
     secondFactorOf.mockResolvedValue(factor({}))
-    accountDeletion.mockResolvedValue({ data: { deletion_mode: 'anonymize', after_days: 14, self_deletion: true } })
+    accountDeletion.mockResolvedValue({
+      data: { deletion_mode: 'anonymize', after_days: 14, self_deletion: true, store_subscription_renews: false },
+    })
     CONFIG.MFA.ENABLED = true
   })
 

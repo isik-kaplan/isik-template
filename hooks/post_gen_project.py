@@ -21,6 +21,7 @@ OAUTH_PROVIDER = {{cookiecutter.oauth_provider | tojson}}
 PERSONAL_ACCESS_TOKENS = {{cookiecutter.personal_access_tokens | tojson}}
 IMPERSONATION = {{cookiecutter.impersonation | tojson}}
 INVITATIONS = {{cookiecutter.invitations | tojson}}
+BILLING = {{cookiecutter.billing | tojson}}
 # What the bake used, which legal documents may have raised from what was asked: see cookiecutter.json.
 ATTACHMENTS = {{cookiecutter.__attachments | tojson}}
 SOCIAL_LOGIN = {{cookiecutter.social_login | tojson}}
@@ -706,6 +707,22 @@ def main() -> None:
             shutil.rmtree(f"{web}/{tree}")
         os.remove(f"{web}/properties/browser/components/invitations.property.tsx")
         os.remove("e2e/playwright/tests/auth/invitations.spec.ts")
+    if BILLING == "excluded":
+        shutil.rmtree(f"{PROJECT_SLUG}/apps/billing")
+        shutil.rmtree(f"{PROJECT_SLUG}/properties/billing")
+        if INCLUDE_MOBILE:
+            mobile = f"{PROJECT_SLUG}-frontend/apps/mobile"
+            for path in (
+                "app/(authenticated)/profile/membership.tsx",
+                "lib/billing.ts",
+                "lib/purchases.ts",
+                "__tests__/app/(authenticated)/profile/membership.test.tsx",
+                "__tests__/lib/billing.test.ts",
+                "__tests__/lib/purchases.test.ts",
+                "properties/app/signedIn/membership.property.tsx",
+                "properties/lib/purchases.property.ts",
+            ):
+                os.remove(f"{mobile}/{path}")
     if WEBHOOKS != "staff":
         os.remove(f"{notification_api}/deployment.py")
         os.remove(f"{notification_api}/permissions/may_manage_endpoints.py")

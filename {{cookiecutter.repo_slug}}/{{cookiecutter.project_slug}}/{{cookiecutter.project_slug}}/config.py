@@ -1,5 +1,5 @@
 from dotenv import load_dotenv
-from isik.common.config import boolean, {% if cookiecutter.social_login != "excluded" %}comma_separated_list, {% endif %}config, integer, string
+from isik.common.config import boolean, {% if cookiecutter.social_login != "excluded" or cookiecutter.billing != "excluded" %}comma_separated_list, {% endif %}config, integer, string
 
 
 load_dotenv(verbose=True, override=False)
@@ -110,6 +110,20 @@ CONFIG = config(
             # RSA private key as PEM; a literal \n stands for a line break.
             "SIGNING_KEY": string(missing_default=""),
             "APPLICATIONS_PER_USER": integer(missing_default=10),
+        },
+{%- endif %}
+{%- if cookiecutter.billing != "excluded" %}
+        "BILLING": {
+            # Off, the webhook isn't served and nothing is granted; subscriptions and grants already made stay.
+            "ENABLED": boolean(missing_default={{ cookiecutter.billing == "on" }}),
+            # The Authorization values RevenueCat's webhook may send: more than one while one is rotated out.
+            "REVENUECAT": {"WEBHOOK_SECRETS": comma_separated_list(missing_default=[])},
+            # entitlement=feature pairs: what each of the store's entitlements grants.
+            "ENTITLEMENTS": comma_separated_list(missing_default=[]),
+            # product=monthly|yearly pairs, for showing a subscription's period: a trial's length tells nothing.
+            "PERIODS": comma_separated_list(missing_default=[]),
+            # How long past the store's expiry a grant lasts, so a renewal told late cuts nobody off.
+            "LEEWAY_HOURS": integer(missing_default=24),
         },
 {%- endif %}
 {%- if cookiecutter.social_login != "excluded" %}

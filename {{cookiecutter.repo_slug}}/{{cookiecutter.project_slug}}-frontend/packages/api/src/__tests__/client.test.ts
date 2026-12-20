@@ -403,6 +403,9 @@ describe('Api', () => {
     ],
 {%- endif %}
     ['features', (api: Api) => api.features(), 'GET', '/v0/features/'],
+{%- if cookiecutter.billing != "excluded" %}
+    ['subscriptions', (api: Api) => api.subscriptions(), 'GET', '/v0/subscriptions/'],
+{%- endif %}
     ['settings', (api: Api) => api.settings(), 'GET', '/v0/settings/'],
   ])('%s calls %s %s', async (_name, call, method, path) => {
     const baseFetch = vi.fn<typeof fetch>(async () => new Response('{}', { status: 200 }))

@@ -260,4 +260,22 @@ to the Play track, with no build service (`@isikk/core`'s `isikk-release`). Once
 
 `--until build` stops at a signed, checked `.ipa` or `.aab` and sends nothing; `--dry-run` checks the configuration
 and credentials and builds nothing.
+{%- if cookiecutter.billing != "excluded" %}
+
+### Subscriptions
+
+The app sells subscriptions through the App Store and Google Play, by way of RevenueCat; what a purchase opens is
+always a feature the backend grants, so the store can be swapped without touching what it opens. Once per app:
+
+- In RevenueCat, add both stores' apps and their products, and an entitlement per thing sold. Put the public SDK keys
+  in `EXPO_PUBLIC_REVENUECAT_IOS_KEY` and `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY`.
+- Add a webhook to `https://api.{{ cookiecutter.domain }}/v0/inbound/revenuecat/` with an authorization header,
+  and put the same value in `{{ cookiecutter.config_prefix }}__BILLING__REVENUECAT__WEBHOOK_SECRETS`.
+- Map each entitlement to the feature it grants in `{{ cookiecutter.config_prefix }}__BILLING__ENTITLEMENTS` and,
+  the same pairs, `EXPO_PUBLIC_BILLING_ENTITLEMENTS`; declare those features with `declare_feature` in
+  `apps/features/declarations.py`.
+- Turn it on with `{{ cookiecutter.config_prefix }}__BILLING__ENABLED` and `EXPO_PUBLIC_BILLING_ENABLED`.
+
+Asking to delete an account warns while a store plan still renews, since deleting it cancels nothing in the store.
+{%- endif %}
 {%- endif %}

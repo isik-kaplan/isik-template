@@ -15,3 +15,7 @@ class AccountDeletionSerializer(serializers.Serializer):
     self_deletion = serializers.BooleanField(
         help_text="Whether people may ask for their own account to be deleted here (ACCOUNTS__SELF_DELETION)."
     )
+    store_subscription_renews = serializers.BooleanField(
+        help_text="Whether a store subscription of theirs renews: deleting the account doesn't cancel it, the store "
+        "does."
+    )

@@ -1,5 +1,8 @@
 import { Button, Heading, ListRow, Screen, Text, TextButton } from '@/components'
 
+{% if cookiecutter.billing != "excluded" -%}
+import { billingIsOn } from '@/lib/billing'
+{% endif -%}
 import { useTranslation } from '@/lib/i18n'
 import { useTotpSupported } from '@/lib/secondFactor'
 import { selfDeletionIsOn } from '@/lib/selfDeletion'
@@ -60,6 +63,15 @@ export default function Profile() {
 {%- endif %}
         <Button key={link.href} testID={link.testID} label={t(link.labelKey)} onPress={() => router.push(link.href)} />
       ))}
+{%- if cookiecutter.billing != "excluded" %}
+      {billingIsOn() && (
+        <Button
+          testID="profile-membership-link"
+          label={t('profileMembershipLinkLabel')}
+          onPress={() => router.push('/profile/membership')}
+        />
+      )}
+{%- endif %}
       <ListRow testID="appearance-row">
         <Text>{t('appearanceLabel')}</Text>
         <View testID="appearance-choices" style={styles.choices}>

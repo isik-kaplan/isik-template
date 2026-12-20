@@ -803,6 +803,13 @@ export class Api {
   async features() {
     return this.client.GET('/v0/features/')
   }
+{%- if cookiecutter.billing != "excluded" %}
+
+  /** The signed-in person's store subscriptions, for showing: the features they hold decide what opens. */
+  async subscriptions() {
+    return this.client.GET('/v0/subscriptions/')
+  }
+{%- endif %}
 
   /** The response's ETag is the version every change names. */
   async settings() {

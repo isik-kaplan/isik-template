@@ -726,6 +726,57 @@ def test_a_project_generated_without_invitations_has_none_of_their_code(cookies)
     assert leftovers == []
 
 
+def test_a_project_generated_without_billing_has_none_of_its_code(cookies):
+    """Deleting an account still answers whether a store plan renews: never, with no subscriptions."""
+    result = cookies.bake(extra_context={**load_context("default"), "billing": "excluded"})
+    assert result.exit_code == 0
+    root, slug = result.project_path, result.context["project_slug"]
+    mobile = root / f"{slug}-frontend" / "apps" / "mobile"
+
+    assert not (root / slug / "apps" / "billing").exists()
+    assert not (root / slug / "properties" / "billing").exists()
+    for gone in (
+        "app/(authenticated)/profile/membership.tsx",
+        "lib/billing.ts",
+        "lib/purchases.ts",
+        "__tests__/app/(authenticated)/profile/membership.test.tsx",
+        "__tests__/lib/billing.test.ts",
+        "__tests__/lib/purchases.test.ts",
+        "properties/app/signedIn/membership.property.tsx",
+        "properties/lib/purchases.property.ts",
+    ):
+        assert not (mobile / gone).exists(), gone
+    assert "react-native-purchases" not in (mobile / "package.json").read_text()
+    settings = (root / slug / slug / "settings.py").read_text()
+    assert "apps.billing" not in settings and "BILLING_ENABLED = False" in settings
+    assert '"revenuecat"' not in settings
+    assert "isik.inbound.work" not in (root / slug / "apps" / "scheduling" / "declarations.py").read_text()
+    assert "billing" not in (root / slug / "pyproject.toml").read_text()
+    assert "BILLING__" not in (root / ".env.example").read_text()
+    assert "REVENUECAT" not in (root / "README.md").read_text()
+    schema = (root / f"{slug}-frontend" / "packages" / "api" / "src" / "schema.ts").read_text()
+    assert "/v0/subscriptions/" not in schema and "store_subscription_renews" in schema
+    leftovers = [
+        path.relative_to(root)
+        for path in [*(root / slug).rglob("*.py"), *mobile.rglob("*.ts*")]
+        if "node_modules" not in path.parts and "purchases" in path.read_text()
+    ]
+    assert leftovers == []
+
+
+@pytest.mark.parametrize(("answer", "starts"), [("on", "True"), ("off", "False")])
+def test_the_billing_answer_is_where_its_switch_starts(cookies, answer, starts):
+    result = cookies.bake(extra_context={**load_context("default"), "billing": answer})
+    assert result.exit_code == 0
+    root, slug = result.project_path, result.context["project_slug"]
+
+    config = (root / slug / slug / "config.py").read_text()
+    billing = config[config.index('"BILLING": {') :]
+    assert f'"ENABLED": boolean(missing_default={starts})' in billing.split("},")[0]
+    switch = (root / f"{slug}-frontend" / "apps" / "mobile" / "lib" / "billing.ts").read_text()
+    assert f"?? '{starts.lower()}'" in switch
+
+
 @pytest.mark.parametrize(("answer", "starts"), [("on", "True"), ("off", "False")])
 def test_the_invitations_answer_is_where_their_switch_starts(cookies, answer, starts):
     result = cookies.bake(extra_context={**load_context("default"), "invitations": answer})

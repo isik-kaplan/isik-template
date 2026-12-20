@@ -11,8 +11,13 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 const broadcastSessionCleared = vi.fn()
 vi.mock('@/lib/sessionChannel', () => ({ broadcastSessionCleared: () => broadcastSessionCleared() }))
 
-const ERASE = { deletion_mode: 'erase' as const, after_days: 14, self_deletion: true }
-const ANONYMIZE_TOMORROW = { deletion_mode: 'anonymize' as const, after_days: 1, self_deletion: true }
+const ERASE = { deletion_mode: 'erase' as const, after_days: 14, self_deletion: true, store_subscription_renews: false }
+const ANONYMIZE_TOMORROW = {
+  deletion_mode: 'anonymize' as const,
+  after_days: 1,
+  self_deletion: true,
+  store_subscription_renews: false,
+}
 
 function jsonResponse(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -60,6 +65,16 @@ describe('DeleteAccount', () => {
       )
     ).toBeTruthy()
     expect(screen.getByText(/^It happens a day after you ask/)).toBeTruthy()
+  })
+
+  it('warns that a store subscription renewing goes on charging, and says nothing of one otherwise', () => {
+    const renewing = { ...ERASE, store_subscription_renews: true }
+    const { unmount } = render(<DeleteAccount deletion={renewing} />)
+    expect(screen.getByText(/^Your subscription keeps renewing/)).toBeTruthy()
+    unmount()
+
+    render(<DeleteAccount deletion={ERASE} />)
+    expect(screen.queryByText(/^Your subscription keeps renewing/)).toBeNull()
   })
 
   it('can be backed out of', async () => {

@@ -17,5 +17,6 @@
   "impersonation": "excluded",
   "invitations": "excluded",
   "legal_documents": "excluded",
-  "attachments": "excluded"
+  "attachments": "excluded",
+  "billing": "excluded"
 }

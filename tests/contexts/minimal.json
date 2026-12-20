@@ -9,5 +9,6 @@
   "cache": "database",
   "webhooks": "excluded",
   "legal_documents": "none",
-  "invitations": "off"
+  "invitations": "off",
+  "billing": "off"
 }

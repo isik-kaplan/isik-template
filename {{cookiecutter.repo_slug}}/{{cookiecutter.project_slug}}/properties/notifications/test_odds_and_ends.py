@@ -6,7 +6,7 @@ import pytest
 {%- if cookiecutter.oauth_provider != "excluded" %}
 from django.db import transaction
 {%- endif %}
-from hypothesis import given
+from hypothesis import example, given
 from hypothesis import strategies as st
 
 from apps.notifications.api.serializers.inbox_item import InboxItemSerializer
@@ -31,6 +31,17 @@ KEY = st.text(st.sampled_from("ab\\n"), max_size=6)
     fcm=KEY,
     vapid=KEY,
     subject=KEY,
+)
+# Per-environment keys standing in for the single one.
+@example(
+    team="t",
+    key_id="",
+    key="",
+    keys={"sandbox": ("s", "k"), "production": ("", "")},
+    topic="",
+    fcm="",
+    vapid="",
+    subject="",
 )
 def test_a_push_service_is_on_once_any_of_its_own_keys_is_set(team, key_id, key, keys, topic, fcm, vapid, subject):
     credentials = push_credentials(

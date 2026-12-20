@@ -358,6 +358,7 @@ const deletion = fc.record({
   deletion_mode: fc.constantFrom('erase' as const, 'anonymize' as const),
   after_days: fc.integer({ min: 1, max: 60 }),
   self_deletion: fc.constant(true),
+  store_subscription_renews: fc.boolean(),
 })
 const deletesAt = fc
   .date({ min: new Date('2026-01-01T00:00:00Z'), max: new Date('2030-12-31T00:00:00Z'), noInvalidDate: true })
@@ -384,6 +385,9 @@ describe('deleting this account', () => {
         vi.stubGlobal('fetch', sent)
         render(<DeleteAccount deletion={described} />)
         expect(screen.queryByText(/nameless/) !== null).toBe(described.deletion_mode === 'anonymize')
+        expect(screen.queryByText(/^Your subscription keeps renewing/) !== null).toBe(
+          described.store_subscription_renews
+        )
         expect(
           screen.getByText(
             described.after_days === 1 ? /^It happens a day/ : new RegExp(`^It happens ${described.after_days} days`)

@@ -10,5 +10,6 @@
   "storage": "garage",
   "cache": "redis",
   "webhooks": "users",
-  "phone": "required"
+  "phone": "required",
+  "billing": "on"
 }

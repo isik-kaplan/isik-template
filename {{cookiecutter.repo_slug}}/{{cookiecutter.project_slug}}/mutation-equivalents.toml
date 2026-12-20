@@ -394,3 +394,10 @@ reason = """secrets.token_urlsafe(None) instead of token_urlsafe(32). None asks 
 entropy, which is 32 bytes, so the token is drawn exactly as before."""
 verified_by = "apps/common/tests/test_library_assumptions.py::test_a_url_safe_token_defaults_to_32_bytes"
 {%- endif %}
+{%- if cookiecutter.billing != "excluded" %}
+
+["apps.billing.api.switch.xǁWhileBillingIsOnǁinitial__mutmut__ee94b063b1ed"]
+reason = """Drops **kwargs from super().initial(request, *args, **kwargs). The subscriptions viewset has no
+mixin after this one that reads them, and DRF's initial() passes them only to determine_version(), which with
+no versioning class configured returns no version whatever it is given."""
+{%- endif %}

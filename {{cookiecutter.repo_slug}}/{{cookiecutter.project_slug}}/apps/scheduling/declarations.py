@@ -78,3 +78,8 @@ declare_switched_tasks()
 override_scheduled_task("isik.accounts.sweep_deletions", every=timedelta(hours=1))
 # Hourly, not isik's minute: SWEEP next_boundary runs it at each boundary, so this only catches a run the broker lost.
 override_scheduled_task("isik.features.sweep", every=timedelta(hours=1))
+{%- if cookiecutter.billing != "excluded" %}
+# Each minute: a store's webhook whose handling failed is tried again on its backoff, and one a dead worker held is
+# taken back. isik gives it no schedule of its own; with billing off it finds nothing.
+override_scheduled_task("isik.inbound.work", every=timedelta(minutes=1))
+{%- endif %}

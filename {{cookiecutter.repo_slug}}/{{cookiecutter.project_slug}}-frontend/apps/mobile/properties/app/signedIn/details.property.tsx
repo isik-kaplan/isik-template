@@ -19,7 +19,19 @@ const user = fc.record(
 
 // The phone page only where accounts have numbers.
 {%- if cookiecutter.social_login == "excluded" %}
+{%- if cookiecutter.billing == "excluded" %}
 const LINKS = ['details', 'emails', ...(PHONE === 'none' ? [] : ['phone']), 'password', 'sessions', 'delete']
+{%- else %}
+const LINKS = [
+  'details',
+  'emails',
+  ...(PHONE === 'none' ? [] : ['phone']),
+  'password',
+  'sessions',
+  'delete',
+  'membership',
+]
+{%- endif %}
 {%- else %}
 const LINKS = [
   'details',
@@ -29,6 +41,9 @@ const LINKS = [
   'connections',
   'sessions',
   'delete',
+{%- if cookiecutter.billing != "excluded" %}
+  'membership',
+{%- endif %}
 ]
 {%- endif %}
 
@@ -65,6 +80,15 @@ describe('the account details screen', () => {
 })
 
 describe('the profile menu', () => {
+{%- if cookiecutter.billing != "excluded" %}
+  // Billing on, whatever the build's default, so membership is among the links.
+  beforeAll(() => {
+    process.env.EXPO_PUBLIC_BILLING_ENABLED = 'true'
+  })
+  afterAll(() => {
+    delete process.env.EXPO_PUBLIC_BILLING_ENABLED
+  })
+{% endif %}
   it('opens exactly the page of each link pressed, in the order pressed', async () => {
     await fc.assert(
       fc.asyncProperty(fc.shuffledSubarray(LINKS, { minLength: 1 }), async (pages) => {

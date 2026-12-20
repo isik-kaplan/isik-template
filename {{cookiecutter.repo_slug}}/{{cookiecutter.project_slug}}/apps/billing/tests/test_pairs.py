@@ -1,0 +1,17 @@
+import pytest
+from django.core.exceptions import ImproperlyConfigured
+
+from apps.billing.pairs import pairs
+
+
+def test_each_pair_maps_its_key_to_its_value_around_any_spaces():
+    assert pairs("X", ["pro = pro", "app.monthly=monthly"]) == {"pro": "pro", "app.monthly": "monthly"}
+    assert pairs("X", []) == {}
+
+
+@pytest.mark.parametrize("value", ["pro", "=pro", "pro=", " = "])
+def test_a_value_that_isnt_a_pair_refuses_to_start_and_names_its_variable(value):
+    with pytest.raises(ImproperlyConfigured) as refused:
+        pairs("BILLING__ENTITLEMENTS", [value])
+
+    assert str(refused.value) == f"BILLING__ENTITLEMENTS is comma-separated key=value pairs; {value!r} isn't one"
