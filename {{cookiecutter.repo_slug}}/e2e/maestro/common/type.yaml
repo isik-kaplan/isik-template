@@ -1,5 +1,7 @@
 appId: {{ cookiecutter.app_id }}
 ---
+# The dialog takes the keys, so typing behind it hangs.
+- runFlow: launcher-stall.yaml
 # iOS can drop what is typed while its keyboard is still coming up, so type until the field holds all of it.
 - retry:
     maxRetries: 3

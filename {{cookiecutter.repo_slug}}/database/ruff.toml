@@ -1,0 +1,2 @@
+# The backend's width; its pyproject.toml is out of reach from here.
+line-length = 120

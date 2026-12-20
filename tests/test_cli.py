@@ -62,7 +62,15 @@ def test_without_the_mobile_app_there_is_no_mobile_command(cookies):
 
 
 def test_the_release_config_names_the_app_and_its_secrets(default):
-    config = json.loads((default.project_path / f"{default.context['project_slug']}-frontend" / "apps" / "mobile" / "release.config.json").read_text())
+    config = json.loads(
+        (
+            default.project_path
+            / f"{default.context['project_slug']}-frontend"
+            / "apps"
+            / "mobile"
+            / "release.config.json"
+        ).read_text()
+    )
     assert config["app"] == "."
     assert config["credentials"]["service"] == f"{default.context['repo_slug']}-release"
     assert f"{default.context['app_id']}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" in config["android"]["permissions"]

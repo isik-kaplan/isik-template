@@ -100,6 +100,7 @@ name: Signing up needs the address confirmed before the account can sign in
     env:
       FIELD: email-input
       TEXT: ${output.email}
+- runFlow: common/launcher-stall.yaml
 - tapOn:
     id: password-input
 - inputText: correct-horse-battery-staple

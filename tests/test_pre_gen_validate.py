@@ -345,7 +345,16 @@ def test_accepts_an_app_id_both_stores_take(app_id):
 
 @pytest.mark.parametrize(
     "app_id",
-    ["app", "com.example.", ".com.example", "com.my-app.mobile", "com.my_app.mobile", "com.3d.app", "Com.Example.App", ""],
+    [
+        "app",
+        "com.example.",
+        ".com.example",
+        "com.my-app.mobile",
+        "com.my_app.mobile",
+        "com.3d.app",
+        "Com.Example.App",
+        "",
+    ],
 )
 def test_rejects_an_app_id_a_store_would_refuse(app_id):
     message = (

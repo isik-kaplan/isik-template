@@ -9,12 +9,7 @@ appId: {{ cookiecutter.app_id }}
     # The first session check can wait on a busy backend well past half a minute.
     timeout: 90000
     optional: true
-# A loaded Android emulator's launcher can stall as the app starts, and its "isn't responding" dialog covers the app.
-- runFlow:
-    when:
-      visible: ".*isn't responding"
-    commands:
-      - tapOn: "Wait"
+- runFlow: launcher-stall.yaml
 - extendedWaitUntil:
     visible:
       id: login-form|home-heading
