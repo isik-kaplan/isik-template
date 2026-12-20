@@ -137,7 +137,8 @@ describe('the invitations admin', () => {
             grants_is_staff: false,
             grants_is_superuser: false,
             grants_permissions: [],
-            grants_groups: [],
+            // One with groups too: a short run can miss them.
+            grants_groups: status === 'accepted' ? ['00000000-0000-1000-8000-0000000000aa'] : [],
             issued_by_name: null,
             accepted_by: null,
           })),
@@ -381,16 +382,25 @@ describe('acting on invitations and links', () => {
     }
   )
 
-  test.prop([
-    fc.emailAddress(),
-    fc.boolean(),
-    fc.option(fc.constantFrom('2027-03-04', '2028-11-30'), { nil: null }),
-    fc.boolean(),
-    fc.boolean(),
-    fc.subarray([...NAMES]),
-    fc.boolean(),
-    fc.boolean(),
-  ])(
+  test.prop(
+    [
+      fc.emailAddress(),
+      fc.boolean(),
+      fc.option(fc.constantFrom('2027-03-04', '2028-11-30'), { nil: null }),
+      fc.boolean(),
+      fc.boolean(),
+      fc.subarray([...NAMES]),
+      fc.boolean(),
+      fc.boolean(),
+    ],
+    {
+      // With an expiry and without: a short run can draw only one.
+      examples: [
+        ['someone@example.test', false, '2027-03-04', false, false, [], false, true],
+        ['someone@example.test', false, null, false, false, [], false, true],
+      ],
+    }
+  )(
     'invites with exactly what was picked, and leaves for the list once sent',
     async (email, loose, expires, staff, superuser, picked, grouped, works) => {
       freshDom()
