@@ -160,7 +160,9 @@ the profile's Tokens tab.
   `COMPOSE_PROFILES` to match. On disk, back up the `media` volume; in the bundled Garage, the
   `storage_data` volume; with a provider, create the bucket yourself.
 - **Error reporting.** `{{ cookiecutter.config_prefix }}__SENTRY__DSN` (backend) and `NEXT_PUBLIC_SENTRY_DSN`
-  (browser, read at build time) switch Sentry on. Neither sets a cookie.
+  (browser, read at build time) switch Sentry on; GlitchTip, or anything else that speaks Sentry's protocol, works the
+  same. Neither sets a cookie.
+{%- if cookiecutter.include_mobile %} The mobile app's is `EXPO_PUBLIC_SENTRY_DSN`, read at build time.{% endif %}
 
 ## 7. Legal documents
 

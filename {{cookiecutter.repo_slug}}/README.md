@@ -247,6 +247,10 @@ The iOS Simulator shares this machine's own `/etc/hosts`, so the domain above wo
 physical device or the Android emulator doesn't - point at this machine's LAN IP instead (or
 `10.0.2.2` for the Android emulator specifically).
 
+Crashes and errors go to Sentry, or anything that speaks its protocol such as GlitchTip, when a build sets
+`EXPO_PUBLIC_SENTRY_DSN`; `EXPO_PUBLIC_SENTRY_TRACES_SAMPLE_RATE` mirrors
+`{{ cookiecutter.config_prefix }}__SENTRY__TRACES_SAMPLE_RATE`, so a trace is sampled with the backend's. Unset, nothing is sent.
+
 The native Google/Apple sign-in buttons show when `EXPO_PUBLIC_SOCIAL_LOGIN_PROVIDERS` (inlined at
 build time, like the two origins above) names `google` or `apple` - set it to the backend's own
 `{{ cookiecutter.config_prefix }}__SOCIAL_LOGIN__PROVIDERS`; `EXPO_PUBLIC_SOCIAL_LOGIN_ONLY` mirrors `..._SOCIAL_LOGIN__ONLY`

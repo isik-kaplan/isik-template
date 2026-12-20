@@ -6,6 +6,7 @@ import { legalUrl } from '@/lib/legalDocuments'
 import type { NameRequirement } from '@/lib/nameRequirement'
 import { type NameField, handleLogsIn, offeredNames, offeredValues } from '@/lib/names'
 import { phoneOf } from '@/lib/phone'
+import { sentryOptions } from '@/lib/sentry'
 import { UNREACHABLE_STATUS, answered } from '@/lib/session'
 import { tooManyRequestsMessage } from '@/lib/tooManyRequests'
 
@@ -122,6 +123,41 @@ describe('the origins', () => {
           process.env.EXPO_PUBLIC_API_ORIGIN = saved.api
         }
       })
+    )
+  })
+})
+
+describe('error reporting', () => {
+  it('is on exactly when a DSN is set, at its rate, tracing only to the API', () => {
+    fc.assert(
+      fc.property(
+        fc.option(fc.stringMatching(/^[a-z]{2,10}$/), { nil: undefined }),
+        fc.double({ min: 0, max: 1, noNaN: true }),
+        (key, rate) => {
+          const saved = {
+            dsn: process.env.EXPO_PUBLIC_SENTRY_DSN,
+            rate: process.env.EXPO_PUBLIC_SENTRY_TRACES_SAMPLE_RATE,
+          }
+          try {
+            if (key === undefined) delete process.env.EXPO_PUBLIC_SENTRY_DSN
+            else process.env.EXPO_PUBLIC_SENTRY_DSN = `https://${key}@errors.example.test/1`
+            process.env.EXPO_PUBLIC_SENTRY_TRACES_SAMPLE_RATE = String(rate)
+            const options = sentryOptions()
+            expect(options.enabled).toBe(key !== undefined)
+            expect(options.tracesSampleRate).toBe(rate)
+            expect(options.tracePropagationTargets).toEqual(key === undefined ? [] : [apiOrigin()])
+          } finally {
+            // Assigning undefined would store the string "undefined".
+            for (const [name, value] of [
+              ['EXPO_PUBLIC_SENTRY_DSN', saved.dsn],
+              ['EXPO_PUBLIC_SENTRY_TRACES_SAMPLE_RATE', saved.rate],
+            ] as const) {
+              if (value === undefined) delete process.env[name]
+              else process.env[name] = value
+            }
+          }
+        }
+      )
     )
   })
 })

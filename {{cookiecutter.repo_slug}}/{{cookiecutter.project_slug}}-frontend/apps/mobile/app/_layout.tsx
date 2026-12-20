@@ -2,8 +2,10 @@
 import { useAppearanceChoice } from '@/lib/appearance'
 import '@/lib/crypto'
 import '@/lib/i18n'
+import '@/lib/sentry'
 import { ThemeProvider, useTheme } from '@/theme'
 
+import * as Sentry from '@sentry/react-native'
 import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 
@@ -19,10 +21,13 @@ function Themed() {
   )
 }
 
-export default function RootLayout() {
+function RootLayout() {
   return (
     <ThemeProvider {...useAppearanceChoice()}>
       <Themed />
     </ThemeProvider>
   )
 }
+
+// Catches what a render throws, and times the app's start.
+export default Sentry.wrap(RootLayout)
