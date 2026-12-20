@@ -26,10 +26,10 @@ test("the footer's cookie line leads to the storage list, a tab beside the docum
   test.skip(documents.length === 0, 'the bake chose no documents')
 
   await page.goto('/auth/login')
-  await page.getByRole('contentinfo').getByRole('link', { name: 'Cookies and storage' }).click()
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Cookies and Storage' }).click()
 
   await expect(page).toHaveURL('/docs/storage')
-  await expect(page.getByRole('tab', { name: 'Cookies and storage' })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('tab', { name: 'Cookies and Storage' })).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByRole('rowheader', { name: 'sessionid' })).toBeVisible()
   await page.getByRole('tab', { name: documents[0].title }).click()
   await expect(page).toHaveURL(pathOf(documents[0].key))
@@ -41,7 +41,7 @@ test('with no documents there are no legal links, but the cookie line still lead
 
   await page.goto('/auth/login')
   await expect(page.getByRole('navigation', { name: 'Legal' })).toHaveCount(0)
-  await page.getByRole('contentinfo').getByRole('link', { name: 'Cookies and storage' }).click()
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Cookies and Storage' }).click()
   await expect(page).toHaveURL('/docs/storage')
   await expect(page.getByRole('rowheader', { name: 'sessionid' })).toBeVisible()
   expect((await page.goto('/docs/legal'))?.status()).toBe(404)

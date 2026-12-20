@@ -9,11 +9,11 @@ describe('StoragePage', () => {
   it('lists what the site stores under its own heading', async () => {
     render(await StoragePage())
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Cookies and storage' })).toBeTruthy()
-    expect(screen.getByRole('region', { name: 'Cookies and storage' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1, name: 'Cookies and Storage' })).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Cookies and Storage' })).toBeTruthy()
   })
 
   it('is titled for the browser tab', async () => {
-    expect(await generateMetadata()).toEqual({ title: 'Cookies and storage' })
+    expect(await generateMetadata()).toEqual({ title: 'Cookies and Storage' })
   })
 })

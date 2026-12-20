@@ -60,7 +60,7 @@ describe('RootLayout', () => {
 {%- if cookiecutter.legal_documents != "excluded" %}
     expect(screen.getByRole('link', { name: 'Privacy Policy' })).toBeTruthy()
 {%- else %}
-    expect(screen.getByRole('link', { name: 'Cookies and storage' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Cookies and Storage' })).toBeTruthy()
 {%- endif %}
     expect(screen.getByText('content').compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })

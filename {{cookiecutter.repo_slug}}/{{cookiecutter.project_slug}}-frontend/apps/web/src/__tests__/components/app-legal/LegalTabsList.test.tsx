@@ -20,7 +20,7 @@ describe('LegalTabsList', () => {
     render(<LegalTabsList documents={DOCUMENTS} />)
 
     const tabs = screen.getAllByRole('tab').map((tab) => tab.textContent)
-    expect(tabs).toEqual(['Terms of Service', 'Privacy Policy', 'Cookies and storage'])
+    expect(tabs).toEqual(['Terms of Service', 'Privacy Policy', 'Cookies and Storage'])
     expect(screen.getByRole('tablist', { name: 'Legal documents' })).toBeTruthy()
   })
 
@@ -53,7 +53,7 @@ describe('LegalTabsList', () => {
     pathname = '/docs/storage'
     render(<LegalTabsList documents={DOCUMENTS} />)
 
-    expect(screen.getByRole('tab', { name: 'Cookies and storage' }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('tab', { name: 'Cookies and Storage' }).getAttribute('aria-selected')).toBe('true')
     expect(screen.getByRole('tab', { name: 'Privacy Policy' }).getAttribute('aria-selected')).toBe('false')
   })
 
@@ -61,7 +61,7 @@ describe('LegalTabsList', () => {
     const user = userEvent.setup()
     render(<LegalTabsList documents={DOCUMENTS} />)
 
-    await user.click(screen.getByRole('tab', { name: 'Cookies and storage' }))
+    await user.click(screen.getByRole('tab', { name: 'Cookies and Storage' }))
 
     expect(push).toHaveBeenCalledWith('/docs/storage')
   })

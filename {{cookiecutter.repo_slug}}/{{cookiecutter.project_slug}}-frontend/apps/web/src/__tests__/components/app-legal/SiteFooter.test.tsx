@@ -22,7 +22,7 @@ describe('SiteFooter', () => {
     expect(screen.getByRole('contentinfo').textContent).toContain(
       'This site uses only the cookies and storage it needs to sign you in and remember your choices. Cookies'
     )
-    expect(screen.getByRole('link', { name: 'Cookies and storage' }).getAttribute('href')).toBe('/docs/storage')
+    expect(screen.getByRole('link', { name: 'Cookies and Storage' }).getAttribute('href')).toBe('/docs/storage')
   })
 {%- else %}
   it('links every legal document from a labelled navigation list', () => {
@@ -42,7 +42,7 @@ describe('SiteFooter', () => {
     expect(screen.getByRole('contentinfo').textContent).toContain(
       'This site uses only the cookies and storage it needs to sign you in and remember your choices. Cookies'
     )
-    expect(screen.getByRole('link', { name: 'Cookies and storage' }).getAttribute('href')).toBe('/docs/storage')
+    expect(screen.getByRole('link', { name: 'Cookies and Storage' }).getAttribute('href')).toBe('/docs/storage')
   })
 {%- endif %}
 
@@ -70,7 +70,7 @@ describe('SiteFooter', () => {
     render(<SiteFooter documents={[]} />)
 
     expect(screen.queryByRole('navigation')).toBeNull()
-    expect(screen.getByRole('link', { name: 'Cookies and storage' }).getAttribute('href')).toBe('/docs/storage')
+    expect(screen.getByRole('link', { name: 'Cookies and Storage' }).getAttribute('href')).toBe('/docs/storage')
   })
 
 {%- endif %}

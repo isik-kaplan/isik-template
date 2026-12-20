@@ -9,7 +9,7 @@ describe('StorageDisclosure', () => {
   it('is a section named by its heading', () => {
     render(<StorageDisclosure />)
 
-    expect(screen.getByRole('region', { name: 'Cookies and storage' })).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Cookies and Storage' })).toBeTruthy()
     expect(screen.getByText(/None of it is used for analytics or advertising/)).toBeTruthy()
   })
 
