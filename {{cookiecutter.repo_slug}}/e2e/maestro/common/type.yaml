@@ -1,4 +1,4 @@
-appId: {{ cookiecutter.domain.split(".") | reverse | join(".") }}.mobile
+appId: {{ cookiecutter.app_id }}
 ---
 # iOS can drop what is typed while its keyboard is still coming up, so type until the field holds all of it.
 - retry:

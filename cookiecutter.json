@@ -7,6 +7,7 @@
   "author_name": "",
   "author_email": "",
   "domain": "",
+  "app_id": "{{ cookiecutter.domain.strip().lower().split('.') | reverse | join('.') | replace('-', '') }}.mobile",
   "icon": "",
   "tls_termination": ["external", "self"],
   "languages": "en",
@@ -49,6 +50,7 @@
   ],
   "_extensions": ["cookiecutter.extensions.TimeExtension"],
   "__prompts__": {
+    "app_id": "Mobile app ID: the iOS bundle ID and Android package, reverse-DNS such as company.brand.product (permanent once published)",
     "icon": "Absolute path to a square PNG icon, 512px or larger (empty for a placeholder)",
     "social_login": {
       "__prompt__": "Sign-in through providers such as Google, GitHub or an OpenID Connect issuer (SOCIAL_LOGIN__ENABLED; changeable later)",

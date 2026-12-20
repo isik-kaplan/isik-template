@@ -1,4 +1,4 @@
-appId: {{ cookiecutter.domain.split(".") | reverse | join(".") }}.mobile
+appId: {{ cookiecutter.app_id }}
 ---
 # iOS keeps the keychain through clearState, so a session an earlier flow left behind is logged out here.
 - launchApp:

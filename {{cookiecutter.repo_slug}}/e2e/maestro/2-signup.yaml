@@ -1,4 +1,4 @@
-appId: {{ cookiecutter.domain.split(".") | reverse | join(".") }}.mobile
+appId: {{ cookiecutter.app_id }}
 name: Signing up needs the address confirmed before the account can sign in
 ---
 - runFlow: common/start.yaml

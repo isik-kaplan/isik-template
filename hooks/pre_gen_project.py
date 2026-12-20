@@ -25,6 +25,7 @@ try:
         author_name={{ cookiecutter.author_name|tojson }},
         author_email={{ cookiecutter.author_email|tojson }},
         domain={{ cookiecutter.domain|tojson }},
+        app_id={{ cookiecutter.app_id|tojson }},
         languages={{ cookiecutter.languages|tojson }},
         icon={{ cookiecutter.icon|tojson }},
         social_login={{ cookiecutter.social_login|tojson }},

@@ -1,3 +1,4 @@
+import re
 import struct
 
 import pytest
@@ -8,6 +9,7 @@ from hooks._validate import (
     attachments_note,
     parse_requested_languages,
     validate_answers,
+    validate_app_id,
     validate_domain,
     validate_free_text,
     validate_icon,
@@ -334,3 +336,26 @@ def test_a_raised_attachments_answer_says_what_it_became_and_why():
         "attachments set to 'on' rather than 'excluded': legal documents (terms) are in this project, and their text "
         "shows uploaded images."
     )
+
+
+@pytest.mark.parametrize("app_id", ["com.example.app", "app.vendoq.sbs.dendera", "io.x2.y3"])
+def test_accepts_an_app_id_both_stores_take(app_id):
+    validate_app_id(app_id)
+
+
+@pytest.mark.parametrize(
+    "app_id",
+    ["app", "com.example.", ".com.example", "com.my-app.mobile", "com.my_app.mobile", "com.3d.app", "Com.Example.App", ""],
+)
+def test_rejects_an_app_id_a_store_would_refuse(app_id):
+    message = (
+        f"'app_id' ({app_id!r}) must be two or more dot-separated parts of lowercase letters and digits, each "
+        "starting with a letter, e.g. com.example.app: the one form both the App Store and Play accept."
+    )
+    with pytest.raises(AnswersInvalid, match=f"^{re.escape(message)}$"):
+        validate_app_id(app_id)
+
+
+def test_validate_answers_checks_the_app_id_too():
+    with pytest.raises(AnswersInvalid, match="'app_id'"):
+        validate_answers(**valid_answers(app_id="com.my-app.mobile"))

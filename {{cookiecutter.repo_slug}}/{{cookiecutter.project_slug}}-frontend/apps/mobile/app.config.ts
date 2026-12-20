@@ -17,12 +17,19 @@ const config: ExpoConfig = {
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
   ios: {
-    // Reverse-DNS: {{ cookiecutter.domain }} becomes {{ cookiecutter.domain.split('.') | reverse | join('.') }}.
-    bundleIdentifier: '{{ cookiecutter.domain.split(".") | reverse | join(".") }}.mobile',
+    // The cookiecutter app_id answer: permanent once the app is in a store.
+    bundleIdentifier: '{{ cookiecutter.app_id }}',
+    // Raise it, and android.versionCode, for every store upload: a store refuses a number it already has.
+    buildNumber: '1',
     supportsTablet: true,
+    infoPlist: {
+      // HTTPS only, which is exempt: without this, every upload stops on Apple's export-compliance question.
+      ITSAppUsesNonExemptEncryption: false,
+    },
   },
   android: {
-    package: '{{ cookiecutter.domain.split(".") | reverse | join(".") }}.mobile',
+    package: '{{ cookiecutter.app_id }}',
+    versionCode: 1,
     // Firebase's google-services.json, which an Android build needs for a push token.
     googleServicesFile: process.env.GOOGLE_SERVICES_FILE,
   },

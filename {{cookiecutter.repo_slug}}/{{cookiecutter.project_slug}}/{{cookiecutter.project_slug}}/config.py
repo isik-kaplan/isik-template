@@ -196,7 +196,7 @@ CONFIG = config(
                 "TEAM_ID": string(missing_default=""),
                 "KEY_ID": string(missing_default=""),
                 "KEY": string(missing_default=""),
-                "TOPIC": string(missing_default={{ (cookiecutter.domain.split(".") | reverse | join(".") ~ ".mobile") | tojson }}),
+                "TOPIC": string(missing_default={{ cookiecutter.app_id|tojson }}),
             },
             "FCM": {
                 "CREDENTIALS": string(missing_default=""),

@@ -40,6 +40,28 @@ def test_include_mobile_controls_whether_apps_mobile_exists(cookies):
     assert not no_mobile_dir.exists()
 
 
+def test_the_app_id_defaults_to_the_reversed_domain_in_a_form_both_stores_take(cookies):
+    result = cookies.bake(extra_context={**load_context("default"), "domain": "my-app.test"})
+    assert result.exit_code == 0
+    app_config = (result.project_path / f"{result.context['project_slug']}-frontend/apps/mobile/app.config.ts").read_text()
+    assert "bundleIdentifier: 'test.myapp.mobile'" in app_config
+    assert "package: 'test.myapp.mobile'" in app_config
+    assert "ITSAppUsesNonExemptEncryption: false" in app_config
+
+
+def test_an_app_id_answer_names_the_app_everywhere(cookies):
+    result = cookies.bake(extra_context={**load_context("default"), "app_id": "app.vendoq.sbs.dendera"})
+    assert result.exit_code == 0
+    named = [
+        path.relative_to(result.project_path).as_posix()
+        for path in result.project_path.rglob("*")
+        if path.is_file() and "app.vendoq.sbs.dendera" in path.read_text(errors="ignore")
+    ]
+    assert any(path.endswith("app.config.ts") for path in named)
+    assert any(path.endswith("config.py") for path in named)
+    assert any("maestro" in path for path in named)
+
+
 def test_repo_slug_derived_from_project_name(cookies):
     result = cookies.bake(extra_context={**load_context("default"), "project_name": "My Cool App"})
     assert result.exit_code == 0

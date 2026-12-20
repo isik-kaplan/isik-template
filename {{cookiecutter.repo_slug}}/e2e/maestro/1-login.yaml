@@ -1,4 +1,4 @@
-appId: {{ cookiecutter.domain.split(".") | reverse | join(".") }}.mobile
+appId: {{ cookiecutter.app_id }}
 name: A wrong password is refused, the right one signs in, and logging out signs out
 ---
 - runFlow: common/start.yaml

@@ -1,4 +1,4 @@
-appId: {{ cookiecutter.domain.split(".") | reverse | join(".") }}.mobile
+appId: {{ cookiecutter.app_id }}
 ---
 # iOS may still offer to save the password once its form leaves the screen, over whatever comes next.
 - runFlow:

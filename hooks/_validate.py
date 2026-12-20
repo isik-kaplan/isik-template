@@ -23,6 +23,8 @@ FORBIDDEN_CHARACTERS = {
 }
 
 DOMAIN_PATTERN = r"[a-z0-9.-]+"
+# What both stores accept: iOS bans underscores, Android a part that starts with a digit or holds a hyphen.
+APP_ID_PATTERN = r"[a-z][a-z0-9]*(\.[a-z][a-z0-9]*)+"
 
 # django.conf.locale.LANG_INFO keys (Django 5.2), mirrored because the hook runs without Django.
 KNOWN_LANGUAGES = {
@@ -175,6 +177,14 @@ def validate_domain(domain: str) -> None:
         raise AnswersInvalid(f"'domain' ({domain!r}) can only contain letters, digits, '.' and '-'.")
 
 
+def validate_app_id(app_id: str) -> None:
+    if not re.fullmatch(APP_ID_PATTERN, app_id):
+        raise AnswersInvalid(
+            f"'app_id' ({app_id!r}) must be two or more dot-separated parts of lowercase letters and digits, each "
+            "starting with a letter, e.g. com.example.app: the one form both the App Store and Play accept."
+        )
+
+
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 # Expo and the web manifest scale down from it; 512 is the largest size the manifest asks for.
 MINIMUM_ICON_SIZE = 512
@@ -252,6 +262,7 @@ def validate_answers(
     author_name: str,
     author_email: str,
     domain: str,
+    app_id: str = "com.example.app",
     languages: str = "en",
     icon: str = "",
     social_login: str = "on",
@@ -270,6 +281,7 @@ def validate_answers(
     validate_slugs(project_slug=project_slug, repo_slug=repo_slug)
     validate_free_text(project_name=project_name, description=description, author_email=author_email)
     validate_domain(domain)
+    validate_app_id(app_id)
     validate_requested_languages(parse_requested_languages(languages))
     validate_icon(icon)
     validate_social_login(social_login, social_login_only)
