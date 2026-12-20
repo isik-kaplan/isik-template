@@ -48,6 +48,14 @@ last step) - see `.env.example`'s own header comment before changing anything in
 local development to a real deployment, which generates strong secrets and prompts for real
 domain/SMTP/OAuth/Sentry config instead of leaving `.env.example`'s dev defaults in place.
 
+## The command line
+
+`bin/{{ cookiecutter.repo_slug }}` runs the stack, the backend and the frontend from one name:
+`bin/{{ cookiecutter.repo_slug }} up`, `bin/{{ cookiecutter.repo_slug }} migrate`, `bin/{{ cookiecutter.repo_slug }} test web`,
+`bin/{{ cookiecutter.repo_slug }} restore --to "2026-12-20 14:05:00+00"`. `bin/{{ cookiecutter.repo_slug }} help` lists every command;
+any other word is a management command, run in the backend container. `bin/{{ cookiecutter.repo_slug }} setup` offers
+to link it into `~/.local/bin`, after which it is just `{{ cookiecutter.repo_slug }}`.
+
 ## Background jobs
 
 Tasks are Celery tasks over RabbitMQ (`broker`), run by `worker`; `scheduler` runs Celery beat

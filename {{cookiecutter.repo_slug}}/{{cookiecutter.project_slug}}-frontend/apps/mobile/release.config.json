@@ -1,0 +1,26 @@
+{
+  "app": ".",
+  "ios": {
+    "teamId": "",
+    "scheme": "{{ cookiecutter.project_slug }}",
+    "profileName": "{{ cookiecutter.project_name }} App Store",
+    "appStoreId": "",
+    "testflightGroup": "Internal"
+  },
+  "android": {
+    "track": "internal",
+    "releaseStatus": "draft",
+    "permissions": [
+      "android.permission.INTERNET",
+      "android.permission.ACCESS_NETWORK_STATE",
+      "android.permission.POST_NOTIFICATIONS",
+      "android.permission.VIBRATE",
+      "android.permission.RECEIVE_BOOT_COMPLETED",
+      "android.permission.WAKE_LOCK",
+      "com.google.android.c2dm.permission.RECEIVE",
+      "{{ cookiecutter.app_id }}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+    ]
+  },
+  "env": ["EXPO_PUBLIC_API_ORIGIN", "EXPO_PUBLIC_AUTH_ORIGIN"],
+  "credentials": { "service": "{{ cookiecutter.repo_slug }}-release" }
+}

@@ -1,0 +1,184 @@
+#!/usr/bin/env bash
+# {{ cookiecutter.project_name }}'s command line: one name for the stack (docker compose), the backend (manage.py,
+# in its container) and the frontend (npm). `{{ cookiecutter.repo_slug }} help` lists it all; DRY_RUN=1 prints each
+# command instead of running it.
+set -euo pipefail
+
+NAME="{{ cookiecutter.repo_slug }}"
+# Through the ~/.local/bin link setup makes, too.
+ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+FRONTEND="$ROOT/{{ cookiecutter.project_slug }}-frontend"
+
+run() {
+  if [ -n "${DRY_RUN:-}" ]; then
+    printf '%q ' "$@"
+    echo
+  else
+    "$@"
+  fi
+}
+
+in_dir() {
+  local dir="$1"
+  shift
+  if [ -n "${DRY_RUN:-}" ]; then
+    printf 'cd %q && ' "$dir"
+  fi
+  (cd "$dir" && run "$@")
+}
+
+compose() {
+  in_dir "$ROOT" docker compose "$@"
+}
+
+# -T without a terminal, so a pipe or CI can drive it.
+tty_flag() {
+  [ -t 0 ] && [ -t 1 ] || echo "-T"
+}
+
+manage() {
+  # shellcheck disable=SC2046
+  compose exec $(tty_flag) backend python manage.py "$@"
+}
+
+read_env() {
+  # Not sourced: .env is not a shell script.
+  sed -n "s/^$1=//p" "$ROOT/.env" 2>/dev/null | tail -n 1 | tr -d '"'
+}
+
+confirm() {
+  [ -n "${DRY_RUN:-}" ] && return 0
+  local reply
+  read -r -p "$1 [y/N] " reply
+  [ "$reply" = y ] || [ "$reply" = Y ] || { echo "Left as it was."; exit 1; }
+}
+
+usage() {
+  cat <<EOF
+Usage: $NAME <command> [args]
+
+The stack
+  setup                       write .env, for local development or a deployment; offers to put $NAME on PATH
+  up [service...]             start the stack (docker compose up -d)
+  down                        stop it; data stays in its volumes
+  logs [service...]           follow the logs
+  status                      every container and its health
+  dev-tls                     local https for the dev stack
+
+The backend
+  manage <command> [args]     any Django management command, in the backend container
+  shell | migrate | superuser shell, migrate, createsuperuser
+  db shell                    psql on the database
+  backup now [--full]         a backup into every repo, now
+  backup list                 the backups, and what can be restored
+  restore [--to TIME] [--from local|remote]
+                              the database back to its latest backed-up state, or TIME's ("2026-12-20 14:05:00+00")
+
+The frontend
+  web dev                     the web app's dev server
+{%- if cookiecutter.include_mobile %}
+  mobile ios | android        the mobile app on a simulator or emulator
+  publish ios | android [--until build|upload|done] [--dry-run]
+                              sign, build and upload the app: TestFlight, or the Play track (release.config.json)
+{%- endif %}
+
+Tests, as CI runs them
+  test backend | web{% if cookiecutter.include_mobile %} | mobile{% endif %} | e2e
+  lint
+
+Anything else is a management command: \`$NAME <command>\` is \`$NAME manage <command>\`.
+EOF
+}
+
+command="${1:-help}"
+shift || true
+
+case "$command" in
+  help | -h | --help) usage ;;
+
+  setup)
+    run "$ROOT/scripts/setup.sh"
+    if [ -t 0 ] && [ ! -e "$HOME/.local/bin/$NAME" ]; then
+      read -r -p "Link $NAME into ~/.local/bin, so it runs from anywhere? [y/N] " link
+      if [ "$link" = y ] || [ "$link" = Y ]; then
+        mkdir -p "$HOME/.local/bin"
+        ln -s "$ROOT/bin/$NAME" "$HOME/.local/bin/$NAME"
+        echo "Linked. If $NAME isn't found, add ~/.local/bin to PATH."
+      fi
+    fi
+    ;;
+  up) compose up -d "$@" ;;
+  down) compose down "$@" ;;
+  logs) compose logs -f "$@" ;;
+  status) compose ps --all ;;
+  dev-tls) run "$ROOT/scripts/dev-tls.sh" "$@" ;;
+
+  manage) manage "$@" ;;
+  shell) manage shell "$@" ;;
+  migrate) manage migrate "$@" ;;
+  superuser) manage createsuperuser "$@" ;;
+  db)
+    [ "${1:-}" = shell ] || { echo "Usage: $NAME db shell" >&2; exit 2; }
+    # shellcheck disable=SC2046,SC2016
+    compose exec $(tty_flag) database sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+    ;;
+  backup)
+    case "${1:-}" in
+      now | list) compose exec -T backup backup "$@" ;;
+      *) echo "Usage: $NAME backup now [--full] | list" >&2; exit 2 ;;
+    esac
+    ;;
+  restore)
+    confirm "Replace the database with the backup? The app stops meanwhile, and anything newer than it is lost."
+    # Whatever writes to the database stops with it, and comes back once it's restored.
+    services=$(cd "$ROOT" && docker compose config --services | grep -xE 'backend|worker|scheduler|backup' || true)
+    # shellcheck disable=SC2086
+    compose stop $services database
+    compose run --rm --no-deps backup backup restore "$@"
+    compose up -d
+    ;;
+
+  web)
+    [ "${1:-}" = dev ] || { echo "Usage: $NAME web dev" >&2; exit 2; }
+    in_dir "$FRONTEND" npm run dev
+    ;;
+{%- if cookiecutter.include_mobile %}
+  mobile)
+    case "${1:-}" in
+      ios | android)
+        domain="$(read_env {{ cookiecutter.config_prefix }}__DOMAIN)"
+        # The dev stack's own origins, unless already set: see README.md for a device or the Android emulator.
+        export EXPO_PUBLIC_API_ORIGIN="${EXPO_PUBLIC_API_ORIGIN:-http://api.$domain}"
+        export EXPO_PUBLIC_AUTH_ORIGIN="${EXPO_PUBLIC_AUTH_ORIGIN:-http://auth.$domain}"
+        in_dir "$FRONTEND/apps/mobile" npm run "$1"
+        ;;
+      *) echo "Usage: $NAME mobile ios | android" >&2; exit 2 ;;
+    esac
+    ;;
+  publish)
+    case "${1:-}" in
+      # @isikk/core's isikk-release: release.config.json says what, the Keychain or env holds the secrets.
+      ios | android) in_dir "$FRONTEND/apps/mobile" npx isikk-release "$@" --config release.config.json ;;
+      *) echo "Usage: $NAME publish ios | android [--until build|upload|done] [--dry-run] [--credentials keychain|env]" >&2; exit 2 ;;
+    esac
+    ;;
+{%- endif %}
+
+  test)
+    case "${1:-}" in
+      backend) compose run --rm backend python -m pytest "${@:2}" ;;
+      web) in_dir "$FRONTEND/apps/web" npm test ;;
+{%- if cookiecutter.include_mobile %}
+      mobile) in_dir "$FRONTEND/apps/mobile" npm test ;;
+{%- endif %}
+      e2e)
+        in_dir "$ROOT/e2e" docker compose up -d --build --wait
+        in_dir "$ROOT/e2e" docker compose run --build --rm playwright npx playwright test "${@:2}"
+        ;;
+      *) echo "Usage: $NAME test backend | web{% if cookiecutter.include_mobile %} | mobile{% endif %} | e2e" >&2; exit 2 ;;
+    esac
+    ;;
+  lint) in_dir "$FRONTEND" npm run lint ;;
+
+  *) manage "$command" "$@" ;;
+esac

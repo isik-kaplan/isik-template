@@ -244,4 +244,20 @@ Google and Apple sign-in credentials it needs.
 For push, create an APNs key (Apple Developer, Keys) and a Firebase project with a service account, and set
 `{{ cookiecutter.config_prefix }}__PUSH__*` as `.env.example` describes. Without them the app runs and the
 inbox works; nothing is pushed.
+
+`bin/{{ cookiecutter.repo_slug }} publish ios` and `... publish android` build, sign and upload a release, to TestFlight and
+to the Play track, with no build service (`@isikk/core`'s `isikk-release`). Once per app:
+
+- Fill in `{{ cookiecutter.project_slug }}-frontend/apps/mobile/release.config.json`: the Apple team ID, the App Store Connect app's
+  ID and its App Store provisioning profile's name. `android.permissions` is every permission the bundle may ask for;
+  a library that adds one fails the release until it's listed there or removed.
+- Store the secrets in the Keychain, as generic passwords named `{{ cookiecutter.repo_slug }}-release.<item>`, or in the
+  environment as `{{ cookiecutter.repo_slug | upper | replace("-", "_") }}_RELEASE_<ITEM>`: `asc-api-key` (an App Store
+  Connect API key as JSON: `issuer_id`, `key_id`, `private_key`), `ios-dist-key` and `ios-dist-cert` (the distribution
+  key and certificate, PEM), `play-service-account` (its JSON key), `android-upload-keystore` (base64),
+  `android-upload-password` and `android-upload-alias`.
+- Raise `ios.buildNumber` and `android.versionCode` in `app.config.ts` for every upload.
+
+`--until build` stops at a signed, checked `.ipa` or `.aab` and sends nothing; `--dry-run` checks the configuration
+and credentials and builds nothing.
 {%- endif %}
