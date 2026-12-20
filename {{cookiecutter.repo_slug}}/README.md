@@ -31,7 +31,7 @@ docker compose up -d
 Split rather than `up -d --build` in one shot: `worker`/`scheduler` share `backend`'s image tag
 with no `build:` of their own, and starting them before that build finishes tagging the image can
 race compose into trying to pull it instead of using what was just built.
-{%- set services = ["database"] %}{% set _ = services.append("broker") %}
+{%- set services = ["database", "backup"] %}{% set _ = services.append("broker") %}
 {%- if cookiecutter.storage != "disk" %}{% set _ = services.append("storage") %}{% endif %}
 {%- set _ = services.append("backend") %}{% set _ = services.append("worker") %}{% set _ = services.append("scheduler") %}
 
@@ -55,6 +55,23 @@ on isik's scheduler, from the tasks declared in `apps/scheduling/declarations.py
 admin's Scheduled tasks. Every task takes
 `base=OnCommitTask`, so it is dispatched once the transaction that asked for it commits, and its
 history rows name whoever caused it.
+
+## Backups
+
+pgBackRest backs the database up into this host's `backups` volume, and into a remote too when
+`{{ cookiecutter.config_prefix }}__BACKUP__REMOTE__TYPE` names one: s3 (any S3-compatible), sftp, gcs or azure, encrypted
+with `{{ cookiecutter.config_prefix }}__BACKUP__REMOTE__PASSPHRASE`. The `backup` container takes a full backup weekly and a
+differential daily, and Postgres ships every change as it writes it (at least every
+`{{ cookiecutter.config_prefix }}__BACKUP__ARCHIVE_INTERVAL`, 60s by default), so any moment in the last
+`{{ cookiecutter.config_prefix }}__BACKUP__RETENTION_DAYS` (14) can be restored. They're on wherever `DEBUG` is off;
+`{{ cookiecutter.config_prefix }}__BACKUP__ENABLED` says otherwise. `backup`'s healthcheck fails when Postgres can't ship
+its changes or a repo has no backup from the last 26 hours.
+
+- `bin/{{ cookiecutter.repo_slug }} backup list`: what each repo holds, and the earliest moment it can restore.
+- `bin/{{ cookiecutter.repo_slug }} backup now [--full]`: one now, before a risky migration say.
+- `bin/{{ cookiecutter.repo_slug }} restore [--to TIME] [--from remote]`: stops whatever writes to the database, restores
+  the latest state (or TIME's, e.g. `"2026-12-20 14:05:00+00"`) from this host (or the remote), and starts it all
+  again. The remote is the one to use when this host is gone: on a new host, the same `.env` reaches it.
 
 ## Object storage
 

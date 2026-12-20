@@ -222,6 +222,36 @@ case "$storage" in
     ;;
 esac
 
+
+echo
+echo "Backups: always to this host's backups volume. A remote keeps a second, encrypted copy off this host:"
+echo "s3 (AWS, Cloudflare R2, Hetzner, ...), sftp, gcs or azure - or none."
+backup_remote="$(ask "Backup remote" "none")"
+case "$backup_remote" in
+  none) echo "Backups stay on this host only: losing the host loses them." ;;
+  s3)
+    set_var "${PREFIX}__BACKUP__REMOTE__TYPE" "s3"
+    set_var "${PREFIX}__BACKUP__REMOTE__S3_ENDPOINT" "$(ask "S3 endpoint host (e.g. s3.us-east-1.amazonaws.com)" "")"
+    set_var "${PREFIX}__BACKUP__REMOTE__S3_BUCKET" "$(ask "Bucket (create it yourself)" "{{ cookiecutter.repo_slug }}-backups")"
+    set_var "${PREFIX}__BACKUP__REMOTE__S3_REGION" "$(ask "Region" "us-east-1")"
+    set_var "${PREFIX}__BACKUP__REMOTE__S3_URI_STYLE" "$(ask "Addressing style, path or host (AWS: host)" "path")"
+    set_var "${PREFIX}__BACKUP__REMOTE__S3_KEY" "$(ask "Access key ID" "")"
+    set_var "${PREFIX}__BACKUP__REMOTE__S3_KEY_SECRET" "$(ask_secret "Secret access key")"
+    ;;
+  sftp|gcs|azure)
+    set_var "${PREFIX}__BACKUP__REMOTE__TYPE" "$backup_remote"
+    echo "Fill in ${PREFIX}__BACKUP__REMOTE__$(echo "$backup_remote" | tr '[:lower:]' '[:upper:]')_* in $ENV_FILE yourself: .env.example lists them."
+    ;;
+  *)
+    echo "The backup remote is none, s3, sftp, gcs or azure, not $backup_remote." >&2
+    exit 1
+    ;;
+esac
+if [ "$backup_remote" != none ]; then
+  backup_passphrase="$(openssl rand -base64 48 | tr -d '\n')"
+  set_var "${PREFIX}__BACKUP__REMOTE__PASSPHRASE" "$backup_passphrase"
+fi
+
 {%- if cookiecutter.social_login != "excluded" %}
 echo
 {%- if cookiecutter.social_login_only %}
@@ -276,6 +306,9 @@ frontend_sentry_dsn="$(ask "Frontend (browser) Sentry DSN" "")"
 echo
 echo "Wrote $ENV_FILE for a real deployment."
 echo "Superuser: $superuser_email / $superuser_password - save this, it's only shown once."
+if [ "$backup_remote" != none ]; then
+  echo "Backup passphrase: $backup_passphrase - save it off this host: the remote backups can't be read without it."
+fi
 echo
 if [ "$tls" = self ]; then
   echo "Point $domain, api.$domain, admin.$domain, and auth.$domain's DNS at this host's public IP"

@@ -159,6 +159,9 @@ the profile's Tokens tab.
 - **Object storage.** `setup.sh` asks where uploads go and sets `{{ cookiecutter.config_prefix }}__STORAGE__*` and
   `COMPOSE_PROFILES` to match. On disk, back up the `media` volume; in the bundled Garage, the
   `storage_data` volume; with a provider, create the bucket yourself.
+- **Backups.** On from the first boot with `DEBUG` off, into this host's `backups` volume. `setup.sh` asks
+  for a remote, which keeps a copy if the host is lost, and generates its passphrase: keep that passphrase
+  somewhere besides this host, since the remote copy can't be read without it. See README.md's "Backups".
 - **Error reporting.** `{{ cookiecutter.config_prefix }}__SENTRY__DSN` (backend) and `NEXT_PUBLIC_SENTRY_DSN`
   (browser, read at build time) switch Sentry on; GlitchTip, or anything else that speaks Sentry's protocol, works the
   same. Neither sets a cookie.

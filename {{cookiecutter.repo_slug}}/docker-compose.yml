@@ -1,3 +1,33 @@
+# What the database and its `backup` container both read: Postgres ships its WAL through the same pgBackRest.
+x-backup-environment: &backup-environment
+  POSTGRES_DB: {{ '${' + cookiecutter.config_prefix + '__DB__NAME}' }}
+  POSTGRES_USER: {{ '${' + cookiecutter.config_prefix + '__DB__USER}' }}
+  DEBUG: {{ '${' + cookiecutter.config_prefix + '__DEBUG:-false}' }}
+  BACKUP_ENABLED: {{ '${' + cookiecutter.config_prefix + '__BACKUP__ENABLED:-}' }}
+  BACKUP_RETENTION_DAYS: {{ '${' + cookiecutter.config_prefix + '__BACKUP__RETENTION_DAYS:-14}' }}
+  BACKUP_REMOTE_TYPE: {{ '${' + cookiecutter.config_prefix + '__BACKUP__REMOTE__TYPE:-}' }}
+  BACKUP_REMOTE_PATH: {{ '${' + cookiecutter.config_prefix + '__BACKUP__REMOTE__PATH:-}' }}
+  BACKUP_REMOTE_PASSPHRASE: {{ '${' + cookiecutter.config_prefix + '__BACKUP__REMOTE__PASSPHRASE:-}' }}
+  BACKUP_REMOTE_SFTP_PRIVATE_KEY: {{ '${' + cookiecutter.config_prefix + '__BACKUP__REMOTE__SFTP_PRIVATE_KEY:-}' }}
+  BACKUP_REMOTE_GCS_KEY: {{ '${' + cookiecutter.config_prefix + '__BACKUP__REMOTE__GCS_KEY:-}' }}
+  # pgBackRest's repo2-* options, by name: add a line here for one not listed.
+  BACKUP_REMOTE_OPTION_S3_BUCKET: {{ '${' + cookiecutter.config_prefix + '__BACKUP__REMOTE__S3_BUCKET:-}' }}
+  BACKUP_REMOTE_OPTION_S3_ENDPOINT: {{ '${' + cookiecutter.config_prefix + '__BACKUP__REMOTE__S3_ENDPOINT:-}' }}
+  BACKUP_REMOTE_OPTION_S3_REGION: {{ '${' + cookiecutter.config_prefix + '__BACKUP__REMOTE__S3_REGION:-}' }}
+  BACKUP_REMOTE_OPTION_S3_KEY: {{ '${' + cookiecutter.config_prefix + '__BACKUP__REMOTE__S3_KEY:-}' }}
+  BACKUP_REMOTE_OPTION_S3_KEY_SECRET: {{ '${' + cookiecutter.config_prefix + '__BACKUP__REMOTE__S3_KEY_SECRET:-}' }}
+  BACKUP_REMOTE_OPTION_S3_URI_STYLE: {{ '${' + cookiecutter.config_prefix + '__BACKUP__REMOTE__S3_URI_STYLE:-}' }}
+  BACKUP_REMOTE_OPTION_SFTP_HOST: {{ '${' + cookiecutter.config_prefix + '__BACKUP__REMOTE__SFTP_HOST:-}' }}
+  BACKUP_REMOTE_OPTION_SFTP_HOST_PORT: {{ '${' + cookiecutter.config_prefix + '__BACKUP__REMOTE__SFTP_HOST_PORT:-}' }}
+  BACKUP_REMOTE_OPTION_SFTP_HOST_USER: {{ '${' + cookiecutter.config_prefix + '__BACKUP__REMOTE__SFTP_HOST_USER:-}' }}
+  BACKUP_REMOTE_OPTION_SFTP_HOST_KEY_CHECK_TYPE: {{ '${' + cookiecutter.config_prefix + '__BACKUP__REMOTE__SFTP_HOST_KEY_CHECK_TYPE:-}' }}
+  BACKUP_REMOTE_OPTION_SFTP_HOST_FINGERPRINT: {{ '${' + cookiecutter.config_prefix + '__BACKUP__REMOTE__SFTP_HOST_FINGERPRINT:-}' }}
+  BACKUP_REMOTE_OPTION_GCS_BUCKET: {{ '${' + cookiecutter.config_prefix + '__BACKUP__REMOTE__GCS_BUCKET:-}' }}
+  BACKUP_REMOTE_OPTION_GCS_KEY_TYPE: {{ '${' + cookiecutter.config_prefix + '__BACKUP__REMOTE__GCS_KEY_TYPE:-}' }}
+  BACKUP_REMOTE_OPTION_AZURE_ACCOUNT: {{ '${' + cookiecutter.config_prefix + '__BACKUP__REMOTE__AZURE_ACCOUNT:-}' }}
+  BACKUP_REMOTE_OPTION_AZURE_CONTAINER: {{ '${' + cookiecutter.config_prefix + '__BACKUP__REMOTE__AZURE_CONTAINER:-}' }}
+  BACKUP_REMOTE_OPTION_AZURE_KEY: {{ '${' + cookiecutter.config_prefix + '__BACKUP__REMOTE__AZURE_KEY:-}' }}
+
 services:
   database:
     build:
@@ -5,19 +35,61 @@ services:
     image: ${COMPOSE_PROJECT_NAME:-{{ cookiecutter.repo_slug }}}-database:latest
     # Its own credentials, not all of .env: each service holds only the secrets it needs.
     environment:
-      POSTGRES_DB: {{ '${' + cookiecutter.config_prefix + '__DB__NAME}' }}
-      POSTGRES_USER: {{ '${' + cookiecutter.config_prefix + '__DB__USER}' }}
+      <<: *backup-environment
       POSTGRES_PASSWORD: {{ '${' + cookiecutter.config_prefix + '__DB__PASSWORD}' }}
+    # Every WAL segment goes to the backups as it's written; with backups off, the wrapper drops it.
+    command:
+      - postgres
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_command=pgbackrest-env archive-push %p
+      - -c
+      - archive_timeout={{ '${' + cookiecutter.config_prefix + '__BACKUP__ARCHIVE_INTERVAL:-60s}' }}
     volumes:
       - postgres_data:/var/lib/postgresql
+      - backups:/var/lib/pgbackrest
+      # Its socket, shared with `backup`, which reaches Postgres only through it.
+      - postgres_socket:/var/run/postgresql
     networks:
       - internal
+      # Out to a remote backup repo, which archive_command ships WAL to. No ports: nothing outside reaches it.
+      - external
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "{{ '${' + cookiecutter.config_prefix + '__DB__USER}' }}"]
       interval: 10s
       timeout: 5s
       retries: 5
     restart: unless-stopped
+
+  # Takes the backups on schedule (backup.py). Restores run in it too, with the database stopped:
+  # `docker compose run --rm backup backup restore [--to TIME] [--from remote]`.
+  backup:
+    image: ${COMPOSE_PROJECT_NAME:-{{ cookiecutter.repo_slug }}}-database:latest
+    command: ["backup", "schedule"]
+    user: postgres
+    environment:
+      <<: *backup-environment
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - backups:/var/lib/pgbackrest
+      - postgres_socket:/var/run/postgresql
+    # Remote repos are reached over the internet.
+    networks:
+      - external
+    depends_on:
+      database:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      # Fails on a WAL segment Postgres couldn't ship, or a repo with no backup in 26 hours.
+      test: ["CMD", "backup", "health"]
+      interval: 5m
+      timeout: 1m
+      retries: 2
+      # The first full backup, which a large database takes a while over; checked every 30s meanwhile.
+      start_period: 1h
+      start_interval: 30s
 
   broker:
     build:
@@ -324,6 +396,9 @@ secrets:
 
 volumes:
   postgres_data:
+  postgres_socket:
+  # pgBackRest's repo 1: this host's copy of every backup and WAL segment. Repo 2, the remote, is optional.
+  backups:
   media:
   storage_data:
 
