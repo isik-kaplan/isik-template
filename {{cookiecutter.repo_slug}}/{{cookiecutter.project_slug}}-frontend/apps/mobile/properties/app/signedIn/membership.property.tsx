@@ -1,6 +1,6 @@
 import Membership from '@/app/(authenticated)/profile/membership'
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import fc from 'fast-check'
 
 const mockSubscriptions = jest.fn()
@@ -41,7 +41,8 @@ const subscription = fc.record({
   billing_issue: fc.boolean(),
   expires_at: fc.option(fc.constantFrom('2031-01-01T00:00:00Z', '2032-06-15T12:00:00Z'), { nil: null }),
 })
-const act = fc.oneof(
+// What they do next: buy, with what the store answers, or restore, finding something or not.
+const step = fc.oneof(
   fc.record({ buy: fc.constantFrom('bought', 'cancelled', 'failed') }),
   fc.record({ restore: fc.boolean() })
 )
@@ -52,7 +53,7 @@ describe('the membership screen', () => {
       fc.asyncProperty(
         fc.option(subscription, { nil: undefined }),
         fc.boolean(),
-        act,
+        step,
         async (current, selling, chosen) => {
           jest.clearAllMocks()
           mockSubscriptions.mockResolvedValue({ data: { results: current ? [current] : [] } })
@@ -163,6 +164,35 @@ describe('the membership screen', () => {
         answer.resolve()
         await pressing
         expect(mockSubscriptions).toHaveBeenCalledTimes(2)
+      })
+    )
+  })
+
+  it('asks the store once for two taps that land together, whichever buttons and whatever it answers', async () => {
+    const button = fc.constantFrom('membership-buy-monthly', 'membership-buy-yearly', 'membership-restore')
+    await fc.assert(
+      fc.asyncProperty(button, button, fc.constantFrom('bought', 'cancelled', 'failed'), async (one, two, answer) => {
+        jest.clearAllMocks()
+        mockSubscriptions.mockResolvedValue({ data: { results: [] } })
+        mockStore.configure.mockResolvedValue(true)
+        mockStore.offers.mockResolvedValue(OFFERS)
+        mockStore.buy.mockResolvedValue(answer)
+        mockStore.restore.mockResolvedValue(answer === 'bought' ? ['pro'] : [])
+        const view = await render(<Membership />)
+        await waitFor(() => expect(screen.getByTestId('membership')).toBeTruthy())
+
+        // Both taps in one act, so React re-renders nothing between them, as with two quick taps.
+        await act(async () => {
+          for (const testID of [one, two]) screen.getByTestId(testID).props.onClick({ nativeEvent: {} })
+        })
+        await waitFor(() =>
+          expect(screen.getByTestId('membership-restore').props.accessibilityState).toEqual(
+            expect.objectContaining({ disabled: false })
+          )
+        )
+
+        expect(mockStore.buy.mock.calls.length + mockStore.restore.mock.calls.length).toBe(1)
+        await view.unmount()
       })
     )
   })

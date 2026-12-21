@@ -9,6 +9,16 @@ export function grantStatusLabel(status: Status, t: Translate): string {
   return status === 'active' ? t('auth:featureGrantStatusActive') : t('auth:featureGrantStatusRevoked')
 }
 
+/** Who granted it, in words; a source of the project's own that this doesn't know shows as its name. */
+export function grantSourceLabel(source: string, t: Translate): string {
+  if (source === 'staff') return t('auth:grantSourceStaff')
+  if (source === 'trial') return t('auth:grantSourceTrial')
+{%- if cookiecutter.billing != "excluded" %}
+  if (source === 'revenuecat') return t('auth:grantSourceStore')
+{%- endif %}
+  return source
+}
+
 /** Why a setting has its value, in words. */
 export function settingOriginLabel(origin: string, t: Translate): string {
   if (origin === 'forced') return t('auth:settingOriginForced')

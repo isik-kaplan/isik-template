@@ -25,7 +25,8 @@ const DECLARED = [{ name: 'webhooks', label: 'Webhooks', description: '', holder
 const grant = fc.record({
   id: fc.constantFrom('g1', 'g2'),
   feature: fc.constantFrom('webhooks', 'retired'),
-  source: fc.constantFrom('staff', 'trial'),
+  // A project's own source shows as its name.
+  source: fc.constantFrom('staff', 'trial', {% if cookiecutter.billing != "excluded" %}'revenuecat', {% endif %}'invoice'),
   expires_at: fc.constantFrom(null, '2027-01-01T00:00:00Z'),
   status: fc.constantFrom('active' as const, 'revoked' as const),
 })

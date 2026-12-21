@@ -10783,10 +10783,7 @@ export interface operations {
                 /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
                 only?: string[];
             };
-            header?: {
-                /** @description The ETag of the version already held - a 304 with no body if it's still current. */
-                "If-None-Match"?: string;
-            };
+            header?: never;
             path: {
                 id: string;
             };
@@ -10803,15 +10800,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ManagedUser"];
                 };
-            };
-            /** @description The version If-None-Match named is still current. */
-            304: {
-                headers: {
-                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
-                    ETag?: string;
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };
@@ -11060,10 +11048,7 @@ export interface operations {
                 /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
                 only?: string[];
             };
-            header?: {
-                /** @description The ETag of the version already held - a 304 with no body if it's still current. */
-                "If-None-Match"?: string;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -11078,15 +11063,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["User"];
                 };
-            };
-            /** @description The version If-None-Match named is still current. */
-            304: {
-                headers: {
-                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
-                    ETag?: string;
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };

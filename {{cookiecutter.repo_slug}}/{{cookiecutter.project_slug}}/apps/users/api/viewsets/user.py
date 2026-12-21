@@ -53,6 +53,9 @@ class UserViewSet(ProvesWhoTheyAre, HistoryMixin, BaseModelViewSet):
     history_list_permission_classes = [IsAuthenticated]
     history_list_scoped_to_queryset = True
     reauthentication_acts = {"partial_update": None}
+    # Always in full: permissions and second_factor come from other tables, so a change to them leaves the row's
+    # version as it was. The ETag still goes out, for If-Match.
+    precondition_not_modified = False
 {%- if cookiecutter.impersonation != "excluded" %}
     # Each row says who from support made it, where somebody did.
     history_serializer_bases = (SupportActorSerializer,)

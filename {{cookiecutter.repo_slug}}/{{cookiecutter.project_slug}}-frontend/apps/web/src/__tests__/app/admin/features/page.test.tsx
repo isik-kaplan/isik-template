@@ -81,8 +81,8 @@ describe('FeaturesPage', () => {
           .map((cell) => cell.textContent)
       )
     ).toEqual([
-      ['bob@x.test', 'Webhooks', 'staff', 'Jan 2, 2027', 'Active'],
-      ['cy@x.test', 'gone', 'trial', 'No end', 'Revoked'],
+      ['bob@x.test', 'Webhooks', 'Staff', 'Jan 2, 2027', 'Active'],
+      ['cy@x.test', 'gone', 'Trial', 'No end', 'Revoked'],
     ])
     expect(
       within(screen.getByRole('region', { name: 'Recent grants' }))

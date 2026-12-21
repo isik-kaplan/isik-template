@@ -14,7 +14,7 @@ import { Label } from '@/components/base/label'
 import { useClientTranslation } from '@/i18n/client'
 import { createApi } from '@/lib/apiClients'
 import { apiOrigin } from '@/lib/apiOrigin'
-import { grantStatusLabel } from '@/lib/featureGrants'
+import { grantSourceLabel, grantStatusLabel } from '@/lib/featureGrants'
 import { useResumableAct } from '@/lib/pendingAct'
 import { useAPISubmit } from '@/lib/submit'
 
@@ -115,7 +115,7 @@ export function PersonFeatures({
             <SettingsRow
               key={grant.id}
               label={labelOf(grant.feature)}
-              description={`${grant.source} · ${
+              description={`${grantSourceLabel(grant.source, t)} · ${
                 grant.expires_at ? when.format(new Date(grant.expires_at)) : t('auth:featureGrantsForever')
               }`}
             >

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { Button, ErrorText, Heading, ListRow, Screen, Text } from '@/components'
 
@@ -41,30 +41,34 @@ export default function Membership() {
       })
   }, [isMounted, load])
 
-  async function settle(outcome: Exclude<Said, null>) {
+  // One store call at a time. A ref, not state: a second tap lands before the buttons re-render disabled, and the
+  // store refuses it as a failed purchase while the first is still going through.
+  const going = useRef(false)
+
+  async function act(ask: () => Promise<Said>) {
+    if (going.current) return
+    going.current = true
+    setBusy(true)
+    setSaid(null)
+    const outcome = await ask()
     // Nothing here opens by feature: waiting for the backend to hold what was bought shows its subscription below.
     if (outcome === 'bought' || outcome === 'restored') await unlock(() => {})
     await load()
+    going.current = false
     if (isMounted()) {
       setSaid(outcome)
       setBusy(false)
     }
   }
 
-  async function buy(offer: Offer) {
-    setBusy(true)
-    setSaid(null)
-    const outcome = await store.buy(offer)
-    if (outcome === 'cancelled') return setBusy(false)
-    await settle(outcome === 'bought' ? 'bought' : 'failed')
-  }
+  const buy = (offer: Offer) =>
+    act(async () => {
+      const outcome = await store.buy(offer)
+      if (outcome === 'cancelled') return null
+      return outcome === 'bought' ? 'bought' : 'failed'
+    })
 
-  async function restore() {
-    setBusy(true)
-    setSaid(null)
-    const found = await store.restore()
-    await settle(found.length > 0 ? 'restored' : 'nothing to restore')
-  }
+  const restore = () => act(async () => ((await store.restore()).length > 0 ? 'restored' : 'nothing to restore'))
 
   if (subscriptions === undefined || offers === undefined)
     return (

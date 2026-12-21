@@ -1,6 +1,6 @@
 import Membership from '@/app/(authenticated)/profile/membership'
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 
 const mockSubscriptions = jest.fn()
 jest.mock('@/lib/api', () => ({ getApi: () => ({ subscriptions: () => mockSubscriptions() }) }))
@@ -227,6 +227,22 @@ describe('Membership', () => {
     await fireEvent.press(screen.getByTestId('membership-buy-monthly'))
     await waitFor(() => expect(screen.getByText("That didn't go through. Try again.")).toBeTruthy())
     expect(mockUnlock).not.toHaveBeenCalled()
+  })
+
+  it('asks the store once however fast the second tap comes', async () => {
+    await opened()
+    const buying = deferred<string>()
+    mockStore.buy.mockReturnValue(buying.promise)
+
+    // Both taps in one act, so React re-renders nothing between them, as with two quick taps.
+    await act(async () => {
+      for (const testID of ['membership-buy-monthly', 'membership-restore'])
+        screen.getByTestId(testID).props.onClick({ nativeEvent: {} })
+      buying.resolve('cancelled')
+    })
+
+    expect(mockStore.buy).toHaveBeenCalledTimes(1)
+    expect(mockStore.restore).not.toHaveBeenCalled()
   })
 
   it('restores what the store finds, and says when it finds nothing', async () => {

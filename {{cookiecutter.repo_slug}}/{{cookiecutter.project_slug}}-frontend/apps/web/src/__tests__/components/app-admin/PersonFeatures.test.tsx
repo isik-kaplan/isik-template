@@ -47,8 +47,8 @@ describe('PersonFeatures', () => {
 
     const rows = screen.getAllByRole('listitem')
     expect(rows.map((row) => row.textContent)).toEqual([
-      'Webhooksstaff · Jan 2, 2027ActiveRevoke',
-      'retiredtrial · No endRevoked',
+      'WebhooksStaff · Jan 2, 2027ActiveRevoke',
+      'retiredTrial · No endRevoked',
     ])
     expect(within(rows[0]).getByText('Active').getAttribute('data-variant')).toBe('secondary')
     expect(within(rows[1]).getByText('Revoked').getAttribute('data-variant')).toBe('outline')

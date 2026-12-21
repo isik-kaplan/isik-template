@@ -6,7 +6,7 @@
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "lint:types": "tsc --noEmit",
+    "lint:types": "npm run --prefix ../.. build:packages && tsc --noEmit",
     "translation-keys": "i18next-cli extract --dry-run --ci",
     "test": "jest --coverage && node ../../packages/mutation-check/check-coverage.mjs .",
     "test:properties": "jest --config jest.properties.config.js --coverage",

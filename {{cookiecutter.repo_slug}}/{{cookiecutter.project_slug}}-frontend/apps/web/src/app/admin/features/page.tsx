@@ -9,7 +9,7 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/compon
 
 import { sUseTranslation } from '@/i18n'
 import { maySeeFeatures } from '@/lib/access'
-import { grantStatusLabel } from '@/lib/featureGrants'
+import { grantSourceLabel, grantStatusLabel } from '@/lib/featureGrants'
 import { serverApi } from '@/lib/serverApi'
 
 // The newest grants, enough to see what's been happening; a person's own page lists all of theirs.
@@ -76,7 +76,7 @@ export default async function FeaturesPage() {
                 <TableCell>
                   {features.find((feature) => feature.name === grant.feature)?.label ?? grant.feature}
                 </TableCell>
-                <TableCell className="text-muted-foreground">{grant.source}</TableCell>
+                <TableCell className="text-muted-foreground">{grantSourceLabel(grant.source, t)}</TableCell>
                 <TableCell>
                   {grant.expires_at ? when.format(new Date(grant.expires_at)) : t('auth:featureGrantsForever')}
                 </TableCell>

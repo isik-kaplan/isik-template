@@ -64,6 +64,9 @@ admin's Scheduled tasks. Every task takes
 `base=OnCommitTask`, so it is dispatched once the transaction that asked for it commits, and its
 history rows name whoever caused it.
 
+Nothing reloads code on its own, the worker included: after changing the backend, run
+`docker compose restart backend worker scheduler`, or a task or webhook handled before that runs the old code.
+
 ## Backups
 
 pgBackRest backs the database up into this host's `backups` volume, and into a remote too when
@@ -522,7 +525,10 @@ Built on isik's features app, its tables this project's own in `apps/features/mo
 declared in `apps/features/declarations.py`:
 
 - **Features** a person is granted - by staff, or as a trial that ends (`grant(user, FEATURE,
-  source="trial", expires_at=...)`). Grants are a ledger: revoked, never edited or deleted.{% if cookiecutter.billing != "excluded" %} A store
+  source="trial", expires_at=...)`). Grants are a ledger: revoked, never edited or deleted. A feature that unlocks
+  no setting must be checked where its module loads, or `isik.E017` refuses it: `requires_feature(FEATURE)` or
+  `HasFeature(FEATURE)` do, and a bare `has_feature()` in a serializer or helper needs `checks_feature(FEATURE)`
+  beside it.{% if cookiecutter.billing != "excluded" %} A store
   subscription is one too: RevenueCat's webhook (`/v0/inbound/revenuecat/`) grants the feature each entitlement maps
   to (`BILLING__ENTITLEMENTS`), until the period paid for ends plus `BILLING__LEEWAY_HOURS`, under the
   subscription's own reference, so a renewal or a cancellation settles the same grant. The app gates on the

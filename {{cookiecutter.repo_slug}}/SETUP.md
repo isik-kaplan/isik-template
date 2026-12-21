@@ -275,6 +275,8 @@ always a feature the backend grants, so the store can be swapped without touchin
   the same pairs, `EXPO_PUBLIC_BILLING_ENTITLEMENTS`; declare those features with `declare_feature` in
   `apps/features/declarations.py`.
 - Turn it on with `{{ cookiecutter.config_prefix }}__BILLING__ENABLED` and `EXPO_PUBLIC_BILLING_ENABLED`.
+- Try purchases with RevenueCat's Test Store key in a Debug build only: a Release build with that key crashes on
+  purpose. After a test purchase made to fail, the SDK can hold it as in progress until the app restarts.
 
 Asking to delete an account warns while a store plan still renews, since deleting it cancels nothing in the store.
 {%- endif %}

@@ -5,7 +5,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint:types": "tsc --noEmit",
+    "lint:types": "npm run --prefix ../.. build:packages && tsc --noEmit",
     "test": "vitest run --coverage && node ../../packages/mutation-check/check-coverage.mjs .",
     "translations": "node scripts/translations.mjs",
     "translation-keys": "i18next-cli extract --dry-run --ci",

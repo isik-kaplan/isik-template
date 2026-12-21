@@ -1,5 +1,5 @@
 import type { Translate } from '@/i18n/config'
-import { grantStatusLabel, settingOriginLabel, settingValueText } from '@/lib/featureGrants'
+import { grantSourceLabel, grantStatusLabel, settingOriginLabel, settingValueText } from '@/lib/featureGrants'
 
 import { describe, expect, it } from 'vitest'
 
@@ -9,6 +9,17 @@ describe('featureGrants', () => {
   it('words a grant by its status', () => {
     expect(grantStatusLabel('active', t)).toBe('auth:featureGrantStatusActive')
     expect(grantStatusLabel('revoked', t)).toBe('auth:featureGrantStatusRevoked')
+  })
+
+  it.each([
+    ['staff', 'auth:grantSourceStaff'],
+    ['trial', 'auth:grantSourceTrial'],
+{%- if cookiecutter.billing != "excluded" %}
+    ['revenuecat', 'auth:grantSourceStore'],
+{%- endif %}
+    ['invoice', 'invoice'],
+  ])('words a grant from %s', (source, expected) => {
+    expect(grantSourceLabel(source, t)).toBe(expected)
   })
 
   it.each([

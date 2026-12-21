@@ -46,7 +46,8 @@ dev-dependencies = [
     "hypothesis>=6.130.0",
     # Pinned: 3.8.0 renamed internals scripts/mutation_run.py calls. Bump together with that file.
     "mutmut==3.7.0",
-    "ruff>=0.9.0",
+    # The version .pre-commit-config.yaml runs: a newer formatter rewrites what CI then refuses.
+    "ruff==0.9.0",
     "pre-commit>=3.0.0",
 ]
 

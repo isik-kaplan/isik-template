@@ -168,9 +168,21 @@ def test_an_empty_version_is_a_stale_one_not_a_missing_one(client, manager, bob)
 
 
 @pytest.mark.django_db
-def test_an_unchanged_read_of_yourself_is_not_cached_across_people(client, signed_in):
-    """The 304 says who it was for: a shared cache keying on the URL alone would hand one person's 304 to another."""
-    response = client.get(api_path("users:users-me"), headers={"If-None-Match": versioned(signed_in)["If-Match"]})
+def test_a_change_beyond_the_version_reaches_somebody_holding_it(client, signed_in):
+    """The version covers the account's own groups and permissions, not what a group grants: a read answers in
+    full anyway, as it must for second_factor and anything else worked out from further off."""
+    ops = Group.objects.create(name="ops")
+    signed_in.groups.add(ops)
+    version = versioned(signed_in)["If-Match"]
+    sentinel = ContentType.objects.get_for_model(PermissionRow)
+    ops.permissions.add(
+        *PermissionRow.objects.filter(content_type=sentinel, codename=str(Permission.USERS_MANAGE_USER))
+    )
 
-    assert response.status_code == 304
+    response = client.get(api_path("users:users-me"), headers={"If-None-Match": version})
+
+    assert response.status_code == 200
+    assert str(Permission.USERS_MANAGE_USER) in " ".join(response.json()["permissions"])
+    assert response["ETag"] == version
+    # Who it was for, so a shared cache keying on the URL alone never hands one person's page to another.
     assert "Cookie" in response["Vary"]

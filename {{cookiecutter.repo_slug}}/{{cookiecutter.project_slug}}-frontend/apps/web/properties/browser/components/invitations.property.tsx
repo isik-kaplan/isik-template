@@ -294,7 +294,11 @@ describe('an invitation, as whoever holds its link sees it', () => {
     expect(screen.queryByRole('button', { name: 'Decline' }) !== null).toBe(invitation.kind === 'personal')
   })
 
-  test.prop([fc.boolean(), fc.constantFrom('accept', 'decline'), fc.boolean()])(
+  test.prop(
+    [fc.boolean(), fc.constantFrom('accept', 'decline'), fc.boolean()],
+    // A decline that goes through, which a seed draws only one time in eight.
+    { examples: [[true, 'decline', true]] }
+  )(
     'accepting leads into signup and declining answers in place, unless the invitation is gone',
     async (declinable, answer, works) => {
       freshDom()
