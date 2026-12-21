@@ -103,7 +103,18 @@ describe('the delete account screen', () => {
           }
           await view.unmount()
         }
-      )
+      ),
+      // A deletion that goes through, which a seed draws only one time in six.
+      {
+        examples: [
+          [
+            { deletion_mode: 'erase', after_days: 30, self_deletion: true, store_subscription_renews: false },
+            'scheduled',
+            '2027-01-01T00:00:00.000Z',
+            false,
+          ],
+        ],
+      }
     )
   })
 })
