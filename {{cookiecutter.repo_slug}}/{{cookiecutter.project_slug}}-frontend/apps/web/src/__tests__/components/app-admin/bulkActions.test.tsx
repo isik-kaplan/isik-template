@@ -1,13 +1,25 @@
+import type React from 'react'
+{% if cookiecutter.__attachments != "excluded" %}
+import { AttachmentsBulkActions } from '@/components/app-admin/AttachmentsBulkActions'
+{%- endif %}
 import { GroupsBulkActions } from '@/components/app-admin/GroupsBulkActions'
 import { PeopleBulkActions } from '@/components/app-admin/PeopleBulkActions'
 import { ScheduledTasksBulkActions } from '@/components/app-admin/ScheduledTasksBulkActions'
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
 import { TokensBulkActions } from '@/components/app-admin/TokensBulkActions'
 {%- endif %}
+{%- if cookiecutter.invitations != "excluded" %}
+import { InvitationsBulkActions } from '@/components/app-invitations/InvitationsBulkActions'
+import { JoinLinksBulkActions } from '@/components/app-invitations/JoinLinksBulkActions'
+{%- endif %}
+{%- if cookiecutter.webhooks != "excluded" %}
+import { DeliveriesBulkActions } from '@/components/app-webhooks/DeliveriesBulkActions'
+{%- endif %}
 import { BulkSelection } from '@/components/app/BulkSelection'
 
 import { answering, confirm, picked, sentTo } from '@/__tests__/support/bulk'
 import { afterProving, returningFrom } from '@/__tests__/support/proving'
+import { eachOf } from '@/lib/bulkAct'
 
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { toast } from 'sonner'
@@ -221,6 +233,289 @@ describe('bulk actions', () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Couldn't revoke it - try again."))
   })
 {%- endif %}
+})
+
+type Case = {
+  label: string
+  actions: React.ReactNode
+  name: string
+  title: string
+  hint: string
+  destructive: boolean
+  success: string
+  failure: string
+  // Where acting on `a` and `b` sends, and where the act resumed for `a` alone does.
+  sends: string[]
+  act: string
+  args: unknown
+  resumes: string
+}
+
+const ALL_TASKS = { a: ['pause', 'run_now'], b: ['pause', 'run_now'] }
+const CASES: Case[] = [
+  {
+    label: 'deactivating people',
+    actions: <PeopleBulkActions />,
+    name: 'Deactivate',
+    title: 'Deactivate the picked people?',
+    hint: "They can't sign in until somebody activates them again. Nothing of theirs is deleted.",
+    destructive: true,
+    success: 'Deactivated.',
+    failure: 'Nobody was changed - try again.',
+    sends: ['POST /v0/users/set-active/'],
+    act: 'people:set-active',
+    args: { ids: ['a'], isActive: false },
+    resumes: 'POST /v0/users/set-active/',
+  },
+  {
+    label: 'activating people',
+    actions: <PeopleBulkActions />,
+    name: 'Activate',
+    title: 'Activate the picked people?',
+    hint: 'They can sign in again.',
+    destructive: false,
+    success: 'Activated.',
+    failure: 'Nobody was changed - try again.',
+    sends: ['POST /v0/users/set-active/'],
+    act: 'people:set-active',
+    args: { ids: ['a'], isActive: true },
+    resumes: 'POST /v0/users/set-active/',
+  },
+  {
+    label: "resetting people's two-factor authentication",
+    actions: <PeopleBulkActions />,
+    name: 'Reset 2FA',
+    title: 'Reset two-factor authentication for the picked people?',
+    hint: 'This removes their authenticator apps, passkeys and recovery codes. Each is told by email and in their inbox.',
+    destructive: true,
+    success: 'Two-factor authentication was reset.',
+    failure: 'Nobody was changed - try again.',
+    sends: ['POST /v0/users/reset-second-factors/'],
+    act: 'people:reset-second-factors-picked',
+    args: ['a'],
+    resumes: 'POST /v0/users/reset-second-factors/',
+  },
+  {
+    label: "deleting people's accounts",
+    actions: <PeopleBulkActions deletion="erase" />,
+    name: 'Delete accounts',
+    title: "Delete the picked people's accounts?",
+    hint: "Their accounts and everything in them are deleted now and for good, their history included. This can't be undone.",
+    destructive: true,
+    success: 'Accounts deleted.',
+    failure: 'Nobody was changed - try again.',
+    sends: ['POST /v0/users/delete-accounts/'],
+    act: 'people:delete-picked',
+    args: ['a'],
+    resumes: 'POST /v0/users/delete-accounts/',
+  },
+  {
+    label: 'deleting groups',
+    actions: <GroupsBulkActions />,
+    name: 'Delete',
+    title: 'Delete the picked groups?',
+    hint: "Their members lose what the groups gave them, unless something else gives it. This can't be undone.",
+    destructive: true,
+    success: 'Groups deleted.',
+    failure: 'No group was deleted - try again.',
+    sends: ['POST /v0/groups/delete/'],
+    act: 'groups:delete-picked',
+    args: ['a'],
+    resumes: 'POST /v0/groups/delete/',
+  },
+  {
+    label: 'pausing tasks',
+    actions: <ScheduledTasksBulkActions may={ALL_TASKS} />,
+    name: 'Pause',
+    title: 'Pause the picked tasks?',
+    hint: "They don't run until somebody resumes them. Tasks that can't be paused are left as they are.",
+    destructive: true,
+    success: 'Tasks paused.',
+    failure: "Some tasks weren't changed - try again.",
+    sends: ['POST /v0/scheduled-tasks/a/pause/', 'POST /v0/scheduled-tasks/b/pause/'],
+    act: 'scheduled-tasks:pause-picked',
+    args: ['a'],
+    resumes: 'POST /v0/scheduled-tasks/a/pause/',
+  },
+  {
+    label: 'resuming tasks',
+    actions: <ScheduledTasksBulkActions may={ALL_TASKS} />,
+    name: 'Resume',
+    title: 'Resume the picked tasks?',
+    hint: "They run on their schedules again. Tasks that can't be paused are left as they are.",
+    destructive: false,
+    success: 'Tasks resumed.',
+    failure: "Some tasks weren't changed - try again.",
+    sends: ['POST /v0/scheduled-tasks/a/resume/', 'POST /v0/scheduled-tasks/b/resume/'],
+    act: 'scheduled-tasks:resume-picked',
+    args: ['a'],
+    resumes: 'POST /v0/scheduled-tasks/a/resume/',
+  },
+  {
+    label: 'running tasks now',
+    actions: <ScheduledTasksBulkActions may={ALL_TASKS} />,
+    name: 'Run now',
+    title: 'Run the picked tasks now?',
+    hint: "Each runs once now, besides its schedule. Tasks that can't be run by hand are left out.",
+    destructive: false,
+    success: 'Tasks started.',
+    failure: "Some tasks weren't changed - try again.",
+    sends: ['POST /v0/scheduled-tasks/a/run/', 'POST /v0/scheduled-tasks/b/run/'],
+    act: 'scheduled-tasks:run-picked',
+    args: ['a'],
+    resumes: 'POST /v0/scheduled-tasks/a/run/',
+  },
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
+  {
+    label: 'revoking tokens',
+    actions: <TokensBulkActions />,
+    name: 'Revoke',
+    title: 'Revoke the picked tokens?',
+    hint: "Anything using them stops working at once. This can't be undone.",
+    destructive: true,
+    success: 'Revoked.',
+    failure: "Couldn't revoke it - try again.",
+    sends: ['POST /v0/staff-personal-access-tokens/revoke/'],
+    act: 'staff-tokens:revoke-picked',
+    args: ['a'],
+    resumes: 'POST /v0/staff-personal-access-tokens/revoke/',
+  },
+{%- endif %}
+{%- if cookiecutter.__attachments != "excluded" %}
+  {
+    label: 'deleting files',
+    actions: <AttachmentsBulkActions />,
+    name: 'Delete',
+    title: 'Delete the picked files?',
+    hint: "Nothing shows them any more. They're deleted for good.",
+    destructive: true,
+    success: 'Files deleted.',
+    failure: "Some files weren't deleted - try again.",
+    sends: ['DELETE /v0/attachments/a/', 'DELETE /v0/attachments/b/'],
+    act: 'attachments:delete-picked',
+    args: ['a'],
+    resumes: 'DELETE /v0/attachments/a/',
+  },
+{%- endif %}
+{%- if cookiecutter.invitations != "excluded" %}
+  {
+    label: 'withdrawing invitations',
+    actions: <InvitationsBulkActions />,
+    name: 'Withdraw',
+    title: 'Withdraw the picked invitations?',
+    hint: 'Their links stop working. Whoever got one can be invited again.',
+    destructive: true,
+    success: 'Invitations withdrawn.',
+    failure: 'No invitation was withdrawn - try again.',
+    sends: ['POST /v0/invitations/withdraw/'],
+    act: 'invitations:withdraw-picked',
+    args: ['a'],
+    resumes: 'POST /v0/invitations/withdraw/',
+  },
+  {
+    label: 'revoking join links',
+    actions: <JoinLinksBulkActions />,
+    name: 'Revoke',
+    title: 'Revoke the picked join links?',
+    hint: "Nobody can sign up through them any more. A revoked link can't be opened again.",
+    destructive: true,
+    success: 'Join links revoked.',
+    failure: 'No link was revoked - try again.',
+    sends: ['POST /v0/join-links/revoke/'],
+    act: 'join-links:revoke-picked',
+    args: ['a'],
+    resumes: 'POST /v0/join-links/revoke/',
+  },
+{%- endif %}
+{%- if cookiecutter.webhooks != "excluded" %}
+  {
+    label: 'sending deliveries again',
+    actions: <DeliveriesBulkActions />,
+    name: 'Retry',
+    title: 'Send the picked deliveries again?',
+    hint: 'It goes out again now, with a fresh run of attempts.',
+    destructive: false,
+    success: 'Deliveries sent again.',
+    failure: "Some deliveries weren't sent again - try again.",
+    sends: ['POST /v0/staff-webhook-deliveries/a/retry/', 'POST /v0/staff-webhook-deliveries/b/retry/'],
+    act: 'webhook-deliveries:retry-picked',
+    args: ['a'],
+    resumes: 'POST /v0/staff-webhook-deliveries/a/retry/',
+  },
+{%- endif %}
+]
+
+describe.each(CASES)('bulk action: $label', (each) => {
+  beforeEach(() => vi.clearAllMocks())
+  afterEach(() => {
+    globalThis.fetch = originalFetch
+  })
+
+  it('asks first, saying what it does, then acts on every picked row and reads the page again', async () => {
+    const fetchMock = answering(200, '{}')
+    picked(each.actions)
+    expect(screen.getByRole('toolbar').textContent).toContain('2 picked')
+
+    fireEvent.click(screen.getByRole('button', { name: each.name }))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByRole('heading', { name: each.title })).toBeTruthy()
+    expect(dialog.textContent).toContain(each.hint)
+    const go = within(dialog).getByRole('button', { name: each.name })
+    expect(go.className).toContain(each.destructive ? 'bg-destructive' : 'bg-primary')
+    expect(fetchMock).not.toHaveBeenCalled()
+    fireEvent.click(go)
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith(each.success))
+    expect(sentTo(fetchMock).sort()).toEqual(each.sends)
+    expect(refresh).toHaveBeenCalled()
+  })
+
+  it('says nothing was done when it fails, and leaves the page', async () => {
+    answering(500, '{}')
+    picked(each.actions)
+
+    await confirm(each.name)
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(each.failure))
+    expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it('acts on the rows picked then, on the way back from proving who is acting', () =>
+    afterProving(async (sent) => {
+      returningFrom(each.act, each.args, '/admin')
+      render(<BulkSelection ids={['a']}>{each.actions}</BulkSelection>)
+
+      const [method, path] = each.resumes.split(' ')
+      expect(await sent(method, path)).toBeTruthy()
+    }))
+})
+
+describe('eachOf', () => {
+  const key = 'k' as Parameters<typeof eachOf>[1]
+  const answer = (status: number) => ({ response: new Response(null, { status }) })
+
+  it('calls once per id, each under a key of its own, and answers with the first refusal', async () => {
+    const call = vi.fn(async (id: string, _each: string) => (id === 'b' ? { error: 'down' } : answer(200)))
+
+    expect(await eachOf(['a', 'b', 'c'], key, call)).toEqual({ error: 'down' })
+    expect(call.mock.calls.map(([id, each]) => [id, each])).toEqual([
+      ['a', 'k-a'],
+      ['b', 'k-b'],
+      ['c', 'k-c'],
+    ])
+  })
+
+  it('answers with the first when every call went through', async () => {
+    const first = answer(201)
+
+    expect(await eachOf(['a', 'b'], key, async (id) => (id === 'a' ? first : answer(200)))).toBe(first)
+  })
+
+  it('has done nothing, and that went through, when no id is given', async () => {
+    const { response } = await eachOf([], key, vi.fn())
+
+    expect(response?.status).toBe(204)
+  })
 })
 
 describe('bulk actions on the way back from proving who is acting', () => {

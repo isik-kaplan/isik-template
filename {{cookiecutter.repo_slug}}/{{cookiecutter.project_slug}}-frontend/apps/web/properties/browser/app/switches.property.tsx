@@ -262,8 +262,8 @@ describe('a legal document at a version', () => {
       ),
     ],
     {
-      // A version asked for by label while nothing is in force, and one heading twice (its anchor numbered): the
-      // draws reach each only sometimes.
+      // A version asked for by label while nothing is in force, one heading twice (its anchor numbered), and one
+      // under another: the draws reach each only sometimes.
       examples: [
         ['v1', null, []],
         [
@@ -272,6 +272,7 @@ describe('a legal document at a version', () => {
           [
             { level: '##', text: 'One' },
             { level: '##', text: 'One' },
+            { level: '###', text: 'Two' },
           ],
         ],
       ],
