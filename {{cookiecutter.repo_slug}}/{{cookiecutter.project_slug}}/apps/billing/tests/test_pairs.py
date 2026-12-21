@@ -9,6 +9,10 @@ def test_each_pair_maps_its_key_to_its_value_around_any_spaces():
     assert pairs("X", []) == {}
 
 
+def test_a_value_may_hold_an_equals_sign_of_its_own():
+    assert pairs("X", ["pro=a=b"]) == {"pro": "a=b"}
+
+
 @pytest.mark.parametrize("value", ["pro", "=pro", "pro=", " = "])
 def test_a_value_that_isnt_a_pair_refuses_to_start_and_names_its_variable(value):
     with pytest.raises(ImproperlyConfigured) as refused:

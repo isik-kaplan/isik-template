@@ -577,8 +577,10 @@ jobs:
         run: npm ci && npm run build:packages
       # Before the stack, with Gradle's daemons stopped after, so they hold none of the memory the emulator needs.
       - name: Build the app
+        # An assignment of its own, so a failed build fails here: inside echo's arguments its status is lost.
         run: |
-          echo "APP=$(e2e/maestro/build.sh android)" >> "$GITHUB_ENV"
+          app=$(e2e/maestro/build.sh android)
+          echo "APP=$app" >> "$GITHUB_ENV"
           {{ cookiecutter.project_slug }}-frontend/apps/mobile/android/gradlew -p {{ cookiecutter.project_slug }}-frontend/apps/mobile/android --stop
           pkill -f KotlinCompileDaemon || true
       # Mailpit, the texts and the emulator's DNS published to the host, beside the web suite's stack.
@@ -647,7 +649,9 @@ jobs:
       - name: Point the domain here
         run: echo "127.0.0.1 api.{{ cookiecutter.domain }} auth.{{ cookiecutter.domain }}" | sudo tee -a /etc/hosts
       - name: Build the app
-        run: echo "APP=$(e2e/maestro/build.sh ios)" >> "$GITHUB_ENV"
+        run: |
+          app=$(e2e/maestro/build.sh ios)
+          echo "APP=$app" >> "$GITHUB_ENV"
       - name: Boot an iPhone on the newest iOS
         run: |
           newest=$(xcrun simctl list runtimes iOS --json | jq '[.runtimes[] | select(.isAvailable)] | last')
