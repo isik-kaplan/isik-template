@@ -3,10 +3,11 @@
 // never by inline directives. Entries are keyed by a hash of the mutant's source text, not a line number.
 // Exempt mutants still run, so an entry no survivor matches any more fails as stale.
 //
-//     node check-mutants.mjs <app> --shard <name|all>
+//     node check-mutants.mjs <app> --shard <name|all>    a sweep, as CI checks it
+//     node check-mutants.mjs <app>                       a scoped run (stryker run --mutate <files>)
 //
 // Every count is taken over the files the report holds, so `--shard` also refuses a report missing a
-// file that shard owes - without it, a run of one file agrees with itself and passes as a sweep.
+// file that shard owes. Without it only the report's own files are judged, and the result says so.
 import { inlineDirectives, judgeMutants, owedFiles, weakReasons } from './judge-mutants.mjs'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -134,6 +135,10 @@ async function main() {
   }
 
   console.log(`no unexplained survivors or stale exemptions (${total} mutants total, ${alive} alive and all exempt)`)
+  if (shard === undefined) {
+    const files = Object.keys(report.files).length
+    console.log(`over the ${files} file(s) this run mutated only - not a sweep; CI checks with --shard`)
+  }
 }
 
 await main()

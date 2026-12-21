@@ -71,7 +71,9 @@ describe('check-mutants', () => {
     arrange([mutant(1, 'Killed')])
 
     expect(check()).toEqual({
-      out: 'no unexplained survivors or stale exemptions (1 mutants total, 0 alive and all exempt)\n',
+      out:
+        'no unexplained survivors or stale exemptions (1 mutants total, 0 alive and all exempt)\n' +
+        'over the 1 file(s) this run mutated only - not a sweep; CI checks with --shard\n',
       code: 0,
     })
   })
@@ -155,6 +157,17 @@ describe('check-mutants', () => {
     expect(out).toContain('  src/a.ts:3\n')
   })
 
+  it('judges a scoped run by the files it mutated alone, and says it is not a sweep', () => {
+    // src/b.ts's exemption is for a run that mutates it; this one did not.
+    writeFileSync(join(app, 'src/b.ts'), SOURCE.join('\n'))
+    arrange([mutant(1, 'Killed'), mutant(2, 'Survived')], { 'src/a.ts': [entry(2)], 'src/b.ts': [entry(2)] })
+
+    const { out, code } = check()
+
+    expect(code).toBe(0)
+    expect(out).toContain('over the 1 file(s) this run mutated only - not a sweep')
+  })
+
   describe('--shard', () => {
     // src/a.ts is the auth shard's, src/b.ts the ui shard's; both carry an exemption.
     beforeEach(() => {
@@ -183,7 +196,11 @@ describe('check-mutants', () => {
     it("passes a report holding every file the shard's exemptions name, whatever other shards owe", () => {
       arrange([mutant(1, 'Killed'), mutant(2, 'Survived')], { 'src/a.ts': [entry(2)], 'src/b.ts': [entry(2)] })
 
-      expect(check('--shard', 'auth')).toMatchObject({ code: 0, out: expect.stringContaining('2 mutants total') })
+      const { out, code } = check('--shard', 'auth')
+
+      expect(code).toBe(0)
+      expect(out).toContain('2 mutants total')
+      expect(out).not.toContain('not a sweep')
     })
 
     it('owes every exempted file for the whole tree, without reading the shards', () => {
