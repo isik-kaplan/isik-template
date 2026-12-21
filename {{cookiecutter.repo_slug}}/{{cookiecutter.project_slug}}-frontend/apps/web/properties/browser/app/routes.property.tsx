@@ -1,6 +1,15 @@
 /// <reference types="vite/client" />
 import { type Drawn } from '../../support/arbitraries'
-import { type Answers, EMPTY_WORLD, FULL_WORLD, type Visitor, type World, backend, world } from '../../support/backend'
+import {
+  type Answers,
+  EMPTY_WORLD,
+  FULL_WORLD,
+  type Visitor,
+  type World,
+  backend,
+  placeOf,
+  world,
+} from '../../support/backend'
 import { freshDom } from '../../support/dom'
 import { requestCookies, requestHeaders } from '../../support/requests'
 import { resolveServerTree } from '../../support/serverTree'
@@ -109,6 +118,7 @@ type Given = {
   id: string
   secret: string
   doc: string
+  feature: string
   cookie: boolean
   asked: Drawn<typeof asked>
   w: World
@@ -129,7 +139,7 @@ async function visit(route: (typeof routes)[number], given: Given) {
   })
   requestCookies.value = given.cookie ? { sessionid: 'abc' } : {}
   vi.stubGlobal('fetch', backend(given.w, given.visitor, given.answering) as unknown as typeof fetch)
-  const params = Promise.resolve({ id: given.id, key: given.secret, doc: given.doc })
+  const params = Promise.resolve({ id: given.id, key: given.secret, doc: given.doc, name: given.feature })
   const searchParams = Promise.resolve(given.asked)
   try {
     const { default: Page, generateMetadata } = await route.load()
@@ -160,6 +170,8 @@ const given = fc.record({
   id: fc.uuid(),
   secret: fc.stringMatching(/^[A-Za-z0-9:_-]{1,40}$/),
   doc: fc.constantFrom('terms-of-service', 'privacy-policy', 'no-such-document'),
+  // A feature the project declares, and one it doesn't.
+  feature: fc.constantFrom('webhooks', 'no-such-feature'),
   cookie: fc.boolean(),
   asked,
   w: world,
@@ -211,6 +223,7 @@ const BASE: Given = {
   id: FULL_WORLD.people[0]?.id ?? FULL_WORLD.me.id,
   secret: 'abc',
   doc: 'terms-of-service',
+  feature: 'webhooks',
   cookie: true,
   asked: {},
   w: FULL_WORLD,
@@ -238,6 +251,17 @@ const CANONICAL: [Given][] = [
   // Every read down but the account's (the fourth route): each staff page past its gate meets a failed read, the
   // staff pages' own included, which the drawn `down` never reaches.
   [{ ...BASE, visitor: 'superuser', w: { ...FULL_WORLD, down: [...Array(64).keys()].filter((place) => place !== 3) } }],
+  // And the declared features with it, so a feature's own page meets its failed grants rather than a 404.
+  [
+    {
+      ...BASE,
+      visitor: 'superuser',
+      w: {
+        ...FULL_WORLD,
+        down: [...Array(64).keys()].filter((place) => ![3, placeOf('/v0/feature-grants/declared/')].includes(place)),
+      },
+    },
+  ],
   // Every address-bar field present, once as one value and once repeated, to whoever is asking.
   ...(['anonymous', 'member', 'staff'] as const).flatMap((visitor) =>
     [ASKED_ONCE, ASKED_REPEATED].map((asked): [Given] => [{ ...BASE, visitor, asked }])

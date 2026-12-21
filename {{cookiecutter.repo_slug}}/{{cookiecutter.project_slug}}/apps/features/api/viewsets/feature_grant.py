@@ -29,7 +29,7 @@ class FeatureGrantViewSet(ProvesWhoTheyAre, BaseModelViewSet):
     serializer_class = FeatureGrantSerializer
     permission_classes = [MayGrantFeatures]
     http_method_names = ["get", "post", "delete", "head", "options"]
-    filterset_fields = {"holder": ["exact"], "status": ["exact"]}
+    filterset_fields = {"holder": ["exact"], "feature__name": ["exact"], "status": ["exact"]}
     ordering_fields = ["created_at", "expires_at"]
     ordering = ["-created_at"]
     reauthentication_acts = {"create": None, "destroy": None}

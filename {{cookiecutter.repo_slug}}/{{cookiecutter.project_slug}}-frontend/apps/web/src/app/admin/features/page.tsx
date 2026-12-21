@@ -49,7 +49,12 @@ export default async function FeaturesPage() {
               <TableRow key={feature.name}>
                 <TableCell className="whitespace-normal">
                   <div className="flex flex-col gap-0.5">
-                    <span className="font-medium">{feature.label}</span>
+                    <Link
+                      href={`/features/${encodeURIComponent(feature.name)}`}
+                      className="font-medium hover:underline"
+                    >
+                      {feature.label}
+                    </Link>
                     {feature.description && <span className="text-muted-foreground">{feature.description}</span>}
                   </div>
                 </TableCell>

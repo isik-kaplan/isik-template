@@ -8,7 +8,7 @@ from isik.django.apps.features.resolution import has_feature
 from isik.django.apps.permissions.rows import rows_named
 
 from apps.common.links import api_path
-from apps.features.models import {% if cookiecutter.webhooks != "users" %}Feature, {% endif %}FeatureGrant
+from apps.features.models import Feature, FeatureGrant
 from apps.users.models.user import User
 from apps.users.permissions import Permission
 
@@ -67,6 +67,19 @@ def test_staff_read_everybody_s_grants_and_the_declared_features(client, signed_
         "holders": 1,
     }
     assert declared["bare"] == {"name": "bare", "label": "bare", "description": "", "holders": 0}
+
+
+def test_the_grants_narrow_to_one_feature(client, signed_in, bob, monkeypatch):
+    signed_in.is_staff = True
+    signed_in.save()
+    monkeypatch.setitem(declarations.features, "extra", declarations.FeatureName("extra"))
+    Feature.objects.get_or_create(name="extra")
+    grant(bob, _feature(), source="staff")
+    grant(bob, "extra", source="staff")
+
+    grants = client.get(LIST, {"feature__name": "extra"}).json()["results"]
+
+    assert [row["feature"] for row in grants] == ["extra"]
 
 
 def test_listing_grants_asks_the_same_of_the_database_however_many_there_are(client, signed_in, bob):

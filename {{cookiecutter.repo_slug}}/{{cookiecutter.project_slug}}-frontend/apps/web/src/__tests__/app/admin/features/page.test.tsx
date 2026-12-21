@@ -73,7 +73,13 @@ describe('FeaturesPage', () => {
     expect(cells.map((cell) => cell.textContent)).toEqual(['WebhooksSend your notifications.', '3', 'Beta', '0'])
     // A description gets a line of its own; a feature without one gets no empty line.
     expect(within(cells[0]).getByText('Send your notifications.').tagName).toBe('SPAN')
-    expect(cells[2].querySelectorAll('span')).toHaveLength(1)
+    expect(cells[2].querySelectorAll('span')).toHaveLength(0)
+    // Each opens its own page, listing every grant of it.
+    expect(
+      within(declared)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href'))
+    ).toEqual(['/features/webhooks', '/features/beta'])
     const grants = within(screen.getByRole('region', { name: 'Recent grants' }))
       .getAllByRole('row')
       .slice(1)

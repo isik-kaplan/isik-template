@@ -5,8 +5,10 @@ import { JoinLinkActions } from '@/components/app-invitations/JoinLinkActions'
 import { JoinLinkForm } from '@/components/app-invitations/JoinLinkForm'
 import { WithdrawInvitationButton } from '@/components/app-invitations/WithdrawInvitationButton'
 
+import InvitationDetailPage from '@/app/admin/invitations/[id]/page'
 import NewInvitationPage from '@/app/admin/invitations/new/page'
 import InvitationListPage from '@/app/admin/invitations/page'
+import JoinLinkDetailPage from '@/app/admin/join-links/[id]/page'
 import NewJoinLinkPage from '@/app/admin/join-links/new/page'
 import JoinLinksPage from '@/app/admin/join-links/page'
 import InvitationPage from '@/app/auth/invitation/[token]/page'
@@ -24,7 +26,10 @@ const api = vi.hoisted(() => ({
   me: vi.fn(),
   permissions: vi.fn(),
   invitations: vi.fn(),
+  invitation: vi.fn(),
+  groups: vi.fn(),
   joinLinks: vi.fn(),
+  joinLink: vi.fn(),
   invitationByToken: vi.fn(),
   carriedInvitation: vi.fn(),
 }))
@@ -88,6 +93,9 @@ const invitation = fc.record({
   grants_groups: fc.array(fc.uuid(), { maxLength: 3 }),
   issued_by_name: fc.option(word, { nil: null }),
   accepted_by: fc.option(fc.uuid(), { nil: null }),
+  accepted_by_name: fc.option(word, { nil: null }),
+  strict_to_email: fc.boolean(),
+  created_at: fc.constant('2026-12-01T09:30:00Z'),
 })
 
 const link = fc.record({
@@ -98,6 +106,9 @@ const link = fc.record({
   max_uses: fc.option(fc.integer({ min: 1, max: 50 }), { nil: null }),
   redemption_count: fc.nat({ max: 50 }),
   expires_at: when,
+  names_issuer: fc.boolean(),
+  issued_by_name: fc.option(word, { nil: null }),
+  created_at: fc.constant('2026-12-01T09:30:00Z'),
 })
 
 // Past the box that picks the row, where whoever looks may act on several.
@@ -145,6 +156,9 @@ describe('the invitations admin', () => {
             grants_groups: status === 'accepted' ? ['00000000-0000-1000-8000-0000000000aa'] : [],
             issued_by_name: null,
             accepted_by: null,
+            accepted_by_name: null,
+            strict_to_email: false,
+            created_at: '2026-12-01T09:30:00Z',
           })),
         ],
       ],
@@ -215,6 +229,9 @@ describe('the invitations admin', () => {
             max_uses: cap,
             redemption_count: 1,
             expires_at: null,
+            names_issuer: false,
+            issued_by_name: null,
+            created_at: '2026-12-01T09:30:00Z',
           })),
         ],
       ],
@@ -260,6 +277,75 @@ describe('the invitations admin', () => {
       expect(await opened(NewJoinLinkPage)).toBe(
         on && (me.is_superuser || me.permissions.length > 0) ? 'shown' : 'not found'
       )
+    }
+  )
+
+  // Each row of a detail page's panel, as label to value.
+  const fields = () =>
+    Object.fromEntries(
+      [...document.querySelectorAll('.divide-y > div')].map((row) => [
+        row.children[0].textContent,
+        row.children[1].textContent,
+      ])
+    )
+
+  test.prop([
+    asker('invitations:issue:invitation'),
+    fc.boolean(),
+    fc.option(invitation, { nil: undefined }),
+    fc.boolean(),
+  ])(
+    'shows one invitation in full to staff and inviters, naming each permission and the groups it may read',
+    async (me, on, shown, readable) => {
+      freshDom()
+      switches.on = on
+      api.me.mockResolvedValue({ data: me })
+      api.invitation.mockResolvedValue({ data: shown })
+      api.permissions.mockResolvedValue({ data: NAMES.map((name) => ({ name, label: `Label of ${name}` })) })
+      api.groups.mockResolvedValue({
+        data: readable
+          ? { results: (shown?.grants_groups ?? []).map((id) => ({ id, name: `Group ${id}` })) }
+          : undefined,
+      })
+      const invites = on && (me.is_superuser || me.permissions.length > 0)
+      const sees = shown !== undefined && on && (me.is_staff || invites)
+
+      const page = () => InvitationDetailPage({ params: Promise.resolve({ id: shown?.id ?? 'gone' }) })
+      expect(await opened(page)).toBe(sees ? 'shown' : 'not found')
+      if (!sees) return
+      const said = fields()
+      expect(said.Permissions).toBe(shown.grants_permissions.map((name) => `Label of ${name}`).join(' · ') || 'None')
+      expect(said.Groups).toBe(
+        shown.grants_groups.length
+          ? shown.grants_groups.map((id) => (readable ? `Group ${id}` : "A group you can't see")).join(' · ')
+          : 'None'
+      )
+      const rank = shown.grants_is_staff ? 'Staff' : 'Neither staff nor superuser'
+      expect(said.Rank).toBe(shown.grants_is_superuser ? 'Superuser' : rank)
+      expect(screen.queryByRole('button', { name: 'Withdraw' }) !== null).toBe(invites && shown.status === 'pending')
+      expect('Accepted by' in said).toBe(shown.accepted_by !== null)
+    }
+  )
+
+  test.prop([asker('invitations:issue:public_invitation'), fc.boolean(), fc.option(link, { nil: undefined })])(
+    'shows one join link in full to staff and makers, with revoking and deleting as it allows',
+    async (me, on, shown) => {
+      freshDom()
+      switches.on = on
+      api.me.mockResolvedValue({ data: me })
+      api.joinLink.mockResolvedValue({ data: shown })
+      const makes = on && (me.is_superuser || me.permissions.length > 0)
+      const sees = shown !== undefined && on && (me.is_staff || makes)
+
+      const page = () => JoinLinkDetailPage({ params: Promise.resolve({ id: shown?.id ?? 'gone' }) })
+      expect(await opened(page)).toBe(sees ? 'shown' : 'not found')
+      if (!sees) return
+      expect(fields().Used).toBe(
+        shown.max_uses === null ? String(shown.redemption_count) : `${shown.redemption_count} of ${shown.max_uses}`
+      )
+      expect(screen.queryByRole('textbox', { name: `Link for ${shown.label}` }) === null).toBe(shown.is_revoked)
+      expect(screen.queryByRole('button', { name: 'Revoke' }) !== null).toBe(makes && !shown.is_revoked)
+      expect(screen.queryByRole('button', { name: 'Delete' }) !== null).toBe(makes && shown.redemption_count === 0)
     }
   )
 })
@@ -371,13 +457,20 @@ describe('acting on invitations and links', () => {
     expect(navigation.refresh).toHaveBeenCalledTimes(works ? 1 : 0)
   })
 
-  test.prop([fc.uuid(), fc.boolean(), fc.boolean(), fc.constantFrom('Revoke', 'Delete'), fc.boolean()])(
-    'revokes an open link and deletes an unused one, offering neither otherwise',
-    async (id, used, revoked, act, works) => {
+  test.prop([
+    fc.uuid(),
+    fc.boolean(),
+    fc.boolean(),
+    fc.constantFrom('Revoke', 'Delete'),
+    fc.boolean(),
+    fc.option(fc.constant('/join-links'), { nil: undefined }),
+  ])(
+    'revokes an open link and deletes an unused one, offering neither otherwise, leaving its page once deleted',
+    async (id, used, revoked, act, works, gone) => {
       freshDom()
       const sent = vi.fn(async (_request: Request) => json(works ? 200 : 500, {}))
       vi.stubGlobal('fetch', sent)
-      render(<JoinLinkActions id={id} used={used} revoked={revoked} />)
+      render(<JoinLinkActions id={id} used={used} revoked={revoked} gone={gone} />)
       const offered = act === 'Revoke' ? !revoked : !used
       const button = screen.queryByRole('button', { name: act })
       expect(button !== null).toBe(offered)
@@ -390,7 +483,10 @@ describe('acting on invitations and links', () => {
       expect([request.method, new URL(request.url).pathname]).toEqual(
         act === 'Revoke' ? ['POST', `/v0/join-links/${id}/revoke/`] : ['DELETE', `/v0/join-links/${id}/`]
       )
-      expect(navigation.refresh).toHaveBeenCalledTimes(works ? 1 : 0)
+      // A deleted link's own page would find nothing, so it leaves; anything else reads the page again.
+      const leaves = works && act === 'Delete' && gone !== undefined
+      expect(navigation.push).toHaveBeenCalledTimes(leaves ? 1 : 0)
+      expect(navigation.refresh).toHaveBeenCalledTimes(works && !leaves ? 1 : 0)
     }
   )
 

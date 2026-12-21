@@ -55,8 +55,16 @@ describe('InvitationsPage', () => {
         total_pages: 2,
         results: [
           row('pending', { grants_is_superuser: true, grants_is_staff: true, expires_at: '2027-01-02T12:00:00Z' }),
-          row('accepted', { grants_is_staff: true, grants_permissions: ['users:manage:user'], accepted_by: 'u9' }),
-          row('declined', { grants_groups: ['g1', 'g2'], issued_by_name: null }),
+          row('accepted', {
+            grants_is_staff: true,
+            grants_permissions: ['users:manage:user', 'users:view:user'],
+            accepted_by: 'u9',
+          }),
+          row('declined', {
+            grants_groups: ['g1', 'g2'],
+            grants_permissions: ['users:view:user'],
+            issued_by_name: null,
+          }),
           row('lapsed', { status: 'pending', expired: true, grants_groups: ['g1'] }),
         ],
       },
@@ -113,8 +121,8 @@ describe('InvitationsPage', () => {
       )
     ).toEqual([
       ['', 'pending@x.test', 'Superuser', 'Pending', 'Boss', 'Jan 2, 2027', 'withdraw pending'],
-      ['', 'accepted@x.test', 'Staff · users:manage:user', 'Accepted', 'Boss', 'Never', ''],
-      ['', 'declined@x.test', '2 groups', 'Declined', 'Deleted account', 'Never', ''],
+      ['', 'accepted@x.test', 'Staff · 2 permissions', 'Accepted', 'Boss', 'Never', ''],
+      ['', 'declined@x.test', '1 permission · 2 groups', 'Declined', 'Deleted account', 'Never', ''],
       ['', 'lapsed@x.test', '1 group', 'Expired', 'Boss', 'Never', 'withdraw lapsed'],
     ])
     // Only the pending ones may be withdrawn, so only those are picked.
@@ -123,7 +131,13 @@ describe('InvitationsPage', () => {
       'Pick pending@x.test',
       'Pick lapsed@x.test',
     ])
-    expect(within(rows[1]).getByRole('link').getAttribute('href')).toBe('/people/u9')
+    // Each opens its own page, which names everything it gives.
+    expect(rows.map((each) => within(each).getByRole('link').getAttribute('href'))).toEqual([
+      '/invitations/pending',
+      '/invitations/accepted',
+      '/invitations/declined',
+      '/invitations/lapsed',
+    ])
     expect(screen.getByText('pages 2')).toBeTruthy()
   })
 

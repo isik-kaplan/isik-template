@@ -12,8 +12,9 @@ import { useAPISubmit } from '@/lib/submit'
 
 import { useIdempotencyKey } from '@isikk/core/hooks'
 
-/** Revokes somebody's token, for whoever manages accounts; it stops working at once. */
-export function RevokeTokenButton({ id }: { id: string }) {
+/** Revokes somebody's token, for whoever manages accounts; it stops working at once. Leaves for `gone` if given:
+ *  the token's own page, read again, would find nothing. */
+export function RevokeTokenButton({ id, gone }: { id: string; gone?: string }) {
   const { t } = useClientTranslation(['auth'])
   const router = useRouter()
   const { isSubmitting, submit } = useAPISubmit()
@@ -25,7 +26,8 @@ export function RevokeTokenButton({ id }: { id: string }) {
       failure: t('auth:staffTokensRevokeError'),
       onSuccess: () => {
         revoking.used()
-        router.refresh()
+        if (gone) router.push(gone)
+        else router.refresh()
       },
     })
   )

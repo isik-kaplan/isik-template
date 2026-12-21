@@ -251,6 +251,7 @@ export const SHARDS = {
     'src/components/app/TopBar.tsx',
     'src/lib/navGroups.ts',
     'src/components/app-admin/ScheduledTaskAbout.tsx',
+    'src/app/admin/features/[name]/page.tsx',
     'src/app/admin/features/page.tsx',
     'src/app/admin/notifications/page.tsx',
     'src/components/app-admin/GrantFeatureDialog.tsx',
@@ -258,6 +259,7 @@ export const SHARDS = {
     'src/components/app-admin/PersonSettings.tsx',
     'src/lib/featureGrants.ts',
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
+    'src/app/admin/tokens/[id]/page.tsx',
     'src/app/admin/tokens/page.tsx',
     'src/components/app-admin/RevokeTokenButton.tsx',
     'src/components/app-admin/TokensBulkActions.tsx',
@@ -268,8 +270,10 @@ export const SHARDS = {
 {%- endif %}
 {%- if cookiecutter.invitations != "excluded" %}
     'src/app/admin/invitations/new/page.tsx',
+    'src/app/admin/invitations/[id]/page.tsx',
     'src/app/admin/invitations/page.tsx',
     'src/app/admin/join-links/new/page.tsx',
+    'src/app/admin/join-links/[id]/page.tsx',
     'src/app/admin/join-links/page.tsx',
     'src/app/auth/invitation/[token]/page.tsx',
     'src/components/app-invitations/InvitationAnswer.tsx',

@@ -91,9 +91,16 @@ export default async function TokensPage({ searchParams }: { searchParams: Promi
                       {token.owner}
                     </Link>
                   </TableCell>
-                  <TableCell>{token.name}</TableCell>
-                  <TableCell className="whitespace-normal text-muted-foreground">
-                    {token.scopes.join(' · ') || t('auth:staffTokensNoScopes')}
+                  <TableCell>
+                    <Link href={`/tokens/${token.id}`} className="hover:underline">
+                      {token.name}
+                    </Link>
+                  </TableCell>
+                  {/* Counted, not listed: the token's own page names each one. */}
+                  <TableCell className="text-muted-foreground">
+                    {token.scopes.length
+                      ? t('auth:staffTokensScopeCount', { count: token.scopes.length })
+                      : t('auth:staffTokensNoScopes')}
                   </TableCell>
                   <TableCell>
                     {token.expires_at ? when.format(new Date(token.expires_at)) : t('auth:staffTokensNever')}

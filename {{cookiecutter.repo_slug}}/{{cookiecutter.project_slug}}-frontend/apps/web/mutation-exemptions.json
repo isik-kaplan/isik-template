@@ -1,5 +1,31 @@
 {
 {%- if cookiecutter.invitations != "excluded" %}
+  "src/app/admin/invitations/[id]/page.tsx": [
+    {
+      "mutator": "OptionalChaining",
+      "fingerprint": "73a0a3959529",
+      "reason": [
+        "equivalent mutant. groups is only undefined for an invitation giving no groups, and then no group is",
+        "named, so nothing reads it."
+      ]
+    },
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "2c53237c3778",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "2c53237c3778",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    }
+  ],
   "src/app/admin/invitations/new/page.tsx": [
     {
       "mutator": "ArrayDeclaration",
@@ -19,6 +45,24 @@
     }
   ],
   "src/app/admin/invitations/page.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "2c53237c3778",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "2c53237c3778",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    }
+  ],
+  "src/app/admin/join-links/[id]/page.tsx": [
     {
       "mutator": "ArrayDeclaration",
       "fingerprint": "2c53237c3778",
@@ -255,6 +299,24 @@
     }
   ],
 {%- endif %}
+  "src/app/admin/features/[name]/page.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "2c53237c3778",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "2c53237c3778",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    }
+  ],
   "src/app/admin/features/page.tsx": [
     {
       "mutator": "ArrayDeclaration",
@@ -332,6 +394,24 @@
   ],
 {%- endif %}
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
+  "src/app/admin/tokens/[id]/page.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "2c53237c3778",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "2c53237c3778",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    }
+  ],
   "src/app/admin/tokens/page.tsx": [
     {
       "mutator": "ArrayDeclaration",

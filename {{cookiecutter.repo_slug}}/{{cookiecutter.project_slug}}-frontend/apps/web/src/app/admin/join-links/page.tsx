@@ -97,7 +97,11 @@ export default async function JoinLinksPage({ searchParams }: { searchParams: Pr
                       )}
                     </TableCell>
                   )}
-                  <TableCell className="font-medium">{link.label}</TableCell>
+                  <TableCell className="font-medium">
+                    <Link href={`/join-links/${link.id}`} className="hover:underline">
+                      {link.label}
+                    </Link>
+                  </TableCell>
                   <TableCell>
                     {link.is_revoked ? (
                       t('auth:joinLinkRevokedStatus')

@@ -150,6 +150,12 @@ describe('Api', () => {
       '/v0/staff-personal-access-tokens/?search=ci',
     ],
     [
+      'staffPersonalAccessToken',
+      (api: Api) => api.staffPersonalAccessToken('t1'),
+      'GET',
+      '/v0/staff-personal-access-tokens/t1/',
+    ],
+    [
       'revokeStaffPersonalAccessToken',
       (api: Api) => api.revokeStaffPersonalAccessToken('t1', KEY),
       'DELETE',
@@ -158,9 +164,11 @@ describe('Api', () => {
 {%- endif %}
 {%- if cookiecutter.invitations != "excluded" %}
     ['invitations', (api: Api) => api.invitations({ status: 'pending' }), 'GET', '/v0/invitations/?status=pending'],
+    ['invitation', (api: Api) => api.invitation('i1'), 'GET', '/v0/invitations/i1/'],
     ['invite', (api: Api) => api.invite(INVITE, KEY), 'POST', '/v0/invitations/'],
     ['withdrawInvitation', (api: Api) => api.withdrawInvitation('i1', WRITE), 'DELETE', '/v0/invitations/i1/'],
     ['joinLinks', (api: Api) => api.joinLinks(), 'GET', '/v0/join-links/'],
+    ['joinLink', (api: Api) => api.joinLink('l1'), 'GET', '/v0/join-links/l1/'],
     ['makeJoinLink', (api: Api) => api.makeJoinLink({ label: 'Onboarding' }, KEY), 'POST', '/v0/join-links/'],
     ['revokeJoinLink', (api: Api) => api.revokeJoinLink('l1', WRITE), 'POST', '/v0/join-links/l1/revoke/'],
     ['deleteJoinLink', (api: Api) => api.deleteJoinLink('l1', WRITE), 'DELETE', '/v0/join-links/l1/'],

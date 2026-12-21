@@ -13,17 +13,29 @@ import { useAPISubmit } from '@/lib/submit'
 import { anyVersion } from '@isikk/core'
 import { useIdempotencyKey } from '@isikk/core/hooks'
 
-/** Revokes a link for good; one nobody has used yet may be deleted instead. */
-export function JoinLinkActions({ id, used, revoked }: { id: string; used: boolean; revoked: boolean }) {
+/** Revokes a link for good; one nobody has used yet may be deleted instead, leaving for `gone` if given: its own
+ *  page, read again, would find nothing. */
+export function JoinLinkActions({
+  id,
+  used,
+  revoked,
+  gone,
+}: {
+  id: string
+  used: boolean
+  revoked: boolean
+  gone?: string
+}) {
   const { t } = useClientTranslation(['auth'])
   const router = useRouter()
   const { isSubmitting, submit } = useAPISubmit()
   const revoking = useIdempotencyKey()
   const deleting = useIdempotencyKey()
   const api = () => createApi(apiOrigin())
-  const done = (key: ReturnType<typeof useIdempotencyKey>) => () => {
+  const done = (key: ReturnType<typeof useIdempotencyKey>, to?: string) => () => {
     key.used()
-    router.refresh()
+    if (to) router.push(to)
+    else router.refresh()
   }
   // By the link it was asked for, so whichever row takes it on the way back from proving revokes that one.
   const revoke = useResumableAct('join-links:revoke', (link: string) =>
@@ -50,7 +62,7 @@ export function JoinLinkActions({ id, used, revoked }: { id: string; used: boole
             submit(() => api().deleteJoinLink(id, { ...anyVersion(), ...deleting.headerFor(id) }), {
               success: t('auth:joinLinkDeleted'),
               failure: t('auth:joinLinkDeleteError'),
-              onSuccess: done(deleting),
+              onSuccess: done(deleting, gone),
             })
           }
         >

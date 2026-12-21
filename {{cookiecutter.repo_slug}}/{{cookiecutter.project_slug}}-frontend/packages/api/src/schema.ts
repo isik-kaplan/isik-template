@@ -6761,6 +6761,7 @@ export interface operations {
     feature_grants_list: {
         parameters: {
             query?: {
+                feature__name?: string;
                 /** @description Identifies this record. A UUIDv7, so ids sort roughly by when they were created. */
                 holder?: string;
                 /** @description Which field to use when ordering the results. */
@@ -6897,6 +6898,7 @@ export interface operations {
     feature_grants_declared_list: {
         parameters: {
             query?: {
+                feature__name?: string;
                 /** @description Identifies this record. A UUIDv7, so ids sort roughly by when they were created. */
                 holder?: string;
                 /** @description Which field to use when ordering the results. */

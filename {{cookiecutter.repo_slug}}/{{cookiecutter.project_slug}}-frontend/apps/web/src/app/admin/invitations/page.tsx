@@ -72,7 +72,11 @@ export default async function InvitationsPage({ searchParams }: { searchParams: 
     const groups = invitation.grants_groups.length
       ? [t('auth:invitationGroupCount', { count: invitation.grants_groups.length })]
       : []
-    return [...rank, ...invitation.grants_permissions, ...groups].join(' · ') || t('auth:invitationCarriesNothing')
+    // Counted, not listed: the invitation's own page names each one.
+    const permissions = invitation.grants_permissions.length
+      ? [t('auth:invitationPermissionCount', { count: invitation.grants_permissions.length })]
+      : []
+    return [...rank, ...permissions, ...groups].join(' · ') || t('auth:invitationCarriesNothing')
   }
 
   return (
@@ -115,15 +119,11 @@ export default async function InvitationsPage({ searchParams }: { searchParams: 
                     </TableCell>
                   )}
                   <TableCell className="font-medium">
-                    {invitation.accepted_by ? (
-                      <Link href={`/people/${invitation.accepted_by}`} className="hover:underline">
-                        {invitation.email}
-                      </Link>
-                    ) : (
-                      invitation.email
-                    )}
+                    <Link href={`/invitations/${invitation.id}`} className="hover:underline">
+                      {invitation.email}
+                    </Link>
                   </TableCell>
-                  <TableCell className="whitespace-normal text-muted-foreground">{carries(invitation)}</TableCell>
+                  <TableCell className="text-muted-foreground">{carries(invitation)}</TableCell>
                   <TableCell>{standing(invitation)}</TableCell>
                   <TableCell>{invitation.issued_by_name ?? t('auth:invitationIssuerGone')}</TableCell>
                   <TableCell>

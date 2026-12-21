@@ -603,6 +603,10 @@ export class Api {
     return this.client.GET('/v0/invitations/', { params: { query } })
   }
 
+  async invitation(id: string) {
+    return this.client.GET('/v0/invitations/{id}/', { params: { path: { id } } })
+  }
+
   async invite(
     data: paths['/v0/invitations/']['post']['requestBody']['content']['application/json'],
     idempotencyKey: IdempotencyKey
@@ -626,6 +630,10 @@ export class Api {
 
   async joinLinks(query?: ApiQuery<'/v0/join-links/'>) {
     return this.client.GET('/v0/join-links/', { params: { query } })
+  }
+
+  async joinLink(id: string) {
+    return this.client.GET('/v0/join-links/{id}/', { params: { path: { id } } })
   }
 
   /** A new join link; its answer is the only one that names the token beside the link it made. */
@@ -699,6 +707,10 @@ export class Api {
 
   async staffPersonalAccessTokens(query?: ApiQuery<'/v0/staff-personal-access-tokens/'>) {
     return this.client.GET('/v0/staff-personal-access-tokens/', { params: { query } })
+  }
+
+  async staffPersonalAccessToken(id: string) {
+    return this.client.GET('/v0/staff-personal-access-tokens/{id}/', { params: { path: { id } } })
   }
 
   async revokeStaffPersonalAccessToken(id: string, idempotencyKey: IdempotencyKey) {

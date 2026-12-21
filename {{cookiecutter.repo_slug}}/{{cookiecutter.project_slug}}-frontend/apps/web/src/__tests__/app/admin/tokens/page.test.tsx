@@ -91,12 +91,14 @@ describe('TokensPage', () => {
           .map((cell) => cell.textContent)
       )
     ).toEqual([
-      ['', 'bob@x.test', 'ci', 'users:manage:user · groups:read', 'Jan 2, 2027', 'Dec 1, 2026', 'revoke t1'],
+      ['', 'bob@x.test', 'ci', '2 scopes', 'Jan 2, 2027', 'Dec 1, 2026', 'revoke t1'],
       ['', 'cy@x.test', 'cli', 'Reads only what needs no permission', 'Never', 'Never', 'revoke t2'],
     ])
     // Each row may be picked for revoking several at once.
     expect(screen.getByRole('checkbox', { name: 'Pick ci' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'bob@x.test' }).getAttribute('href')).toBe('/people/u2')
+    // Each opens its own page, which names every scope.
+    expect(screen.getByRole('link', { name: 'ci' }).getAttribute('href')).toBe('/tokens/t1')
     expect(screen.getByText('pages 1')).toBeTruthy()
     expect(screen.queryByRole('toolbar')).toBeNull()
 

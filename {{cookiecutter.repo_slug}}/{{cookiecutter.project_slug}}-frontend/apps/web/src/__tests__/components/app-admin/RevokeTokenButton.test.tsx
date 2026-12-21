@@ -9,7 +9,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 const refresh = vi.fn()
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
+const push = vi.fn()
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push }) }))
 
 describe('RevokeTokenButton', () => {
   const originalFetch = globalThis.fetch
@@ -30,6 +31,16 @@ describe('RevokeTokenButton', () => {
     expect(request.headers.get('Idempotency-Key')).toBeTruthy()
     expect(toast.success).toHaveBeenCalledWith('Revoked.')
     expect(refresh).toHaveBeenCalled()
+  })
+
+  it("leaves for the list once revoked from the token's own page, which would find nothing", async () => {
+    globalThis.fetch = vi.fn(async () => new Response(null, { status: 204 }))
+    render(<RevokeTokenButton id="t1" gone="/tokens" />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Revoke' }))
+
+    expect(push).toHaveBeenCalledWith('/tokens')
+    expect(refresh).not.toHaveBeenCalled()
   })
 
   it('says so in its own words when that fails', async () => {

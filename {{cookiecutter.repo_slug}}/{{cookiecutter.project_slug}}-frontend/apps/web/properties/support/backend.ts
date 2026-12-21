@@ -685,18 +685,89 @@ const STAFF_WORLD = {
     },
   ],
 {%- endif %}
+{%- if cookiecutter.invitations != "excluded" %}
+  // One invitation giving a group the staff reader can't see, and one giving nothing, as the world holds groups.
+  invitations: [
+    {
+      id: 'i1',
+      email: 'new@x.xx',
+      status: 'pending',
+      expired: false,
+      expires_at: '2027-01-01T00:00:00Z',
+      strict_to_email: true,
+      grants_is_staff: true,
+      grants_is_superuser: false,
+      grants_permissions: ['users:manage:user'],
+      grants_groups: ['g-hidden'],
+      issued_by: 'u1',
+      issued_by_name: 'Sam',
+      accepted_by: null,
+      accepted_by_name: null,
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+    },
+    {
+      id: 'i2',
+      email: 'came@x.xx',
+      status: 'accepted',
+      expired: false,
+      expires_at: null,
+      strict_to_email: false,
+      grants_is_staff: false,
+      grants_is_superuser: true,
+      grants_permissions: [],
+      grants_groups: [],
+      issued_by: null,
+      issued_by_name: null,
+      accepted_by: 'u2',
+      accepted_by_name: 'Bea',
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+    },
+  ],
+  joinLinks: [
+    {
+      id: 'l1',
+      label: 'Onboarding',
+      token: 'tok1abcd',
+      is_revoked: false,
+      max_uses: 5,
+      redemption_count: 0,
+      names_issuer: true,
+      expires_at: '2027-01-01T00:00:00Z',
+      issued_by: 'u1',
+      issued_by_name: 'Sam',
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+    },
+    {
+      id: 'l2',
+      label: 'Event',
+      token: 'tok2abcd',
+      is_revoked: true,
+      max_uses: null,
+      redemption_count: 3,
+      names_issuer: false,
+      expires_at: null,
+      issued_by: null,
+      issued_by_name: null,
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+    },
+  ],
+{%- endif %}
 }
 
 const DOWN = Symbol('down')
 
-function apiBody(path: string, w: World, visitor: Visitor, holding: boolean): unknown {
+function routesFor(w: World, visitor: Visitor, holding: boolean): [RegExp, () => unknown][] {
   const me = {
     ...w.me,
     is_staff: visitor === 'staff' || visitor === 'superuser',
     is_superuser: visitor === 'superuser',
   }
   const list = <T>(items: T[]) => (holding ? items : undefined)
-  const routes: [RegExp, () => unknown][] = [
+  return [
     [/^\/v0\/users\/me\/reauthentication\/$/, () => list([{ id: 'reauthenticate' }])],
     [/^\/v0\/users\/me\/support-sessions\/$/, () => list(w.supportSessions)],
     [
@@ -749,8 +820,14 @@ function apiBody(path: string, w: World, visitor: Visitor, holding: boolean): un
     [/^\/v0\/feature-grants\/$/, () => page(STAFF_WORLD.grants, holding)],
     [/^\/v0\/feature-settings\/$/, () => list(STAFF_WORLD.settings)],
     [/^\/v0\/notifications\/policies\/$/, () => list(STAFF_WORLD.policies)],
+    // One with scopes and one without, as the world holds tokens of its own or not.
+    [/^\/v0\/staff-personal-access-tokens\/[^/]+\/$/, () => STAFF_WORLD.tokens[w.tokens.length ? 0 : 1]],
     [/^\/v0\/staff-personal-access-tokens\/$/, () => page(STAFF_WORLD.tokens, holding)],
     [/^\/v0\/support-sessions\/$/, () => page(STAFF_WORLD.supportSessions, holding)],
+{%- if cookiecutter.invitations != "excluded" %}
+    [/^\/v0\/invitations\/[^/]+\/$/, () => STAFF_WORLD.invitations[w.groups.length ? 0 : 1]],
+    [/^\/v0\/join-links\/[^/]+\/$/, () => STAFF_WORLD.joinLinks[w.groups.length ? 0 : 1]],
+{%- endif %}
     // Last, so every route above keeps the place `down` names it by.
     [/^\/v0\/users\/[^/]+\/second-factor\/$/, () => (w.people[0] ?? me).second_factor],
 {%- if cookiecutter.webhooks != "excluded" %}
@@ -760,6 +837,15 @@ function apiBody(path: string, w: World, visitor: Visitor, holding: boolean): un
     [/^\/v0\/staff-webhook-deliveries\/$/, () => page(STAFF_WORLD.webhookDeliveries, holding)],
 {%- endif %}
   ]
+}
+
+/** Where the API read at `path` sits among the routes, as `down` names it. */
+export function placeOf(path: string): number {
+  return routesFor(FULL_WORLD, 'member', true).findIndex(([pattern]) => pattern.test(path))
+}
+
+function apiBody(path: string, w: World, visitor: Visitor, holding: boolean): unknown {
+  const routes = routesFor(w, visitor, holding)
   const found = routes.findIndex(([pattern]) => pattern.test(path))
   if (found >= 0 && w.down.includes(found)) return DOWN
   return found >= 0 ? routes[found][1]() : {}

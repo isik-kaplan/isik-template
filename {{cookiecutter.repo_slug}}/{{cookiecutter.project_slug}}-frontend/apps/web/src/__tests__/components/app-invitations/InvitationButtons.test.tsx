@@ -71,6 +71,16 @@ describe('JoinLinkActions', () => {
     expect(refresh).toHaveBeenCalledTimes(2)
   })
 
+  it("leaves for the list once deleted from the link's own page, which would find nothing", async () => {
+    answering(204)
+    render(<JoinLinkActions id="l1" used={false} revoked gone="/join-links" />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith('/join-links'))
+    expect(refresh).not.toHaveBeenCalled()
+  })
+
   it('offers neither on a revoked link somebody used', () => {
     render(<JoinLinkActions id="l1" used revoked />)
 

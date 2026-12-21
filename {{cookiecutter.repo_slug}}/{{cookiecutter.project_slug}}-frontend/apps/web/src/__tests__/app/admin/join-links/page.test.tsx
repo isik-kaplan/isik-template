@@ -129,6 +129,10 @@ describe('JoinLinksPage', () => {
       ],
       ['', 'Event', 'Revoked', '0', 'Never', 'act l2 false true'],
     ])
+    expect(rows.map((each) => within(each).getByRole('link').getAttribute('href'))).toEqual([
+      '/join-links/l1',
+      '/join-links/l2',
+    ])
     // A revoked link stays shut, so only open ones are picked.
     expect(screen.getAllByRole('checkbox').map((box) => box.getAttribute('aria-label'))).toEqual([
       'Pick every row on this page',
