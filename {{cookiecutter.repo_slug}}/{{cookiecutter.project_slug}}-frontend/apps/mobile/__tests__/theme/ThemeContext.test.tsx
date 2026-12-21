@@ -17,7 +17,7 @@ describe('schemeOf', () => {
     ['dark', 'light', 'dark'],
     ['system', 'dark', 'dark'],
     ['system', 'light', 'light'],
-    ['system', 'unspecified', 'light'],
+    ['system', null, 'light'],
   ] as const)('reads %s with the phone on %s as %s', (appearance, phone, scheme) => {
     expect(schemeOf(appearance, phone)).toBe(scheme)
   })

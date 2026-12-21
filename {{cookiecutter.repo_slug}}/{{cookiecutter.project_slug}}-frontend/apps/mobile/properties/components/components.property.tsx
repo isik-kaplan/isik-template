@@ -55,7 +55,7 @@ describe('the legal consent notice', () => {
   it('links every document, each opening its own page', async () => {
     await fc.assert(
       fc.asyncProperty(fc.nat(), async (pick) => {
-        const opened = jest.spyOn(Linking, 'openURL').mockResolvedValue(true)
+        const opened = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
         const view = await render(<LegalConsentNotice />)
         const slug = ['terms-of-service', 'privacy-policy'][pick % 2]
         await fireEvent.press(screen.getByTestId(`legal-link-${slug}`))

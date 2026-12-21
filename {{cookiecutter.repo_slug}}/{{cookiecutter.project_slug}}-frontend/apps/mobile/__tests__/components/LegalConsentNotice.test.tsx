@@ -27,7 +27,7 @@ describe('LegalConsentNotice', () => {
   })
 
   it("opens each document's page on the web app when its link is pressed", async () => {
-    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true)
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
     await render(<LegalConsentNotice />)
 
     await fireEvent.press(screen.getByTestId('legal-link-privacy-policy'))

@@ -27,7 +27,7 @@ describe('the appearance', () => {
     await fc.assert(
       fc.asyncProperty(
         fc.option(fc.constantFrom(...APPEARANCES, 'sepia'), { nil: undefined }),
-        fc.constantFrom('light', 'dark') as fc.Arbitrary<'light' | 'dark'>,
+        fc.constantFrom('light', 'dark', null) as fc.Arbitrary<'light' | 'dark' | null>,
         fc.array(fc.constantFrom(...APPEARANCES), { minLength: 1, maxLength: 4 }),
         async (stored, phone, choices) => {
           kept.clear()
@@ -63,7 +63,7 @@ describe('the appearance', () => {
   it('follows the phone when the keychain is locked, and still takes a choice for as long as the app runs', async () => {
     await fc.assert(
       fc.asyncProperty(
-        fc.constantFrom('light', 'dark') as fc.Arbitrary<'light' | 'dark'>,
+        fc.constantFrom('light', 'dark', null) as fc.Arbitrary<'light' | 'dark' | null>,
         fc.constantFrom(...APPEARANCES),
         async (phone, choice) => {
           kept.clear()
@@ -72,7 +72,7 @@ describe('the appearance', () => {
           jest.spyOn(ReactNative, 'useColorScheme').mockReturnValue(phone)
 
           const launch = await render(<RootLayout />)
-          await waitFor(() => expect(background(launch)).toBe(palettes[phone].background))
+          await waitFor(() => expect(background(launch)).toBe(palettes[schemeOf('system', phone)].background))
           await launch.unmount()
 
           const profile = await render(<ChosenOnTheProfile />)

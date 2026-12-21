@@ -42,7 +42,7 @@ const settled = () => act(() => new Promise((settle) => setTimeout(settle, 0)))
 describe('the two-factor setup screen', () => {
   it('states the requirement users/me gives, and offers sign-out exactly when they must enroll now', async () => {
     // Signing out goes ahead whatever became of forgetting this phone.
-    const opened = jest.spyOn(Linking, 'openURL').mockResolvedValue(true)
+    const opened = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
     try {
       await fc.assert(
         fc.asyncProperty(
@@ -151,7 +151,7 @@ describe('the two-factor setup screen', () => {
   it.each<'accepted' | 'reauthenticate' | Refused>(['accepted', 'reauthenticate', ...REFUSED])(
     'enrolls with the trimmed code when the backend accepts it, and otherwise keeps the form: %s',
     async (outcome) => {
-      const opened = jest.spyOn(Linking, 'openURL').mockResolvedValue(true)
+      const opened = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
       try {
         await fc.assert(
           fc.asyncProperty(

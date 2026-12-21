@@ -63,7 +63,7 @@ describe('ProfileTwoFactor', () => {
   })
 
   it('shows the key to copy, opens it in an authenticator app, and sends people to the web for the rest', async () => {
-    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true)
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
     await render(<ProfileTwoFactor />)
     expect(screen.getByTestId('profile-two-factor-heading').props.children).toBe('Two-factor authentication')
     await waitFor(() => expect(screen.getByTestId('profile-two-factor-secret').props.children).toBe('JBSWY3DPEHPK3PXP'))

@@ -19,7 +19,7 @@ export function themeOf(scheme: Scheme): Theme {
 }
 
 /** What the phone asks for, or light when it asks for nothing. */
-export function schemeOf(appearance: Appearance, phone: ColorSchemeName): Scheme {
+export function schemeOf(appearance: Appearance, phone: ColorSchemeName | null): Scheme {
   if (appearance !== 'system') return appearance
   return phone === 'dark' ? 'dark' : 'light'
 }
