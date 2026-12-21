@@ -5,6 +5,7 @@ from isik.django.drf.schema_views import SpectacularAPIView
 
 urlpatterns = [
     # One router per app, each its own namespace, so a route's name says which app serves it: users:users-list.
+    path("", include("apps.core.api.urls")),
     path("", include("apps.users.api.urls")),
 {%- if cookiecutter.oauth_provider != "excluded" %}
     path("", include("apps.oauth_provider.api.urls")),

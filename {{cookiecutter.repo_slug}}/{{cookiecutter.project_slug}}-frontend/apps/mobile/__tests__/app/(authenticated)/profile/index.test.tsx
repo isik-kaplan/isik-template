@@ -28,6 +28,7 @@ describe('Profile', () => {
 {%- endif %}
     ['profile-two-factor-link', '/profile/two-factor', 'Two-factor authentication'],
     ['profile-sessions-link', '/profile/sessions', 'Active sessions'],
+    ['profile-whats-new-link', '/profile/whats-new', "What's new"],
     ['profile-delete-link', '/profile/delete', 'Delete account'],
   ])('shows the right label for %s and navigates to %s', async (testID, href, label) => {
     await render(<Profile />)

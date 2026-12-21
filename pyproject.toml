@@ -14,6 +14,8 @@ dev-dependencies = [
     "ruff>=0.9.0",
     "pre-commit>=3.0.0",
     "mutmut>=3.0.0",
+    # The generated scripts/versions.py reads the changelog and release notes through it.
+    "isik>=0.76.0",
 ]
 
 [build-system]

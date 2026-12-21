@@ -1,4 +1,7 @@
 node_modules
+# Native projects a local build writes; Prettier reads only this root ignore file, and Pods alone run to gigabytes.
+apps/mobile/ios
+apps/mobile/android
 .next
 dist
 coverage

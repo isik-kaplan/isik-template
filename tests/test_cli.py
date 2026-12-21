@@ -109,10 +109,19 @@ def test_a_fresh_project_carries_one_version_everywhere(project):
     assert set(_carried(project).values()) == {"0.1.0"}
 
 
-def _note(project, entry="### Fixed\n\n- Sign-in remembers you again."):
-    """Note a change under Unreleased, as a commit would."""
-    changelog = project / "CHANGELOG.md"
-    changelog.write_text(changelog.read_text().replace("## [Unreleased]", f"## [Unreleased]\n\n{entry}", 1))
+def _changelog(project):
+    return project / "CHANGELOG.md"
+
+
+def _notes(project, language="en"):
+    return next(project.glob(f"*/RELEASE_NOTES/{language}.md"))
+
+
+def _note(project, entry="### Fixed\n\n- Sign-in remembers you again.", note="- Sign-in remembers you again."):
+    """Note a change under Unreleased, for developers and for the people using it, as a commit would."""
+    for path, text in ((_changelog(project), entry), (_notes(project), note)):
+        if text:
+            path.write_text(path.read_text().replace("## [Unreleased]", f"## [Unreleased]\n\n{text}", 1))
 
 
 def test_setting_a_version_raises_every_package_its_lock_entries_and_the_backend(default, project):
@@ -146,63 +155,71 @@ def test_only_a_release_number_is_written_and_a_refusal_writes_nothing(project, 
     assert _carried(project) == before
 
 
-def test_setting_a_version_releases_the_unreleased_changes_today_and_opens_a_fresh_unreleased(project):
+def test_setting_a_version_releases_the_unreleased_changes_and_notes_today_and_opens_fresh_ones(project):
     _note(project)
 
     assert _versions(project, "set", "0.2.0").returncode == 0
 
-    changelog = (project / "CHANGELOG.md").read_text()
     today = datetime.date.today().isoformat()
-    assert (
-        f"## [Unreleased]\n\n## [0.2.0] - {today}\n\n### Fixed\n\n- Sign-in remembers you again.\n\n## [0.1.0]"
-        in changelog
-    )
+    changelog = _changelog(project).read_text()
+    assert f"## [Unreleased]\n\n## [0.2.0] - {today}\n\n### Fixed\n\n- Sign-in remembers you again.\n\n## [0.1.0]" in changelog
+    notes = _notes(project).read_text()
+    assert f"## [Unreleased]\n\n## [0.2.0] - {today}\n\n- Sign-in remembers you again.\n\n## [0.1.0]" in notes
+    assert _versions(project, "check").returncode == 0
 
 
 @pytest.mark.parametrize(
-    ("version", "noted"),
-    [("0.2.0", False), ("0.1.0", True), ("0.0.9", True)],
-    ids=["nothing unreleased", "the newest already", "older"],
+    ("version", "entry", "note"),
+    [
+        ("0.2.0", "", ""),
+        ("0.2.0", "### Fixed\n\n- Faster.", ""),
+        ("0.2.0", "", "- Faster."),
+        ("0.1.0", "### Fixed\n\n- Faster.", "- Faster."),
+    ],
+    ids=["nothing new", "nothing for users", "nothing for developers", "not a newer number"],
 )
-def test_a_release_needs_something_new_and_a_newer_number_and_a_refusal_writes_nothing(project, version, noted):
-    if noted:
-        _note(project)
-    changelog = (project / "CHANGELOG.md").read_text()
-    before = _carried(project)
+def test_a_release_needs_something_new_for_both_and_a_newer_number_and_a_refusal_writes_nothing(
+    project, version, entry, note
+):
+    _note(project, entry, note)
+    before = (_changelog(project).read_text(), _notes(project).read_text(), _carried(project))
 
     assert _versions(project, "set", version).returncode == 1
-    assert (project / "CHANGELOG.md").read_text() == changelog
-    assert _carried(project) == before
+    assert (_changelog(project).read_text(), _notes(project).read_text(), _carried(project)) == before
 
 
 @pytest.mark.parametrize(
-    ("change", "said"),
+    ("file", "change"),
     [
-        (("## [0.1.0]", "## 0.1.0"), "line 10: a release is headed"),
-        (("## [Unreleased]", "## [Unreleased]\n\nSomething loose."), "neither a heading nor an entry"),
-        (("### Added", "### New"), "not 'New'"),
-        (("### Added\n\n- The first release.", "### Added"), "[0.1.0] lists no change"),
-        (("## [0.1.0]", "## [0.0.9]"), "newest release should be [0.1.0]"),
-        (("## [Unreleased]", "## [Unreleased]\n\n## [0.0.1] - 2020-01-01\n\n- x"), "an entry belongs under"),
-        (("## [Unreleased]", "## [Unreleased]\n\n## [0.0.1] - 2020-01-01"), "newest first"),
-        (("## [Unreleased]\n", ""), "[Unreleased] comes before every release"),
+        ("CHANGELOG.md", ("## [0.1.0]", "## 0.1.0")),
+        ("CHANGELOG.md", ("### Added", "### New")),
+        ("CHANGELOG.md", ("### Added\n\n- The first release.", "### Added")),
+        ("RELEASE_NOTES/en.md", ("- The first release.", "")),
+        ("RELEASE_NOTES/en.md", ("## [0.1.0] - ", "## [0.1.0] - 1999-01-01 ")),
+        ("RELEASE_NOTES/en.md", ("- The first release.", "- " + "Long. " * 90)),
     ],
-    ids=["heading", "loose text", "kind", "empty release", "behind", "entry outside", "order", "no unreleased"],
+    ids=["heading", "kind", "empty release", "empty notes", "out of step", "too long for a store"],
 )
-def test_a_changelog_that_is_off_fails_the_check_saying_how(project, change, said):
-    changelog = project / "CHANGELOG.md"
-    changelog.write_text(changelog.read_text().replace(*change, 1))
+def test_a_changelog_or_notes_that_are_off_fail_the_check_naming_the_file(project, file, change):
+    path = _changelog(project) if file == "CHANGELOG.md" else _notes(project)
+    path.write_text(path.read_text().replace(*change, 1))
 
     checked = _versions(project, "check")
 
     assert checked.returncode == 1
-    assert said in checked.stderr
+    assert file in checked.stderr
 
 
-def test_a_changelog_may_keep_link_references_and_wrapped_entries(project):
-    _note(project, "### Added\n\n- Sign in with a passkey, on every phone\n  and computer you use.")
-    changelog = project / "CHANGELOG.md"
-    changelog.write_text(changelog.read_text() + "\n[0.1.0]: https://example.com/releases/0.1.0\n")
-
-    assert _versions(project, "set", "0.2.0").returncode == 0
+def test_a_translation_is_checked_and_released_with_the_rest(project):
+    german = _notes(project).parent / "de.md"
+    german.write_text(_notes(project).read_text().replace("- The first release.", "- Die erste Version."))
     assert _versions(project, "check").returncode == 0
+
+    _note(project)
+    assert _versions(project, "set", "0.2.0").returncode == 1
+    assert "de.md" in _versions(project, "set", "0.2.0").stderr
+
+    german.write_text(german.read_text().replace("## [Unreleased]", "## [Unreleased]\n\n- Schneller.", 1))
+    assert _versions(project, "set", "0.2.0").returncode == 0
+    assert "## [0.2.0]" in german.read_text()
+

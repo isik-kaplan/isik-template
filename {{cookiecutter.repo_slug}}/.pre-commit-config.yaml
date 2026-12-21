@@ -35,13 +35,15 @@ repos:
         pass_filenames: false
         files: ^{{ cookiecutter.project_slug }}(/.*\.py|-frontend/packages/(api|auth-api)/.*)$
 
-      # Every package.json carries the backend's __version__, and CHANGELOG.md's newest release is it.
+      # Every package.json carries the backend's __version__, and the changelog and release notes release it.
       - id: versions
         name: versions
         entry: python scripts/versions.py check
         language: python
+        # isik needs nothing else installed to read the changelog and notes.
+        additional_dependencies: ["isik=={{ cookiecutter.isik_version }}"]
         pass_filenames: false
-        files: (__init__\.py|package\.json|package-lock\.json|CHANGELOG\.md)$
+        files: (__init__\.py|package\.json|package-lock\.json|CHANGELOG\.md|RELEASE_NOTES/.*\.md)$
 
       - id: layout-check
         name: layout-check

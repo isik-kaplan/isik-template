@@ -428,9 +428,10 @@ describe('a project with no legal documents', () => {
         </>
       )
 
-      // What is stored is said whatever the documents: only the line, pointing at its own page, is left.
+      // What is stored is said whatever the documents: only What's new and the storage line are left.
       expect(container.querySelector('nav')).toBeNull()
       expect(Array.from(container.querySelectorAll('a')).map((link) => link.getAttribute('href'))).toEqual([
+        '/docs/whats-new',
         '/docs/storage',
       ])
       await expect(LegalIndexPage()).rejects.toThrow(NOT_FOUND)

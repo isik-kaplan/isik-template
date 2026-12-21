@@ -293,6 +293,15 @@ wheels = [
 ]
 
 [[package]]
+name = "isik"
+version = "0.76.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/cd/22/c3eec28442a4f121f3b4d507839aee16375d725603c9ae718fd0bc124dd9/isik-0.76.0.tar.gz", hash = "sha256:6985cc3f0117bf59a9a6f914c5173b07eb6e5f06f5e59067bb9fab1ea8a998ca", size = 1609653, upload-time = "2026-12-21T15:02:36.559Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/1a/75/79640d46ae3d2b051a2210d6fba5db5d7fefa33aa7c63853e4369215d158/isik-0.76.0-py3-none-any.whl", hash = "sha256:fa02b4cc77bd71368439a979ebe3bb11619d22e206254a327e46655da24761a9", size = 725533, upload-time = "2026-12-21T15:02:34.958Z" },
+]
+
+[[package]]
 name = "isik-template"
 version = "0.1.0"
 source = { virtual = "." }
@@ -300,6 +309,7 @@ source = { virtual = "." }
 [package.dev-dependencies]
 dev = [
     { name = "cookiecutter" },
+    { name = "isik" },
     { name = "mutmut" },
     { name = "pre-commit" },
     { name = "pytest" },
@@ -312,6 +322,7 @@ dev = [
 [package.metadata.requires-dev]
 dev = [
     { name = "cookiecutter", specifier = ">=2.6.0" },
+    { name = "isik", specifier = ">=0.76.0" },
     { name = "mutmut", specifier = ">=3.0.0" },
     { name = "pre-commit", specifier = ">=3.0.0" },
     { name = "pytest", specifier = ">=8.0.0" },

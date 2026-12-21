@@ -433,6 +433,40 @@
       ]
     }
   ],
+  "src/app/docs/whats-new/page.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "dbeed507b247",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'legal:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "300c7a9a2be1",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'legal:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "dbeed507b247",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'legal:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "300c7a9a2be1",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'legal:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    }
+  ],
   "src/app/layout.tsx": [
     {
       "mutator": "StringLiteral",

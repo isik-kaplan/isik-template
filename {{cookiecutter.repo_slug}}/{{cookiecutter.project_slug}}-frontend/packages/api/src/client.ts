@@ -59,6 +59,11 @@ export class Api {
       })
   }
 
+  /** What's new: each release's notes, newest first, in `language` where translated, for anybody. */
+  async releaseNotes(language: string) {
+    return this.client.GET('/v0/release-notes/', { params: { query: { language } } })
+  }
+
   async me() {
     return this.client.GET('/v0/users/me/')
   }

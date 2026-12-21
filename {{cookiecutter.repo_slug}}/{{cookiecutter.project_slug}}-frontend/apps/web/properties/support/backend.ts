@@ -172,6 +172,23 @@ const authorizedApplication = fc.record({
   granted_at: when,
 })
 
+// Unique versions, among them the bundle's own 0.1.0 and newer ones, newest first as the backend serves them.
+const releaseNotes = fc
+  .uniqueArray(fc.constantFrom('1.0.0', '0.2.0', '0.1.0', '0.0.9'), { maxLength: 3 })
+  .chain((versions) =>
+    fc.tuple(
+      ...[...versions]
+        .sort((a, b) => b.localeCompare(a, 'en', { numeric: true }))
+        .map((version) =>
+          fc.record({
+            version: fc.constant(version),
+            date: fc.constantFrom('2026-01-02', '2026-12-21'),
+            notes: fc.array(text, { minLength: 1, maxLength: 2 }),
+          })
+        )
+    )
+  )
+
 const rows = <T>(row: fc.Arbitrary<T>) => fc.array(row, { maxLength: 3 })
 
 const historyEvent = fc.record({
@@ -364,6 +381,7 @@ export const world = fc.record({
   legalVersions: rows(legalVersion),
   legalText,
   siteSettings,
+  releaseNotes,
   // Two at least, every other one with a title and a sentence: both ways a task can read, every run.
   scheduledTasks: fc
     .uniqueArray(scheduledTask, { selector: (task) => task.name, minLength: 2, maxLength: 3 })
@@ -711,6 +729,7 @@ function apiBody(path: string, w: World, visitor: Visitor, holding: boolean): un
     [/^\/v0\/groups\/[^/]+\/$/, () => w.groups[0] ?? fc.sample(group, 1)[0]],
     [/^\/v0\/groups\/$/, () => page(w.groups, holding)],
     [/^\/v0\/site-settings\/$/, () => w.siteSettings],
+    [/^\/v0\/release-notes\/$/, () => list(w.releaseNotes)],
     [/^\/v0\/scheduled-tasks\/[^/]+\/$/, () => w.scheduledTasks[0]],
     [/^\/v0\/scheduled-tasks\/$/, () => page(w.scheduledTasks, holding)],
     // Typed in for every other count of versions, so both ways a new draft starts are reached.

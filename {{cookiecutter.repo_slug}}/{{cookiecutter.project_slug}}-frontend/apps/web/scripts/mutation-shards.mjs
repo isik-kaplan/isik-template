@@ -313,6 +313,7 @@ export const SHARDS = {
 {%- endif %}
     'src/app/docs/layout.tsx',
     'src/app/docs/storage/page.tsx',
+    'src/app/docs/whats-new/page.tsx',
 {%- if cookiecutter.legal_documents != "excluded" %}
     'src/components/app-legal/LegalConsentNotice.tsx',
     'src/components/app-legal/LegalTabsList.tsx',

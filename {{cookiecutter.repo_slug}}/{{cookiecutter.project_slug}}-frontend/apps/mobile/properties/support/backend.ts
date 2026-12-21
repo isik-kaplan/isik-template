@@ -114,6 +114,23 @@ const authorizedApplication = fc.record({
   granted_at: when,
 })
 
+// Unique versions, among them the bundle's own 0.1.0 and newer ones, newest first as the backend serves them.
+const releaseNotes = fc
+  .uniqueArray(fc.constantFrom('1.0.0', '0.2.0', '0.1.0', '0.0.9'), { maxLength: 3 })
+  .chain((versions) =>
+    fc.tuple(
+      ...[...versions]
+        .sort((a, b) => b.localeCompare(a, 'en', { numeric: true }))
+        .map((version) =>
+          fc.record({
+            version: fc.constant(version),
+            date: fc.constantFrom('2026-01-02', '2026-12-21'),
+            notes: fc.array(text, { minLength: 1, maxLength: 2 }),
+          })
+        )
+    )
+  )
+
 const rows = <T>(row: fc.Arbitrary<T>) => fc.array(row, { maxLength: 3 })
 
 /** One backend's whole state, drawn per example: every read answers from it. */
@@ -124,6 +141,7 @@ export const world = fc.record({
   reviews: rows(reviewed),
   scopes: rows(scope),
   settings: rows(boolSetting),
+  releaseNotes,
   inbox: rows(inboxItem),
   tokens: rows(token),
   endpoints: rows(endpoint),
@@ -183,6 +201,7 @@ function apiBody(path: string, w: World, visitor: Visitor, holding: boolean): un
     [/^\/v0\/personal-access-tokens\/scopes\/$/, () => list(w.scopes)],
     [/^\/v0\/personal-access-tokens\/$/, () => page(w.tokens, holding)],
     [/^\/v0\/settings\/$/, () => list(w.settings)],
+    [/^\/v0\/release-notes\/$/, () => list(w.releaseNotes)],
     [/^\/v0\/features\/$/, () => list([])],
     [/^\/v0\/notifications\/kinds\/$/, () => list([])],
     [/^\/v0\/notifications\/inbox\/$/, () => page(w.inbox, holding)],

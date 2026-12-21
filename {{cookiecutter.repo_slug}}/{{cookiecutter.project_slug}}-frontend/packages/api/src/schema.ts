@@ -1574,6 +1574,23 @@ export interface paths {
         trace?: never;
     };
 {%- endif %}
+    "/v0/release-notes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What each release brings, newest first, for anybody: the website's and the app's What's new. */
+        get: operations["release_notes_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v0/scheduled-tasks/": {
         parameters: {
             query?: never;
@@ -4629,6 +4646,18 @@ export interface components {
             /** Format: email */
             email?: string;
             phone?: string;
+        };
+        /** @description A release and what it brings, as the people who use it see it. */
+        ReleaseNotes: {
+            /** @description MAJOR.MINOR.PATCH. */
+            version: string;
+            /**
+             * Format: date
+             * @description The day it was released.
+             */
+            date: string;
+            /** @description What it brings, one sentence each. */
+            notes: string[];
         };
         /** @description A forced setting staff lift, so the person's own value decides again. */
         ReleaseRequestRequest: {
@@ -9701,6 +9730,28 @@ export interface operations {
         };
     };
 {%- endif %}
+    release_notes_list: {
+        parameters: {
+            query?: {
+                /** @description The notes' language; the request's own when left out. */
+                language?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseNotes"][];
+                };
+            };
+        };
+    };
     scheduled_tasks_list: {
         parameters: {
             query?: {

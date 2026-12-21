@@ -30,6 +30,7 @@ const LINKS = [
 {%- endif %}
   { testID: 'profile-two-factor-link', labelKey: 'profileTwoFactorLinkLabel', href: '/profile/two-factor' as const },
   { testID: 'profile-sessions-link', labelKey: 'profileSessionsLinkLabel', href: '/profile/sessions' as const },
+  { testID: 'profile-whats-new-link', labelKey: 'whatsNewTitle', href: '/profile/whats-new' as const },
   { testID: 'profile-delete-link', labelKey: 'profileDeleteLinkLabel', href: '/profile/delete' as const },
 ] as const
 

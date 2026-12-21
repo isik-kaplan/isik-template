@@ -22,6 +22,7 @@
       "com.android.vending.BILLING"{% endif %}
     ]
   },
+  "notes": { "dir": "../../../{{ cookiecutter.project_slug }}/RELEASE_NOTES" },
   "env": ["EXPO_PUBLIC_API_ORIGIN", "EXPO_PUBLIC_AUTH_ORIGIN"],
   "credentials": { "service": "{{ cookiecutter.repo_slug }}-release" }
 }
