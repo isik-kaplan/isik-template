@@ -83,7 +83,7 @@ The frontend
 {%- endif %}
 
 Releases
-  version [X.Y.Z]             check every package carries the backend's version, or raise them all to X.Y.Z
+  version [X.Y.Z]             check every package and CHANGELOG.md carry the backend's version, or release X.Y.Z
 
 Tests, as CI runs them
   test backend | web{% if cookiecutter.include_mobile %} | mobile{% endif %} | e2e

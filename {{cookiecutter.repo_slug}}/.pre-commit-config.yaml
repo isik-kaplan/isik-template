@@ -35,13 +35,13 @@ repos:
         pass_filenames: false
         files: ^{{ cookiecutter.project_slug }}(/.*\.py|-frontend/packages/(api|auth-api)/.*)$
 
-      # Every package.json carries the backend's __version__; scripts/versions.py set raises them all.
+      # Every package.json carries the backend's __version__, and CHANGELOG.md's newest release is it.
       - id: versions
         name: versions
         entry: python scripts/versions.py check
         language: python
         pass_filenames: false
-        files: (__init__\.py|package\.json|package-lock\.json)$
+        files: (__init__\.py|package\.json|package-lock\.json|CHANGELOG\.md)$
 
       - id: layout-check
         name: layout-check
