@@ -3,6 +3,8 @@
   "compilerOptions": {
     "strict": true,
     "noEmit": true,
+    // TypeScript 6 loads no @types package of its own accord: these are the globals tests and app.config use.
+    "types": ["jest", "node"],
     "paths": {
       "@/*": ["./*"]
     }

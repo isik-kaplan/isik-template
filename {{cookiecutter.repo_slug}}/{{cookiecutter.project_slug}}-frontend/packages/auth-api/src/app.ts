@@ -2,6 +2,9 @@ import type { {% if cookiecutter.social_login != "excluded" %}ProviderSignupBody
 import { createOpenApiClient } from './httpClient'
 import type { paths } from './schema'
 
+// App.client's type names it, so it needs a public home in this entry's declarations too.
+export { createOpenApiClient }
+
 // Re-exported here, not via './index', which pulls in the browser client.
 export {
   errorsOf,
