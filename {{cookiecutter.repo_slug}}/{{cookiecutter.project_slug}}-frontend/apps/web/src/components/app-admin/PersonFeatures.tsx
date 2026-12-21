@@ -2,14 +2,10 @@
 
 import { useRouter } from 'next/navigation'
 
-import { useState } from 'react'
-
+import { GrantFeatureDialog } from '@/components/app-admin/GrantFeatureDialog'
 import { SettingsPanel, SettingsRow, SettingsRows } from '@/components/app/SettingsPanel'
 import { Badge } from '@/components/base/badge'
 import { Button } from '@/components/base/button'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/base/dialog'
-import { Input } from '@/components/base/input'
-import { Label } from '@/components/base/label'
 
 import { useClientTranslation } from '@/i18n/client'
 import { createApi } from '@/lib/apiClients'
@@ -40,70 +36,22 @@ export function PersonFeatures({
   const { t, i18n } = useClientTranslation(['auth'])
   const router = useRouter()
   const { isSubmitting, submit } = useAPISubmit()
-  const granting = useIdempotencyKey()
   const revoking = useIdempotencyKey()
-  const [open, setOpen] = useState(false)
-  const [feature, setFeature] = useState(declared[0]?.name ?? '')
-  const [until, setUntil] = useState('')
   const api = () => createApi(apiOrigin())
   const labelOf = (name: string) => declared.find((each) => each.name === name)?.label ?? name
   const when = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' })
-  const failure = t('auth:personFeatureError')
-  // Each resumes on the way back from proving who's acting, with what was asked then.
-  const issueGrant = useResumableAct('features:grant', (data: Parameters<ReturnType<typeof api>['grantFeature']>[0]) =>
-    submit(() => api().grantFeature(data, granting.keyFor(data)), {
-      success: t('auth:personFeatureGranted'),
-      failure,
-      onSuccess: () => {
-        granting.used()
-        setOpen(false)
-        router.refresh()
-      },
-    })
-  )
+  // Resumes on the way back from proving who's acting, with what was asked then.
   const revoke = useResumableAct('features:revoke', (id: string) =>
     submit(() => api().revokeFeatureGrant(id, revoking.keyFor(id)), {
       success: t('auth:personFeatureRevoked'),
-      failure,
+      failure: t('auth:personFeatureError'),
       onSuccess: () => {
         revoking.used()
         router.refresh()
       },
     })
   )
-  const grantIt = () =>
-    issueGrant({ holder, feature, reference: '', expires_at: until ? new Date(until).toISOString() : null })
-
-  const action = mayGrant && declared.length > 0 && (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button variant="outline" size="sm" />}>{t('auth:personFeatureGrant')}</DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t('auth:personFeatureGrantTitle')}</DialogTitle>
-        </DialogHeader>
-        <Label htmlFor="grant_feature">{t('auth:personFeatureLabel')}</Label>
-        <select
-          id="grant_feature"
-          value={feature}
-          onChange={(event) => setFeature(event.target.value)}
-          className="h-9 border border-input bg-transparent px-2 text-sm"
-        >
-          {declared.map((each) => (
-            <option key={each.name} value={each.name}>
-              {each.label}
-            </option>
-          ))}
-        </select>
-        <Label htmlFor="grant_until">{t('auth:personFeatureUntilLabel')}</Label>
-        <Input id="grant_until" type="date" value={until} onChange={(event) => setUntil(event.target.value)} />
-        <DialogFooter>
-          <Button disabled={isSubmitting || !feature} onClick={grantIt}>
-            {t('auth:personFeatureGrant')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
+  const action = mayGrant && <GrantFeatureDialog holder={holder} declared={declared} />
 
   return (
     <SettingsPanel title={t('auth:personFeaturesTitle')} description={t('auth:personFeaturesHint')} actions={action}>

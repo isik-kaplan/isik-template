@@ -93,14 +93,14 @@ describe('PersonFeatures', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('grants nothing until a feature is picked, when the first one is declared after the first read', async () => {
+  it('starts on the first feature declared, even one declared after the first read', async () => {
     const { rerender } = render(<PersonFeatures holder="u2" grants={[]} declared={[]} mayGrant />)
     rerender(<PersonFeatures holder="u2" grants={[]} declared={DECLARED} mayGrant />)
 
     await userEvent.click(screen.getByRole('button', { name: 'Grant' }))
+
+    expect((screen.getByLabelText('Feature') as HTMLSelectElement).value).toBe('webhooks')
     const grant = within(screen.getByRole('dialog')).getByRole('button', { name: 'Grant' })
-    expect(grant.hasAttribute('disabled')).toBe(true)
-    await userEvent.selectOptions(screen.getByLabelText('Feature'), 'webhooks')
     expect(grant.hasAttribute('disabled')).toBe(false)
   })
 

@@ -549,6 +549,40 @@
     }
   ],
 {%- endif %}
+  "src/components/app-admin/GrantFeatureDialog.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "9cc4c916a002",
+      "reason": [
+        "equivalent mutant. With nothing declared the dialog renders nothing, so no grant is sent with the",
+        "fallback feature."
+      ]
+    },
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "fe46519c184b",
+      "reason": [
+        "equivalent mutant. The search reads only the ref and REMOTE_SOURCES, so extra dependencies only",
+        "remake the same callback."
+      ]
+    }
+  ],
 {%- if cookiecutter.impersonation != "excluded" %}
   "src/components/app-admin/ImpersonateButton.tsx": [
     {

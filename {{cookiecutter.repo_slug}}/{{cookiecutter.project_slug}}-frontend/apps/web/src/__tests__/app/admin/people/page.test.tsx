@@ -44,6 +44,10 @@ vi.mock('@/components/app/ResourcePaginator', () => ({
 const me = vi.fn()
 const users = vi.fn()
 vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ me, users }) }))
+{%- if cookiecutter.invitations != "excluded" %}
+const config = vi.hoisted(() => ({ CONFIG: { INVITATIONS: { ENABLED: true } } }))
+vi.mock('@/config/public', () => config)
+{%- endif %}
 
 const page = (asked: Record<string, string> = {}) => PeoplePage({ searchParams: Promise.resolve(asked) })
 
@@ -152,4 +156,23 @@ describe('PeoplePage', () => {
 
     expect(screen.getByText('Nobody matches these filters.')).toBeTruthy()
   })
+{%- if cookiecutter.invitations != "excluded" %}
+
+  it.each([
+    [['invitations:issue:invitation'], true, true],
+    [['invitations:issue:invitation'], false, false],
+    [[], true, false],
+  ])(
+    'offers an invite, leading to a new invitation, to %j while invitations are on: %s',
+    async (permissions, on, offered) => {
+      config.CONFIG.INVITATIONS.ENABLED = on
+      me.mockResolvedValue({ data: { is_staff: true, permissions } })
+
+      render(await page())
+
+      const invite = screen.queryByRole('link', { name: 'Invite someone' })
+      expect(invite?.getAttribute('href') ?? null).toBe(offered ? '/invitations/new' : null)
+    }
+  )
+{%- endif %}
 })

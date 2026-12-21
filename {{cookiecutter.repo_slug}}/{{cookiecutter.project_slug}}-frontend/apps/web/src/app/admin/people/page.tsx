@@ -12,10 +12,13 @@ import { ResourcePaginator } from '@/components/app/ResourcePaginator'
 import { SortableHeader } from '@/components/app/SortableHeader'
 import { TablePanel } from '@/components/app/TablePanel'
 import { Badge } from '@/components/base/badge'
+{%- if cookiecutter.invitations != "excluded" %}
+import { Button } from '@/components/base/button'
+{%- endif %}
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/base/table'
 
 import { sUseTranslation } from '@/i18n'
-import { mayManagePeople, maySeePeople } from '@/lib/access'
+import { {% if cookiecutter.invitations != "excluded" %}mayInvite, {% endif %}mayManagePeople, maySeePeople } from '@/lib/access'
 import { personLabel } from '@/lib/names'
 import { serverApi } from '@/lib/serverApi'
 
@@ -60,7 +63,14 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
   const manages = mayManagePeople(me)
 
   return (
+{%- if cookiecutter.invitations != "excluded" %}
+    <AdminPage
+      title={t('auth:peopleTitle')}
+      actions={mayInvite(me) && <Button render={<Link href="/invitations/new" />}>{t('auth:invitationNew')}</Button>}
+    >
+{%- else %}
     <AdminPage title={t('auth:peopleTitle')}>
+{%- endif %}
       <ResourceFilters specs={specs} />
       <TablePanel title={t('auth:peopleTitle')}>
         <BulkSelection ids={manages ? people.map((person) => person.id) : []}>

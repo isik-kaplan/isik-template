@@ -10,6 +10,9 @@ vi.mock('next/navigation', () => ({
   },
 }))
 vi.mock('@/components/app-admin/AdminPage', async () => ({ AdminPage: (await import('../shell')).TestAdminPage }))
+vi.mock('@/components/app-admin/GrantFeatureDialog', () => ({
+  GrantFeatureDialog: ({ declared }: { declared: unknown[] }) => <button>Grant one of {declared.length}</button>,
+}))
 const me = vi.fn()
 const declaredFeatures = vi.fn()
 const featureGrants = vi.fn()
@@ -105,6 +108,21 @@ describe('FeaturesPage', () => {
 
     expect(screen.getByText('This project declares no features.')).toBeTruthy()
     expect(screen.getByText('Nothing has been granted yet.')).toBeTruthy()
+  })
+
+  it('offers a grant, of any declared feature to anybody, only to whoever may grant', async () => {
+    render(await FeaturesPage())
+    expect(screen.queryByRole('button', { name: /^Grant/ })).toBeNull()
+
+    me.mockResolvedValue({ data: { is_staff: true, is_superuser: false, permissions: ['features:grant:feature'] } })
+    render(await FeaturesPage())
+    expect(screen.getByRole('button', { name: 'Grant one of 2' })).toBeTruthy()
+
+    // The dialog itself shows nothing while none is declared.
+    declaredFeatures.mockResolvedValue({ data: [] })
+    document.body.innerHTML = ''
+    render(await FeaturesPage())
+    expect(screen.getByRole('button', { name: 'Grant one of 0' })).toBeTruthy()
   })
 
   it('is not found for somebody who may not see the features', async () => {

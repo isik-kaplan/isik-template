@@ -2,13 +2,14 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { AdminPage } from '@/components/app-admin/AdminPage'
+import { GrantFeatureDialog } from '@/components/app-admin/GrantFeatureDialog'
 import { ListTable } from '@/components/app/ListTable'
 import { TablePanel } from '@/components/app/TablePanel'
 import { Badge } from '@/components/base/badge'
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/base/table'
 
 import { sUseTranslation } from '@/i18n'
-import { maySeeFeatures } from '@/lib/access'
+import { mayGrantFeatures, maySeeFeatures } from '@/lib/access'
 import { grantSourceLabel, grantStatusLabel } from '@/lib/featureGrants'
 import { serverApi } from '@/lib/serverApi'
 
@@ -30,7 +31,11 @@ export default async function FeaturesPage() {
   const when = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' })
 
   return (
-    <AdminPage title={t('auth:featuresTitle')} description={t('auth:featuresHint')}>
+    <AdminPage
+      title={t('auth:featuresTitle')}
+      description={t('auth:featuresHint')}
+      actions={mayGrantFeatures(me) && <GrantFeatureDialog declared={features} />}
+    >
       <TablePanel title={t('auth:featuresDeclaredTitle')}>
         <ListTable rows={features.length} empty={t('auth:featuresEmpty')}>
           <TableHeader>

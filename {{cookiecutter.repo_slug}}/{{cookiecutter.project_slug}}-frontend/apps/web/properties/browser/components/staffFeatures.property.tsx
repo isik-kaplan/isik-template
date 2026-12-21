@@ -1,3 +1,4 @@
+import { GrantFeatureDialog } from '@/components/app-admin/GrantFeatureDialog'
 import { PersonFeatures } from '@/components/app-admin/PersonFeatures'
 import { PersonSettings } from '@/components/app-admin/PersonSettings'
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
@@ -84,6 +85,47 @@ describe("a person's features", () => {
       expect(new URL((calls(sent)[0][0] as Request).url).pathname).toBe('/v0/feature-grants/')
     }
   })
+})
+
+describe('granting from the features page', () => {
+  test.prop([fc.integer({ min: 1, max: 3 }), fc.nat(), fc.boolean(), fc.boolean()])(
+    'grants to whoever is picked from what the search finds, and to nobody once cleared',
+    async (found, pick, ok, cleared) => {
+      freshDom()
+      const people = Array.from({ length: found }, (_, at) => ({
+        id: `u${at}`,
+        username: `person${at}`,
+        email: `person${at}@x.test`,
+        first_name: '',
+        last_name: '',
+      }))
+      const sent = vi.fn(async (request: Request) =>
+        request.method === 'GET'
+          ? new Response(JSON.stringify({ results: people, total_pages: 1 }), { status: 200 })
+          : new Response(ok ? '{}' : '{"detail": "No."}', { status: ok ? 201 : 400 })
+      )
+      vi.stubGlobal('fetch', sent)
+      render(<GrantFeatureDialog declared={DECLARED as never} />)
+
+      fireEvent.click(screen.getByRole('button', { name: 'Grant' }))
+      const chosen = people[pick % found]
+      fireEvent.focus(screen.getByRole('combobox', { name: 'Person' }))
+      fireEvent.click(await screen.findByRole('option', { name: chosen.username }))
+      const grantButton = screen.getAllByRole('button', { name: 'Grant' }).at(-1) as HTMLButtonElement
+      if (cleared) {
+        fireEvent.focus(screen.getByRole('combobox', { name: 'Person' }))
+        fireEvent.click(await screen.findByRole('option', { name: 'Pick a person' }))
+        expect(grantButton.disabled).toBe(true)
+        return
+      }
+      fireEvent.click(grantButton)
+
+      await vi.waitFor(() => expect(calls(sent).some(([request]) => (request as Request).method === 'POST')).toBe(true))
+      const grant = calls(sent).find(([request]) => (request as Request).method === 'POST')![0] as Request
+      expect(JSON.parse(await grant.text())).toMatchObject({ holder: chosen.id, feature: 'webhooks' })
+      await vi.waitFor(() => expect(ok ? toast.success : toast.error).toHaveBeenCalled())
+    }
+  )
 })
 
 describe("a person's settings", () => {

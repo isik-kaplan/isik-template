@@ -252,6 +252,7 @@ export const SHARDS = {
     'src/components/app-admin/ScheduledTaskAbout.tsx',
     'src/app/admin/features/page.tsx',
     'src/app/admin/notifications/page.tsx',
+    'src/components/app-admin/GrantFeatureDialog.tsx',
     'src/components/app-admin/PersonFeatures.tsx',
     'src/components/app-admin/PersonSettings.tsx',
     'src/lib/featureGrants.ts',
