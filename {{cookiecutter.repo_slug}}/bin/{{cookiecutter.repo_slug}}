@@ -82,6 +82,9 @@ The frontend
                               sign, build and upload the app: TestFlight, or the Play track (release.config.json)
 {%- endif %}
 
+Releases
+  version [X.Y.Z]             check every package carries the backend's version, or raise them all to X.Y.Z
+
 Tests, as CI runs them
   test backend | web{% if cookiecutter.include_mobile %} | mobile{% endif %} | e2e
   lint
@@ -179,6 +182,12 @@ case "$command" in
     esac
     ;;
   lint) in_dir "$FRONTEND" npm run lint ;;
+  version)
+    case "${1:-}" in
+      "") run python3 "$ROOT/scripts/versions.py" check ;;
+      *) run python3 "$ROOT/scripts/versions.py" set "$1" ;;
+    esac
+    ;;
 
   *) manage "$command" "$@" ;;
 esac

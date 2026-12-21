@@ -1,6 +1,8 @@
 import json
 import os
+import shutil
 import subprocess
+import sys
 
 import pytest
 from conftest import load_context
@@ -41,6 +43,8 @@ def test_the_command_is_named_after_the_project_and_runs_as_is(default):
         (["web", "dev"], "npm run dev"),
         (["mobile", "ios"], "npm run ios"),
         (["publish", "ios", "--until", "build"], "npx isikk-release ios --until build --config release.config.json"),
+        (["version"], "scripts/versions.py check"),
+        (["version", "1.2.0"], "scripts/versions.py set 1.2.0"),
     ],
 )
 def test_each_command_reaches_its_side(default, args, expected):
@@ -74,3 +78,61 @@ def test_the_release_config_names_the_app_and_its_secrets(default):
     assert config["app"] == "."
     assert config["credentials"]["service"] == f"{default.context['repo_slug']}-release"
     assert f"{default.context['app_id']}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" in config["android"]["permissions"]
+
+
+@pytest.fixture
+def project(default, tmp_path):
+    """A copy of the baked project, without what npm and uv installed, for a test that writes to it."""
+    copy = tmp_path / "project"
+    shutil.copytree(default.project_path, copy, ignore=shutil.ignore_patterns("node_modules", ".venv"))
+    return copy
+
+
+def _versions(project, *args):
+    return subprocess.run(
+        [sys.executable, project / "scripts" / "versions.py", *args], capture_output=True, text=True, check=False
+    )
+
+
+def _carried(project):
+    """Each package.json's version, by its path in the project."""
+    return {
+        str(path.relative_to(project)): json.loads(path.read_text()).get("version")
+        for path in project.rglob("package.json")
+        if "node_modules" not in path.parts
+    }
+
+
+def test_a_fresh_project_carries_one_version_everywhere(project):
+    assert _versions(project, "check").returncode == 0
+    assert set(_carried(project).values()) == {"0.1.0"}
+
+
+def test_setting_a_version_raises_every_package_its_lock_entries_and_the_backend(default, project):
+    slug = default.context["project_slug"]
+    assert _versions(project, "set", "2.3.4").returncode == 0
+
+    assert set(_carried(project).values()) == {"2.3.4"}
+    assert '__version__ = "2.3.4"' in (project / slug / slug / "__init__.py").read_text()
+    lock = json.loads((project / f"{slug}-frontend" / "package-lock.json").read_text())
+    workspaces = [place for place in lock["packages"] if "node_modules" not in place]
+    assert {lock["packages"][place]["version"] for place in workspaces} == {"2.3.4"}
+    assert _versions(project, "check").returncode == 0
+
+
+def test_a_package_left_behind_fails_the_check_by_name(default, project):
+    web = project / f"{default.context['project_slug']}-frontend" / "apps" / "web" / "package.json"
+    web.write_text(web.read_text().replace('"version": "0.1.0"', '"version": "0.0.9"'))
+
+    checked = _versions(project, "check")
+
+    assert checked.returncode == 1
+    assert f"{default.context['project_slug']}-frontend/apps/web/package.json: 0.0.9" in checked.stderr
+
+
+@pytest.mark.parametrize("version", ["1.2", "v1.2.0", "1.2.0-rc1"])
+def test_only_a_release_number_is_written_and_a_refusal_writes_nothing(project, version):
+    before = _carried(project)
+
+    assert _versions(project, "set", version).returncode == 1
+    assert _carried(project) == before

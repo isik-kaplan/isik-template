@@ -1,5 +1,6 @@
 import brand from '@{{ cookiecutter.repo_slug }}/brand/brand.json'
 
+import app from './package.json'
 import type { ExpoConfig } from 'expo/config'
 {%- if cookiecutter.social_login != "excluded" %}
 
@@ -11,7 +12,8 @@ const config: ExpoConfig = {
   name: brand.name,
   slug: '{{ cookiecutter.project_slug }}',
   scheme: '{{ cookiecutter.project_slug }}',
-  version: '0.1.0',
+  // The project's one version, which scripts/versions.py keeps every package.json at.
+  version: app.version,
   // The same source image the web app draws its icons from; Expo makes every size it needs.
   icon: '../../packages/brand/icon.png',
   orientation: 'portrait',
