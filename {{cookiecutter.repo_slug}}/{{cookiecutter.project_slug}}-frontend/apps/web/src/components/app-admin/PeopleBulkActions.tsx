@@ -7,13 +7,17 @@ import { type BulkAction, BulkActions } from '@/components/app/BulkSelection'
 import { useClientTranslation } from '@/i18n/client'
 import { createApi } from '@/lib/apiClients'
 import { apiOrigin } from '@/lib/apiOrigin'
+import { useBulkAct } from '@/lib/bulkAct'
 import { useResumableAct } from '@/lib/pendingAct'
 import { useAPISubmit } from '@/lib/submit'
 
+import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
+
 import { useIdempotencyKey } from '@isikk/core/hooks'
 
-/** Letting the picked people sign in, or stopping them; every one or, refused for one, none. */
-export function PeopleBulkActions() {
+/** Letting the picked people sign in or stopping them, resetting their two-factor authentication, and deleting their
+ *  accounts when `deletion` says how; each for every one or, refused for one, none. */
+export function PeopleBulkActions({ deletion }: { deletion?: ApiType<'DeletionMode'> }) {
   const { t } = useClientTranslation(['auth'])
   const router = useRouter()
   const { submit } = useAPISubmit()
@@ -31,6 +35,15 @@ export function PeopleBulkActions() {
     })
   )
   const setActive = (isActive: boolean) => (ids: string[]) => set({ ids, isActive })
+  const reset = useBulkAct(
+    'people:reset-second-factors-picked',
+    (ids, key) => createApi(apiOrigin()).resetSecondFactors(ids, key),
+    { success: t('auth:peopleSecondFactorsReset'), failure: t('auth:peopleBulkError') }
+  )
+  const remove = useBulkAct('people:delete-picked', (ids, key) => createApi(apiOrigin()).deleteAccountsOf(ids, key), {
+    success: t('auth:peopleDeleted'),
+    failure: t('auth:peopleBulkError'),
+  })
   const actions: BulkAction[] = [
     {
       label: t('auth:peopleDeactivate'),
@@ -43,6 +56,23 @@ export function PeopleBulkActions() {
       confirm: { title: t('auth:peopleActivateTitle'), description: t('auth:peopleActivateHint') },
       run: setActive(true),
     },
+    {
+      label: t('auth:secondFactorReset'),
+      confirm: { title: t('auth:peopleSecondFactorsResetTitle'), description: t('auth:peopleSecondFactorsResetHint') },
+      destructive: true,
+      run: reset,
+    },
   ]
+  if (deletion) {
+    actions.push({
+      label: t('auth:peopleDelete'),
+      confirm: {
+        title: t('auth:peopleDeleteTitle'),
+        description: deletion === 'anonymize' ? t('auth:peopleDeleteAnonymizes') : t('auth:peopleDeleteErases'),
+      },
+      destructive: true,
+      run: remove,
+    })
+  }
   return <BulkActions count={(picked) => t('auth:adminPicked', { count: picked })} actions={actions} />
 }

@@ -100,10 +100,14 @@ const link = fc.record({
   expires_at: when,
 })
 
+// Past the box that picks the row, where whoever looks may act on several.
 const cells = (row: HTMLElement) =>
   within(row)
     .getAllByRole('cell')
+    .slice(row.closest('table')!.querySelector('thead input[type="checkbox"]') ? 1 : 0)
     .map((cell) => cell.textContent)
+
+const pickable = (row: HTMLElement) => within(row).queryByRole('checkbox') !== null
 
 async function opened(page: () => Promise<React.ReactNode>) {
   try {
@@ -171,6 +175,8 @@ describe('the invitations admin', () => {
         expect(status).toBe(standing)
         expect(issuer).toBe(row.issued_by_name ?? 'Deleted account')
         if (invites) expect(action).toBe(row.status === 'pending' ? 'Withdraw' : '')
+        // Only a pending one may be withdrawn, so only those are picked, by whoever may withdraw.
+        expect(pickable(shown[at])).toBe(invites && row.status === 'pending')
       })
     }
   )
@@ -228,6 +234,8 @@ describe('the invitations admin', () => {
     rows.forEach((row, at) => {
       const [label, , uses] = cells(shown[at])
       expect(label).toBe(row.label)
+      // A revoked link stays shut, so only open ones are picked, by whoever may revoke.
+      expect(pickable(shown[at])).toBe(makes && !row.is_revoked)
       expect(uses).toBe(
         row.max_uses === null ? String(row.redemption_count) : `${row.redemption_count} of ${row.max_uses}`
       )

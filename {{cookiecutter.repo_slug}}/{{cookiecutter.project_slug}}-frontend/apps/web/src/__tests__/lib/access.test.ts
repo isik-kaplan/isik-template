@@ -5,6 +5,7 @@ import {
 {%- if cookiecutter.webhooks != "excluded" %}
   mayChangeWebhooks,
 {%- endif %}
+  mayDeletePeople,
   mayDeletePerson,
   mayEnterAdmin,
 {%- if cookiecutter.impersonation != "excluded" %}
@@ -163,6 +164,12 @@ describe('access', () => {
     expect(mayDeletePerson(deleter, { ...bob, id: 'u1' })).toBe(false)
     expect(mayDeletePerson(deleter, { ...bob, is_superuser: true })).toBe(false)
     expect(mayDeletePerson(root, { ...bob, is_superuser: true })).toBe(true)
+  })
+
+  it('lets superusers and holders of users:delete:user delete accounts in bulk', () => {
+    expect(mayDeletePeople(me({ permissions: ['users:delete:user'] }))).toBe(true)
+    expect(mayDeletePeople(me({ is_superuser: true }))).toBe(true)
+    expect(mayDeletePeople(me({ permissions: ['users:manage:user'] }))).toBe(false)
   })
 
   it('lets into the admin whoever has a part of it to see', () => {

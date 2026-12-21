@@ -8,6 +8,8 @@ vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')
   },
+  // For the bulk actions, a client component on the page.
+  useRouter: () => ({ refresh: vi.fn() }),
 }))
 vi.mock('@/components/app-admin/AdminPage', async () => ({ AdminPage: (await import('../../shell')).TestAdminPage }))
 vi.mock('@/config/public', () => ({ CONFIG: { WEBHOOKS: { ENABLED: true } } }))
@@ -116,12 +118,21 @@ describe('WebhookPage', () => {
       within(deliveries)
         .getAllByRole('columnheader')
         .map((header) => header.textContent)
-    ).toEqual(['Kind', 'State', 'Attempts', 'Created', ''])
+    ).toEqual(['', 'Kind', 'State', 'Attempts', 'Created', ''])
+    // Only a delivery given up on is sent again, so only those are picked.
+    expect(
+      within(deliveries)
+        .getAllByRole('checkbox')
+        .map((box) => box.getAttribute('aria-label'))
+    ).toEqual(['Pick every row on this page', 'Pick token_created'])
     const rows = screen.getAllByRole('row').slice(1)
+    expect(rows.map((row) => within(row).queryByRole('checkbox') !== null)).toEqual([true, false])
     expect(
       rows.map((row) =>
         within(row)
           .getAllByRole('cell')
+          // After the box that picks the row.
+          .slice(1)
           .map((cell) => cell.textContent)
       )
     ).toEqual([
@@ -193,6 +204,7 @@ describe('WebhookPage', () => {
       'Created',
     ])
     expect(screen.queryByText(/^unpark|^retry/)).toBeNull()
+    expect(screen.queryByRole('checkbox')).toBeNull()
   })
 
   it('says nothing was sent yet, or that nothing matched what was asked', async () => {

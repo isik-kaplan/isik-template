@@ -5,6 +5,8 @@ import { notFound } from 'next/navigation'
 import { AdminPage } from '@/components/app-admin/AdminPage'
 import { JoinLinkActions } from '@/components/app-invitations/JoinLinkActions'
 import { JoinLinkUrl } from '@/components/app-invitations/JoinLinkUrl'
+import { JoinLinksBulkActions } from '@/components/app-invitations/JoinLinksBulkActions'
+import { BulkSelection, RowBox, SelectAllBox } from '@/components/app/BulkSelection'
 import { ResourceFilters } from '@/components/app/Filters/ResourceFilters'
 import { type Asked, filtersFor } from '@/components/app/Filters/filterSpec'
 import { emptyLine, pagedQueryFrom } from '@/components/app/Filters/paging'
@@ -52,6 +54,8 @@ export default async function JoinLinksPage({ searchParams }: { searchParams: Pr
   const paginator = await ResourcePaginator({ specs, asked, totalPages: data?.total_pages ?? 0 })
   const when = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' })
   const makes = mayMakeJoinLinks(me)
+  // A revoked link stays shut, so only open ones are picked.
+  const open = links.filter((link) => !link.is_revoked).map((link) => link.id)
   // On the site itself, not admin.<domain>: whoever opens it has no account yet.
   const site = siblingOrigin(requestOrigin(await headers()), null)
 
@@ -63,50 +67,65 @@ export default async function JoinLinksPage({ searchParams }: { searchParams: Pr
     >
       <ResourceFilters specs={specs} />
       <TablePanel title={t('auth:joinLinksTitle')}>
-        <ListTable
-          rows={links.length}
-          empty={emptyLine(specs, asked, t('auth:joinLinksEmpty'), t('auth:joinLinksNoMatches'))}
-        >
-          <TableHeader>
-            <TableRow>
-              <SortableHeader field="label" label={t('auth:joinLinksColumnLabel')} />
-              <TableHead>{t('auth:joinLinksColumnLink')}</TableHead>
-              <TableHead>{t('auth:joinLinksColumnUses')}</TableHead>
-              <SortableHeader field="expires_at" label={t('auth:invitationsColumnExpires')} />
-              {makes && <TableHead />}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {links.map((link) => (
-              <TableRow key={link.id}>
-                <TableCell className="font-medium">{link.label}</TableCell>
-                <TableCell>
-                  {link.is_revoked ? (
-                    t('auth:joinLinkRevokedStatus')
-                  ) : (
-                    <JoinLinkUrl
-                      url={`${site}/auth/invitation/${link.token}`}
-                      label={t('auth:joinLinkUrlLabel', { label: link.label })}
-                    />
-                  )}
-                </TableCell>
-                <TableCell>
-                  {link.max_uses === null
-                    ? link.redemption_count
-                    : t('auth:joinLinkUsesOf', { used: link.redemption_count, allowed: link.max_uses })}
-                </TableCell>
-                <TableCell>
-                  {link.expires_at ? when.format(new Date(link.expires_at)) : t('auth:staffTokensNever')}
-                </TableCell>
+        <BulkSelection ids={open}>
+          <JoinLinksBulkActions />
+          <ListTable
+            rows={links.length}
+            empty={emptyLine(specs, asked, t('auth:joinLinksEmpty'), t('auth:joinLinksNoMatches'))}
+          >
+            <TableHeader>
+              <TableRow>
                 {makes && (
-                  <TableCell>
-                    <JoinLinkActions id={link.id} used={link.redemption_count > 0} revoked={link.is_revoked} />
-                  </TableCell>
+                  <TableHead className="w-8">
+                    <SelectAllBox label={t('auth:adminSelectAll')} />
+                  </TableHead>
                 )}
+                <SortableHeader field="label" label={t('auth:joinLinksColumnLabel')} />
+                <TableHead>{t('auth:joinLinksColumnLink')}</TableHead>
+                <TableHead>{t('auth:joinLinksColumnUses')}</TableHead>
+                <SortableHeader field="expires_at" label={t('auth:invitationsColumnExpires')} />
+                {makes && <TableHead />}
               </TableRow>
-            ))}
-          </TableBody>
-        </ListTable>
+            </TableHeader>
+            <TableBody>
+              {links.map((link) => (
+                <TableRow key={link.id}>
+                  {makes && (
+                    <TableCell>
+                      {open.includes(link.id) && (
+                        <RowBox id={link.id} label={t('auth:adminSelectRow', { name: link.label })} />
+                      )}
+                    </TableCell>
+                  )}
+                  <TableCell className="font-medium">{link.label}</TableCell>
+                  <TableCell>
+                    {link.is_revoked ? (
+                      t('auth:joinLinkRevokedStatus')
+                    ) : (
+                      <JoinLinkUrl
+                        url={`${site}/auth/invitation/${link.token}`}
+                        label={t('auth:joinLinkUrlLabel', { label: link.label })}
+                      />
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    {link.max_uses === null
+                      ? link.redemption_count
+                      : t('auth:joinLinkUsesOf', { used: link.redemption_count, allowed: link.max_uses })}
+                  </TableCell>
+                  <TableCell>
+                    {link.expires_at ? when.format(new Date(link.expires_at)) : t('auth:staffTokensNever')}
+                  </TableCell>
+                  {makes && (
+                    <TableCell>
+                      <JoinLinkActions id={link.id} used={link.redemption_count > 0} revoked={link.is_revoked} />
+                    </TableCell>
+                  )}
+                </TableRow>
+              ))}
+            </TableBody>
+          </ListTable>
+        </BulkSelection>
       </TablePanel>
       {paginator}
     </AdminPage>

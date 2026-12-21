@@ -1,7 +1,9 @@
+from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from drf_spectacular.utils import extend_schema
 from isik.django.apps.idempotency.drf import NoReplay
+from isik.django.drf.viewsets import NoPrecondition
 from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
@@ -11,6 +13,7 @@ from apps.common.api.reauthentication import ProvesWhoTheyAre
 from apps.common.api.viewsets import BaseModelViewSet
 from apps.invitations.api.permissions.may_issue_join_links import MayIssueJoinLinks
 from apps.invitations.api.serializers.issued_public_invitation import IssuedPublicInvitationSerializer
+from apps.invitations.api.serializers.picked_join_links import PickedJoinLinksSerializer
 from apps.invitations.api.serializers.public_invitation import PublicInvitationSerializer
 from apps.invitations.api.switch import WhileInvitationsAreOn
 from apps.invitations.models import PublicInvitation
@@ -30,7 +33,10 @@ class PublicInvitationViewSet(WhileInvitationsAreOn, ProvesWhoTheyAre, BaseModel
     ordering_fields = ["created_at", "expires_at", "label"]
     ordering = ["-created_at"]
     # Revoking shuts out everybody still holding the link; making one grants nothing.
-    reauthentication_acts = {"revoke": None}
+    reauthentication_acts = {"revoke": None, "revoke_many": None}
+    precondition_exempt_actions = {
+        "revoke_many": NoPrecondition(reason="revoking only shuts links, whatever changed in them since"),
+    }
     # The answer carries the token, which an idempotency record would keep.
     idempotency_no_replay_actions = {"create": NoReplay(reason="its answer carries the link's token, kept nowhere")}
 
@@ -78,3 +84,19 @@ class PublicInvitationViewSet(WhileInvitationsAreOn, ProvesWhoTheyAre, BaseModel
             link.is_revoked = True
             link.save()
         return Response(self.get_serializer(link).data)
+
+    @extend_schema(
+        operation_id="join_links_revoke_many",
+        request=PickedJoinLinksSerializer,
+        responses={status.HTTP_204_NO_CONTENT: None},
+    )
+    @action(detail=False, methods=["post"], url_path="revoke")
+    def revoke_many(self, request):
+        """Shuts the picked links for good; any already revoked or gone are left so."""
+        asked = PickedJoinLinksSerializer(data=request.data)
+        asked.is_valid(raise_exception=True)
+        with transaction.atomic():
+            for link in self.get_queryset().filter(pk__in=asked.validated_data["ids"]):
+                link.is_revoked = True
+                link.save()
+        return Response(status=status.HTTP_204_NO_CONTENT)

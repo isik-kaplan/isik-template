@@ -43,7 +43,8 @@ vi.mock('@/components/app/ResourcePaginator', () => ({
 }))
 const me = vi.fn()
 const users = vi.fn()
-vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ me, users }) }))
+const accountDeletion = vi.fn()
+vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ me, users, accountDeletion }) }))
 {%- if cookiecutter.invitations != "excluded" %}
 const config = vi.hoisted(() => ({ CONFIG: { INVITATIONS: { ENABLED: true } } }))
 vi.mock('@/config/public', () => config)
@@ -135,6 +136,23 @@ describe('PeoplePage', () => {
     expect((screen.getByRole('checkbox', { name: 'Pick bob' }) as HTMLInputElement).checked).toBe(true)
     expect(within(screen.getByRole('toolbar')).getByText('1 picked')).toBeTruthy()
     expect(within(screen.getByRole('toolbar')).getByRole('button', { name: 'Deactivate' })).toBeTruthy()
+    // Deleting is for whoever may delete accounts, which managing them is not.
+    expect(within(screen.getByRole('toolbar')).queryByRole('button', { name: 'Delete accounts' })).toBeNull()
+    expect(accountDeletion).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [{ data: { deletion_mode: 'anonymize' } }, true],
+    [{ data: undefined }, false],
+  ])('offers deleting the picked accounts as the backend says it deletes: %j', async (answer, offered) => {
+    me.mockResolvedValue({ data: { is_staff: false, permissions: ['users:manage:user', 'users:delete:user'] } })
+    accountDeletion.mockResolvedValue(answer)
+
+    render(await page())
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Pick bob' }))
+
+    const toolbar = within(screen.getByRole('toolbar'))
+    expect(toolbar.queryByRole('button', { name: 'Delete accounts' }) !== null).toBe(offered)
   })
 
   it.each([{ data: { total_pages: 0, results: [] } }, { data: undefined }])(

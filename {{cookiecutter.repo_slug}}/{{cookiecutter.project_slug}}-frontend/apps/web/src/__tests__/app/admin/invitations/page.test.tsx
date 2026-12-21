@@ -95,6 +95,7 @@ describe('InvitationsPage', () => {
     )
     expect(screen.getByRole('region', { name: 'Invitations' })).toBeTruthy()
     expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
+      '',
       'Email',
       'Gives',
       'Status',
@@ -111,10 +112,16 @@ describe('InvitationsPage', () => {
           .map((cell) => cell.textContent)
       )
     ).toEqual([
-      ['pending@x.test', 'Superuser', 'Pending', 'Boss', 'Jan 2, 2027', 'withdraw pending'],
-      ['accepted@x.test', 'Staff · users:manage:user', 'Accepted', 'Boss', 'Never', ''],
-      ['declined@x.test', '2 groups', 'Declined', 'Deleted account', 'Never', ''],
-      ['lapsed@x.test', '1 group', 'Expired', 'Boss', 'Never', 'withdraw lapsed'],
+      ['', 'pending@x.test', 'Superuser', 'Pending', 'Boss', 'Jan 2, 2027', 'withdraw pending'],
+      ['', 'accepted@x.test', 'Staff · users:manage:user', 'Accepted', 'Boss', 'Never', ''],
+      ['', 'declined@x.test', '2 groups', 'Declined', 'Deleted account', 'Never', ''],
+      ['', 'lapsed@x.test', '1 group', 'Expired', 'Boss', 'Never', 'withdraw lapsed'],
+    ])
+    // Only the pending ones may be withdrawn, so only those are picked.
+    expect(screen.getAllByRole('checkbox').map((box) => box.getAttribute('aria-label'))).toEqual([
+      'Pick every row on this page',
+      'Pick pending@x.test',
+      'Pick lapsed@x.test',
     ])
     expect(within(rows[1]).getByRole('link').getAttribute('href')).toBe('/people/u9')
     expect(screen.getByText('pages 2')).toBeTruthy()
@@ -145,6 +152,7 @@ describe('InvitationsPage', () => {
     // No action column for somebody who may not act.
     expect(screen.getAllByRole('columnheader')).toHaveLength(5)
     expect(screen.queryByText(/^withdraw /)).toBeNull()
+    expect(screen.queryByRole('checkbox')).toBeNull()
   })
 
   it('reads an unanswered list as an empty one', async () => {

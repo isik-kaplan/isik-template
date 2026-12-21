@@ -41,15 +41,15 @@ GATED = {
     "UserViewSet": {"partial_update"},
     "PeopleActivityViewSet": {"set_active"},
     # A group's permissions are a grant to everybody in it.
-    "GroupViewSet": {"create", "partial_update", "destroy"},
+    "GroupViewSet": {"create", "partial_update", "destroy", "destroy_many"},
     # Who may sign in; raising it signs people out.
     "SiteSettingsViewSet": {"update_current"},
     # Asking for the account to be deleted signs the person out everywhere.
     "AccountDeletionViewSet": {"request_deletion"},
     # Resetting somebody's second factor leaves their sign-in to a password alone.
-    "StaffSecondFactorViewSet": {"reset"},
+    "StaffSecondFactorViewSet": {"reset", "reset_many"},
     # Deleting somebody else's account is for good.
-    "StaffAccountDeletionViewSet": {"delete_account"},
+    "StaffAccountDeletionViewSet": {"delete_account", "delete_accounts"},
 {%- if cookiecutter.impersonation != "excluded" %}
     "ImpersonationViewSet": {"create"},
 {%- endif %}
@@ -61,7 +61,7 @@ GATED = {
 {%- if cookiecutter.invitations != "excluded" %}
     # An invitation may carry staff and more; revoking a link shuts out everybody holding it.
     "DirectInvitationViewSet": {"create"},
-    "PublicInvitationViewSet": {"revoke"},
+    "PublicInvitationViewSet": {"revoke", "revoke_many"},
 {%- endif %}
     "FeatureGrantViewSet": {"create", "destroy"},
     "FeatureSettingViewSet": {"force", "release"},

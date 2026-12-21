@@ -28,11 +28,11 @@ router = AppRouter()
 # Ahead of users/, so no route of theirs is tried on it first.
 router.register("users/me", AccountDeletionViewSet, basename=AccountDeletionViewSet.endpoint)
 # Explicit basename: BaseModelViewSet has no class-level `.queryset` to derive one from.
-# Only users/<id>/second-factor/, which no route of UserViewSet's matches.
+# Only users/<id>/second-factor/ and users/reset-second-factors/, which no route of UserViewSet's matches.
 router.register("users", StaffSecondFactorViewSet, basename=StaffSecondFactorViewSet.endpoint)
 # Only users/set-active/, ahead of UserViewSet's users/<id>/ like the one above.
 router.register("users", PeopleActivityViewSet, basename=PeopleActivityViewSet.endpoint)
-# Only users/<id>/account/, likewise.
+# Only users/<id>/account/ and users/delete-accounts/, likewise.
 router.register("users", StaffAccountDeletionViewSet, basename=StaffAccountDeletionViewSet.endpoint)
 router.register("users", UserViewSet, basename=UserViewSet.endpoint)
 router.register("groups", GroupViewSet, basename=GroupViewSet.endpoint)

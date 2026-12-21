@@ -66,14 +66,15 @@ export function mayManagePeople(me: Me): boolean {
   return me.is_superuser || me.permissions.includes('users:manage:user')
 }
 
-/** Whether `me` may delete `person`'s account - the backend's MayDeleteUsers and its refusals: never their own, and
- *  a superuser's only by a superuser. */
+/** Holders of `users:delete:user` - the backend's MayDeleteUsers, before its refusals. */
+export function mayDeletePeople(me: Me): boolean {
+  return me.is_superuser || me.permissions.includes('users:delete:user')
+}
+
+/** Whether `me` may delete `person`'s account - MayDeleteUsers and its refusals: never their own, and a superuser's
+ *  only by a superuser. */
 export function mayDeletePerson(me: Me, person: ApiType<'ManagedUser'>): boolean {
-  return (
-    (me.is_superuser || me.permissions.includes('users:delete:user')) &&
-    person.id !== me.id &&
-    (person.is_superuser !== true || me.is_superuser)
-  )
+  return mayDeletePeople(me) && person.id !== me.id && (person.is_superuser !== true || me.is_superuser)
 }
 
 /** Superusers, while there are applications - the backend's MayReviewApplications. */

@@ -385,6 +385,8 @@ def remove_attachments() -> None:
     for module in (
         "components/app-admin/AttachmentDetailsForm.tsx",
         "components/app-admin/AttachmentLibraries.tsx",
+        "components/app-admin/AttachmentsBulkActions.tsx",
+        "__tests__/components/app-admin/AttachmentsBulkActions.test.tsx",
         "components/app-admin/DeleteAttachmentButton.tsx",
         "components/app-admin/UploadAttachmentButton.tsx",
         "__tests__/components/app-admin/attachmentManagement.test.tsx",

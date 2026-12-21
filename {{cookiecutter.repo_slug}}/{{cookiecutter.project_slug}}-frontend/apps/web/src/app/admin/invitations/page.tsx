@@ -2,7 +2,9 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { AdminPage } from '@/components/app-admin/AdminPage'
+import { InvitationsBulkActions } from '@/components/app-invitations/InvitationsBulkActions'
 import { WithdrawInvitationButton } from '@/components/app-invitations/WithdrawInvitationButton'
+import { BulkSelection, RowBox, SelectAllBox } from '@/components/app/BulkSelection'
 import { ResourceFilters } from '@/components/app/Filters/ResourceFilters'
 import { type Asked, filtersFor } from '@/components/app/Filters/filterSpec'
 import { emptyLine, pagedQueryFrom } from '@/components/app/Filters/paging'
@@ -52,6 +54,8 @@ export default async function InvitationsPage({ searchParams }: { searchParams: 
   const paginator = await ResourcePaginator({ specs, asked, totalPages: data?.total_pages ?? 0 })
   const when = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' })
   const invites = mayInvite(me)
+  // Only a pending invitation can be withdrawn, so only those are picked.
+  const withdrawable = invitations.filter((each) => each.status === 'pending').map((each) => each.id)
 
   function standing(invitation: Invitation) {
     if (invitation.expired) return t('auth:invitationExpired')
@@ -79,47 +83,62 @@ export default async function InvitationsPage({ searchParams }: { searchParams: 
     >
       <ResourceFilters specs={specs} />
       <TablePanel title={t('auth:invitationsTitle')}>
-        <ListTable
-          rows={invitations.length}
-          empty={emptyLine(specs, asked, t('auth:invitationsEmpty'), t('auth:invitationsNoMatches'))}
-        >
-          <TableHeader>
-            <TableRow>
-              <SortableHeader field="email" label={t('auth:invitationsColumnEmail')} />
-              <TableHead>{t('auth:invitationsColumnCarries')}</TableHead>
-              <TableHead>{t('auth:invitationsColumnStatus')}</TableHead>
-              <TableHead>{t('auth:invitationsColumnIssuedBy')}</TableHead>
-              <SortableHeader field="expires_at" label={t('auth:invitationsColumnExpires')} />
-              {invites && <TableHead />}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {invitations.map((invitation) => (
-              <TableRow key={invitation.id}>
-                <TableCell className="font-medium">
-                  {invitation.accepted_by ? (
-                    <Link href={`/people/${invitation.accepted_by}`} className="hover:underline">
-                      {invitation.email}
-                    </Link>
-                  ) : (
-                    invitation.email
-                  )}
-                </TableCell>
-                <TableCell className="whitespace-normal text-muted-foreground">{carries(invitation)}</TableCell>
-                <TableCell>{standing(invitation)}</TableCell>
-                <TableCell>{invitation.issued_by_name ?? t('auth:invitationIssuerGone')}</TableCell>
-                <TableCell>
-                  {invitation.expires_at ? when.format(new Date(invitation.expires_at)) : t('auth:staffTokensNever')}
-                </TableCell>
+        <BulkSelection ids={withdrawable}>
+          <InvitationsBulkActions />
+          <ListTable
+            rows={invitations.length}
+            empty={emptyLine(specs, asked, t('auth:invitationsEmpty'), t('auth:invitationsNoMatches'))}
+          >
+            <TableHeader>
+              <TableRow>
                 {invites && (
-                  <TableCell className="text-right">
-                    {invitation.status === 'pending' && <WithdrawInvitationButton id={invitation.id} />}
-                  </TableCell>
+                  <TableHead className="w-8">
+                    <SelectAllBox label={t('auth:adminSelectAll')} />
+                  </TableHead>
                 )}
+                <SortableHeader field="email" label={t('auth:invitationsColumnEmail')} />
+                <TableHead>{t('auth:invitationsColumnCarries')}</TableHead>
+                <TableHead>{t('auth:invitationsColumnStatus')}</TableHead>
+                <TableHead>{t('auth:invitationsColumnIssuedBy')}</TableHead>
+                <SortableHeader field="expires_at" label={t('auth:invitationsColumnExpires')} />
+                {invites && <TableHead />}
               </TableRow>
-            ))}
-          </TableBody>
-        </ListTable>
+            </TableHeader>
+            <TableBody>
+              {invitations.map((invitation) => (
+                <TableRow key={invitation.id}>
+                  {invites && (
+                    <TableCell>
+                      {withdrawable.includes(invitation.id) && (
+                        <RowBox id={invitation.id} label={t('auth:adminSelectRow', { name: invitation.email })} />
+                      )}
+                    </TableCell>
+                  )}
+                  <TableCell className="font-medium">
+                    {invitation.accepted_by ? (
+                      <Link href={`/people/${invitation.accepted_by}`} className="hover:underline">
+                        {invitation.email}
+                      </Link>
+                    ) : (
+                      invitation.email
+                    )}
+                  </TableCell>
+                  <TableCell className="whitespace-normal text-muted-foreground">{carries(invitation)}</TableCell>
+                  <TableCell>{standing(invitation)}</TableCell>
+                  <TableCell>{invitation.issued_by_name ?? t('auth:invitationIssuerGone')}</TableCell>
+                  <TableCell>
+                    {invitation.expires_at ? when.format(new Date(invitation.expires_at)) : t('auth:staffTokensNever')}
+                  </TableCell>
+                  {invites && (
+                    <TableCell className="text-right">
+                      {invitation.status === 'pending' && <WithdrawInvitationButton id={invitation.id} />}
+                    </TableCell>
+                  )}
+                </TableRow>
+              ))}
+            </TableBody>
+          </ListTable>
+        </BulkSelection>
       </TablePanel>
       {paginator}
     </AdminPage>

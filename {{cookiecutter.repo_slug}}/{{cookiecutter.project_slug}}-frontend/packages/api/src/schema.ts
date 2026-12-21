@@ -633,6 +633,26 @@ export interface paths {
         patch: operations["groups_partial_update"];
         trace?: never;
     };
+    "/v0/groups/delete/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Deletes the picked groups, and with them their members' share of what they gave; any already gone are
+         *     left so.
+         */
+        post: operations["groups_delete_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 {%- if not (cookiecutter.impersonation == "excluded") %}
     "/v0/impersonation/": {
         parameters: {
@@ -774,6 +794,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+{%- if cookiecutter.invitations != "excluded" %}
+    "/v0/invitations/withdraw/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Withdraws the picked invitations as withdrawing each would: every one or, refusing one, none. Any
+         *     already gone are left so.
+         */
+        post: operations["invitations_withdraw_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+{%- endif %}
     "/v0/join-links/": {
         parameters: {
             query?: never;
@@ -822,6 +864,25 @@ export interface paths {
         put?: never;
         /** @description Shuts the link for good; revoking a revoked one changes nothing. */
         post: operations["join_links_revoke_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+{%- endif %}
+{%- if cookiecutter.invitations != "excluded" %}
+    "/v0/join-links/revoke/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Shuts the picked links for good; any already revoked or gone are left so. */
+        post: operations["join_links_revoke_many"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2108,6 +2169,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v0/users/delete-accounts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Deletes the picked people's accounts as deleting each would: every one or, refusing one, none. Anybody
+         *     already gone is left so.
+         */
+        post: operations["users_delete_accounts_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v0/users/history/": {
         parameters: {
             query?: never;
@@ -2218,6 +2299,23 @@ export interface paths {
         get: operations["users_permissions_list"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/users/reset-second-factors/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Resets the picked people's second factors as resetting each would: every one or, refusing one, none. */
+        post: operations["users_reset_second_factors_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4545,6 +4643,32 @@ export interface components {
              */
             expires_at?: string | null;
         };
+{%- endif %}
+        /** @description Several groups, by id. */
+        PickedGroupsRequest: {
+            /** @description The groups, by id. */
+            ids: string[];
+        };
+{%- if cookiecutter.invitations != "excluded" %}
+        /** @description Several invitations, by id. */
+        PickedInvitationsRequest: {
+            /** @description The invitations, by id. */
+            ids: string[];
+        };
+{%- endif %}
+{%- if cookiecutter.invitations != "excluded" %}
+        /** @description Several join links, by id. */
+        PickedJoinLinksRequest: {
+            /** @description The join links, by id. */
+            ids: string[];
+        };
+{%- endif %}
+        /** @description The people a bulk act is asked for. */
+        PickedPeopleRequest: {
+            /** @description The people, by id. */
+            ids: string[];
+        };
+{%- if not (cookiecutter.personal_access_tokens == "excluded") %}
         /** @description Several tokens, by id. */
         PickedTokensRequest: {
             /** @description The tokens, by id. */
@@ -7208,6 +7332,54 @@ export interface operations {
             };
         };
     };
+    groups_delete_create: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickedGroupsRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PickedGroupsRequest"];
+                "multipart/form-data": components["schemas"]["PickedGroupsRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
 {%- if not (cookiecutter.impersonation == "excluded") %}
     impersonation_create: {
         parameters: {
@@ -7562,6 +7734,56 @@ export interface operations {
             };
         };
     };
+{%- if cookiecutter.invitations != "excluded" %}
+    invitations_withdraw_create: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickedInvitationsRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PickedInvitationsRequest"];
+                "multipart/form-data": components["schemas"]["PickedInvitationsRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
+{%- endif %}
     join_links_list: {
         parameters: {
             query?: {
@@ -7886,6 +8108,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PreconditionRequired"];
+                };
+            };
+        };
+    };
+{%- endif %}
+{%- if cookiecutter.invitations != "excluded" %}
+    join_links_revoke_many: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickedJoinLinksRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PickedJoinLinksRequest"];
+                "multipart/form-data": components["schemas"]["PickedJoinLinksRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
                 };
             };
         };
@@ -11062,6 +11334,54 @@ export interface operations {
             };
         };
     };
+    users_delete_accounts_create: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickedPeopleRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PickedPeopleRequest"];
+                "multipart/form-data": components["schemas"]["PickedPeopleRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyConflict"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
     users_history_list: {
         parameters: {
             query?: {
@@ -11336,6 +11656,49 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PermissionDeclaration"][];
+                };
+            };
+        };
+    };
+    users_reset_second_factors_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickedPeopleRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PickedPeopleRequest"];
+                "multipart/form-data": components["schemas"]["PickedPeopleRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyConflict"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
                 };
             };
         };

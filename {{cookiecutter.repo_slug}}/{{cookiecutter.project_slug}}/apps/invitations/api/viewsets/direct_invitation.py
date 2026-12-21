@@ -1,7 +1,10 @@
+from django.db import transaction
 from django.utils.translation import gettext_lazy as _
 from drf_spectacular.utils import extend_schema
 from isik.django.apps.permissions.rows import rows_named
+from isik.django.drf.viewsets import NoPrecondition
 from rest_framework import status
+from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
@@ -10,6 +13,7 @@ from apps.common.api.viewsets import BaseModelViewSet
 from apps.invitations.api.permissions.may_issue_invitations import MayIssueInvitations
 from apps.invitations.api.serializers.direct_invitation import DirectInvitationSerializer
 from apps.invitations.api.serializers.issue_direct_invitation import IssueDirectInvitationSerializer
+from apps.invitations.api.serializers.picked_invitations import PickedInvitationsSerializer
 from apps.invitations.api.switch import WhileInvitationsAreOn
 from apps.invitations.mail import send_direct_invitation
 from apps.invitations.models import DirectInvitation
@@ -31,6 +35,9 @@ class DirectInvitationViewSet(WhileInvitationsAreOn, ProvesWhoTheyAre, BaseModel
     ordering = ["-created_at"]
     # It may make somebody staff or more.
     reauthentication_acts = {"create": None}
+    precondition_exempt_actions = {
+        "withdraw": NoPrecondition(reason="a pending invitation is withdrawn whole, whatever changed in it since"),
+    }
 
     def get_queryset(self):
         return (
@@ -66,3 +73,15 @@ class DirectInvitationViewSet(WhileInvitationsAreOn, ProvesWhoTheyAre, BaseModel
         if invitation.status != DirectInvitation.Status.PENDING:
             raise ValidationError(_("An answered invitation is kept; only a pending one can be withdrawn."))
         super().perform_destroy(invitation)
+
+    @extend_schema(request=PickedInvitationsSerializer, responses={status.HTTP_204_NO_CONTENT: None})
+    @action(detail=False, methods=["post"])
+    def withdraw(self, request):
+        """Withdraws the picked invitations as withdrawing each would: every one or, refusing one, none. Any
+        already gone are left so."""
+        asked = PickedInvitationsSerializer(data=request.data)
+        asked.is_valid(raise_exception=True)
+        with transaction.atomic():
+            for invitation in self.get_queryset().filter(pk__in=asked.validated_data["ids"]):
+                self.perform_destroy(invitation)
+        return Response(status=status.HTTP_204_NO_CONTENT)

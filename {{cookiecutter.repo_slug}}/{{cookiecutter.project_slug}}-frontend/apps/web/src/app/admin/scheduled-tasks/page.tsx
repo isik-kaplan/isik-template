@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation'
 import { AdminPage } from '@/components/app-admin/AdminPage'
 import { ScheduledTaskAbout } from '@/components/app-admin/ScheduledTaskAbout'
 import { ScheduledTaskActions } from '@/components/app-admin/ScheduledTaskActions'
+import { ScheduledTasksBulkActions } from '@/components/app-admin/ScheduledTasksBulkActions'
+import { BulkSelection, RowBox, SelectAllBox } from '@/components/app/BulkSelection'
 import { ListTable } from '@/components/app/ListTable'
 import { TablePanel } from '@/components/app/TablePanel'
 import { Badge } from '@/components/base/badge'
@@ -34,46 +36,64 @@ export default async function ScheduledTasksPage() {
     )
   )
   const when = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })
+  // Only tasks a bulk action can reach are picked: pausing, resuming or running them now.
+  const actable = tasks.filter((task) => task.may.some((act) => act === 'pause' || act === 'run_now'))
+  const may = Object.fromEntries(actable.map((task) => [task.name, task.may]))
 
   return (
     <AdminPage title={t('auth:scheduledTasksTitle')} description={t('auth:scheduledTasksHint')}>
       <TablePanel title={t('auth:scheduledTasksTitle')}>
-        <ListTable rows={tasks.length} empty={t('auth:scheduledTasksEmpty')}>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t('auth:adminColumnTask')}</TableHead>
-              <TableHead>{t('auth:adminColumnSchedule')}</TableHead>
-              <TableHead>{t('auth:adminColumnLastRun')}</TableHead>
-              {mayRun && <TableHead />}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {tasks.map((task) => (
-              <TableRow key={task.name}>
-                <TableCell className="whitespace-normal">
-                  <ScheduledTaskAbout task={task} />
-                </TableCell>
-                <TableCell>
-                  {scheduleLabel(task.effective, t)}
-                  {task.effective.paused && ` · ${t('auth:scheduledTasksPausedBadge')}`}
-                  {wasMoved(task) && (
-                    <span className="block text-muted-foreground">
-                      {t('auth:scheduledTasksMovedFrom', { schedule: scheduleLabel(task.code, t) })}
-                    </span>
-                  )}
-                </TableCell>
-                <TableCell>
-                  <LastRun task={task} when={when} t={t} language={i18n.language} />
-                </TableCell>
+        <BulkSelection ids={actable.map((task) => task.name)}>
+          <ScheduledTasksBulkActions may={may} />
+          <ListTable rows={tasks.length} empty={t('auth:scheduledTasksEmpty')}>
+            <TableHeader>
+              <TableRow>
                 {mayRun && (
-                  <TableCell className="text-right">
-                    <ScheduledTaskActions task={task} etag={etags[task.name]} />
-                  </TableCell>
+                  <TableHead className="w-8">
+                    <SelectAllBox label={t('auth:adminSelectAll')} />
+                  </TableHead>
                 )}
+                <TableHead>{t('auth:adminColumnTask')}</TableHead>
+                <TableHead>{t('auth:adminColumnSchedule')}</TableHead>
+                <TableHead>{t('auth:adminColumnLastRun')}</TableHead>
+                {mayRun && <TableHead />}
               </TableRow>
-            ))}
-          </TableBody>
-        </ListTable>
+            </TableHeader>
+            <TableBody>
+              {tasks.map((task) => (
+                <TableRow key={task.name}>
+                  {mayRun && (
+                    <TableCell>
+                      {task.name in may && (
+                        <RowBox id={task.name} label={t('auth:adminSelectRow', { name: task.name })} />
+                      )}
+                    </TableCell>
+                  )}
+                  <TableCell className="whitespace-normal">
+                    <ScheduledTaskAbout task={task} />
+                  </TableCell>
+                  <TableCell>
+                    {scheduleLabel(task.effective, t)}
+                    {task.effective.paused && ` · ${t('auth:scheduledTasksPausedBadge')}`}
+                    {wasMoved(task) && (
+                      <span className="block text-muted-foreground">
+                        {t('auth:scheduledTasksMovedFrom', { schedule: scheduleLabel(task.code, t) })}
+                      </span>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <LastRun task={task} when={when} t={t} language={i18n.language} />
+                  </TableCell>
+                  {mayRun && (
+                    <TableCell className="text-right">
+                      <ScheduledTaskActions task={task} etag={etags[task.name]} />
+                    </TableCell>
+                  )}
+                </TableRow>
+              ))}
+            </TableBody>
+          </ListTable>
+        </BulkSelection>
       </TablePanel>
     </AdminPage>
   )

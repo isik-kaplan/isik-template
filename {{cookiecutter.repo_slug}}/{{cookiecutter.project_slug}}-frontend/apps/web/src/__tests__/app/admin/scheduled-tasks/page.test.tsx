@@ -1,6 +1,6 @@
 import ScheduledTasksPage from '@/app/admin/scheduled-tasks/page'
 
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/getSession', () => ({ getLanguage: async () => 'en' }))
@@ -8,6 +8,8 @@ vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')
   },
+  // For the bulk actions, a client component on the page.
+  useRouter: () => ({ refresh: vi.fn() }),
 }))
 vi.mock('@/components/app-admin/AdminPage', async () => ({ AdminPage: (await import('../shell')).TestAdminPage }))
 vi.mock('@/components/app-admin/ScheduledTaskAbout', () => ({
@@ -73,15 +75,26 @@ describe('ScheduledTasksPage', () => {
       "What the scheduler runs, and when. A paused task waits until it's resumed; running one now doesn't move its schedule."
     )
     expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
+      '',
       'Task',
       'Schedule',
       'Last run',
       '',
     ])
+    // Every task here may be paused, so every one is picked.
+    expect(screen.getAllByRole('checkbox').map((box) => box.getAttribute('aria-label'))).toEqual([
+      'Pick every row on this page',
+      'Pick clear_expired_tokens',
+      'Pick isik.features.sweep',
+    ])
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Pick every row on this page' }))
+    expect(within(screen.getByRole('toolbar')).getByText('2 picked')).toBeTruthy()
     expect(
       screen.getAllByRole('row').map((row) =>
         within(row)
           .queryAllByRole('cell')
+          // After the box that picks the row.
+          .slice(1)
           .map((cell) => cell.textContent)
       )
     ).toEqual([
@@ -119,7 +132,7 @@ describe('ScheduledTasksPage', () => {
 
     render(await ScheduledTasksPage())
 
-    const lastRun = (name: string) => within(screen.getByText(name).closest('tr')!).getAllByRole('cell')[2]
+    const lastRun = (name: string) => within(screen.getByText(name).closest('tr')!).getAllByRole('cell')[3]
     // The worker's start, not when beat sent it a minute earlier.
     expect(lastRun('quick').textContent).toBe('Last run Nov 25, 2026, 4:30 AM UTCtook 1.2 sec')
     expect(lastRun('broken').textContent).toBe('Last run Nov 25, 2026, 4:30 AM UTCtook 3 min 12 secFailed')
@@ -138,6 +151,7 @@ describe('ScheduledTasksPage', () => {
     expect(screen.getByText('clear_expired_tokens')).toBeTruthy()
     expect(screen.queryByText('actions for clear_expired_tokens')).toBeNull()
     expect(screen.getAllByRole('columnheader')).toHaveLength(3)
+    expect(screen.queryByRole('checkbox')).toBeNull()
   })
 
   it.each([
@@ -168,7 +182,7 @@ describe('ScheduledTasksPage', () => {
           task('sweep_unused_attachments', { crontab: '15 2 * * *' }, null, undefined, ['view', 'reschedule'], {
             crontab: '0 3 * * *',
           }),
-          task('isik.features.sweep', { every: 3600 }),
+          task('isik.features.sweep', { every: 3600 }, null, undefined, ['view', 'run_now']),
         ],
       },
     })
@@ -180,6 +194,11 @@ describe('ScheduledTasksPage', () => {
     expect(screen.getByText('actions for isik.features.sweep')).toBeTruthy()
     expect(screen.getByText('Moved from: At 0 3 * * * (cron, UTC)').className).toBe('block text-muted-foreground')
     expect(screen.queryAllByText(/Moved from/)).toHaveLength(1)
+    // One that may only be moved has nothing a bulk action does to it.
+    expect(screen.getAllByRole('checkbox').map((box) => box.getAttribute('aria-label'))).toEqual([
+      'Pick every row on this page',
+      'Pick isik.features.sweep',
+    ])
   })
 
   it('asks no version for staff who may not change anything', async () => {

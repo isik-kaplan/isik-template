@@ -185,3 +185,48 @@ def test_the_groups_narrow_to_the_ids_asked_for(client, manager, ops):
     body = client.get(LIST, {"id__in": str(ops.pk)}).json()
 
     assert [row["name"] for row in body["results"]] == ["ops"]
+
+
+def _delete_all(client, *groups):
+    return client.post(
+        api_path("users:groups-destroy-many"), {"ids": [str(group.pk) for group in groups]}, "application/json"
+    )
+
+
+@pytest.mark.django_db
+def test_deleting_several_groups_takes_their_memberships_and_skips_the_gone(client, granter, ops):
+    support = Group.objects.create(name="support")
+    bob = User.objects.create_user(username="bob", email="bob@example.test")
+    bob.groups.add(ops, support)
+
+    assert _delete_all(client, ops, support, Group(name="gone")).status_code == 204
+
+    assert not Group.objects.exists()
+    assert not bob.groups.exists()
+
+
+@pytest.mark.django_db
+def test_deleting_no_group_is_a_bad_request(client, granter):
+    response = _delete_all(client)
+
+    assert response.status_code == 400
+    assert "ids" in response.json()
+
+
+@pytest.mark.django_db
+def test_deleting_several_groups_needs_a_proof(client, signed_in, ops):
+    signed_in.is_staff = True
+    signed_in.save()
+    signed_in.user_permissions.add(*rows_named([GRANT]))
+
+    response = _delete_all(client, ops)
+
+    assert response.status_code == 403
+    assert response["X-Reauthentication-Required"] == "1"
+    assert Group.objects.filter(pk=ops.pk).exists()
+
+
+@pytest.mark.django_db
+def test_reading_every_account_is_not_deleting_groups(client, manager, ops):
+    assert _delete_all(client, ops).status_code == 403
+    assert Group.objects.filter(pk=ops.pk).exists()

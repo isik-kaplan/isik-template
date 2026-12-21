@@ -112,3 +112,40 @@ def test_staff_read_the_links_and_make_none(client, signed_in):
 
 def test_no_link_is_served_while_invitations_are_off(client, maker, invitations_off):
     assert client.get(LINKS).status_code == 404
+
+
+def _revoke_all(client, *links):
+    ids = [str(link.pk) for link in links]
+    return client.post(api_path("invitations:join-links-revoke-many"), {"ids": ids}, "application/json")
+
+
+def test_several_links_are_revoked_at_once_after_a_proof(client, maker, headless):
+    first, _ = a_link(maker)
+    second, _ = a_link(maker, is_revoked=True)
+    third, _ = a_link(maker)
+
+    assert _revoke_all(client, first, second).status_code == 403
+    assert not PublicInvitation.objects.filter(pk=first.pk, is_revoked=True).exists()
+    headless.prove()
+
+    assert _revoke_all(client, first, second, PublicInvitation(label="gone")).status_code == 204
+    revoked = set(PublicInvitation.objects.filter(is_revoked=True).values_list("pk", flat=True))
+    assert revoked == {first.pk, second.pk}
+    assert third.pk not in revoked
+
+
+def test_revoking_no_link_is_a_bad_request(client, maker, headless):
+    headless.prove()
+
+    response = _revoke_all(client)
+
+    assert response.status_code == 400
+    assert "ids" in response.json()
+
+
+def test_revoking_several_needs_the_permission(client, signed_in, headless):
+    link, _ = a_link(signed_in)
+    headless.prove()
+
+    assert _revoke_all(client, link).status_code == 403
+    assert not PublicInvitation.objects.get(pk=link.pk).is_revoked

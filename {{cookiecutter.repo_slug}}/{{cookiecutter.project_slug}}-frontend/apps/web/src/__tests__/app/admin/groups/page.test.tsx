@@ -1,6 +1,6 @@
 import GroupsPage from '@/app/admin/groups/page'
 
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/getSession', () => ({ getLanguage: async () => 'en' }))
@@ -73,7 +73,16 @@ describe('GroupsPage', () => {
     // In the declarations' words, and a name nothing declares as it is.
     expect(screen.getByText('users:grant:rights · Manage people')).toBeTruthy()
     expect(screen.getAllByText('Gives nothing')).toHaveLength(2)
-    expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual(['Name', 'Permissions'])
+    expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual(['', 'Name', 'Permissions'])
+    // Whoever may change groups picks them to delete at once.
+    expect(screen.getAllByRole('checkbox').map((box) => box.getAttribute('aria-label'))).toEqual([
+      'Pick every row on this page',
+      'Pick ops',
+      'Pick empty',
+      'Pick unsaid',
+    ])
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Pick every row on this page' }))
+    expect(within(screen.getByRole('toolbar')).getByText('3 picked')).toBeTruthy()
     expect(screen.getByText('pages 2')).toBeTruthy()
   })
 

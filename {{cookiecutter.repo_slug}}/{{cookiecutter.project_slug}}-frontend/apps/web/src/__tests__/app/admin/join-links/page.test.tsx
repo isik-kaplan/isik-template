@@ -103,6 +103,7 @@ describe('JoinLinksPage', () => {
     expect(screen.getByTestId('description').textContent).toMatch(/^Links anyone can sign up through/)
     expect(screen.getByRole('region', { name: 'Join links' })).toBeTruthy()
     expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
+      '',
       'Name',
       'Link',
       'Used',
@@ -119,13 +120,19 @@ describe('JoinLinksPage', () => {
       )
     ).toEqual([
       [
+        '',
         'Onboarding',
         'Link for Onboarding: http://example.test/auth/invitation/tok1',
         '2 of 5',
         'Jan 2, 2027',
         'act l1 true false',
       ],
-      ['Event', 'Revoked', '0', 'Never', 'act l2 false true'],
+      ['', 'Event', 'Revoked', '0', 'Never', 'act l2 false true'],
+    ])
+    // A revoked link stays shut, so only open ones are picked.
+    expect(screen.getAllByRole('checkbox').map((box) => box.getAttribute('aria-label'))).toEqual([
+      'Pick every row on this page',
+      'Pick Onboarding',
     ])
   })
 
@@ -137,6 +144,7 @@ describe('JoinLinksPage', () => {
     expect(screen.queryByRole('link', { name: 'New join link' })).toBeNull()
     expect(screen.getAllByRole('columnheader')).toHaveLength(4)
     expect(screen.queryByText(/^act /)).toBeNull()
+    expect(screen.queryByRole('checkbox')).toBeNull()
   })
 
   it('reads an unanswered list as an empty one', async () => {

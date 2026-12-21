@@ -10,6 +10,8 @@ vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')
   },
+  // For the bulk actions, a client component on the page.
+  useRouter: () => ({ refresh: vi.fn() }),
 }))
 vi.mock('@/components/app-admin/AdminPage', async () => ({ AdminPage: (await import('../shell')).TestAdminPage }))
 vi.mock('@/components/app-admin/UploadAttachmentButton', () => ({
@@ -98,6 +100,7 @@ describe('AttachmentsPage', () => {
       )
     ).toBeTruthy()
     expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
+      '',
       'File',
       'Libraries',
       'Type',
@@ -112,8 +115,13 @@ describe('AttachmentsPage', () => {
           .map((cell) => cell.textContent)
       )
     ).toEqual([
-      ['logo.png', 'Legal documentsgone', 'image/png', '1.5 kB', 'In use'],
-      ['terms.pdf', '', 'application/pdf', '1.5 kB', 'Unused since Dec 1, 2026'],
+      ['', 'logo.png', 'Legal documentsgone', 'image/png', '1.5 kB', 'In use'],
+      ['', 'terms.pdf', '', 'application/pdf', '1.5 kB', 'Unused since Dec 1, 2026'],
+    ])
+    // Only a file nothing shows can be deleted, so only those are picked.
+    expect(screen.getAllByRole('checkbox').map((box) => box.getAttribute('aria-label'))).toEqual([
+      'Pick every row on this page',
+      'Pick terms.pdf',
     ])
     expect(within(rows[0]).getByRole('link').getAttribute('href')).toBe('/attachments/a1')
     // A picture gets a thumbnail from the API's host; anything else a blank square.

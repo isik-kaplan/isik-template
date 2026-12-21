@@ -83,7 +83,7 @@ export type BulkAction = {
   run: (ids: string[]) => Promise<unknown>
 }
 
-/** What may be done to the picked rows, shown once any is picked, each confirmed first. */
+/** What may be done to the picked rows, shown once any is picked, each confirmed first in a dialog naming how many. */
 export function BulkActions({ count, actions }: { count: (picked: number) => string; actions: BulkAction[] }) {
   const { chosen, clear } = useSelection()
   const [asking, setAsking] = useState<BulkAction | null>(null)
@@ -117,6 +117,8 @@ export function BulkActions({ count, actions }: { count: (picked: number) => str
             <DialogTitle>{asking?.confirm.title}</DialogTitle>
             <DialogDescription>{asking?.confirm.description}</DialogDescription>
           </DialogHeader>
+          {/* Said by every action, so none is confirmed without knowing how many it reaches. */}
+          <p className="text-sm font-medium">{count(chosen.size)}</p>
           <DialogFooter>
             <Button
               variant={asking?.destructive ? 'destructive' : 'default'}

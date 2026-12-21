@@ -18,7 +18,7 @@ import { Button } from '@/components/base/button'
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/base/table'
 
 import { sUseTranslation } from '@/i18n'
-import { {% if cookiecutter.invitations != "excluded" %}mayInvite, {% endif %}mayManagePeople, maySeePeople } from '@/lib/access'
+import { mayDeletePeople, {% if cookiecutter.invitations != "excluded" %}mayInvite, {% endif %}mayManagePeople, maySeePeople } from '@/lib/access'
 import { personLabel } from '@/lib/names'
 import { serverApi } from '@/lib/serverApi'
 
@@ -61,6 +61,8 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
   // Awaited rather than nested as an element: an async element only renders under a server renderer.
   const paginator = await ResourcePaginator({ specs, asked, totalPages: data?.total_pages ?? 0 })
   const manages = mayManagePeople(me)
+  // The dialog says whether deleting erases or anonymizes, which only the backend knows.
+  const deletion = manages && mayDeletePeople(me) ? (await api.accountDeletion()).data?.deletion_mode : undefined
 
   return (
 {%- if cookiecutter.invitations != "excluded" %}
@@ -74,7 +76,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
       <ResourceFilters specs={specs} />
       <TablePanel title={t('auth:peopleTitle')}>
         <BulkSelection ids={manages ? people.map((person) => person.id) : []}>
-          {manages && <PeopleBulkActions />}
+          {manages && <PeopleBulkActions deletion={deletion} />}
           <ListTable
             rows={people.length}
             empty={emptyLine(specs, asked, t('auth:peopleEmpty'), t('auth:peopleNoMatches'))}

@@ -122,7 +122,13 @@ describe('a session cleared in another tab', () => {
 
 describe('a rate-limited server read', () => {
   // 429 drawn as often as everything else together: one value among 400 would almost never be the one drawn.
-  test.prop([fc.option(fc.webPath(), { nil: null }), fc.oneof(fc.constant(429), fc.integer({ min: 200, max: 599 }))])(
+  test.prop([fc.option(fc.webPath(), { nil: null }), fc.oneof(fc.constant(429), fc.integer({ min: 200, max: 599 }))], {
+    // A 429 with a page to return to and one without, which a draw can miss.
+    examples: [
+      ['/people', 429],
+      [null, 429],
+    ],
+  })(
     'leaves for the waiting page on a 429, remembering where it was, and passes anything else through',
     async (page, status) => {
       navigation.redirect.mockClear()

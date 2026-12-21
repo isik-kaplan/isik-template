@@ -131,9 +131,23 @@ export class Api {
     })
   }
 
+  async resetSecondFactors(ids: string[], idempotencyKey: IdempotencyKey) {
+    return this.client.POST('/v0/users/reset-second-factors/', {
+      params: { header: { 'Idempotency-Key': idempotencyKey } },
+      body: { ids },
+    })
+  }
+
   async deleteAccountOf(id: string, idempotencyKey: IdempotencyKey) {
     return this.client.DELETE('/v0/users/{id}/account/', {
       params: { path: { id }, header: { 'Idempotency-Key': idempotencyKey } },
+    })
+  }
+
+  async deleteAccountsOf(ids: string[], idempotencyKey: IdempotencyKey) {
+    return this.client.POST('/v0/users/delete-accounts/', {
+      params: { header: { 'Idempotency-Key': idempotencyKey } },
+      body: { ids },
     })
   }
 
@@ -187,6 +201,13 @@ export class Api {
 
   async deleteGroup(id: string, headers: VersionedKeyedHeaders) {
     return this.client.DELETE('/v0/groups/{id}/', { params: { path: { id }, header: versionedKeyed(headers) } })
+  }
+
+  async deleteGroups(ids: string[], idempotencyKey: IdempotencyKey) {
+    return this.client.POST('/v0/groups/delete/', {
+      params: { header: { 'Idempotency-Key': idempotencyKey } },
+      body: { ids },
+    })
   }
 
   async featureGrants(query?: ApiQuery<'/v0/feature-grants/'>) {
@@ -596,6 +617,13 @@ export class Api {
     return this.client.DELETE('/v0/invitations/{id}/', { params: { path: { id }, header: versionedKeyed(headers) } })
   }
 
+  async withdrawInvitations(ids: string[], idempotencyKey: IdempotencyKey) {
+    return this.client.POST('/v0/invitations/withdraw/', {
+      params: { header: { 'Idempotency-Key': idempotencyKey } },
+      body: { ids },
+    })
+  }
+
   async joinLinks(query?: ApiQuery<'/v0/join-links/'>) {
     return this.client.GET('/v0/join-links/', { params: { query } })
   }
@@ -614,6 +642,13 @@ export class Api {
   async revokeJoinLink(id: string, headers: VersionedKeyedHeaders) {
     return this.client.POST('/v0/join-links/{id}/revoke/', {
       params: { path: { id }, header: versionedKeyed(headers) },
+    })
+  }
+
+  async revokeJoinLinks(ids: string[], idempotencyKey: IdempotencyKey) {
+    return this.client.POST('/v0/join-links/revoke/', {
+      params: { header: { 'Idempotency-Key': idempotencyKey } },
+      body: { ids },
     })
   }
 

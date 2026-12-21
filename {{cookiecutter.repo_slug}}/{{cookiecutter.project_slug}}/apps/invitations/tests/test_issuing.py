@@ -173,3 +173,42 @@ def test_an_invitation_past_its_expiry_says_so(client, issuer, boss):
 
 def test_nothing_is_served_while_invitations_are_off(client, issuer, invitations_off):
     assert client.get(INVITATIONS).status_code == 404
+
+
+def _withdraw(client, *invitations):
+    ids = [str(invitation.pk) for invitation in invitations]
+    return client.post(api_path("invitations:invitations-withdraw"), {"ids": ids}, "application/json")
+
+
+def test_several_pending_invitations_are_withdrawn_at_once(client, issuer, boss):
+    first, _ = invited(boss)
+    second, _ = invited(boss, email="other@example.test")
+
+    assert _withdraw(client, first, second, DirectInvitation(email="gone@example.test")).status_code == 204
+    assert not DirectInvitation.objects.exists()
+
+
+def test_withdrawing_no_invitation_is_a_bad_request(client, issuer):
+    response = _withdraw(client)
+
+    assert response.status_code == 400
+    assert "ids" in response.json()
+
+
+def test_one_answered_invitation_among_several_withdraws_none(client, issuer, boss):
+    pending, _ = invited(boss)
+    answered, _ = invited(boss, email="other@example.test")
+    answered.status = DirectInvitation.Status.DECLINED
+    answered.save()
+
+    response = _withdraw(client, pending, answered)
+
+    assert response.status_code == 400
+    assert DirectInvitation.objects.count() == 2
+
+
+def test_withdrawing_several_needs_the_permission(client, signed_in, boss):
+    pending, _ = invited(boss)
+
+    assert _withdraw(client, pending).status_code == 403
+    assert DirectInvitation.objects.filter(pk=pending.pk).exists()
