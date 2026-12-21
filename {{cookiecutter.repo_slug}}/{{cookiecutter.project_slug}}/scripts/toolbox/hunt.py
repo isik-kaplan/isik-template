@@ -27,6 +27,7 @@ from scripts.toolbox.generated import is_registered, mutated, names_in, register
 # The registries too: a test reads them, and one that raises scores every mutant killed.
 COPIED = (
     "apps",
+    "properties",
     "{{ cookiecutter.project_slug }}",
     "scripts",
     "templates",
