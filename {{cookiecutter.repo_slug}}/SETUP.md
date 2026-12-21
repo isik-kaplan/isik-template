@@ -257,7 +257,8 @@ to the Play track, with no build service (`@isikk/core`'s `isikk-release`). Once
   key and certificate, PEM), `play-service-account` (its JSON key), `android-upload-keystore` (base64),
   `android-upload-password` and `android-upload-alias`.
 - Raise `ios.buildNumber` and `android.versionCode` in `app.config.ts` for every upload.
-- Raise the release itself with `{{ cookiecutter.repo_slug }} version X.Y.Z`: it writes the backend's `__version__` and every `package.json`, which the app and its store listing read, and pre-commit refuses a commit where they differ.
+- Raise the release itself with `{{ cookiecutter.repo_slug }} version X.Y.Z`: it writes the backend's `__version__` and
+  every `package.json`, which the app and its store listing read, and pre-commit refuses a commit where they differ.
 
 `--until build` stops at a signed, checked `.ipa` or `.aab` and sends nothing; `--dry-run` checks the configuration
 and credentials and builds nothing.

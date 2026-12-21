@@ -23,7 +23,11 @@ RELEASE = re.compile(r"^\d+\.\d+\.\d+$")
 
 
 def workspaces():
-    return [FRONTEND / "package.json", *FRONTEND.glob("apps/*/package.json"), *FRONTEND.glob("packages/*/package.json")]
+    return [
+        FRONTEND / "package.json",
+        *FRONTEND.glob("apps/*/package.json"),
+        *FRONTEND.glob("packages/*/package.json"),
+    ]
 
 
 def packages():
@@ -77,7 +81,10 @@ def set_version(version):
     for path in packages():
         path.write_text(CARRIED.sub(rf'\g<1>"{version}"', path.read_text(), count=1))
     # The root package is the lock's "" entry; each workspace is under its own path.
-    places = ["" if path.parent == FRONTEND else path.parent.relative_to(FRONTEND).as_posix() for path in workspaces()]
+    places = [
+        "" if path.parent == FRONTEND else path.parent.relative_to(FRONTEND).as_posix()
+        for path in workspaces()
+    ]
     set_lock(FRONTEND / "package-lock.json", version, places)
     for path in ROOT.glob("e2e/*/package.json"):
         set_lock(path.parent / "package-lock.json", version, [""])
