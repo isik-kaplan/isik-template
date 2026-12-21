@@ -222,7 +222,8 @@ def test_one_refused_among_several_deletes_none(client, deleter, headless, bob, 
 
 
 @pytest.mark.django_db
-def test_a_superuser_deletes_several_superusers(client, deleter, headless, bob):
+def test_a_superuser_deletes_several_superusers(client, settings, deleter, headless, bob):
+    _deleting_by(settings, "erase")
     User.objects.filter(pk__in=[bob.pk, deleter.pk]).update(is_superuser=True, is_staff=True)
     headless.prove()
 
