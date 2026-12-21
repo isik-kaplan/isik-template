@@ -34,7 +34,7 @@ test('an invitation by email brings somebody in as staff, through the link it ma
     },
     sent
   )
-  await expect(admin.getByRole('cell', { name: email })).toBeVisible()
+  await expect(admin.getByRole('cell', { name: email, exact: true })).toBeVisible()
   await admin.context().close()
 
   const page = await (await browser.newContext()).newPage()
