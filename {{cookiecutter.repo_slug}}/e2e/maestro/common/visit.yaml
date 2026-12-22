@@ -10,8 +10,10 @@ appId: {{ cookiecutter.app_id }}
       visible:
         id: ${LINK}
     commands:
+      - waitForAnimationToEnd
       - tapOn:
           id: ${LINK}
+          retryTapIfNoChange: true
       - extendedWaitUntil:
           visible:
             id: ${SCREEN}

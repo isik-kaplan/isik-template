@@ -26,8 +26,15 @@ name: Signed in, every profile screen opens, and a changed name is kept
     timeout: 30000
 
 # The details screen saves a name, and its history opens from there.
+# A tap while the profile still slides in is swallowed, as on any screen just opened.
+- waitForAnimationToEnd
 - tapOn:
     id: profile-details-link
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible:
+      id: profile-details-edit
+    timeout: 30000
 - tapOn:
     id: profile-details-edit
 - runFlow:
