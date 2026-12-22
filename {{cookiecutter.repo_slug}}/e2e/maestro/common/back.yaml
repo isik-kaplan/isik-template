@@ -5,5 +5,8 @@ appId: {{ cookiecutter.app_id }}
     element:
       id: back-button
     direction: UP
+# A screen still loading its list moves the bar after the tap is aimed, and the tap does nothing.
+- waitForAnimationToEnd
 - tapOn:
     id: back-button
+    retryTapIfNoChange: true
