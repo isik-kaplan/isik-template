@@ -77,6 +77,16 @@ def test_a_housekeeping_task_is_declared_only_while_its_feature_is_on(
     assert {"clear_expired_tokens", "remove_unverified_accounts"} & set(declared_tasks()) == declared
 
 
+@pytest.mark.parametrize(("required", "declared"), [("site", True), ("staff", False)])
+def test_the_second_factor_reminders_are_declared_while_the_site_may_set_a_start_date(
+    monkeypatch, settings, required, declared
+):
+    settings.MFA_ENABLED, settings.MFA_REQUIRED, settings.MFA_REQUIRED_FROM = True, required, ""
+    declare_switched_tasks(monkeypatch, settings, oauth_provider_mode="off")
+
+    assert ("remind_of_second_factor" in declared_tasks()) is declared
+
+
 def test_the_second_factor_reminders_go_daily_at_nine_once_a_start_date_is_set(monkeypatch, settings):
     settings.MFA_ENABLED = True
     settings.MFA_REQUIRED_FROM = "2030-06-01"

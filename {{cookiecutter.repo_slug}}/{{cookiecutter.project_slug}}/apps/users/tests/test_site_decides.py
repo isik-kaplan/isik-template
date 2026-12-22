@@ -37,6 +37,14 @@ def test_the_environment_decides_unless_it_says_site(settings):
     assert site_decides.self_deletion() is False
     assert site_decides.deletion_after() == datetime.timedelta(days=30)
     assert site_decides.oauth_provider_mode() == "auto"
+    assert site_decides.fixed() == {
+        "mfa_required": "staff",
+        "mfa_required_from": "2027-01-02",
+        "mfa_pause_tokens": True,
+        "self_deletion": False,
+        "deletion_after_days": 30,
+        "oauth_provider_mode": "auto",
+    }
 
 
 def test_an_empty_day_in_the_environment_is_at_once(settings):
@@ -83,8 +91,9 @@ def test_self_deletion_reads_on_off_or_site(given, read):
 
 
 def test_self_deletion_refuses_anything_else():
-    with pytest.raises(ImproperlyConfigured, match="ACCOUNTS__SELF_DELETION is 'maybe'"):
+    with pytest.raises(ImproperlyConfigured) as raised:
         self_deletion("maybe")
+    assert str(raised.value) == "ACCOUNTS__SELF_DELETION is 'maybe'; it is one of true, false, site"
 {%- if cookiecutter.oauth_provider != "excluded" %}
 
 

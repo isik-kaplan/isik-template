@@ -43,6 +43,9 @@ if run >"$log" 2>&1; then
   exit 0
 fi
 cat "$log"
-grep -qsE "driver not ready in time|Device became unreachable" "$log" "$here/report.xml" || exit 1
+# The report says only "Unknown error" for a lost device; this run's own flow logs name it.
+flows=$(ls -td "$HOME"/.maestro/tests/*/ 2>/dev/null | head -1)
+grep -rqsE "driver not ready in time|Device became unreachable|device offline|Device server died" \
+  "$log" "$here/report.xml" ${flows:+"$flows"} || exit 1
 echo "Maestro lost its driver; trying once more."
 run

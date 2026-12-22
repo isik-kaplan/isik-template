@@ -205,7 +205,7 @@ def test_values_are_checked_against_their_columns_and_nothing_is_saved_otherwise
             "effects": {
                 # An unknown effect first: the ones after it are still checked.
                 "billing.nothing": {"seats": 1},
-                "billing.seats": {"seats": -1, "colour": "red", "priority": True},
+                "billing.seats": {"seats": -1, "colour": "red", "shade": "dark", "priority": True},
             },
         },
     )
@@ -216,6 +216,7 @@ def test_values_are_checked_against_their_columns_and_nothing_is_saved_otherwise
         "billing.seats": {
             "seats": [{"message": "Ensure this value is greater than or equal to 0.", "code": "invalid"}],
             "colour": [{"message": "No such column.", "code": "invalid"}],
+            "shade": [{"message": "No such column.", "code": "invalid"}],
         },
     }
     assert Seats.rows == {}

@@ -440,6 +440,14 @@
   ],
   "app/(authenticated)/notifications.tsx": [
     {
+      "mutator": "ConditionalExpression",
+      "fingerprint": "bb64640fd47f",
+      "reason": [
+        "Equivalent mutant either way, both the guard and the deps array - see lib/useAuthenticated.ts's own",
+        "copy of this same effect for why."
+      ]
+    },
+    {
       "mutator": "ArrayDeclaration",
       "fingerprint": "1cf406907db3",
       "reason": [

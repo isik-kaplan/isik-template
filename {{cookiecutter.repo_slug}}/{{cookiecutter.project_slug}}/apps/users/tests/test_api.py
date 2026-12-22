@@ -126,6 +126,14 @@ def test_me_says_what_the_site_has_on_for_them_now(client, settings):
     assert me["self_deletion"] is False
 {%- if cookiecutter.oauth_provider != "excluded" %}
     assert me["applications_on"] is True
+
+
+@pytest.mark.django_db
+def test_me_has_no_applications_while_the_provider_is_off(client, settings):
+    client.force_login(User.objects.create_user(username="alice", email="alice@example.test"))
+    settings.OAUTH_PROVIDER_MODE = "off"
+
+    assert client.get("/v0/users/me/").json()["applications_on"] is False
 {%- endif %}
 
 

@@ -471,14 +471,23 @@ describe('acting on invitations and links', () => {
     expect(navigation.refresh).toHaveBeenCalledTimes(works ? 1 : 0)
   })
 
-  test.prop([
-    fc.uuid(),
-    fc.boolean(),
-    fc.boolean(),
-    fc.constantFrom('Revoke', 'Delete'),
-    fc.boolean(),
-    fc.option(fc.constant('/join-links'), { nil: undefined }),
-  ])(
+  test.prop(
+    [
+      fc.uuid(),
+      fc.boolean(),
+      fc.boolean(),
+      fc.constantFrom('Revoke', 'Delete'),
+      fc.boolean(),
+      fc.option(fc.constant('/join-links'), { nil: undefined }),
+    ],
+    {
+      // Deleted from its own page, and revoked where it stays, whatever the draws.
+      examples: [
+        ['00000000-0000-4000-8000-000000000001', false, false, 'Delete', true, '/join-links'],
+        ['00000000-0000-4000-8000-000000000001', false, false, 'Revoke', true, undefined],
+      ],
+    }
+  )(
     'revokes an open link and deletes an unused one, offering neither otherwise, leaving its page once deleted',
     async (id, used, revoked, act, works, gone) => {
       freshDom()

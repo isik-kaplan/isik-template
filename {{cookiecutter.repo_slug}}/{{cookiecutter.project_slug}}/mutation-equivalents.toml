@@ -402,3 +402,11 @@ inactive page by name, which reads neither argument."""
 ["apps.features.api.viewsets.feature_changes.xǁFeatureChangesViewSetǁchange__mutmut__2430f52c63e8"]
 reason = """save(update_fields=None) instead of update_fields=["offered"]. The row was read under
 select_for_update in the same transaction, so every other column is written back as it already is."""
+
+["apps.users.second_factor_requirement.x_mfa_settings_are_valid__mutmut__5fdc341a39b9"]
+reason = """rule(None) instead of rule(settings.MFA_REQUIRED). None reads MFA__REQUIRED through the site settings,
+which hand back the environment's own value whenever it isn't site, and site returns before this line."""
+
+["apps.users.second_factor_requirement.x_mfa_settings_are_valid__mutmut__6024654a7216"]
+reason = """required_from(None) instead of required_from(settings.MFA_REQUIRED_FROM). None reads the same environment
+value, parsed the same way, since MFA__REQUIRED is not site on this line."""
