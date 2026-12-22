@@ -1,6 +1,7 @@
 import posixpath
 
 from allauth.account.adapter import DefaultAccountAdapter
+from allauth.account.internal.stagekit import clear_login
 from allauth.core import context as allauth_context
 from django.conf import settings
 from django.core.exceptions import PermissionDenied
@@ -26,7 +27,7 @@ from apps.documents.acceptances import accept_once_saved
 from apps.invitations.lookup import carried_by
 {%- endif %}
 from apps.notifications.kinds import ACCOUNT_CHANGED
-from apps.users.login_policy import admits
+from apps.users.login_policy import admits, admits_signing_in
 {%- if cookiecutter.phone != "excluded" %}
 from apps.users.models import User
 {%- endif %}
@@ -54,10 +55,22 @@ class AccountAdapter(DefaultAccountAdapter):
         user = super().authenticate(request, **credentials)
         return user if user is None or admits(user, SiteSettings.current().login_policy) else None
 
+    def pre_login(self, request, user, **kwargs):
+        """Every way in passes here, a passkey too, which no backend's `authenticate` ever sees."""
+        if user.is_active and not admits_signing_in(user):
+            clear_login(request)
+            return self.respond_user_inactive(request, user)
+        return super().pre_login(request, user, **kwargs)
+
     def is_open_for_signup(self, request):
-        """The social adapter asks this one too, so a provider can't open what this closes.{% if cookiecutter.invitations != "excluded" %} An invitation
-        opens it for whoever claimed one.{% endif %}"""
-        return settings.SIGNUP_OPEN{% if cookiecutter.invitations != "excluded" %} or carried_by(request) is not None{% endif %}
+        """The site settings' answer. The social adapter asks this one too, so a provider can't open what this
+        closes."""
+        policy = SiteSettings.cached().signup_policy
+{%- if cookiecutter.invitations != "excluded" %}
+        if policy == SiteSettings.SignupPolicy.INVITATIONS:
+            return carried_by(request) is not None
+{%- endif %}
+        return policy == SiteSettings.SignupPolicy.OPEN
 
     def is_reauthentication_required(self, *, app, **kwargs):
         """Our proof answers allauth's own check, which counts no provider's proof and so would turn it away."""

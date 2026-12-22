@@ -39,7 +39,7 @@ describe('ChangePasswordForm', () => {
     await user.click(screen.getByRole('button', { name: 'Change password' }))
 
     expect(await screen.findByText('Enter your password.')).toBeTruthy()
-    expect(screen.queryByText('Use at least 8 characters.')).toBeNull()
+    expect(screen.queryByText('Use at least 12 characters.')).toBeNull()
   })
 
   it('shows the exact validation message for a too-short new password', async () => {
@@ -51,7 +51,7 @@ describe('ChangePasswordForm', () => {
     await user.type(screen.getByLabelText('New password again'), 'short')
     await user.click(screen.getByRole('button', { name: 'Change password' }))
 
-    expect(await screen.findByText('Use at least 8 characters.')).toBeTruthy()
+    expect(await screen.findByText('Use at least 12 characters.')).toBeTruthy()
     expect(screen.queryByText('Enter your password.')).toBeNull()
   })
 

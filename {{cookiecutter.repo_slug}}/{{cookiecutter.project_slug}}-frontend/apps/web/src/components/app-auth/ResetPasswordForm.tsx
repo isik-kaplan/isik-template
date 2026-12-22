@@ -24,7 +24,7 @@ export function ResetPasswordForm({ resetKey }: { resetKey: string }) {
   const schema = useMemo(
     () =>
       z
-        .object({ password: z.string().min(8, t('auth:validationPasswordMinLength')), password_again: z.string() })
+        .object({ password: z.string().min(12, t('auth:validationPasswordMinLength')), password_again: z.string() })
         // Typed twice, so a slip of the finger doesn't become a password nobody knows.
         .refine((value) => value.password_again === value.password, {
           message: t('auth:validationPasswordsDiffer'),

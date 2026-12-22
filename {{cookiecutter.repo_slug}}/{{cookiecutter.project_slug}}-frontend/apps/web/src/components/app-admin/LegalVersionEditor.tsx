@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { VariablesPanel } from '@/components/app-admin/VariablesPanel'
 import { RichTextEditor } from '@/components/app/RichTextEditor'
@@ -19,7 +19,7 @@ import { apiOrigin } from '@/lib/apiOrigin'
 import { attachmentUrl } from '@/lib/attachmentUrls'
 import { useAPISubmit } from '@/lib/submit'
 
-import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
+import { type ApiType, etagOf } from '@{{ cookiecutter.repo_slug }}/api'
 
 import { useIdempotencyKey } from '@isikk/core/hooks'
 import { emptyRichText, isRichText } from '@isikk/core/richtext'
@@ -36,6 +36,16 @@ function localInput(iso: string | null | undefined): string {
   if (!iso) return ''
   const date = new Date(iso)
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+}
+
+// Each language's saved text, or an empty document where it has none.
+function docsOf(languages: string[], texts: { text: Text }[]): Record<string, JSONContent> {
+  return Object.fromEntries(
+    languages.map((language) => {
+      const body = texts.find((entry) => entry.text.language === language)?.text.body
+      return [language, isRichText(body, 'tiptap') ? body.doc : emptyRichText('tiptap').doc]
+    })
+  )
 }
 
 // A language named in itself, as the language switcher names it: English, Türkçe.
@@ -71,23 +81,49 @@ export function LegalVersionEditor({
   const variables = (texts.find((entry) => entry.text.variables?.length)?.text.variables ?? []) as RichTextVariable[]
   const [writing, setWriting] = useState(languages[0])
   const editors = useRef<Record<string, Editor>>({})
-  const [docs, setDocs] = useState<Record<string, JSONContent>>(() =>
-    Object.fromEntries(
-      languages.map((language) => {
-        const body = byLanguage[language]?.text.body
-        return [language, isRichText(body, 'tiptap') ? body.doc : emptyRichText('tiptap').doc]
-      })
-    )
-  )
+  const [docs, setDocs] = useState<Record<string, JSONContent>>(() => docsOf(languages, texts))
   const [markdown, setMarkdown] = useState<Record<string, string>>({})
   const [previewing, setPreviewing] = useState(false)
   const [note, setNote] = useState(version.note ?? '')
   const [effectiveAt, setEffectiveAt] = useState(localInput(version.effective_at))
   const [reaccept, setReaccept] = useState(version.requires_reacceptance)
+  // Each text as this page's own last save left it, so a save made before the refresh lands goes on from there
+  // rather than creating it again or sending the etag it had before.
+  const saved = useRef<Record<string, { id: string; etag: string }>>({})
+  // The version's own, likewise.
+  const savedVersion = useRef<string | null>(null)
+  const versionEtag = () => savedVersion.current ?? etag
+  const remember =
+    (language: string) =>
+    <A extends { data?: { id: string }; response: Response }>(answer: A) => {
+      const saidEtag = etagOf(answer.response)
+      if (answer.data && saidEtag) saved.current[language] = { id: answer.data.id, etag: saidEtag }
+      return answer
+    }
+
+  // Set when somebody else changed the version: the next texts the page brings replace what is open, so a save goes
+  // on from theirs rather than over it. Their own saves never do, so nothing typed meanwhile is lost.
+  const reloading = useRef(false)
+  const reloadOnStale = () => {
+    reloading.current = true
+    router.refresh()
+  }
+  useEffect(() => {
+    if (!reloading.current) return
+    reloading.current = false
+    saved.current = {}
+    savedVersion.current = null
+    const fresh = docsOf(languages, texts)
+    setDocs(fresh)
+    for (const [language, open] of Object.entries(editors.current)) open.commands.setContent(fresh[language])
+    setNote(version.note ?? '')
+    setEffectiveAt(localInput(version.effective_at))
+    setReaccept(version.requires_reacceptance)
+  }, [etag, texts, languages, version])
   const settled = {
     success: t('auth:documentsSaved'),
     failure: t('auth:documentsSaveError'),
-    onStale: () => router.refresh(),
+    onStale: reloadOnStale,
   }
   const refreshed = (key: { used: () => void }) => () => {
     key.used()
@@ -117,15 +153,19 @@ export function LegalVersionEditor({
   }, [])
 
   async function saveText(language: string, changes: { body: unknown } | { markdown: string }) {
-    const existing = byLanguage[language]
+    const known = byLanguage[language]
+    const existing = saved.current[language] ?? (known && { id: known.text.id, etag: known.etag })
     if (existing) {
       await submit(
-        (headers) => api().updateDocumentText(existing.text.id, changes, { ...headers, ...saving.headerFor(changes) }),
+        (headers) =>
+          api()
+            .updateDocumentText(existing.id, changes, { ...headers, ...saving.headerFor(changes) })
+            .then(remember(language)),
         { ...settled, etag: existing.etag, onSuccess: refreshed(saving) }
       )
     } else {
       const created = { version: version.id, language: language as Text['language'], ...changes }
-      await submit(() => api().createDocumentText(created, saving.keyFor(created)), {
+      await submit(() => api().createDocumentText(created, saving.keyFor(created)).then(remember(language)), {
         ...settled,
         onSuccess: refreshed(saving),
       })
@@ -139,8 +179,14 @@ export function LegalVersionEditor({
       requires_reacceptance: reaccept,
     }
     await submit(
-      (headers) => api().updateDocumentVersion(version.id, changes, { ...headers, ...saving.headerFor(changes) }),
-      { ...settled, etag, onSuccess: refreshed(saving) }
+      (headers) =>
+        api()
+          .updateDocumentVersion(version.id, changes, { ...headers, ...saving.headerFor(changes) })
+          .then((answer) => {
+            savedVersion.current = etagOf(answer.response) ?? savedVersion.current
+            return answer
+          }),
+      { ...settled, etag: versionEtag(), onSuccess: refreshed(saving) }
     )
   }
 
@@ -297,8 +343,8 @@ export function LegalVersionEditor({
                       {
                         success: t('auth:documentsPublished'),
                         failure: t('auth:documentsPublishError'),
-                        etag,
-                        onStale: () => router.refresh(),
+                        etag: versionEtag(),
+                        onStale: reloadOnStale,
                         onSuccess: refreshed(publishing),
                       }
                     )
@@ -315,9 +361,9 @@ export function LegalVersionEditor({
                       {
                         success: t('auth:documentsDeleted'),
                         failure: t('auth:documentsDeleteError'),
-                        etag,
+                        etag: versionEtag(),
                         leavesOnSuccess: true,
-                        onStale: () => router.refresh(),
+                        onStale: reloadOnStale,
                         onSuccess: () => {
                           deleting.used()
                           router.push('/documents')

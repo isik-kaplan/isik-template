@@ -134,6 +134,42 @@
       ]
     }
   ],
+  "src/components/app-admin/FeatureChangesForm.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    }
+  ],
+  "src/components/app-auth/PasskeySignIn.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    }
+  ],
   "src/components/app-invitations/InvitationAnswer.tsx": [
     {
       "mutator": "ArrayDeclaration",
@@ -1494,16 +1530,16 @@
       ]
     },
     {
-      "mutator": "StringLiteral",
-      "fingerprint": "f6caf5574ab0",
+      "mutator": "BooleanLiteral",
+      "fingerprint": "0b78719af7fc",
       "reason": [
-        "equivalent mutant. A datetime-local input refuses a value that isn't a date and time, so any string",
-        "here shows as empty, as '' does."
+        "equivalent mutant. Starting as a reload only runs the reload once on mount, which opens what the page",
+        "already opened with and clears saves there are none of yet."
       ]
     },
     {
       "mutator": "StringLiteral",
-      "fingerprint": "5e52f59c5944",
+      "fingerprint": "cfe6ff355d01",
       "reason": [
         "equivalent mutant. isRichText with an empty format accepts any format, and every saved body is a",
         "tiptap one; emptyRichText's document is the same whatever format it is tagged with."

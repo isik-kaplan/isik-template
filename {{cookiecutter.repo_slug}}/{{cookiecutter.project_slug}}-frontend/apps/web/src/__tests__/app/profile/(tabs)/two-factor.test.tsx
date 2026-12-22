@@ -35,6 +35,19 @@ const factor = (fields: object) => ({
   data: { second_factor: { required: true, required_from: null, reason: 'policy', has: false, ...fields } },
 })
 vi.mock('qrcode', () => ({ default: { toDataURL: vi.fn(async () => 'data:qr') } }))
+const signIn = vi.hoisted(() => ({ on: false }))
+vi.mock('@/lib/signupOpen', () => ({ passkeySignIn: async () => signIn.on }))
+// The list itself is PasskeyList's to test: here, what it is told about the passkeys it makes.
+const toldSignsIn = vi.hoisted(() => [] as unknown[])
+vi.mock('@/components/app-auth/PasskeyList', async (importOriginal) => {
+  const { PasskeyList } = await importOriginal<typeof import('@/components/app-auth/PasskeyList')>()
+  return {
+    PasskeyList: (props: Parameters<typeof PasskeyList>[0]) => {
+      toldSignsIn.push(props.signsIn)
+      return PasskeyList(props)
+    },
+  }
+})
 
 const NOT_SET_UP = { data: undefined, error: { status: 404, meta: { secret: 'JBSWY3DP', totp_url: 'otpauth://x' } } }
 
@@ -44,6 +57,16 @@ describe('ProfileTwoFactorPage', () => {
     CONFIG.MFA.ENABLED = true
     authenticators.mockResolvedValue({ data: { status: 200, data: [] } })
     me.mockResolvedValue(factor({ required: false, reason: null }))
+  })
+
+  it.each([true, false])('makes new passkeys able to sign in alone exactly where one may (%s)', async (on) => {
+    signIn.on = on
+    toldSignsIn.length = 0
+    totpStatus.mockResolvedValue(NOT_SET_UP)
+
+    render(await ProfileTwoFactorPage())
+
+    expect(toldSignsIn.at(-1)).toBe(on)
   })
 
   it('is not found while MFA is off', async () => {

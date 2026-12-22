@@ -159,18 +159,63 @@ describe('the site settings', () => {
 
         const request = calls(sent)[0][0] as Request
         expect(request.headers.get('If-Match')).toBe('"2"')
-        expect(await request.json()).toEqual({ login_policy: held, mail_the_people_signed_out: stricter && mail })
+        // Who may sign up was left as the answer read it: unsaid, anybody.
+        expect(await request.json()).toEqual({
+          login_policy: held,
+          signup_policy: 'open',
+          mail_the_people_signed_out: stricter && mail,
+        })
         if (status === 200) {
           const count = signedOut ?? 0
           await vi.waitFor(() =>
             expect(toast.success).toHaveBeenCalledWith(
-              `Saved. ${count} ${count === 1 ? 'session' : 'sessions'} signed out.`
+              count ? `Saved. ${count} ${count === 1 ? 'session' : 'sessions'} signed out.` : 'Saved.'
             )
           )
         } else if (status === 412) await vi.waitFor(() => expect(navigation.refresh).toHaveBeenCalled())
         else await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('No.'))
       }
     )
+
+  const signups = fc.constantFrom({% if cookiecutter.invitations != "excluded" %}'open', 'invitations', 'closed'{% else %}'open', 'closed'{% endif %})
+  test.prop([fc.option(signups, { nil: undefined }), signups, answer], {
+    // A change answered each way, whatever the seed draws.
+    examples: [
+      [undefined, 'closed', 200],
+      ['closed', 'open', 412],
+      ['closed', 'open', 400],
+    ],
+  })('send who may sign up once it is changed, and nothing else changed with it', async (saved, chosen, status) => {
+    freshDom()
+    const sent = answering(status, { login_policy: 'everyone', signup_policy: chosen, created_at: '', updated_at: '' })
+    const settings = {
+      login_policy: 'everyone',
+      signup_policy: saved,
+      signed_out: null,
+      created_at: '',
+      updated_at: '',
+    }
+    render(<SiteSettingsForm settings={settings as never} etag='"2"' isSuperuser mayChange />)
+    const labels: Record<string, string> = { open: 'Anybody', invitations: 'Only the invited', closed: 'Nobody' }
+    fireEvent.click(screen.getByRole('radio', { name: labels[chosen] }))
+
+    const save = screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement
+    if (chosen === (saved ?? 'open')) {
+      expect(save.disabled).toBe(true)
+      return
+    }
+    fireEvent.click(save)
+    await vi.waitFor(() => expect(sent).toHaveBeenCalled())
+    const request = calls(sent)[0][0] as Request
+    expect(await request.json()).toEqual({
+      login_policy: 'everyone',
+      signup_policy: chosen,
+      mail_the_people_signed_out: false,
+    })
+    if (status === 200) await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith('Saved.'))
+    else if (status === 412) await vi.waitFor(() => expect(navigation.refresh).toHaveBeenCalled())
+    else await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('No.'))
+  })
 })
 
 describe('a scheduled task', () => {

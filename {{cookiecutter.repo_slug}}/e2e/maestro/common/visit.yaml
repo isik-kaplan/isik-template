@@ -1,0 +1,23 @@
+appId: {{ cookiecutter.app_id }}
+---
+# Opens the profile row LINK when this build shows it, waits for SCREEN, and comes back to the profile.
+- scrollUntilVisible:
+    element:
+      id: ${LINK}
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: ${LINK}
+    commands:
+      - tapOn:
+          id: ${LINK}
+      - extendedWaitUntil:
+          visible:
+            id: ${SCREEN}
+          timeout: 60000
+      - runFlow: back.yaml
+      - extendedWaitUntil:
+          visible:
+            id: profile-heading
+          timeout: 30000

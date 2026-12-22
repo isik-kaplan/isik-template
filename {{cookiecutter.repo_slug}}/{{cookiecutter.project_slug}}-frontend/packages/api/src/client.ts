@@ -258,6 +258,22 @@ export class Api {
     })
   }
 
+  /** What `feature` changes in every effect, and whether it is offered; left out, the baseline. */
+  async featureChanges(feature?: string) {
+    return this.client.GET('/v0/feature-changes/', { params: { query: feature ? { feature } : {} } })
+  }
+
+  async changeFeature(
+    // Every field has a default, so the schema calls the body optional; a change always sends one.
+    data: NonNullable<paths['/v0/feature-changes/change/']['post']['requestBody']>['content']['application/json'],
+    idempotencyKey: IdempotencyKey
+  ) {
+    return this.client.POST('/v0/feature-changes/change/', {
+      body: data,
+      params: { header: { 'Idempotency-Key': idempotencyKey } },
+    })
+  }
+
   async noticeKindPolicies() {
     return this.client.GET('/v0/notifications/policies/')
   }

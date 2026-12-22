@@ -29,6 +29,8 @@ export type Passkey = {
 
 export type PasskeyListProps = {
   passkeys: Passkey[]
+  /** Where a passkey alone signs in, a new one is made able to: discoverable, and checking who holds it. */
+  signsIn?: boolean
 }
 
 async function register(options: PublicKeyCredentialCreationOptionsJSON) {
@@ -40,7 +42,7 @@ async function register(options: PublicKeyCredentialCreationOptionsJSON) {
   }
 }
 
-export function PasskeyList({ passkeys }: PasskeyListProps) {
+export function PasskeyList({ passkeys, signsIn = false }: PasskeyListProps) {
   const { t } = useClientTranslation(['auth'])
   const router = useRouter()
   const usable = useBrowserSupportsPasskeys()
@@ -53,7 +55,9 @@ export function PasskeyList({ passkeys }: PasskeyListProps) {
     setIsEnrolling(true)
     const authApi = new AuthApi(authOrigin())
     // Fetched at the moment of enrollment: the options carry a one-shot challenge.
-    const options = await submit(() => authApi.webauthnCreationOptions(), { failure: t('auth:passkeyEnrollError') })
+    const options = await submit(() => authApi.webauthnCreationOptions(signsIn), {
+      failure: t('auth:passkeyEnrollError'),
+    })
     const credential = options && (await register(options.data.creation_options.publicKey))
     const added =
       credential &&

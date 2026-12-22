@@ -1,7 +1,7 @@
 {% if cookiecutter.social_login == "excluded" -%}
 import { useState } from 'react'
 
-import { Button, ErrorText, Heading, Screen, Text, TextField } from '@/components'
+import { Button, ErrorText, Heading, PasskeySignIn, Screen, Text, TextField } from '@/components'
 
 import { useTranslation } from '@/lib/i18n'
 import { handleLogsIn } from '@/lib/names'
@@ -110,6 +110,7 @@ export default function Login() {
         onPress={submit}
         label={submitting ? t('loginSubmitting') : t('loginSubmit')}
       />
+      <PasskeySignIn onError={setError} />
       {signupOpen && (
         <Link href="/signup" testID="signup-link">
           <Text>{t('loginSignupLink')}</Text>
@@ -124,7 +125,7 @@ export default function Login() {
 {%- else -%}
 import { useState } from 'react'
 
-import { Button, ErrorText, Heading, Screen, SocialLoginButtons, Text, TextField } from '@/components'
+import { Button, ErrorText, Heading, PasskeySignIn, Screen, SocialLoginButtons, Text, TextField } from '@/components'
 
 import { useTranslation } from '@/lib/i18n'
 import { handleLogsIn } from '@/lib/names'
@@ -238,6 +239,7 @@ export default function Login() {
           label={submitting ? t('loginSubmitting') : t('loginSubmit')}
         />
       )}
+      <PasskeySignIn onError={setError} />
       <SocialLoginButtons onError={setError} />
       {signupOpen && (
         <Link href="/signup" testID="signup-link">

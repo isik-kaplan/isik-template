@@ -10,6 +10,10 @@ jest.mock('@/lib/session', () => ({
 }))
 const mockSetLanguage = jest.fn()
 jest.mock('@/lib/i18n', () => ({ setLanguage: (language: string) => mockSetLanguage(language) }))
+{%- if cookiecutter.invitations != "excluded" %}
+const mockDropInvitation = jest.fn()
+jest.mock('@/lib/invitation', () => ({ dropInvitation: () => mockDropInvitation() }))
+{%- endif %}
 
 describe('useAuthenticated', () => {
   beforeEach(() => {
@@ -90,4 +94,19 @@ describe('useAuthenticated', () => {
     expect(consoleError).not.toHaveBeenCalled()
     consoleError.mockRestore()
   })
+{%- if cookiecutter.invitations != "excluded" %}
+
+  it('lets go of an accepted invitation once somebody is signed in, and keeps it until then', async () => {
+    mockSession.mockResolvedValueOnce({ error: { meta: { is_authenticated: false } } })
+    const signedOut = await renderHook(() => useAuthenticated())
+    await waitFor(() => expect(signedOut.result.current).toBe(false))
+    expect(mockDropInvitation).not.toHaveBeenCalled()
+
+    mockSession.mockResolvedValueOnce({ data: { meta: { is_authenticated: true } } })
+    const signedIn = await renderHook(() => useAuthenticated())
+
+    await waitFor(() => expect(signedIn.result.current).toBe(true))
+    expect(mockDropInvitation).toHaveBeenCalledTimes(1)
+  })
+{%- endif %}
 })

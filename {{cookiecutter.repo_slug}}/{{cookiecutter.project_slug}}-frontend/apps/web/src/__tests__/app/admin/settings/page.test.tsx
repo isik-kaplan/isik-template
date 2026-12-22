@@ -48,7 +48,7 @@ describe('SiteSettingsPage', () => {
       'Settings that hold for the whole site and everyone on it.'
     )
     // The settings sit in a panel named for what they decide.
-    const panel = screen.getByRole('region', { name: 'Sign-in access' })
+    const panel = screen.getByRole('region', { name: 'Sign-in and sign-up' })
     expect(panel.textContent).toContain('staff at "2", staff, reading')
   })
 

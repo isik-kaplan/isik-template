@@ -20,11 +20,11 @@ def test_the_same_staff_read_them_while_they_are_on(client, writer):
 
 def test_unused_files_are_swept_daily_at_three_only_while_attachments_are_on(monkeypatch, settings):
     settings.ATTACHMENTS_ENABLED = False
-    declare_switched_tasks(monkeypatch, settings, oauth_provider_mode="off", signup_open=False)
+    declare_switched_tasks(monkeypatch, settings, oauth_provider_mode="off")
     assert "sweep_unused_attachments" not in declared_tasks()
 
     settings.ATTACHMENTS_ENABLED = True
-    declare_switched_tasks(monkeypatch, settings, oauth_provider_mode="off", signup_open=False)
+    declare_switched_tasks(monkeypatch, settings, oauth_provider_mode="off")
 
     task = declared_tasks()["sweep_unused_attachments"]
     assert (task.task, task.crontab, task.staff_may, task.on_restart, str(task.title), str(task.description)) == (

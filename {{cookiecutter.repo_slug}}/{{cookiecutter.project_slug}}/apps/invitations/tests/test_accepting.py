@@ -9,6 +9,7 @@ from apps.common.links import api_path
 from apps.invitations.models import DirectInvitation
 from apps.invitations.tests.conftest import a_link, holding, invited, signing_up
 from apps.users.models.group import Group
+from apps.users.models.site_settings import SiteSettings
 from apps.users.models.user import User
 from apps.users.permissions import Permission
 
@@ -32,8 +33,8 @@ def decline(client, token):
 
 
 @pytest.fixture(autouse=True)
-def _signups_closed(settings):
-    settings.SIGNUP_OPEN = False
+def _signups_by_invitation_only(db):
+    SiteSettings.objects.create(signup_policy=SiteSettings.SignupPolicy.INVITATIONS)
 
 
 def test_whoever_holds_the_token_sees_what_it_carries(client, boss):

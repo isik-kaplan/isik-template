@@ -35,6 +35,10 @@ jest.mock('@/lib/phoneOption', () => ({
 }))
 // Asked of allauth on mount; open or closed is the example tests' to cover, not every form answer's.
 jest.mock('@/lib/useSignupOpen', () => ({ useSignupOpen: () => true }))
+{%- if cookiecutter.invitations != "excluded" %}
+// Its own read of the carried invitation is the invitation properties' to cover, not the signup's request.
+jest.mock('@/components/InvitedAsNotice', () => ({ InvitedAsNotice: () => null }))
+{%- endif %}
 
 describe('the signup screen', () => {
   it('sends the names this project asks for, the address, a number only when one was typed, and the password', async () => {

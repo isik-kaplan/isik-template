@@ -24,6 +24,17 @@ const mockLogin = jest.fn()
 jest.mock('@/lib/session', () => ({ getAuthApi: () => ({ login: (...args: unknown[]) => mockLogin(...args) }) }))
 let mockSignupOpen = true
 jest.mock('@/lib/useSignupOpen', () => ({ useSignupOpen: () => mockSignupOpen }))
+// The button itself is PasskeySignIn's to test: here, one whose failure the screen shows.
+jest.mock('@/components/PasskeySignIn', () => {
+  const { Text } = jest.requireActual('react-native')
+  return {
+    PasskeySignIn: ({ onError }: { onError: (message: string) => void }) => (
+      <Text testID="login-passkey" onPress={() => onError('Passkey refused.')}>
+        passkey
+      </Text>
+    ),
+  }
+})
 
 const mockReplace = jest.fn()
 const mockPush = jest.fn()
@@ -50,6 +61,12 @@ describe('Login', () => {
     await fireEvent.press(screen.getByTestId('login-submit'))
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(authenticated)/home'))
     expect(mockLogin).toHaveBeenCalledWith({ email: 'jane@test.test', password: 'correct-horse' })
+  })
+
+  it('offers a passkey beside the password, showing what it says went wrong', async () => {
+    await render(<Login />)
+    await fireEvent.press(screen.getByTestId('login-passkey'))
+    expect(screen.getByTestId('login-error').props.children).toBe('Passkey refused.')
   })
 
   it('starts with empty email and password fields', async () => {

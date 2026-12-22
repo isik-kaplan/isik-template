@@ -19,6 +19,10 @@ from django.db import connection, transaction
 from django.http import HttpResponse
 from django.test import RequestFactory
 from django.urls import URLResolver
+{%- if cookiecutter.social_login != "excluded" %}
+
+from apps.users.models.site_settings import SiteSettings
+{%- endif %}
 
 
 class _Watched:
@@ -69,13 +73,14 @@ def test_a_length_is_found_written_and_removed_under_any_spelling(spelling):
 {%- if cookiecutter.social_login != "excluded" %}
 
 
-def test_is_open_for_signup_never_reads_the_sociallogin(settings):
+@pytest.mark.django_db
+def test_is_open_for_signup_never_reads_the_sociallogin():
     """allauth's social is_open_for_signup asks the account adapter about the request alone."""
     request = RequestFactory().get("/")
     request.session = {}
     watched = _Watched()
-    for open_ in (True, False):
-        settings.SIGNUP_OPEN = open_
+    for policy, open_ in ((SiteSettings.SignupPolicy.OPEN, True), (SiteSettings.SignupPolicy.CLOSED, False)):
+        SiteSettings.objects.update_or_create(singleton=True, defaults={"signup_policy": policy})
         answers = {DefaultSocialAccountAdapter().is_open_for_signup(request, login) for login in (watched, None)}
         assert answers == {open_}
     assert object.__getattribute__(watched, "reads") == []

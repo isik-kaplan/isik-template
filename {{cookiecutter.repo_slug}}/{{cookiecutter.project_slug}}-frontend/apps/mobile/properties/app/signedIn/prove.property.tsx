@@ -2,6 +2,7 @@ import Prove from '@/app/(authenticated)/prove'
 
 import { forgetNavigation, navigation } from '../../support/navigation'
 import {
+  type Call,
   REFUSED,
   type Refused,
   email,
@@ -11,10 +12,23 @@ import {
   refusal,
   refusalDetails,
   said,
-  serve,
+  serve as serveAll,
 } from '../../support/signedIn/server'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import fc from 'fast-check'
+
+const AUTHENTICATORS = '/v0/app/account/authenticators'
+
+// No authenticator app here: proving with one is a property of its own.
+function serve(answer: (call: Call) => Response | Promise<Response>): Call[] {
+  const calls: Call[] = []
+  serveAll((call) => {
+    if (call.path === AUTHENTICATORS) return ok([])
+    calls.push(call)
+    return answer(call)
+  })
+  return calls
+}
 
 // allauth leaves has_usable_password out of some answers; only an explicit false means none.
 const account = fc.record({ email, has_usable_password: fc.boolean() }, { requiredKeys: ['email'] })

@@ -454,6 +454,46 @@ export interface paths {
         trace?: never;
     };
 {%- endif %}
+    "/v0/feature-changes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description What each feature changes - its effects' rows, and whether it is offered - for staff: read by staff, changed by
+         *     holders of `features:grant:feature`. A change reaches everybody holding the feature at once.
+         */
+        get: operations["feature_changes_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/feature-changes/change/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description What each feature changes - its effects' rows, and whether it is offered - for staff: read by staff, changed by
+         *     holders of `features:grant:feature`. A change reaches everybody holding the feature at once.
+         */
+        post: operations["feature_changes_change_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v0/feature-grants/": {
         parameters: {
             query?: never;
@@ -573,6 +613,23 @@ export interface paths {
          *     from the "staff" source, whose reason the person is shown.
          */
         post: operations["feature_settings_release_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/feature-summaries/{name}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What a feature gives, for a pricing page: an offered one to anybody, signed in or not, and any one to staff. */
+        get: operations["feature_summaries_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -794,7 +851,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-{%- if cookiecutter.invitations != "excluded" %}
     "/v0/invitations/withdraw/": {
         parameters: {
             query?: never;
@@ -815,7 +871,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-{%- endif %}
     "/v0/join-links/": {
         parameters: {
             query?: never;
@@ -870,8 +925,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-{%- endif %}
-{%- if cookiecutter.invitations != "excluded" %}
     "/v0/join-links/revoke/": {
         parameters: {
             query?: never;
@@ -2012,7 +2065,7 @@ export interface paths {
         trace?: never;
     };
 {%- endif %}
-{%- if cookiecutter.billing != "excluded" %}
+{%- if not (cookiecutter.billing == "excluded") %}
     "/v0/subscriptions/": {
         parameters: {
             query?: never;
@@ -2246,6 +2299,23 @@ export interface paths {
          *     unless they sign in before then.
          */
         post: operations["users_me_deletion_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/users/me/feature-effects/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Your values: every effect's, as the features you hold give them. */
+        get: operations["users_me_feature_effects_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3196,6 +3266,51 @@ export interface components {
             /** @description Your own choice, or none yet. */
             chosen: string | null;
         };
+        Effect: {
+            /** @description The effect's name, as a person reads it. */
+            label: string;
+            /** @description Each column's name, as a person reads it. */
+            fields: {
+                [key: string]: string;
+            };
+            /** @description Each column's value. */
+            values: {
+                [key: string]: unknown;
+            };
+        };
+        /** @description One effect, and what the feature's row sets in it. */
+        EffectChanges: {
+            /** @description The effect's key, "<app_label>.<model_name>". */
+            key: string;
+            label: string;
+            columns: components["schemas"]["EffectColumn"][];
+            /** @description The columns the row sets, by name. A column left out inherits the baseline, or other plans' value. */
+            sets: {
+                [key: string]: unknown;
+            };
+        };
+        /** @description One value an effect holds. */
+        EffectColumn: {
+            /** @description The column's name, the key a change names it by. */
+            name: string;
+            /** @description Its name, as staff read it. */
+            label: string;
+            /** @description What kind of value it is. */
+{%- if cookiecutter.invitations == "excluded" %}
+            kind: components["schemas"]["Kind"];
+{%- endif %}
+{%- if not (cookiecutter.invitations == "excluded") %}
+            kind: components["schemas"]["EffectColumnKind"];
+{%- endif %}
+            /** @description How several plans' values make one: max, min, any or union. */
+            combine: string;
+            /** @description Its value where no feature sets it, as the code declares it. */
+            baseline: unknown;
+        };
+{%- if not (cookiecutter.invitations == "excluded") %}
+        /** @enum {string} */
+        EffectColumnKind: "boolean" | "list" | "integer" | "number" | "text";
+{%- endif %}
 {%- if not (cookiecutter.webhooks == "excluded") %}
         Endpoint: {
             /**
@@ -3264,6 +3379,28 @@ export interface components {
             held: boolean;
             /** @description Its grants in force now or to come. */
             grants: components["schemas"]["Grant"][];
+        };
+        /** @description What to change: whether the feature is offered, and each named effect's values, a null leaving one unset. */
+        FeatureChangeRequestRequest: {
+            /** @description A declared feature; none for the baseline. */
+            feature?: string | null;
+            offered?: boolean;
+            /** @description By effect key, the values to set, by column. A null clears one; columns left out stay. */
+            effects?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        /** @description What holding a feature changes - or, with no feature, what holding nothing gives - in every effect. */
+        FeatureChanges: {
+            /** @description The feature's name; none for the baseline. */
+            feature: string | null;
+            /** @description Whether anybody may read its summary; none for the baseline. */
+            offered: boolean | null;
+            /** @description Whether it is an add-on, whose numbers are added on top of a plan's. */
+            adds: boolean;
+            effects: components["schemas"]["EffectChanges"][];
         };
         /** @description A feature granted to somebody: from which source, in force when, and whether it still is. */
         FeatureGrant: {
@@ -3477,6 +3614,12 @@ export interface components {
             /** @description What everybody in the group holds, as permission names. */
             permissions?: components["schemas"]["Permissions"][];
         };
+        HolderEffects: {
+            /** @description Each effect, by its key: its columns' values for you. */
+            effects: {
+                [key: string]: components["schemas"]["Effect"];
+            };
+        };
         IdempotencyKeyConflict: {
             detail: string;
             /** @description One of idempotency_key_in_flight, idempotency_key_not_replayable. */
@@ -3603,7 +3746,7 @@ export interface components {
         /** @description What the invitation page shows whoever holds the token: no more than the mail they were sent. */
         InvitationSeenByHolder: {
             /** @description An invitation by email, or a join link. */
-            kind: components["schemas"]["Kind"];
+            kind: components["schemas"]["InvitationSeenByHolderKind"];
             /**
              * Format: email
              * @description Where a personal one was sent; empty for a link.
@@ -3623,6 +3766,13 @@ export interface components {
             /** @description Who sent it; a link names its maker only if made to. */
             invited_by: string | null;
         };
+{%- endif %}
+        /** @enum {string} */
+{%- if cookiecutter.invitations == "excluded" %}
+        Kind: "boolean" | "list" | "integer" | "number" | "text";
+{%- endif %}
+{%- if not (cookiecutter.invitations == "excluded") %}
+        InvitationSeenByHolderKind: "personal" | "public";
         /** @description What an issuer sends; the issuer is whoever is signed in, and the token isn't a column. */
         IssueDirectInvitationRequest: {
             /**
@@ -3661,8 +3811,6 @@ export interface components {
             /** @description The link's token. */
             readonly token: string;
         };
-        /** @enum {string} */
-        Kind: "personal" | "public";
 {%- endif %}
 {%- if not (cookiecutter.__attachments == "excluded" or (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded")) %}
         /** @description A declared legal document, titled in the request's language. */
@@ -4187,7 +4335,7 @@ export interface components {
             results: components["schemas"]["StaffWebhookEndpoint"][];
         };
 {%- endif %}
-{%- if cookiecutter.billing != "excluded" %}
+{%- if not (cookiecutter.billing == "excluded") %}
         PaginatedStoreSubscriptionList: {
             /**
              * @description Total number of items available.
@@ -4481,13 +4629,18 @@ export interface components {
         };
 {%- endif %}
         PatchedSettingValueRequest: components["schemas"]["PatchedBoolSettingValueRequest"] | components["schemas"]["PatchedIntSettingValueRequest"] | components["schemas"]["PatchedDecimalSettingValueRequest"] | components["schemas"]["PatchedFloatSettingValueRequest"] | components["schemas"]["PatchedDurationSettingValueRequest"] | components["schemas"]["PatchedTextSettingValueRequest"] | components["schemas"]["PatchedChoiceSettingValueRequest"] | components["schemas"]["PatchedBoolOrNullSettingValueRequest"] | components["schemas"]["PatchedIntOrNullSettingValueRequest"] | components["schemas"]["PatchedDecimalOrNullSettingValueRequest"] | components["schemas"]["PatchedFloatOrNullSettingValueRequest"] | components["schemas"]["PatchedDurationOrNullSettingValueRequest"] | components["schemas"]["PatchedTextOrNullSettingValueRequest"] | components["schemas"]["PatchedChoiceOrNullSettingValueRequest"];
-        /** @description The site-wide settings: for now, who may sign in at all. */
+        /** @description The site-wide settings: who may sign in at all, and who may sign up. */
         PatchedSiteSettingsRequest: {
             /**
              * Who may sign in
              * @description Raising it signs out everybody it no longer admits, straight away.
              */
             login_policy?: components["schemas"]["SiteSettingsLoginPolicy"];
+            /**
+             * Who may sign up
+             * @description By password or through a provider; the accounts already made are not touched.
+             */
+            signup_policy?: components["schemas"]["SiteSettingsSignupPolicy"];
             /**
              * @description Whether to email the people a raised ladder signs out; leave it off during a breach.
              * @default false
@@ -4649,14 +4802,12 @@ export interface components {
             /** @description The groups, by id. */
             ids: string[];
         };
-{%- if cookiecutter.invitations != "excluded" %}
+{%- if not (cookiecutter.invitations == "excluded") %}
         /** @description Several invitations, by id. */
         PickedInvitationsRequest: {
             /** @description The invitations, by id. */
             ids: string[];
         };
-{%- endif %}
-{%- if cookiecutter.invitations != "excluded" %}
         /** @description Several join links, by id. */
         PickedJoinLinksRequest: {
             /** @description The join links, by id. */
@@ -4974,13 +5125,18 @@ export interface components {
             /** @description Always null: read the settings again. */
             current: unknown;
         };
-        /** @description The site-wide settings: for now, who may sign in at all. */
+        /** @description The site-wide settings: who may sign in at all, and who may sign up. */
         SiteSettings: {
             /**
              * Who may sign in
              * @description Raising it signs out everybody it no longer admits, straight away.
              */
             login_policy?: components["schemas"]["SiteSettingsLoginPolicy"];
+            /**
+             * Who may sign up
+             * @description By password or through a provider; the accounts already made are not touched.
+             */
+            signup_policy?: components["schemas"]["SiteSettingsSignupPolicy"];
             /** @description How many sessions this change ended; null outside the answer to a change. */
             readonly signed_out: number | null;
             /**
@@ -5003,6 +5159,8 @@ export interface components {
             code: string;
             current: components["schemas"]["SiteSettings"];
         };
+        /** @enum {string} */
+        SiteSettingsSignupPolicy: "open" | "invitations" | "closed";
 {%- if not (cookiecutter.personal_access_tokens == "excluded") %}
         /** @description Somebody's token as staff see it: whose, what it may do, until when, and when it was last used. */
         StaffPersonalAccessToken: {
@@ -5197,7 +5355,7 @@ export interface components {
             user: string;
         };
 {%- endif %}
-{%- if cookiecutter.billing != "excluded" %}
+{%- if not (cookiecutter.billing == "excluded") %}
         StoreSubscription: {
             /**
              * Format: uuid
@@ -5249,6 +5407,30 @@ export interface components {
             channel?: string | null;
             /** @description Whether the user gets the kind. */
             enabled?: boolean;
+        };
+        Summary: {
+            /** @description Each effect the feature changes: for a plan, every column as holding it alone gives it; for an add-on, what it adds. */
+            effects: {
+                [key: string]: components["schemas"]["SummaryEffect"];
+            };
+            /** @description The settings it unlocks. */
+            settings: string[];
+            /** @description What else it unlocks. */
+            unlocks: string[];
+        };
+        SummaryEffect: {
+            /** @description The effect's name, as a person reads it. */
+            label: string;
+            /** @description Each column's name, as a person reads it. */
+            fields: {
+                [key: string]: string;
+            };
+            /** @description Each column's value. */
+            values: {
+                [key: string]: unknown;
+            };
+            /** @description The columns the feature sets - the rest are the baseline. */
+            changed: string[];
         };
 {%- if not (cookiecutter.impersonation == "excluded") %}
         /** @description A time support signed in as the person, as they see it in their sessions list. */
@@ -6758,6 +6940,72 @@ export interface operations {
         };
     };
 {%- endif %}
+    feature_changes_retrieve: {
+        parameters: {
+            query?: {
+                /** @description A declared feature; left out, the baseline. */
+                feature?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureChanges"];
+                };
+            };
+        };
+    };
+    feature_changes_change_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["FeatureChangeRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["FeatureChangeRequestRequest"];
+                "multipart/form-data": components["schemas"]["FeatureChangeRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureChanges"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyConflict"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
     feature_grants_list: {
         parameters: {
             query?: {
@@ -7044,6 +7292,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
+    feature_summaries_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Summary"];
                 };
             };
         };
@@ -7736,7 +8005,6 @@ export interface operations {
             };
         };
     };
-{%- if cookiecutter.invitations != "excluded" %}
     invitations_withdraw_create: {
         parameters: {
             query?: {
@@ -7785,7 +8053,6 @@ export interface operations {
             };
         };
     };
-{%- endif %}
     join_links_list: {
         parameters: {
             query?: {
@@ -8114,8 +8381,6 @@ export interface operations {
             };
         };
     };
-{%- endif %}
-{%- if cookiecutter.invitations != "excluded" %}
     join_links_revoke_many: {
         parameters: {
             query?: {
@@ -10966,7 +11231,7 @@ export interface operations {
         };
     };
 {%- endif %}
-{%- if cookiecutter.billing != "excluded" %}
+{%- if not (cookiecutter.billing == "excluded") %}
     subscriptions_list: {
         parameters: {
             query?: {
@@ -11563,6 +11828,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
+    users_me_feature_effects_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HolderEffects"];
                 };
             };
         };

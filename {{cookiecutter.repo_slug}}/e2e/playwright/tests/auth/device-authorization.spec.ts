@@ -62,7 +62,7 @@ test('a device shows a code, somebody lets it in, and it gets one token for them
   await expect(visitor).toHaveURL(/\/auth\/login\?next=/)
   await visitor.getByLabel(LOGIN_LABEL).fill(username)
   await visitor.getByLabel('Password', { exact: true }).fill(PASSWORD)
-  await visitor.getByRole('button', { name: 'Log in' }).click()
+  await visitor.getByRole('button', { name: 'Log in', exact: true }).click()
 
   await expect(visitor).toHaveURL(/\/device\?code=/)
   await expect(visitor.getByText(`Let ${name} in?`)).toBeVisible()

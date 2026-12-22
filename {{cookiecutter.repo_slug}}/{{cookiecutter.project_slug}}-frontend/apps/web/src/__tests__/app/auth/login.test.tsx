@@ -18,8 +18,12 @@ vi.mock('@/config/names', () => ({ nameRequirement: () => 'username_with_optiona
 vi.mock('@/config/phone', () => ({ phoneRequirement: () => 'none' }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }))
 vi.mock('@/config/public', () => ({ CONFIG: { DOMAIN: 'test-project.test' } }))
-const signup = vi.hoisted(() => ({ open: true }))
-vi.mock('@/lib/signupOpen', () => ({ signupOpen: async () => signup.open }))
+const signup = vi.hoisted(() => ({ open: true, passkeys: false }))
+vi.mock('@/lib/signupOpen', () => ({ signupOpen: async () => signup.open, passkeySignIn: async () => signup.passkeys }))
+// The button itself is PasskeySignIn's to test.
+vi.mock('@/components/app-auth/PasskeySignIn', () => ({
+  PasskeySignIn: ({ redirectTo }: { redirectTo: string }) => <p>passkey sign-in to {redirectTo}</p>,
+}))
 
 function jsonResponse(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -34,6 +38,16 @@ describe('LoginPage', () => {
     document.querySelectorAll('form').forEach((form) => form.remove())
     request.host = 'test-project.test'
     signup.open = true
+    signup.passkeys = false
+  })
+
+  it('offers signing in with a passkey alone where allauth does, and only there', async () => {
+    render(await LoginPage({ searchParams: Promise.resolve({ next: '/dashboard' }) }))
+    expect(screen.queryByText(/passkey sign-in/)).toBeNull()
+
+    signup.passkeys = true
+    render(await LoginPage({ searchParams: Promise.resolve({ next: '/dashboard' }) }))
+    expect(screen.getByText('passkey sign-in to /dashboard')).toBeTruthy()
   })
 
   it('offers no signup while signups are closed', async () => {
@@ -144,8 +158,12 @@ vi.mock('@/lib/socialProviders', () => ({
 }))
 const passwords = vi.hoisted(() => ({ signIn: true }))
 vi.mock('@/lib/passwords', () => ({ passwordsSignIn: () => passwords.signIn }))
-const signup = vi.hoisted(() => ({ open: true }))
-vi.mock('@/lib/signupOpen', () => ({ signupOpen: async () => signup.open }))
+const signup = vi.hoisted(() => ({ open: true, passkeys: false }))
+vi.mock('@/lib/signupOpen', () => ({ signupOpen: async () => signup.open, passkeySignIn: async () => signup.passkeys }))
+// The button itself is PasskeySignIn's to test.
+vi.mock('@/components/app-auth/PasskeySignIn', () => ({
+  PasskeySignIn: ({ redirectTo }: { redirectTo: string }) => <p>passkey sign-in to {redirectTo}</p>,
+}))
 
 function jsonResponse(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -161,6 +179,16 @@ describe('LoginPage', () => {
     passwords.signIn = true
     request.host = 'test-project.test'
     signup.open = true
+    signup.passkeys = false
+  })
+
+  it('offers signing in with a passkey alone where allauth does, and only there', async () => {
+    render(await LoginPage({ searchParams: Promise.resolve({ next: '/dashboard' }) }))
+    expect(screen.queryByText(/passkey sign-in/)).toBeNull()
+
+    signup.passkeys = true
+    render(await LoginPage({ searchParams: Promise.resolve({ next: '/dashboard' }) }))
+    expect(screen.getByText('passkey sign-in to /dashboard')).toBeTruthy()
   })
 
   it('offers no signup while signups are closed', async () => {

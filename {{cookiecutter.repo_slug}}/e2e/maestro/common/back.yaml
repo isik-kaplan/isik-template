@@ -1,0 +1,9 @@
+appId: {{ cookiecutter.app_id }}
+---
+# The back bar sits at the top of the screen's scroll, out of sight once a long screen is scrolled down.
+- scrollUntilVisible:
+    element:
+      id: back-button
+    direction: UP
+- tapOn:
+    id: back-button

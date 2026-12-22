@@ -114,7 +114,7 @@ describe("a legal document's version", () => {
           detail: 'stale',
           current: {},
         })
-        render(
+        const { rerender } = render(
           <LegalVersionEditor
             version={version as never}
             etag='"v1"'
@@ -189,7 +189,23 @@ describe("a legal document's version", () => {
             reaccept,
           ])
         }
-        if (status === 412) await vi.waitFor(() => expect(navigation.refresh).toHaveBeenCalled())
+        if (status !== 412) return
+        await vi.waitFor(() => expect(navigation.refresh).toHaveBeenCalled())
+        // The page read again: the editor takes up what the server has now, over what was typed.
+        // One act brings back a version with no note at all, which reads as an empty field.
+        const theirs = { ...version, note: act === 'save version' ? null : 'theirs' }
+        rerender(
+          <LegalVersionEditor
+            version={theirs as never}
+            etag='"v2"'
+            texts={texts as never}
+            languages={[...languages]}
+            mayManage={mayManage}
+          />
+        )
+        await vi.waitFor(() =>
+          expect((screen.getByLabelText('What changed') as HTMLInputElement).value).toBe(theirs.note ?? '')
+        )
       }
     )
 })
@@ -204,6 +220,49 @@ const DRAFT = {
   effective_at: null,
   texts: [],
 }
+
+describe("a legal document's new text, saved twice before the page is read again", () => {
+  test.prop([fc.boolean(), word], {
+    examples: [
+      [true, 'a'],
+      [false, 'a'],
+    ],
+  })(
+    'goes on from the text the first save made when its answer says which version that is, and is made again otherwise',
+    async (tagged, typed) => {
+      freshDom()
+      let made = 0
+      const sent = vi.fn(async () => {
+        made++
+        return new Response(JSON.stringify({ id: 't9', version: 'v1' }), {
+          status: 201,
+          headers: { 'Content-Type': 'application/json', ...(tagged ? { ETag: `"t9-${made}"` } : {}) },
+        })
+      })
+      vi.stubGlobal('fetch', sent)
+      const version = { ...DRAFT, note: typed }
+      render(
+        <LegalVersionEditor
+          version={version as never}
+          etag='"v1"'
+          texts={[] as never}
+          languages={[...languages]}
+          mayManage
+        />
+      )
+
+      for (const turn of [1, 2]) {
+        fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
+        await vi.waitFor(() => expect(sent).toHaveBeenCalledTimes(turn))
+      }
+      const [first, second] = calls(sent).map(([request]) => request as Request)
+      expect([first.method, new URL(first.url).pathname]).toEqual(['POST', '/v0/document-texts/'])
+      expect([second.method, new URL(second.url).pathname, second.headers.get('If-Match')]).toEqual(
+        tagged ? ['PATCH', '/v0/document-texts/t9/', '"t9-1"'] : ['POST', '/v0/document-texts/', null]
+      )
+    }
+  )
+})
 
 // Two languages whatever the bake has, so switching tabs is always possible.
 const EDITED = ['en', 'tr']

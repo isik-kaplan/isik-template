@@ -6,7 +6,7 @@ import fc from 'fast-check'
 // What an arbitrary draws; this fast-check has no fc.infer.
 export type Drawn<A> = A extends fc.Arbitrary<infer T> ? T : never
 
-export type Call = { method: string; path: string; body: unknown; headers: Headers }
+export type Call = { method: string; path: string; search: string; body: unknown; headers: Headers }
 
 export const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', ...headers } })
@@ -20,6 +20,7 @@ export function serve(answer: (call: Call) => Response | Promise<Response>): Cal
     const call = {
       method: request.method,
       path: new URL(request.url).pathname,
+      search: new URL(request.url).search,
       body: text ? JSON.parse(text) : undefined,
       headers: request.headers,
     }

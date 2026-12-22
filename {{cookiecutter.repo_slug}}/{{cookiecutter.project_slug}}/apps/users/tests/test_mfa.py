@@ -93,20 +93,25 @@ def test_the_authenticator_app_shows_the_project_not_the_site_placeholder():
 
 
 @pytest.mark.django_db
-def test_the_headless_config_advertises_every_factor_but_no_passkey_login(client):
+def test_the_headless_config_advertises_every_factor_and_passkey_login_but_where_only_a_provider_signs_in(client):
     response = client.get("/v0/browser/config", HTTP_HOST=AUTH_HOST)
 
     assert response.json()["data"]["mfa"] == {
         "supported_types": ["totp", "recovery_codes", "webauthn"],
-        "passkey_login_enabled": False,
+        # Settled from the environment as settings load, past any test's override.
+        "passkey_login_enabled": {% if cookiecutter.social_login != "excluded" %}settings.MFA_PASSKEY_LOGIN_ENABLED{% else %}True{% endif %},
     }
 
 
 @pytest.mark.django_db
-def test_no_passwordless_passkey_login_route_is_mounted(client):
+def test_signing_in_with_a_passkey_alone_starts_with_a_challenge_for_any_of_this_sites_passkeys(client):
     response = client.get("/v0/browser/auth/webauthn/login", HTTP_HOST=AUTH_HOST)
 
-    assert response.status_code == 404
+    # Where only a provider signs in, there is no such route. One test for both, so either bake covers every line.
+    found = response.status_code == 200
+    options = response.json()["data"]["request_options"]["publicKey"] if found else {}
+    expected = {% if cookiecutter.social_login != "excluded" %}(200, settings.PARENT_HOST) if settings.MFA_PASSKEY_LOGIN_ENABLED else (404, None){% else %}(200, settings.PARENT_HOST){% endif %}
+    assert (response.status_code, options.get("rpId"), options.get("allowCredentials", [])) == (*expected, [])
 
 
 @pytest.mark.django_db

@@ -26,6 +26,7 @@ NOT_AN_ACT = {
 {%- endif %}
     mfa.AuthenticateView: SIGNS_IN,
     mfa.AuthenticateWebAuthnView: SIGNS_IN,
+    mfa.LoginWebAuthnView: SIGNS_IN,
     account.ReauthenticateView: PROVES,
     account.RequestReauthenticationCodeView: PROVES,
     account.ConfirmReauthenticationCodeView: PROVES,

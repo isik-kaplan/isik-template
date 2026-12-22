@@ -11,6 +11,8 @@ const mockBack = jest.fn()
 jest.mock('@/lib/session', () => ({
   getAuthApi: () => ({
     session: () => mockSession(),
+    // No authenticator app: ProveWithSecondFactor's own tests cover the rest.
+    authenticators: () => Promise.resolve({ data: { data: [] } }),
     reauthenticate: (...args: unknown[]) => mockReauthenticate(...args),
     requestPasswordReset: (...args: unknown[]) => mockRequestPasswordReset(...args),
     requestReauthenticationCode: (...args: unknown[]) => mockRequestCode(...args),

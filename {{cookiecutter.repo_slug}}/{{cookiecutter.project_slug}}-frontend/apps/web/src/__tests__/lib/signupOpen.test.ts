@@ -1,5 +1,5 @@
 import { siblingOrigin } from '@/lib/hosts'
-import { signupOpen } from '@/lib/signupOpen'
+import { passkeySignIn, signupOpen } from '@/lib/signupOpen'
 
 import { AuthApi } from '@{{ cookiecutter.repo_slug }}/auth-api'
 
@@ -49,5 +49,19 @@ describe('signupOpen', () => {
     configMock.mockRejectedValue(new Error('offline'))
 
     expect(await signupOpen()).toBe(true)
+  })
+
+  it.each([true, false])('says whether a passkey alone signs in, as allauth does (%s)', async (on) => {
+    configMock.mockResolvedValue({ data: { data: { account: {}, mfa: { passkey_login_enabled: on } } } })
+
+    expect(await passkeySignIn()).toBe(on)
+  })
+
+  it('offers no passkey sign-in where allauth has no two-factor, or did not answer', async () => {
+    configMock.mockResolvedValue({ data: { data: { account: {} } } })
+    expect(await passkeySignIn()).toBe(false)
+
+    configMock.mockRejectedValue(new TypeError('Failed to fetch'))
+    expect(await passkeySignIn()).toBe(false)
   })
 })

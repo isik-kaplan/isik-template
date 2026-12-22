@@ -41,12 +41,13 @@ ACTS = {
 PEOPLE = st.lists(st.tuples(st.booleans(), st.booleans()), max_size=4)
 
 
-# Each refusal on its own, pinned: yourself, a superuser, nobody; and only somebody already gone.
+# Each refusal on its own, pinned: yourself, a superuser, nobody; and only somebody already gone. Then each act done.
 @example(act="reset", people=[(False, True)], picks_self=True, gone=False)
 @example(act="delete", people=[(True, True), (False, True)], picks_self=False, gone=False)
 @example(act="delete", people=[], picks_self=False, gone=False)
 @example(act="reset", people=[], picks_self=False, gone=True)
 @example(act="delete", people=[(False, True), (False, False)], picks_self=False, gone=True)
+@example(act="reset", people=[(False, True), (False, False)], picks_self=False, gone=False)
 @given(act=st.sampled_from(sorted(ACTS)), people=PEOPLE, picks_self=st.booleans(), gone=st.booleans())
 def test_acting_on_picked_people_changes_exactly_them_or_nobody(manager, act, people, picks_self, gone):
     client, person = manager

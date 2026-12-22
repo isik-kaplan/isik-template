@@ -2,7 +2,6 @@
 from django.contrib.auth import get_user_model
 from django.utils.translation import gettext as _
 from isik.django.apps.features.drf import HasFeature
-from isik.django.apps.features.resolution import effective
 {% endif -%}
 from isik.django.apps.notifications import drf
 {%- if cookiecutter.webhooks == "users" %}
@@ -17,6 +16,9 @@ from apps.features.declarations import WEBHOOKS
 from apps.notifications.api.deployment import DeploymentEndpoints
 {%- endif %}
 from apps.notifications.api.webhooks_switch import WhileWebhooksAreOn
+{%- if cookiecutter.webhooks == "users" %}
+from apps.notifications.models import WebhookLimits
+{%- endif %}
 
 
 class EndpointViewSet(WhileWebhooksAreOn, {% if cookiecutter.webhooks == "staff" %}DeploymentEndpoints, {% endif %}ProvesWhoTheyAre, drf.EndpointViewSet):
@@ -42,7 +44,7 @@ class EndpointViewSet(WhileWebhooksAreOn, {% if cookiecutter.webhooks == "staff"
     def perform_create(self, serializer):
         # The owner's row is the lock, so two registrations at once can't both fit under the limit.
         owner = get_user_model()._default_manager.select_for_update().get(pk=self.request.user.pk)
-        if self.owned_endpoints().count() >= effective(owner, "max_endpoints").value:
+        if self.owned_endpoints().count() >= WebhookLimits.for_holder(owner)["endpoints"]:
             raise refusal(_("You have as many webhook endpoints as you may."), code="endpoint_limit_reached")
         super().perform_create(serializer)
 {%- endif %}

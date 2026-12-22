@@ -64,6 +64,7 @@ def test_staff_read_the_settings_before_anybody_saved_any(client, staff):
 
     assert response.status_code == 200
     assert response.json()["login_policy"] == LoginPolicy.EVERYONE
+    assert response.json()["signup_policy"] == SiteSettings.SignupPolicy.OPEN
     assert response.json()["signed_out"] is None
     assert response["ETag"]
     assert SiteSettings.objects.count() == 1
@@ -210,3 +211,28 @@ def test_changing_them_without_naming_a_version_is_refused(client, staff):
     response = client.patch(URL, {"login_policy": LoginPolicy.STAFF}, content_type="application/json")
 
     assert response.status_code == 428
+
+
+@pytest.mark.django_db
+def test_changing_who_may_sign_up_signs_nobody_out(client, staff):
+    SiteSettings.objects.create(login_policy=LoginPolicy.STAFF)
+    kept = _a_session_of(_member())
+
+    response = _patch(client, {"signup_policy": SiteSettings.SignupPolicy.CLOSED})
+
+    assert (response.status_code, response.json()["signup_policy"], response.json()["signed_out"]) == (200, "closed", 0)
+    assert SiteSettings.current().signup_policy == SiteSettings.SignupPolicy.CLOSED
+    assert Session.objects.filter(session_key=kept).exists()
+{%- if cookiecutter.invitations == "excluded" %}
+
+
+@pytest.mark.django_db
+def test_letting_in_only_the_invited_is_refused_where_nobody_could_be_invited(client, staff):
+    response = _patch(client, {"signup_policy": SiteSettings.SignupPolicy.INVITATIONS})
+
+    assert response.status_code == 400
+    assert response.json()["signup_policy"] == [
+        {"message": "This project has no invitations to let anybody in with.", "code": "invalid"}
+    ]
+    assert SiteSettings.current().signup_policy == SiteSettings.SignupPolicy.OPEN
+{%- endif %}

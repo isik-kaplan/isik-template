@@ -163,6 +163,14 @@ export class AuthApi {
     return this.client.POST('/v0/browser/auth/2fa/authenticate', { body: { code } })
   }
 
+  async passkeyLoginOptions() {
+    return this.client.GET('/v0/browser/auth/webauthn/login')
+  }
+
+  async loginWithPasskey(credential: Record<string, unknown>) {
+    return this.client.POST('/v0/browser/auth/webauthn/login', { body: { credential } })
+  }
+
   async webauthnChallengeOptions() {
     return this.client.GET('/v0/browser/auth/webauthn/authenticate')
   }
@@ -208,8 +216,11 @@ export class AuthApi {
     return this.client.POST('/v0/browser/account/authenticators/recovery-codes')
   }
 
-  async webauthnCreationOptions() {
-    return this.client.GET('/v0/browser/account/authenticators/webauthn')
+  /** `passwordless` asks for a passkey that can sign in on its own: discoverable, and checking who holds it. */
+  async webauthnCreationOptions(passwordless = false) {
+    return this.client.GET('/v0/browser/account/authenticators/webauthn', {
+      params: { query: passwordless ? { passwordless: '' } : {} },
+    })
   }
 
   async addWebauthn(credential: Record<string, unknown>, name?: string) {

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { MfaChallengeForm } from '@/components/app-auth/MfaChallengeForm'
+import { PasskeySignIn } from '@/components/app-auth/PasskeySignIn'
 import { SegmentedCodeInput } from '@/components/base/segmented-code-input'
 
 import { freshDom } from '../../support/dom'
@@ -214,6 +215,58 @@ describe('the second step of a login', () => {
       expect((screen.getByLabelText('Recovery code') as HTMLInputElement).value).toBe('')
       fireEvent.click(screen.getByRole('button', { name: 'Use your authenticator app instead' }))
       expect(boxesOf().every((box) => box.value === '')).toBe(true)
+    }
+  )
+})
+
+describe('signing in with a passkey alone', () => {
+  test.prop([fc.boolean(), fc.boolean(), fc.constantFrom(200, 400, 409, 429), fc.webPath()], {
+    // Every answer once confirmed, and a browser without passkeys, whatever the seed draws.
+    examples: [
+      [true, true, 200, '/'],
+      [true, true, 400, '/'],
+      [true, true, 409, '/'],
+      [true, true, 429, '/'],
+      [true, false, 200, '/'],
+      [false, true, 200, '/'],
+    ],
+  })(
+    'goes on once signed in or already in, says why not, and treats a dismissed prompt as a way back',
+    async (supported, confirmed, status, next) => {
+      freshDom()
+      navigation.push.mockClear()
+      if (supported) Object.defineProperty(window, 'PublicKeyCredential', { configurable: true, value: class {} })
+      else Reflect.deleteProperty(window, 'PublicKeyCredential')
+      credential.answer = confirmed ? { id: 'cred' } : null
+      const sent = vi.fn(async (input: RequestInfo | URL) => {
+        const request = input as Request
+        if (request.method === 'GET') {
+          return status === 429
+            ? json(429, {}, { 'Retry-After': '3' })
+            : json(200, { status: 200, data: { request_options: { publicKey: { challenge: 'x' } } } })
+        }
+        if (status === 400) return json(400, { status: 400, errors: [{ code: 'bad', message: 'Not that one.' }] })
+        if (status === 409) return json(409, { status: 409, errors: [] })
+        return json(200, { status: 200, data: { user: {} }, meta: { is_authenticated: true } })
+      })
+      vi.stubGlobal('fetch', sent)
+      render(<PasskeySignIn redirectTo={next} />)
+
+      const button = screen.queryByRole('button', { name: 'Log in with a passkey' })
+      expect(button !== null).toBe(supported)
+      if (!button) return
+      fireEvent.click(button)
+
+      await vi.waitFor(() => expect(sent).toHaveBeenCalled())
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      const posted = sent.mock.calls.map(([input]) => input as Request).filter((request) => request.method === 'POST')
+      const reached = status !== 429 && confirmed
+      expect(posted.length).toBe(reached ? 1 : 0)
+      if (status === 429) expect(await screen.findByText(/3/)).toBeTruthy()
+      if (reached && (status === 200 || status === 409))
+        await vi.waitFor(() => expect(navigation.push).toHaveBeenCalledWith(next))
+      if (reached && status === 400) expect(await screen.findByText('Not that one.')).toBeTruthy()
+      if (!reached || status === 400) expect(navigation.push).not.toHaveBeenCalled()
     }
   )
 })

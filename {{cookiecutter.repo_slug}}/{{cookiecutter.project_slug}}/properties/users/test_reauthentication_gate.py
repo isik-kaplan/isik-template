@@ -39,7 +39,7 @@ CALLBACK = f"http://{settings.PARENT_HOST}/profile/connections"
 EMAILS = st.text(alphabet="bcdfghjk", min_size=1, max_size=10).map(lambda local: f"{local}@example.test")
 PHONES = st.integers(min_value=1000, max_value=9999).map(lambda n: f"+1415555{n}")
 # Past every password validator, so the gate is what answers.
-PASSWORDS = st.text(alphabet="abcdefghijklmnopqrstuvwxyz0123456789-", max_size=12).map(lambda s: f"Zq7-{s}-wren")
+PASSWORDS = st.text(alphabet="abcdefghijklmnopqrstuvwxyz0123456789-", max_size=12).map(lambda s: f"Zq7-{s}-wren-gate")
 {%- if cookiecutter.social_login != "excluded" %}
 
 

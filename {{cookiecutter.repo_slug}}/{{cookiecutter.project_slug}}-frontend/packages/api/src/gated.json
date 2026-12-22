@@ -12,6 +12,7 @@
   "PATCH /v0/oauth-applications/{id}/": ["redirect_uris", "requested_scopes"],
   "PATCH /v0/site-settings/": null,
   "PATCH /v0/users/{id}/": null,
+  "POST /v0/feature-changes/change/": null,
   "POST /v0/feature-grants/": null,
   "POST /v0/feature-settings/force/": null,
   "POST /v0/feature-settings/release/": null,

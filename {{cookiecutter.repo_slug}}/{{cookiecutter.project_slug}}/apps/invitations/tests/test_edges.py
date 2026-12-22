@@ -11,7 +11,7 @@ from django.core import mail
 from django.utils import timezone
 
 from apps.common.db import model_db_name
-from apps.common.links import api_path
+from apps.common.links import api_path, auth_path
 from apps.invitations import sql
 from apps.invitations.lookup import SESSION_KEY, find
 from apps.invitations.models import DirectInvitation, PublicInvitation, PublicInvitationRedemption
@@ -20,6 +20,7 @@ from apps.invitations.services import accept_direct_invitation, addresses_of, is
 from apps.invitations.tests.conftest import a_link, holding, invited, signing_up
 from apps.invitations.tokens import mint
 from apps.users.models.group import Group
+from apps.users.models.site_settings import SiteSettings
 from apps.users.models.user import User
 from apps.users.permissions import Permission
 
@@ -183,13 +184,29 @@ def test_the_receiver_spends_nothing_on_a_signup_at_another_address(boss):
 
 
 def test_a_join_link_is_carried_into_one_signup_only(client, headless, boss, settings):
-    settings.SIGNUP_OPEN = False
+    SiteSettings.objects.create(signup_policy=SiteSettings.SignupPolicy.INVITATIONS)
     _, token = a_link(boss)
     client.post(token_route("claim", token))
 
     headless.call("POST", "account:signup", signing_up("first@example.test", "first"))
 
     assert client.get(CARRIED).json() == {"carried": False, "email": None}
+
+
+def test_an_app_signs_up_through_the_invitation_it_sends_in_a_header(client, boss, settings):
+    SiteSettings.objects.create(signup_policy=SiteSettings.SignupPolicy.INVITATIONS)
+    invitation, token = invited(boss)
+    body = signing_up("new@example.test")
+    signup, host = auth_path("headless:app:account:signup"), f"auth.{settings.PARENT_HOST}"
+
+    refused = client.post(signup, body, content_type="application/json", HTTP_HOST=host)
+    answer = client.post(signup, body, content_type="application/json", HTTP_HOST=host, HTTP_X_INVITATION_TOKEN=token)
+
+    assert refused.status_code == 403
+    assert answer.status_code in (200, 401)
+    assert User.objects.filter(email="new@example.test").exists()
+    invitation.refresh_from_db()
+    assert invitation.status == DirectInvitation.Status.ACCEPTED
 
 
 def test_declining_answers_204_and_drops_the_claim(client, boss):

@@ -5,3 +5,6 @@
 **/coverage
 **/reports
 **/.stryker-tmp
+# The native projects a mobile build generates: no image reads them, and they run to gigabytes.
+apps/mobile/ios
+apps/mobile/android

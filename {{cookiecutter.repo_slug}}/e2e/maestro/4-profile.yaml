@@ -1,0 +1,125 @@
+appId: {{ cookiecutter.app_id }}
+name: Signed in, every profile screen opens, and a changed name is kept
+---
+- runFlow: common/start.yaml
+- runFlow:
+    file: common/type.yaml
+    env:
+      FIELD: email-input
+      TEXT: ${SUPERUSER_EMAIL}
+- tapOn:
+    id: password-input
+- inputText: ${SUPERUSER_PASSWORD}
+# Return leaves a one-line field, closing the keyboard over the button; hideKeyboard fails on iOS.
+- pressKey: Enter
+- tapOn:
+    id: login-submit
+- extendedWaitUntil:
+    visible: You're logged in as ${SUPERUSER_EMAIL}|Not Now
+    timeout: 120000
+- runFlow: common/not-now.yaml
+- tapOn:
+    id: profile-link
+- extendedWaitUntil:
+    visible:
+      id: profile-heading
+    timeout: 30000
+
+# The details screen saves a name, and its history opens from there.
+- tapOn:
+    id: profile-details-link
+- tapOn:
+    id: profile-details-edit
+- runFlow:
+    file: common/type.yaml
+    env:
+      FIELD: first-name-input
+      TEXT: Maestro
+- pressKey: Enter
+- tapOn:
+    id: profile-details-save
+- extendedWaitUntil:
+    visible:
+      id: profile-details-first-name
+      text: Maestro
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: profile-history-link
+- tapOn:
+    id: profile-history-link
+- extendedWaitUntil:
+    visible:
+      id: profile-history
+    timeout: 60000
+- runFlow: common/back.yaml
+- runFlow: common/back.yaml
+
+# Two-factor leads on to passkeys where the device has them.
+# Managing a second factor asks them to confirm it's them first, by password, and then comes back.
+- tapOn:
+    id: profile-two-factor-link
+- extendedWaitUntil:
+    visible:
+      id: profile-two-factor-heading|prove-heading
+    timeout: 60000
+- runFlow:
+    when:
+      visible:
+        id: prove-password-input
+    commands:
+      - tapOn:
+          id: prove-password-input
+      - inputText: ${SUPERUSER_PASSWORD}
+      - pressKey: Enter
+      - tapOn:
+          id: prove-submit
+      - runFlow: common/not-now.yaml
+- extendedWaitUntil:
+    visible:
+      id: profile-two-factor-heading
+    timeout: 60000
+- runFlow:
+    when:
+      visible:
+        id: profile-two-factor-passkeys-link
+    commands:
+      - tapOn:
+          id: profile-two-factor-passkeys-link
+      - extendedWaitUntil:
+          visible:
+            id: profile-passkeys
+          timeout: 60000
+      - runFlow: common/back.yaml
+- runFlow: common/back.yaml
+
+- runFlow:
+    file: common/visit.yaml
+    env:
+      LINK: profile-sessions-link
+      SCREEN: profile-sessions
+- runFlow:
+    file: common/visit.yaml
+    env:
+      LINK: profile-connections-link
+      SCREEN: profile-connections
+- runFlow:
+    file: common/visit.yaml
+    env:
+      LINK: profile-notification-settings-link
+      SCREEN: notification-settings
+- runFlow:
+    file: common/visit.yaml
+    env:
+      LINK: profile-settings-link
+      SCREEN: settings
+- runFlow:
+    file: common/visit.yaml
+    env:
+      LINK: profile-tokens-link
+      SCREEN: tokens
+- runFlow:
+    file: common/visit.yaml
+    env:
+      LINK: profile-applications-link
+      SCREEN: authorized-applications

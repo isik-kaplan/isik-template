@@ -45,6 +45,8 @@ describe('AuthApi', () => {
   it.each([
     ['config', () => [], 'GET', '/v0/browser/config', undefined],
     ['completeMfaChallenge', () => ['123456'], 'POST', '/v0/browser/auth/2fa/authenticate', { code: '123456' }],
+    ['passkeyLoginOptions', () => [], 'GET', '/v0/browser/auth/webauthn/login', undefined],
+    ['loginWithPasskey', () => [{ id: 'c' }], 'POST', '/v0/browser/auth/webauthn/login', { credential: { id: 'c' } }],
     ['webauthnChallengeOptions', () => [], 'GET', '/v0/browser/auth/webauthn/authenticate', undefined],
     [
       'completeWebauthnChallenge',
@@ -83,6 +85,13 @@ describe('AuthApi', () => {
     ['recoveryCodes', () => [], 'GET', '/v0/browser/account/authenticators/recovery-codes', undefined],
     ['regenerateRecoveryCodes', () => [], 'POST', '/v0/browser/account/authenticators/recovery-codes', undefined],
     ['webauthnCreationOptions', () => [], 'GET', '/v0/browser/account/authenticators/webauthn', undefined],
+    [
+      'webauthnCreationOptions',
+      () => [true],
+      'GET',
+      '/v0/browser/account/authenticators/webauthn?passwordless=',
+      undefined,
+    ],
     [
       'addWebauthn',
       () => [{ id: 'c' }, 'Laptop'],

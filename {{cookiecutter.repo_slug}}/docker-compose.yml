@@ -332,6 +332,8 @@ services:
       {{ cookiecutter.config_prefix }}_SERVER__SENTRY__TRACES_SAMPLE_RATE: {{ '${' + cookiecutter.config_prefix + '__SENTRY__TRACES_SAMPLE_RATE:-0}' }}
       # A secret, so under the server-only prefix.
       {{ cookiecutter.config_prefix }}_SERVER__FRONTEND_KEY: {{ '${' + cookiecutter.config_prefix + '__FRONTEND_KEY:-}' }}
+      {{ cookiecutter.config_prefix }}_SERVER__APP_LINKS__APPLE_TEAM_ID: {{ '${' + cookiecutter.config_prefix + '__APP_LINKS__APPLE_TEAM_ID:-}' }}
+      {{ cookiecutter.config_prefix }}_SERVER__APP_LINKS__ANDROID_CERT_SHA256: {{ '${' + cookiecutter.config_prefix + '__APP_LINKS__ANDROID_CERT_SHA256:-}' }}
       # Written by scripts/dev-tls.sh.
       NODE_EXTRA_CA_CERTS: {{ '${NODE_EXTRA_CA_CERTS:-}' }}
       # Must outlast nginx's upstream keepalive_timeout, or nginx reuses connections Node already closed.

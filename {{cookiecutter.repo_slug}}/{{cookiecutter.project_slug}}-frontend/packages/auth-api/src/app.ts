@@ -121,8 +121,63 @@ export class AppAuthApi {
     return this.client.POST('/v0/app/account/authenticators/totp', { body: { code } })
   }
 
+  async authenticators() {
+    return this.client.GET('/v0/app/account/authenticators')
+  }
+
+  async deactivateTotp() {
+    return this.client.DELETE('/v0/app/account/authenticators/totp')
+  }
+
   async recoveryCodes() {
     return this.client.GET('/v0/app/account/authenticators/recovery-codes')
+  }
+
+  /** `passwordless` asks for a passkey that can sign in on its own: discoverable, and checking who holds it. */
+  async webauthnCreationOptions(passwordless = false) {
+    return this.client.GET('/v0/app/account/authenticators/webauthn', {
+      params: { query: passwordless ? { passwordless: '' } : {} },
+    })
+  }
+
+  async addWebauthn(credential: Record<string, unknown>, name?: string) {
+    return this.client.POST('/v0/app/account/authenticators/webauthn', { body: { credential, name } })
+  }
+
+  async removeWebauthn(authenticators: number[]) {
+    return this.client.DELETE('/v0/app/account/authenticators/webauthn', { body: { authenticators } })
+  }
+
+  async passkeyLoginOptions() {
+    return this.client.GET('/v0/app/auth/webauthn/login')
+  }
+
+  async loginWithPasskey(credential: Record<string, unknown>) {
+    return this.client.POST('/v0/app/auth/webauthn/login', { body: { credential } })
+  }
+
+  async webauthnChallengeOptions() {
+    return this.client.GET('/v0/app/auth/webauthn/authenticate')
+  }
+
+  async completeWebauthnChallenge(credential: Record<string, unknown>) {
+    return this.client.POST('/v0/app/auth/webauthn/authenticate', { body: { credential } })
+  }
+
+  async webauthnReauthenticationOptions() {
+    return this.client.GET('/v0/app/auth/webauthn/reauthenticate')
+  }
+
+  async reauthenticateWithWebauthn(credential: Record<string, unknown>) {
+    return this.client.POST('/v0/app/auth/webauthn/reauthenticate', { body: { credential } })
+  }
+
+  async regenerateRecoveryCodes() {
+    return this.client.POST('/v0/app/account/authenticators/recovery-codes')
+  }
+
+  async reauthenticateWithCode(code: string) {
+    return this.client.POST('/v0/app/auth/2fa/reauthenticate', { body: { code } })
   }
 
   async reauthenticate(password: string) {
@@ -215,6 +270,11 @@ export class AppAuthApi {
 
   async loginWithProviderToken(provider: string, token: Record<string, unknown>) {
     return this.client.POST('/v0/app/auth/provider/token', { body: { provider, process: 'login', token } })
+  }
+
+  /** Adds the account the token is for to whoever is signed in; a stale sign-in proves itself first. */
+  async connectWithProviderToken(provider: string, token: Record<string, unknown>) {
+    return this.client.POST('/v0/app/auth/provider/token', { body: { provider, process: 'connect', token } })
   }
 {%- endif %}
 }

@@ -1,5 +1,6 @@
 import { useAPISubmit, useAuthAPISubmit } from '@/lib/submit'
 
+import { PreconditionRequiredError } from '@isikk/core/hooks'
 import { act, renderHook } from '@testing-library/react'
 import { toast } from 'sonner'
 import { describe, expect, it, vi } from 'vitest'
@@ -11,6 +12,36 @@ function refusal(body: unknown) {
 }
 
 describe('the submit hooks', () => {
+  it('say a call with no answer at all failed, rather than throwing it where nobody sees it', async () => {
+    const { result } = renderHook(() => useAPISubmit())
+    let went: boolean | undefined
+
+    await act(async () => {
+      went = await result.current.submit(
+        async () => {
+          throw new TypeError('Failed to fetch')
+        },
+        { failure: 'Could not save.' }
+      )
+    })
+
+    expect(went).toBe(false)
+    expect(toast.error).toHaveBeenCalledWith('Could not save.')
+    expect(result.current.isSubmitting).toBe(false)
+  })
+
+  it('still throw a write sent without the etag the server asks for, as that is a mistake in the page', async () => {
+    const { result } = renderHook(() => useAPISubmit())
+
+    await act(async () => {
+      await expect(
+        result.current.submit(async () => ({ error: {}, response: new Response(null, { status: 428 }) }), {
+          failure: 'failed',
+        })
+      ).rejects.toBeInstanceOf(PreconditionRequiredError)
+    })
+  })
+
   it('report through the app toast and read a DRF refusal on the main API', async () => {
     const { result } = renderHook(() => useAPISubmit())
 

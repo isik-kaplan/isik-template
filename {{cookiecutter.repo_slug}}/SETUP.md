@@ -245,6 +245,15 @@ For push, create an APNs key (Apple Developer, Keys) and a Firebase project with
 `{{ cookiecutter.config_prefix }}__PUSH__*` as `.env.example` describes. Without them the app runs and the
 inbox works; nothing is pushed.
 
+Emailed password-reset, email-confirmation{% if cookiecutter.invitations != "excluded" %} and invitation{% endif %} links point at the website, and open in the app
+instead when it's installed. Set `{{ cookiecutter.config_prefix }}__APP_LINKS__APPLE_TEAM_ID` and
+`{{ cookiecutter.config_prefix }}__APP_LINKS__ANDROID_CERT_SHA256` (each signing certificate's SHA-256, comma-separated:
+Play's app signing key from Play Console, Setup, App signing, and your upload key) in `.env`, so the website serves the
+files iOS and Android check, and in the environment that builds the app, so the build claims the links. Each unset
+leaves its platform's links on the website. The same two settings let the app use the website's passkeys: without the
+team ID iOS offers none, and without the certificates the backend refuses an Android passkey, so passkeys stay on the
+website for that platform.
+
 `bin/{{ cookiecutter.repo_slug }} publish ios` and `... publish android` build, sign and upload a release, to TestFlight and
 to the Play track, with no build service (`@isikk/core`'s `isikk-release`). Once per app:
 

@@ -128,6 +128,6 @@ def test_the_reminders_are_scheduled_only_while_there_is_a_date_to_remind_of(
     settings.MFA_ENABLED = enabled
     settings.MFA_REQUIRED_FROM = required_from
 
-    declare_switched_tasks(monkeypatch, settings, oauth_provider_mode="off", signup_open=False)
+    declare_switched_tasks(monkeypatch, settings, oauth_provider_mode="off")
 
     assert ("remind_of_second_factor" in declared_tasks()) is declared

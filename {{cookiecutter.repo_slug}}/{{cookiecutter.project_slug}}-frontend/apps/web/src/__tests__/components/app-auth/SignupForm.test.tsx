@@ -75,7 +75,7 @@ describe('SignupForm', () => {
 
     expect(await screen.findByText('Choose a username.')).toBeTruthy()
     expect(screen.queryByText('Enter a valid email address.')).toBeNull()
-    expect(screen.queryByText('Use at least 8 characters.')).toBeNull()
+    expect(screen.queryByText('Use at least 12 characters.')).toBeNull()
   })
 
   it('shows the exact validation message for an invalid email, and no other field error', async () => {
@@ -90,7 +90,7 @@ describe('SignupForm', () => {
 
     expect(await screen.findByText('Enter a valid email address.')).toBeTruthy()
     expect(screen.queryByText('Choose a username.')).toBeNull()
-    expect(screen.queryByText('Use at least 8 characters.')).toBeNull()
+    expect(screen.queryByText('Use at least 12 characters.')).toBeNull()
   })
 
   it('shows the exact validation message for a too-short password, and no other field error', async () => {
@@ -102,7 +102,7 @@ describe('SignupForm', () => {
     await user.type(screen.getByLabelText('Password'), 'short')
     await user.click(screen.getByRole('button', { name: 'Sign up' }))
 
-    expect(await screen.findByText('Use at least 8 characters.')).toBeTruthy()
+    expect(await screen.findByText('Use at least 12 characters.')).toBeTruthy()
     expect(screen.queryByText('Choose a username.')).toBeNull()
     expect(screen.queryByText('Enter a valid email address.')).toBeNull()
   })

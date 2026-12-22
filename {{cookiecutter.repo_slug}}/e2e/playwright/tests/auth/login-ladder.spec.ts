@@ -21,7 +21,8 @@ async function setLoginPolicy(browser: Browser, policy: string): Promise<Page> {
   // Already there, Save stays off: there is nothing to change.
   if (await rung.isChecked()) return page
   // Changing who may sign in asks the superuser to prove it is them, unless they just did.
-  const saved = page.getByText(/^Saved\. \d+ sessions? signed out\.$/)
+  // Lowering signs nobody out, so it says only "Saved."
+  const saved = page.getByText(/^Saved\.( \d+ sessions? signed out\.)?$/)
   await act(
     page,
     SUPERUSER_PASSWORD,

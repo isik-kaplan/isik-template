@@ -12,6 +12,7 @@ import { REAUTHENTICATION_REQUIRED_HEADER, provePath } from '@/lib/reauthenticat
 import { fetchOrigin } from '@/lib/requestOrigin'
 import { formatDay, secondFactorGated } from '@/lib/secondFactor'
 import { serverApi } from '@/lib/serverApi'
+import { passkeySignIn } from '@/lib/signupOpen'
 import { visitorFetch } from '@/lib/visitor'
 
 import { AuthApi } from '@{{ cookiecutter.repo_slug }}/auth-api'
@@ -83,7 +84,7 @@ export default async function ProfileTwoFactorPage() {
           total={recoveryCodes.total_code_count as number}
         />
       )}
-      <PasskeyList passkeys={passkeys} />
+      <PasskeyList passkeys={passkeys} signsIn={await passkeySignIn()} />
     </div>
   )
 }

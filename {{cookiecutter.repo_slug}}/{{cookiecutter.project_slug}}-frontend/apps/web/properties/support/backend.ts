@@ -242,6 +242,7 @@ const group = fc.record(
 const siteSettings = fc.record(
   {
     login_policy: fc.constantFrom('everyone', 'staff', 'superusers'),
+    signup_policy: fc.constantFrom({% if cookiecutter.invitations != "excluded" %}'open', 'invitations', 'closed'{% else %}'open', 'closed'{% endif %}),
     signed_out: fc.constant(null),
     created_at: when,
     updated_at: when,
@@ -406,6 +407,8 @@ export const world = fc.record({
   totp: fc.constantFrom('active', 'unset', 'needs proof', 'refused'),
   // What allauth's /config says of signing up, or that it can't be reached at all.
   signup: fc.constantFrom('open', 'closed', 'unreachable'),
+  // Whether a passkey may sign in on its own.
+  passkeys: fc.boolean(),
   emails: fc.array(fc.record({ email: fc.emailAddress(), primary: fc.boolean(), verified: fc.boolean() }), {
     minLength: 1,
     maxLength: 3,
@@ -538,6 +541,24 @@ const STAFF_WORLD = {
       reason: null,
     },
   ],
+  // A column of each kind, one set and the rest inherited.
+  changes: {
+    feature: 'webhooks',
+    offered: false,
+    adds: false,
+    effects: [
+      {
+        key: 'notifications.webhooklimits',
+        label: 'webhook limits',
+        columns: [
+          { name: 'endpoints', label: 'webhook endpoints', kind: 'integer', combine: 'max', baseline: 5 },
+          { name: 'priority', label: 'priority', kind: 'boolean', combine: 'any', baseline: false },
+          { name: 'formats', label: 'formats', kind: 'list', combine: 'union', baseline: ['json'] },
+        ],
+        sets: { endpoints: 20 },
+      },
+    ],
+  },
   policies: [
     {
       name: 'account_changed',
@@ -819,6 +840,11 @@ function routesFor(w: World, visitor: Visitor, holding: boolean): [RegExp, () =>
     [/^\/v0\/feature-grants\/declared\/$/, () => list(STAFF_WORLD.declared)],
     [/^\/v0\/feature-grants\/$/, () => page(STAFF_WORLD.grants, holding)],
     [/^\/v0\/feature-settings\/$/, () => list(STAFF_WORLD.settings)],
+    // No effects while the world holds no groups, so the baseline's panel is both shown and left out.
+    [
+      /^\/v0\/feature-changes\/$/,
+      () => ({ ...STAFF_WORLD.changes, effects: w.groups.length ? STAFF_WORLD.changes.effects : [] }),
+    ],
     [/^\/v0\/notifications\/policies\/$/, () => list(STAFF_WORLD.policies)],
     // One with scopes and one without, as the world holds tokens of its own or not.
     [/^\/v0\/staff-personal-access-tokens\/[^/]+\/$/, () => STAFF_WORLD.tokens[w.tokens.length ? 0 : 1]],
@@ -897,7 +923,7 @@ function authBody(path: string, w: World, visitor: Visitor, holding: boolean): [
         status: 200,
         data: {
           account: { is_open_for_signup: w.signup !== 'closed' },
-          mfa: { supported_types: ['totp', 'recovery_codes', 'webauthn'], passkey_login_enabled: false },
+          mfa: { supported_types: ['totp', 'recovery_codes', 'webauthn'], passkey_login_enabled: w.passkeys },
         },
       },
     ]

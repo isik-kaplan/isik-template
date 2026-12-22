@@ -6,6 +6,8 @@ export { LegalConsentNotice } from './LegalConsentNotice'
 {% endif -%}
 export { ListRow } from './ListRow'
 export { NameFields } from './NameFields'
+export { PasskeySignIn } from './PasskeySignIn'
+export { ProveWithSecondFactor } from './ProveWithSecondFactor'
 export { Screen } from './Screen'
 {% if cookiecutter.social_login != "excluded" -%}
 export { SocialLoginButtons } from './SocialLoginButtons'

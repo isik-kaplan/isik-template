@@ -23,6 +23,10 @@ jest.mock('expo-secure-store', () => ({
   deleteItemAsync: jest.fn(),
 }))
 
+function stored(values: Record<string, string>) {
+  ;(SecureStore.getItemAsync as jest.Mock).mockImplementation(async (key: string) => values[key] ?? null)
+}
+
 function mockFetch(body: unknown) {
   global.fetch = jest.fn(async () => new Response(JSON.stringify(body))) as unknown as typeof fetch
 }
@@ -98,7 +102,7 @@ describe('session', () => {
   })
 
   it("signs the backend's own API calls with the stored session token", async () => {
-    ;(SecureStore.getItemAsync as jest.Mock).mockResolvedValue('stored-token')
+    stored({ session_token: 'stored-token' })
     mockFetch({})
     await signedInFetch('http://api.example.test/v0/users/me/', { headers: { Accept: 'application/json' } })
     const [, init] = (global.fetch as jest.Mock).mock.calls[0]
@@ -164,4 +168,30 @@ describe('session', () => {
     expect(await holdsSession()).toBe(true)
     expect(await holdsSession()).toBe(false)
   })
+{%- if cookiecutter.invitations != "excluded" %}
+
+  it('carries an accepted invitation on every request of either API, before there is any session', async () => {
+    stored({ invitation_token: 'the-invitation' })
+    mockFetch({ status: 200, data: {}, meta: {} })
+
+    await signedInFetch('http://api.example.test/v0/invitation-tokens/carried/')
+    await createAuthApi('http://auth.example.test').config()
+
+    for (const [input, init] of (global.fetch as jest.Mock).mock.calls) {
+      expect(new Headers(init.headers).get('X-Invitation-Token')).toBe('the-invitation')
+      expect(String(input instanceof Request ? input.url : input)).toMatch(/example\.test/)
+    }
+    expect(SecureStore.getItemAsync).toHaveBeenCalledWith('invitation_token')
+  })
+
+  it('carries no invitation header when none was accepted', async () => {
+    stored({})
+    mockFetch({})
+
+    await signedInFetch('http://api.example.test/v0/users/me/')
+
+    const [, init] = (global.fetch as jest.Mock).mock.calls[0]
+    expect(new Headers(init.headers).has('X-Invitation-Token')).toBe(false)
+  })
+{%- endif %}
 })

@@ -113,7 +113,10 @@ def test_changing_a_password_is_audited(client, alice, logged, audited):
     logged.clear()
 
     response = headless(
-        client, "post", "account/password/change", {"current_password": "the-password", "new_password": "a-new-one-1"}
+        client,
+        "post",
+        "account/password/change",
+        {"current_password": "the-password", "new_password": "a-new-one-1234"},
     )
 
     assert response.status_code == 200

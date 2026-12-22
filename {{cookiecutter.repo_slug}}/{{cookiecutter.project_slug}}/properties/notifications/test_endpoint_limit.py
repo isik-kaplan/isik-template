@@ -1,4 +1,4 @@
-"""Registering a webhook endpoint stops at the limit staff set, whatever the limit and the URL."""
+"""Registering a webhook endpoint stops at the limit staff set for the feature, whatever the limit and the URL."""
 
 import time
 
@@ -7,11 +7,12 @@ from django.core.cache import cache
 from django.db import transaction
 from hypothesis import given
 from hypothesis import strategies as st
-from isik.django.apps.features.operations import force_setting, grant
+from isik.django.apps.features.operations import grant
 
 from apps.common.links import api_path
-from apps.features.declarations import STAFF, WEBHOOKS
-from apps.notifications.models import Endpoint
+from apps.features.declarations import WEBHOOKS
+from apps.features.models import Feature
+from apps.notifications.models import Endpoint, WebhookLimits
 from apps.users.tests import conftest as users
 from conftest import give_authentication_records
 
@@ -36,9 +37,7 @@ def test_an_endpoint_is_registered_only_below_the_owners_limit(client, alice, fu
         )
         session.save()
         grant(alice, WEBHOOKS, source="staff")
-        force_setting(
-            alice, "max_endpoints", limit, source=STAFF, reason="A limit drawn by a property, to count against."
-        )
+        WebhookLimits.objects.create(feature=Feature.objects.get(name=WEBHOOKS), endpoints=limit)
         existing = limit if full else data.draw(st.integers(min_value=0, max_value=limit - 1))
         for n in range(existing):
             Endpoint.objects.create(url=f"https://earlier-{n}.example.test/", secret="s3cret", owner=alice)

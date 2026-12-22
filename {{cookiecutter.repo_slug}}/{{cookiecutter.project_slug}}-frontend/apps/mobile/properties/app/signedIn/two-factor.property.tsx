@@ -22,11 +22,23 @@ import { kept } from '../../support/store'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import fc from 'fast-check'
 import { Linking } from 'react-native'
+import { Passkey } from 'react-native-passkey'
+
+jest.mock('react-native-passkey', () => ({ Passkey: { isSupported: jest.fn(() => false) } }))
+const passkeysSupported = Passkey.isSupported as jest.Mock
 
 const ME = '/v0/users/me/'
 const CONFIG = '/v0/app/config'
 const TOTP = '/v0/app/account/authenticators/totp'
 const CODES = '/v0/app/account/authenticators/recovery-codes'
+const AUTHENTICATORS = '/v0/app/account/authenticators'
+// The backend's gate adds its header to allauth's 401, and the fetch underneath follows it.
+const STALE = () =>
+  json(
+    401,
+    { status: 401, data: { flows: [{ id: 'reauthenticate' }] }, meta: { is_authenticated: true } },
+    { 'X-Reauthentication-Required': '1' }
+  )
 
 const secret = fc.stringMatching(/^[A-Z2-7]{16,32}$/)
 const totpUrl = (key: string) => `otpauth://totp/Example:jane?secret=${key}`
@@ -169,9 +181,7 @@ describe('the two-factor setup screen', () => {
                 if (path !== TOTP) return json(500, {})
                 if (method === 'GET') return notSetUp(key)
                 if (outcome === 'accepted') return ok({ type: 'totp' })
-                if (outcome === 'reauthenticate') {
-                  return json(401, { status: 401, data: { flows: [{ id: 'reauthenticate' }] }, meta: {} })
-                }
+                if (outcome === 'reauthenticate') return STALE()
                 return refusal(outcome, details)
               })
               const view = await render(<ProfileTwoFactor />)
@@ -250,6 +260,132 @@ describe('the two-factor setup screen', () => {
     )
   })
 
+  it('turns the app off or remakes the codes as asked, proving first when stale, and says why it could not', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.constantFrom('deactivate', 'regenerate'),
+        fc.constantFrom('done', 'stale', 'refused with words', 'refused', 'unreachable'),
+        fc.option(fc.record({ unused: fc.nat({ max: 10 }), total: fc.integer({ min: 1, max: 10 }) }), {
+          nil: undefined,
+        }),
+        recoveryCodes,
+        secret,
+        async (act_, answer, left, codes, key) => {
+          forgetNavigation()
+          let on = true
+          const calls = serve(({ method, path }) => {
+            if (path === CONFIG) return ok({ mfa: { supported_types: ['totp'] } })
+            if (path === ME) return json(200, { id: 1 })
+            if (path === AUTHENTICATORS) {
+              return left
+                ? ok([
+                    { type: 'totp' },
+                    { type: 'recovery_codes', unused_code_count: left.unused, total_code_count: left.total },
+                  ])
+                : json(500, {})
+            }
+            if (path === TOTP && method === 'GET') return on ? ok({ type: 'totp' }) : notSetUp(key)
+            if (method === 'GET') return json(500, {})
+            if (answer === 'stale') return STALE()
+            if (answer === 'refused with words')
+              return json(400, { status: 400, errors: [{ message: 'Not now.', code: 'x' }] })
+            if (answer === 'refused') return json(400, { status: 400, errors: [] })
+            if (answer === 'unreachable') throw new Error('offline')
+            if (method === 'DELETE') {
+              on = false
+              return ok({})
+            }
+            return ok({ unused_codes: codes })
+          })
+          const view = await render(<ProfileTwoFactor />)
+          await waitFor(() => expect(screen.getByTestId(`profile-two-factor-${act_}`)).toBeTruthy())
+          await waitFor(() =>
+            expect(Boolean(screen.queryByTestId('profile-two-factor-codes-left'))).toBe(Boolean(left))
+          )
+
+          await fireEvent.press(screen.getByTestId(`profile-two-factor-${act_}`))
+
+          const sent = calls.find(({ method }) => method !== 'GET')
+          expect(sent).toMatchObject(
+            act_ === 'deactivate' ? { method: 'DELETE', path: TOTP } : { method: 'POST', path: CODES }
+          )
+          if (answer === 'stale') {
+            // Once: the screen leaves the sending to the fetch underneath.
+            expect(navigation.push.mock.calls).toEqual([['/prove']])
+            expect(screen.queryByTestId('profile-two-factor-change-error')).toBeNull()
+          } else if (answer === 'done' && act_ === 'deactivate') {
+            await waitFor(() => expect(screen.getByTestId('profile-two-factor-secret').props.children).toBe(key))
+          } else if (answer === 'done') {
+            await waitFor(() =>
+              expect(
+                screen.queryByTestId('profile-two-factor-codes')?.props.children ??
+                  Boolean(screen.queryByTestId('profile-two-factor-codes-hidden'))
+              ).toBe(codes.length ? codes.join('\n') : true)
+            )
+          } else {
+            const fallback =
+              act_ === 'deactivate'
+                ? 'Could not remove the authenticator app.'
+                : 'Could not generate new recovery codes.'
+            await waitFor(() =>
+              expect(screen.getByTestId('profile-two-factor-change-error').props.children).toBe(
+                answer === 'refused with words' ? 'Not now.' : fallback
+              )
+            )
+          }
+          await view.unmount()
+        }
+      ),
+      // Every act with every answer, whatever the seed draws.
+      {
+        examples: (['deactivate', 'regenerate'] as const).flatMap((act_) =>
+          (['done', 'stale', 'refused with words', 'refused', 'unreachable'] as const).map(
+            (answer) =>
+              [act_, answer, { unused: 3, total: 10 }, ['aaaa1111'], 'JBSWY3DPEHPK3PXP'] as [
+                typeof act_,
+                typeof answer,
+                { unused: number; total: number },
+                string[],
+                string,
+              ]
+          )
+        ),
+      }
+    )
+  })
+
+  it('counts nothing, and changes nothing, it hears of after the screen has gone', async () => {
+    await fc.assert(
+      fc.asyncProperty(fc.constantFrom('count', 'deactivate', 'regenerate'), async (late) => {
+        forgetNavigation()
+        const answer = held<Response>()
+        const calls = serve(({ method, path }) => {
+          if (path === CONFIG) return ok({ mfa: { supported_types: ['totp'] } })
+          if (path === ME) return json(200, { id: 1 })
+          if (path === AUTHENTICATORS) return late === 'count' ? answer.promise : ok([])
+          if (path === TOTP && method === 'GET') return ok({ type: 'totp' })
+          return method === 'GET' ? json(500, {}) : answer.promise
+        })
+        const view = await render(<ProfileTwoFactor />)
+        // The configuration read mounts the app's part, which then reads its own status: a few turns, not one.
+        for (let turn = 0; turn < 20 && !screen.queryByTestId('profile-two-factor-on'); turn++) await settled()
+        expect(screen.getByTestId('profile-two-factor-on')).toBeTruthy()
+        // The press returns at once: the screen fires its change off without waiting on it.
+        if (late !== 'count') await fireEvent.press(screen.getByTestId(`profile-two-factor-${late}`))
+        await settled()
+        await view.unmount()
+        // The unmount's effect cleanups run on the next turn; only then has the screen gone for good.
+        await settled()
+        answer.release(late === 'deactivate' ? ok({}) : ok(late === 'count' ? [] : { unused_codes: [] }))
+        await settled()
+        // Done, which would read its status afresh were it still there.
+        expect(
+          calls.filter(({ method, path }) => method === 'GET' && (path === TOTP || path === AUTHENTICATORS))
+        ).toHaveLength(2)
+      })
+    )
+  })
+
   it("says it can't be set up when allauth refuses, in allauth's words when it gives any", async () => {
     await fc.assert(
       fc.asyncProperty(
@@ -302,6 +438,34 @@ describe('the two-factor setup screen', () => {
         expect(screen.queryByTestId('profile-two-factor-secret')).toBeNull()
         expect(screen.queryByTestId('profile-two-factor-required')).toBeNull()
       })
+    )
+  })
+
+  it('links to the passkeys screen exactly where allauth offers second factors and the device has passkeys', async () => {
+    await fc.assert(
+      fc.asyncProperty(fc.boolean(), fc.boolean(), async (offered, supported) => {
+        forgetNavigation()
+        passkeysSupported.mockReturnValue(supported)
+        serve(({ path }) => {
+          if (path === CONFIG)
+            return ok({ mfa: { supported_types: offered ? ['totp', 'recovery_codes', 'webauthn'] : [] } })
+          if (path === ME) return json(200, { id: 1 })
+          return json(500, {})
+        })
+        const view = await render(<ProfileTwoFactor />)
+        const linked = offered && supported
+        await waitFor(() => expect(Boolean(screen.queryByTestId('profile-two-factor-passkeys-link'))).toBe(linked))
+        expect(Boolean(screen.queryByTestId('profile-two-factor-web-note'))).toBe(!linked)
+        await view.unmount()
+        passkeysSupported.mockReturnValue(false)
+      }),
+      {
+        examples: [
+          [true, true],
+          [true, false],
+          [false, true],
+        ],
+      }
     )
   })
 })

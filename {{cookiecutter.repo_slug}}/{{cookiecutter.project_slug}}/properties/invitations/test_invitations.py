@@ -23,6 +23,7 @@ from apps.invitations.models import DirectInvitation, PublicInvitation, PublicIn
 from apps.invitations.services import issue_direct_invitation
 from apps.invitations.tokens import mint
 from apps.users.models.group import Group
+from apps.users.models.site_settings import SiteSettings
 from apps.users.models.user import User
 from apps.users.permissions import Permission
 from apps.users.tests.conftest import PASSWORD, Headless, signup_names
@@ -30,6 +31,8 @@ from conftest import give_authentication_records
 
 
 pytestmark = pytest.mark.django_db
+
+SignupPolicy = SiteSettings.SignupPolicy
 
 GRANT, MANAGE, DELETE = (
     str(Permission.USERS_GRANT_RIGHTS),
@@ -171,10 +174,11 @@ def _signup(client, email, handle):
 def test_signing_up_through_an_invitation_lets_in_whom_it_names_with_what_it_carries(
     settings, open_, kind, strict, same_address, demoted, lapsed, switched_off
 ):
-    settings.SIGNUP_OPEN = open_
     # Signups are rate limited per address and client, and every example signs up from the same one.
     cache.clear()
     with transaction.atomic():
+        # Not open, the invitation is the only way in.
+        SiteSettings.objects.create(signup_policy=SignupPolicy.OPEN if open_ else SignupPolicy.INVITATIONS)
         boss = person("boss@example.test", is_superuser=True, is_staff=True)
         token = None
         if kind == "personal":
@@ -313,8 +317,9 @@ def test_an_invitation_is_declined_by_its_holder_or_withdrawn_by_its_issuer_only
 def test_a_provider_signs_up_only_whom_a_carried_invitation_names(settings, held, strict, open_, carried):
     from apps.users.adapters.social_account import SocialAccountAdapter
 
-    settings.SIGNUP_OPEN = open_
     with transaction.atomic():
+        # Not open, the invitation is the only way in.
+        SiteSettings.objects.create(signup_policy=SignupPolicy.OPEN if open_ else SignupPolicy.INVITATIONS)
         boss = person("boss@example.test", is_superuser=True)
         _, token = issue_direct_invitation(email="new@example.test", issued_by=boss, strict_to_email=strict)
         request = RequestFactory().get("/")

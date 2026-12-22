@@ -32,7 +32,7 @@ export function SignupForm() {
         ...nameSchema(t),
         email: z.email(t('auth:validationEmailInvalid')),
         phone: phoneSchema(t),
-        password: z.string().min(8, t('auth:validationPasswordMinLength')),
+        password: z.string().min(12, t('auth:validationPasswordMinLength')),
       }),
     [t]
   )

@@ -3,35 +3,61 @@ import ProfileMenu from '@/app/(authenticated)/profile/index'
 import { PHONE } from '@/lib/phoneOption'
 
 import { forgetNavigation, navigation } from '../../support/navigation'
-import { email, held, json, ok, serve } from '../../support/signedIn/server'
+import { type Drawn, email, held, json, serve } from '../../support/signedIn/server'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import fc from 'fast-check'
 
-// username and language are optional in the session's user; an empty language is no choice either.
-const user = fc.record(
+const LANGUAGES = ['en', 'tr'] as const
+const mockSetLanguage = jest.fn()
+// Two languages, so there is something to choose between whatever this build speaks.
+jest.mock('@/lib/i18n', () => ({
+  ...jest.requireActual('@/lib/i18n'),
+  SUPPORTED_LANGUAGES: ['en', 'tr'],
+  setLanguage: (language: string) => mockSetLanguage(language),
+}))
+
+const name = fc.oneof(fc.constant(''), fc.stringMatching(/^[A-Z][a-z]{1,9}$/))
+const account = fc.record(
   {
+    id: fc.uuid(),
     email,
-    username: fc.oneof(fc.constant(''), fc.stringMatching(/^[a-z][a-z0-9_]{1,11}$/)),
-    language: fc.constantFrom('', 'en', 'tr'),
+    username: fc.oneof(fc.constant(null), fc.constant(''), fc.stringMatching(/^[a-z][a-z0-9_]{1,11}$/)),
+    first_name: name,
+    last_name: name,
+    language: fc.constantFrom('', ...LANGUAGES),
   },
-  { requiredKeys: ['email'] }
+  { requiredKeys: ['id', 'email', 'username', 'language'] }
 )
+const version = fc.stringMatching(/^"[a-z0-9]{1,8}"$/)
+
+/** The account read, and the save's answer: the account as saved, or a refusal by status. */
+function backend(me: Drawn<typeof account>, etag: string, saved: (body: Record<string, unknown>) => Response) {
+  return serve((call) =>
+    call.method === 'PATCH' ? saved(call.body as Record<string, unknown>) : json(200, me, { ETag: etag })
+  )
+}
 
 // The phone page only where accounts have numbers.
 {%- if cookiecutter.social_login == "excluded" %}
-{%- if cookiecutter.billing == "excluded" %}
-const LINKS = ['details', 'emails', ...(PHONE === 'none' ? [] : ['phone']), 'password', 'sessions', 'delete']
-{%- else %}
 const LINKS = [
   'details',
   'emails',
   ...(PHONE === 'none' ? [] : ['phone']),
   'password',
   'sessions',
-  'delete',
-  'membership',
-]
+  'notification-settings',
+  'settings',
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
+  'tokens',
 {%- endif %}
+{%- if cookiecutter.oauth_provider != "excluded" %}
+  'applications',
+{%- endif %}
+  'delete',
+{%- if cookiecutter.billing != "excluded" %}
+  'membership',
+{%- endif %}
+]
 {%- else %}
 const LINKS = [
   'details',
@@ -40,6 +66,14 @@ const LINKS = [
   'password',
   'connections',
   'sessions',
+  'notification-settings',
+  'settings',
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
+  'tokens',
+{%- endif %}
+{%- if cookiecutter.oauth_provider != "excluded" %}
+  'applications',
+{%- endif %}
   'delete',
 {%- if cookiecutter.billing != "excluded" %}
   'membership',
@@ -48,38 +82,122 @@ const LINKS = [
 {%- endif %}
 
 describe('the account details screen', () => {
-  it("shows the account's email, its username only when it has one, and its language or the device's", async () => {
+  beforeEach(() => {
+    process.env.EXPO_PUBLIC_NAME_REQUIREMENT = 'full_with_optional_username'
+  })
+  afterAll(() => {
+    delete process.env.EXPO_PUBLIC_NAME_REQUIREMENT
+  })
+
+  it('saves exactly the names still editable, against the version read, and shows what the server kept', async () => {
     await fc.assert(
-      fc.asyncProperty(user, fc.boolean(), async (account, answered) => {
-        serve(() => (answered ? ok({ user: account }) : json(401, { status: 401, meta: {} })))
+      fc.asyncProperty(account, version, name, name, async (me, etag, first, kept) => {
+        const calls = backend(me, etag, (body) => json(200, { ...me, ...body, last_name: kept }, { ETag: '"next"' }))
         const view = await render(<ProfileDetails />)
-        const shownUser = answered ? account : undefined
-        await waitFor(() => expect(screen.getByTestId('profile-details-email').props.children).toBe(shownUser?.email))
-        expect(screen.queryByTestId('profile-details-username')?.props.children).toBe(shownUser?.username || undefined)
-        expect(screen.getByTestId('profile-details-language').props.children).toBe(
-          shownUser?.language || 'Device default'
+        await waitFor(() => expect(screen.getByTestId('profile-details-email').props.children).toBe(me.email))
+
+        await fireEvent.press(screen.getByTestId('profile-details-edit'))
+        await fireEvent.changeText(screen.getByTestId('first-name-input'), first)
+        await fireEvent.press(screen.getByTestId('profile-details-save'))
+
+        const save = calls.find((call) => call.method === 'PATCH')
+        const names = { first_name: first, last_name: me.last_name ?? '' }
+        expect(save?.body).toEqual(me.username ? names : { ...names, username: '' })
+        expect(save?.headers.get('If-Match')).toBe(etag)
+        await waitFor(() =>
+          expect(screen.getByTestId('profile-details-last-name').props.children).toBe(kept || 'Not set')
         )
+        expect(screen.getByTestId('profile-details-first-name').props.children).toBe(first || 'Not set')
         await view.unmount()
       })
     )
   })
 
-  it('shows nothing it hears after the screen has gone', async () => {
+  it('keeps the names as they were once put away, and says why, whatever refuses the save', async () => {
     await fc.assert(
-      fc.asyncProperty(user, async (account) => {
-        const answer = held<Response>()
-        serve(() => answer.promise)
+      fc.asyncProperty(account, version, fc.constantFrom(400, 403, 412, 428, 500, 503), async (me, etag, status) => {
+        backend(me, etag, () => json(status, {}))
         const view = await render(<ProfileDetails />)
+        await waitFor(() => expect(screen.getByTestId('profile-details-email').props.children).toBe(me.email))
+
+        await fireEvent.press(screen.getByTestId('profile-details-edit'))
+        await fireEvent.changeText(screen.getByTestId('first-name-input'), 'Changed')
+        await fireEvent.press(screen.getByTestId('profile-details-save'))
+
+        await waitFor(() =>
+          expect(screen.getByTestId('profile-details-error').props.children).toBe(
+            status === 412
+              ? 'Your details were changed somewhere else. Here they are now - change them again from here.'
+              : 'Could not save your details.'
+          )
+        )
+        await fireEvent.press(screen.getByTestId('profile-details-cancel'))
+        expect(screen.getByTestId('profile-details-first-name').props.children).toBe(me.first_name || 'Not set')
         await view.unmount()
-        answer.release(ok({ user: account }))
+      })
+    )
+  })
+
+  it('saves a language chosen whatever the version, and speaks it only once saved', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        account,
+        version,
+        fc.constantFrom(...LANGUAGES),
+        fc.boolean(),
+        async (me, etag, choice, kept) => {
+          mockSetLanguage.mockClear()
+          const calls = backend(me, etag, (body) => (kept ? json(200, { ...me, ...body }) : json(503, {})))
+          const view = await render(<ProfileDetails />)
+          await waitFor(() => expect(screen.getByTestId(`language-${choice}`)).toBeTruthy())
+
+          await fireEvent.press(screen.getByTestId(`language-${choice}`))
+
+          const save = calls.find((call) => call.method === 'PATCH')
+          expect(save?.body).toEqual({ language: choice })
+          expect(save?.headers.get('If-Match')).toBe('*')
+          expect(mockSetLanguage.mock.calls).toEqual(kept ? [[choice]] : [])
+          await view.unmount()
+        }
+      )
+    )
+  })
+
+  it('shows nothing it hears after the screen has gone, whether the read or a save', async () => {
+    await fc.assert(
+      fc.asyncProperty(account, fc.constantFrom('read', 'save'), async (me, late) => {
+        mockSetLanguage.mockClear()
+        const answer = held<Response>()
+        const calls = serve((call) =>
+          late === 'save' && call.method === 'GET' ? json(200, me, { ETag: '"v1"' }) : answer.promise
+        )
+        const view = await render(<ProfileDetails />)
+        if (late === 'save') {
+          await waitFor(() => expect(screen.getByTestId('language-tr')).toBeTruthy())
+          // Not awaited: the save stays out until the screen has gone.
+          fireEvent.press(screen.getByTestId('language-tr'))
+          await waitFor(() => expect(calls.some((call) => call.method === 'PATCH')).toBe(true))
+        }
+        await view.unmount()
+        answer.release(json(200, { ...me, language: 'tr' }))
         await new Promise((settle) => setTimeout(settle, 0))
         expect(screen.queryByTestId('profile-details-email')).toBeNull()
+        expect(mockSetLanguage).not.toHaveBeenCalled()
       })
     )
   })
 })
 
 describe('the profile menu', () => {
+  // Every switchable page on, whatever the build's defaults, so each is among the links.
+  beforeAll(() => {
+    process.env.EXPO_PUBLIC_PERSONAL_ACCESS_TOKENS_ENABLED = 'true'
+    process.env.EXPO_PUBLIC_OAUTH_PROVIDER_MODE = 'auto'
+  })
+  afterAll(() => {
+    delete process.env.EXPO_PUBLIC_PERSONAL_ACCESS_TOKENS_ENABLED
+    delete process.env.EXPO_PUBLIC_OAUTH_PROVIDER_MODE
+  })
 {%- if cookiecutter.billing != "excluded" %}
   // Billing on, whatever the build's default, so membership is among the links.
   beforeAll(() => {

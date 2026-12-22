@@ -15,7 +15,7 @@ from django.db import transaction
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
 from django.utils import timezone
 {%- endif %}
-from hypothesis import given
+from hypothesis import example, given
 from hypothesis import strategies as st
 from isik.django.apps.features.operations import set_setting
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
@@ -202,6 +202,8 @@ def test_an_issuer_left_unnamed_is_refused_wherever_it_is_listed(named, unnamed)
     requested=st.lists(st.sampled_from([*SHIPPED, "nope", "base", " ", ""]).map(lambda s: f" {s} "), max_size=5)
     | st.sampled_from(SHIPPED).map(lambda provider: [f" {provider} ", provider])
 )
+# An unknown one every run, which the draw above can miss.
+@example(requested=[" nope "])
 def test_a_provider_list_is_kept_in_order_unless_it_names_one_unknown_or_twice(requested):
     ids = [each.strip() for each in requested if each.strip()]
     unknown = {each for each in ids if each.partition(":")[0] not in {entry.partition(":")[0] for entry in SHIPPED}}

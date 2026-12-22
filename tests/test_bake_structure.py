@@ -699,7 +699,7 @@ def test_a_project_generated_without_personal_access_tokens_has_none_of_their_co
 
 
 def test_a_project_generated_without_invitations_has_none_of_their_code(cookies):
-    """Signup goes back to answering ACCOUNTS__SIGNUP_OPEN alone."""
+    """Signup goes back to answering the site settings' policy alone, with no invitation to carry."""
     result = cookies.bake(extra_context={**load_context("default"), "invitations": "excluded"})
     assert result.exit_code == 0
     root, slug = result.project_path, result.context["project_slug"]
@@ -718,10 +718,14 @@ def test_a_project_generated_without_invitations_has_none_of_their_code(cookies)
     assert "INVITATIONS" not in (web / "src" / "config" / "public.ts").read_text()
     schema = root / f"{slug}-frontend" / "packages" / "api" / "src" / "schema.ts"
     assert "/v0/invitations/" not in schema.read_text()
+    # The sign-up policy keeps its "invitations" choice, which the API refuses here.
+    policy = ("site_settings", "SiteSettingsForm")
     leftovers = [
         path.relative_to(root)
         for path in [*(root / slug).rglob("*.py"), *(web / "src").rglob("*.ts*")]
-        if "migrations" not in path.parts and "invitations" in path.read_text()
+        if "migrations" not in path.parts
+        and not any(name in path.name for name in policy)
+        and "invitations" in path.read_text()
     ]
     assert leftovers == []
 

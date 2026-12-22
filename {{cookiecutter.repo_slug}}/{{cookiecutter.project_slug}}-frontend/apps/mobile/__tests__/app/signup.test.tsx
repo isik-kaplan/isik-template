@@ -24,6 +24,12 @@ const mockSignup = jest.fn()
 jest.mock('@/lib/session', () => ({ getAuthApi: () => ({ signup: (...args: unknown[]) => mockSignup(...args) }) }))
 let mockSignupOpen = true
 jest.mock('@/lib/useSignupOpen', () => ({ useSignupOpen: () => mockSignupOpen }))
+{%- if cookiecutter.invitations != "excluded" %}
+jest.mock('@/components/InvitedAsNotice', () => {
+  const { Text } = jest.requireActual('react-native')
+  return { InvitedAsNotice: () => <Text testID="invited-as-notice">invited</Text> }
+})
+{%- endif %}
 
 const mockReplace = jest.fn()
 const mockPush = jest.fn()
@@ -62,6 +68,15 @@ describe('Signup', () => {
     mockRequirement = 'username_with_optional_full'
     mockPhone = 'none'
   })
+
+{%- if cookiecutter.invitations != "excluded" %}
+
+  it('names the address an accepted invitation must sign up with, above the form', async () => {
+    await render(<Signup />)
+
+    expect(screen.getByTestId('invited-as-notice')).toBeTruthy()
+  })
+{%- endif %}
 
   it('says signups are closed instead of offering the form, and leads back to login', async () => {
     mockSignupOpen = false

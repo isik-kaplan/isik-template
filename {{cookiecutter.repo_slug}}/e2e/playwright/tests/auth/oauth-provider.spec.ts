@@ -85,7 +85,7 @@ test('an application is approved, signs somebody in, acts for them, and is shut 
   await expect(visitor).toHaveURL(/\/auth\/login\?next=/)
   await visitor.getByLabel(LOGIN_LABEL).fill(username)
   await visitor.getByLabel('Password', { exact: true }).fill(PASSWORD)
-  await visitor.getByRole('button', { name: 'Log in' }).click()
+  await visitor.getByRole('button', { name: 'Log in', exact: true }).click()
 
   await expect(visitor).toHaveURL(/\/auth\/oauth\/authorize\?/)
   await expect(visitor.getByText(`Sign in to ${name}`)).toBeVisible()

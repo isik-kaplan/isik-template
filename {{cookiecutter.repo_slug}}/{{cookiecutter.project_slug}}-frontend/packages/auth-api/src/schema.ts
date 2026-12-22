@@ -255,6 +255,9 @@ export interface paths {
   '/v0/app/config': {
     get: { responses: { 200: { content: { 'application/json': ConfigOk } } } }
   }
+  '/v0/app/account/authenticators': {
+    get: { responses: { 200: { content: { 'application/json': { status: number; data: Authenticator[] } } } } }
+  }
   '/v0/app/account/authenticators/totp': {
     get: {
       responses: {
@@ -271,12 +274,111 @@ export interface paths {
         401: { content: { 'application/json': AppSessionErr } }
       }
     }
+    delete: {
+      responses: {
+        200: { content: { 'application/json': { status: number } } }
+        401: { content: { 'application/json': AppSessionErr } }
+      }
+    }
   }
   '/v0/app/account/authenticators/recovery-codes': {
     get: {
       responses: {
         200: { content: { 'application/json': { status: number; data: RecoveryCodes } } }
         404: { content: { 'application/json': { status: number } } }
+      }
+    }
+    post: {
+      responses: {
+        200: { content: { 'application/json': { status: number; data: RecoveryCodes } } }
+        400: { content: { 'application/json': ValidationErr } }
+        401: { content: { 'application/json': AppSessionErr } }
+      }
+    }
+  }
+  // Passkeys, as the browser's: the app hands their options to the platform's passkey sheet.
+  '/v0/app/account/authenticators/webauthn': {
+    get: {
+      // Present at all, allauth makes the passkey discoverable and verifying, so it can sign in on its own.
+      parameters: { query?: { passwordless?: string } }
+      responses: {
+        200: { content: { 'application/json': { status: number; data: { creation_options: WebAuthnCreationOptions } } } }
+        401: { content: { 'application/json': AppSessionErr } }
+        409: { content: { 'application/json': ValidationErr } }
+      }
+    }
+    post: {
+      requestBody: { content: { 'application/json': { name?: string; credential: Record<string, unknown> } } }
+      responses: {
+        200: {
+          content: {
+            'application/json': { status: number; data: Authenticator; meta: { recovery_codes_generated: boolean } }
+          }
+        }
+        400: { content: { 'application/json': ValidationErr } }
+        401: { content: { 'application/json': AppSessionErr } }
+      }
+    }
+    delete: {
+      requestBody: { content: { 'application/json': { authenticators: number[] } } }
+      responses: {
+        200: { content: { 'application/json': { status: number } } }
+        400: { content: { 'application/json': ValidationErr } }
+        401: { content: { 'application/json': AppSessionErr } }
+      }
+    }
+  }
+  // Signing in with a passkey alone, which stands for both factors: on only where MFA_PASSKEY_LOGIN_ENABLED is.
+  '/v0/app/auth/webauthn/login': {
+    get: {
+      responses: {
+        200: { content: { 'application/json': { status: number; data: { request_options: WebAuthnRequestOptions } } } }
+      }
+    }
+    post: {
+      requestBody: { content: { 'application/json': { credential: Record<string, unknown> } } }
+      responses: {
+        200: { content: { 'application/json': AppSessionOk } }
+        400: { content: { 'application/json': ValidationErr } }
+        401: { content: { 'application/json': AppSessionErr } }
+      }
+    }
+  }
+  '/v0/app/auth/webauthn/authenticate': {
+    get: {
+      responses: {
+        200: { content: { 'application/json': { status: number; data: { request_options: WebAuthnRequestOptions } } } }
+      }
+    }
+    post: {
+      requestBody: { content: { 'application/json': { credential: Record<string, unknown> } } }
+      responses: {
+        200: { content: { 'application/json': AppSessionOk } }
+        400: { content: { 'application/json': ValidationErr } }
+        401: { content: { 'application/json': AppSessionErr } }
+      }
+    }
+  }
+  '/v0/app/auth/webauthn/reauthenticate': {
+    get: {
+      responses: {
+        200: { content: { 'application/json': { status: number; data: { request_options: WebAuthnRequestOptions } } } }
+      }
+    }
+    post: {
+      requestBody: { content: { 'application/json': { credential: Record<string, unknown> } } }
+      responses: {
+        200: { content: { 'application/json': AppSessionOk } }
+        400: { content: { 'application/json': ValidationErr } }
+      }
+    }
+  }
+  '/v0/app/auth/2fa/reauthenticate': {
+    post: {
+      requestBody: { content: { 'application/json': { code: string } } }
+      responses: {
+        200: { content: { 'application/json': AppSessionOk } }
+        400: { content: { 'application/json': ValidationErr } }
       }
     }
   }
@@ -326,6 +428,8 @@ export interface paths {
   }
   '/v0/browser/account/authenticators/webauthn': {
     get: {
+      // Present at all, allauth makes the passkey discoverable and verifying, so it can sign in on its own.
+      parameters: { query?: { passwordless?: string } }
       responses: {
         200: { content: { 'application/json': { status: number; data: { creation_options: WebAuthnCreationOptions } } } }
         401: { content: { 'application/json': SessionErr } }
@@ -357,6 +461,22 @@ export interface paths {
   '/v0/browser/auth/2fa/authenticate': {
     post: {
       requestBody: { content: { 'application/json': { code: string } } }
+      responses: {
+        200: { content: { 'application/json': SessionOk } }
+        400: { content: { 'application/json': ValidationErr } }
+        401: { content: { 'application/json': SessionErr } }
+      }
+    }
+  }
+  // Signing in with a passkey alone, which stands for both factors: on only where MFA_PASSKEY_LOGIN_ENABLED is.
+  '/v0/browser/auth/webauthn/login': {
+    get: {
+      responses: {
+        200: { content: { 'application/json': { status: number; data: { request_options: WebAuthnRequestOptions } } } }
+      }
+    }
+    post: {
+      requestBody: { content: { 'application/json': { credential: Record<string, unknown> } } }
       responses: {
         200: { content: { 'application/json': SessionOk } }
         400: { content: { 'application/json': ValidationErr } }
@@ -576,7 +696,7 @@ export interface paths {
     post: {
       requestBody: {
         content: {
-          'application/json': { provider: string; process: 'login'; token: Record<string, unknown> }
+          'application/json': { provider: string; process: 'login' | 'connect'; token: Record<string, unknown> }
         }
       }
       responses: {

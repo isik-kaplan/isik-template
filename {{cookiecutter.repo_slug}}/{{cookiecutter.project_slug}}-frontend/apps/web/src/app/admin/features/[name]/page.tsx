@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { AdminPage } from '@/components/app-admin/AdminPage'
+import { FeatureChangesForm } from '@/components/app-admin/FeatureChangesForm'
 import { GrantFeatureDialog } from '@/components/app-admin/GrantFeatureDialog'
 import { ResourceFilters } from '@/components/app/Filters/ResourceFilters'
 import { type Asked, filtersFor } from '@/components/app/Filters/filterSpec'
@@ -31,7 +32,11 @@ export default async function FeaturePage({
 }) {
   const name = decodeURIComponent((await params).name)
   const api = await serverApi()
-  const [{ data: me }, { data: declared }] = await Promise.all([api.me(), api.declaredFeatures()])
+  const [{ data: me }, { data: declared }, { data: changes }] = await Promise.all([
+    api.me(),
+    api.declaredFeatures(),
+    api.featureChanges(name),
+  ])
   const feature = declared?.find((each) => each.name === name)
   if (!me || !feature || !maySeeFeatures(me)) notFound()
   const { t, i18n } = await sUseTranslation(['auth'])
@@ -60,6 +65,12 @@ export default async function FeaturePage({
       back={back}
       actions={mayGrantFeatures(me) && <GrantFeatureDialog declared={[feature]} />}
     >
+      {changes && (
+        <TablePanel title={t('auth:featureChangesTitle')}>
+          {/* Keyed by what was read, so a save's fresh rows replace what the form holds. */}
+          <FeatureChangesForm key={JSON.stringify(changes)} changes={changes} mayChange={mayGrantFeatures(me)} />
+        </TablePanel>
+      )}
       <ResourceFilters specs={specs} />
       <TablePanel title={t('auth:featureHoldersTitle', { count: feature.holders })}>
         <ListTable

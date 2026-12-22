@@ -292,6 +292,22 @@ describe('every route', () => {
     }
   )
 
+  // The login page is drawn rarely enough that a run can miss a side of the passkey switch.
+  it.each([true, false])(
+    'shows a stranger the login page with passkeys signing in on their own or not: %s',
+    async (passkeys) => {
+      const [drawn] = fc.sample(given, { numRuns: 1, seed: 1 })
+      const login = routes.filter((route) => route.route === 'auth/login')
+      expect(login).toHaveLength(1)
+      const stranger = { ...drawn, visitor: 'anonymous' as const, answering: 'everything' as const }
+
+      const visited = await visit(login[0], { ...stranger, w: { ...drawn.w, passkeys } })
+
+      expect(visited.stopped).toBe(false)
+      expect(visited.markup.length).toBeGreaterThan(0)
+    }
+  )
+
 {%- if cookiecutter.social_login == "excluded" %}
 
   // A stranger at the signup page is drawn rarely enough that a run can miss a side of the switch.

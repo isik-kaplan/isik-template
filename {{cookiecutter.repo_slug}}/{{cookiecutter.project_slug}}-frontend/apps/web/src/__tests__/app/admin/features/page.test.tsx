@@ -13,16 +13,25 @@ vi.mock('@/components/app-admin/AdminPage', async () => ({ AdminPage: (await imp
 vi.mock('@/components/app-admin/GrantFeatureDialog', () => ({
   GrantFeatureDialog: ({ declared }: { declared: unknown[] }) => <button>Grant one of {declared.length}</button>,
 }))
+vi.mock('@/components/app-admin/FeatureChangesForm', () => ({
+  FeatureChangesForm: ({ changes, mayChange }: { changes: { feature: string | null }; mayChange: boolean }) => (
+    <p data-testid="changes">
+      changes of {changes.feature ?? 'nothing'}, {mayChange ? 'to change' : 'to read'}
+    </p>
+  ),
+}))
 const me = vi.fn()
+const featureChanges = vi.fn()
 const declaredFeatures = vi.fn()
 const featureGrants = vi.fn()
-vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ me, declaredFeatures, featureGrants }) }))
+vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ me, declaredFeatures, featureGrants, featureChanges }) }))
 
 const STAFF = { data: { is_staff: true, is_superuser: false, permissions: [] } }
 
 describe('FeaturesPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    featureChanges.mockResolvedValue({ data: { feature: null, effects: [{ key: 'k' }] } })
     me.mockResolvedValue(STAFF)
     declaredFeatures.mockResolvedValue({
       data: [
@@ -114,6 +123,28 @@ describe('FeaturesPage', () => {
 
     expect(screen.getByText('This project declares no features.')).toBeTruthy()
     expect(screen.getByText('Nothing has been granted yet.')).toBeTruthy()
+  })
+
+  it('shows what holding nothing gives where there are effects, for whoever may grant to change', async () => {
+    render(await FeaturesPage())
+    expect(featureChanges).toHaveBeenCalledWith()
+    expect(
+      within(screen.getByRole('region', { name: 'What holding nothing gives' })).getByTestId('changes').textContent
+    ).toBe('changes of nothing, to read')
+
+    me.mockResolvedValue({ data: { is_staff: true, is_superuser: false, permissions: ['features:grant:feature'] } })
+    document.body.innerHTML = ''
+    render(await FeaturesPage())
+    expect(screen.getByTestId('changes').textContent).toBe('changes of nothing, to change')
+  })
+
+  it.each([
+    ['no effect is declared', { data: { feature: null, effects: [] } }],
+    ['the baseline could not be read', { data: undefined }],
+  ])('leaves the baseline out when %s', async (_, answer) => {
+    featureChanges.mockResolvedValue(answer)
+    render(await FeaturesPage())
+    expect(screen.queryByTestId('changes')).toBeNull()
   })
 
   it('offers a grant, of any declared feature to anybody, only to whoever may grant', async () => {

@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 
 import { setLanguage } from './i18n'
+{%- if cookiecutter.invitations != "excluded" %}
+import { dropInvitation } from './invitation'
+{%- endif %}
 import { getAuthApi, holdsSession } from './session'
 import { useIsMounted } from '@isikk/core/hooks'
 
@@ -18,6 +21,9 @@ export function useAuthenticated(): boolean | null {
         if (!isMounted()) return
         setAuthenticated(answer)
         if (data?.data?.user.language) setLanguage(data.data.user.language)
+{%- if cookiecutter.invitations != "excluded" %}
+        if (data?.meta.is_authenticated) await dropInvitation()
+{%- endif %}
       })
   }, [isMounted])
 

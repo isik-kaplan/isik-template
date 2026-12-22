@@ -20,6 +20,7 @@ from apps.notifications.push import push_credentials
 from apps.oauth_provider import device_codes
 from apps.oauth_provider.mode import oauth_provider_mode
 {%- endif %}
+from apps.users.app_links import android_origins
 from apps.users.deletion import deletion_backend
 from apps.users.names import NameRequirement
 {%- if cookiecutter.phone != "excluded" %}
@@ -246,7 +247,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
-    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 8}},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 12}},
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
@@ -262,7 +263,6 @@ AUTHENTICATION_BACKENDS = [
 
 # What a signup asks somebody to be called.
 NAME_REQUIREMENT = NameRequirement.named(config.ACCOUNTS.NAME_REQUIREMENT)
-SIGNUP_OPEN = config.ACCOUNTS.SIGNUP_OPEN
 {%- if cookiecutter.phone == "excluded" %}
 PHONE_ENABLED = False
 # What accounts do with numbers: none here, as generated.
@@ -327,10 +327,11 @@ MFA_REQUIRED = config.MFA.REQUIRED
 MFA_REQUIRED_FROM = config.MFA.REQUIRED_FROM
 MFA_PAUSE_TOKENS = config.MFA.PAUSE_TOKENS
 MFA_ADAPTER = "apps.users.adapters.mfa.MFAAdapter"
+MFA_WEBAUTHN_ANDROID_ORIGINS = android_origins(config.APP_LINKS.ANDROID_CERT_SHA256)
 # Otherwise the authenticator app shows the Site row's name, "example.com".
 MFA_TOTP_ISSUER = PROJECT_NAME
-# A passkey is a second factor here, never a replacement for the password.
-MFA_PASSKEY_LOGIN_ENABLED = False
+# A passkey signs in on its own, standing for both factors. Not where only a provider may sign anybody in.
+MFA_PASSKEY_LOGIN_ENABLED = MFA_ENABLED{% if cookiecutter.social_login != "excluded" %} and not SOCIAL_LOGIN_ONLY{% endif %}
 MFA_RECOVERY_CODES_SHOW_ONCE = True
 
 HEADLESS_ONLY = True

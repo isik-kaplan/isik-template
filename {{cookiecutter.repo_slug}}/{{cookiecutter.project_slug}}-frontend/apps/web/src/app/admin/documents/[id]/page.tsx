@@ -64,7 +64,8 @@ export default async function DocumentVersionPage({ params }: { params: Promise<
     >
       {/* Keyed on every version shown, so a refresh after a save opens on what was saved. */}
       <LegalVersionEditor
-        key={[etagOf(response.response), ...texts.map(({ etag }) => etag)].join()}
+        // The version alone: a save of their own must not remount it over what they typed since.
+        key={version.id}
         version={version}
         etag={etagOf(response.response)}
         texts={texts}

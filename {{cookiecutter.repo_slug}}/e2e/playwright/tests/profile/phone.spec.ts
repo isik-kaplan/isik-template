@@ -22,7 +22,7 @@ test('the number a signup verified signs in with the password', async ({ page })
 
   await page.getByLabel(LOGIN_LABEL).fill(number)
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD)
-  await page.getByRole('button', { name: 'Log in' }).click()
+  await page.getByRole('button', { name: 'Log in', exact: true }).click()
 
   await expect(page).toHaveURL('/')
   await expect(page.getByText(`Signed in as ${username}.`)).toBeVisible()

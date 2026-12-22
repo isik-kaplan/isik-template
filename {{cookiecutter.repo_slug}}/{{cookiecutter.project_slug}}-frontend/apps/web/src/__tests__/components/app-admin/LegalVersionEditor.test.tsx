@@ -25,8 +25,10 @@ function fakeEditor(label: string) {
     },
     run: () => true,
   }
-  return { chain: () => chain }
+  return { chain: () => chain, commands: { setContent: (doc: unknown) => (reloaded[label] = doc) } }
 }
+// What each stand-in editor was reloaded with after somebody else's change, by its label.
+const reloaded: Record<string, unknown> = {}
 // The editor itself is RichTextEditor's to test: here, a stand-in that changes the document and uploads on a click.
 let uploaded: { id: string; url: string } | null | undefined
 let picked: unknown
@@ -102,8 +104,18 @@ function answering(body: object = {}, status = 200) {
   return fetchMock
 }
 
-async function sent(fetchMock: ReturnType<typeof vi.fn>) {
-  const request = fetchMock.mock.calls[0][0] as Request
+// Each answer in turn, with the etag the server gives what it saved.
+function answeringInTurn(...answers: { body?: object; status?: number; etag?: string }[]) {
+  const fetchMock = vi.fn(async () => {
+    const { body = {}, status = 200, etag } = answers.shift()!
+    return new Response(JSON.stringify(body), { status, headers: etag ? { ETag: etag } : {} })
+  })
+  globalThis.fetch = fetchMock
+  return fetchMock
+}
+
+async function sent(fetchMock: ReturnType<typeof vi.fn>, call = 0) {
+  const request = fetchMock.mock.calls[call][0] as Request
   return {
     method: request.method,
     path: new URL(request.url).pathname,
@@ -162,6 +174,77 @@ describe('LegalVersionEditor', () => {
     expect(refresh).toHaveBeenCalled()
   })
 
+  it('keeps what was typed after a save of their own, and saves it again against the new version of the text', async () => {
+    const fetchMock = answering()
+    const view = editor()
+    await userEvent.click(screen.getByRole('button', { name: 'change Text in en' }))
+    await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
+
+    // The refresh that save asked for lands with the text as saved, under a new etag, while they go on writing.
+    const saved = {
+      ...EN,
+      body: { format: 'tiptap', doc: { type: 'doc', content: [{ type: 'paragraph' }, { type: 'paragraph' }] } },
+    }
+    const texts = [{ text: saved, etag: '"t1-2"' }] as unknown as Props['texts']
+    view.rerender(
+      <LegalVersionEditor version={VERSION} etag='"v1-1"' texts={texts} languages={['en', 'tr']} mayManage />
+    )
+    expect(screen.getByTestId('Text in en').textContent).toBe(JSON.stringify({ type: 'doc', content: [] }))
+
+    fetchMock.mockClear()
+    await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
+    expect(await sent(fetchMock)).toMatchObject({ method: 'PATCH', ifMatch: '"t1-2"' })
+  })
+
+  it("opens somebody else's change in place of what was open, once a save found the text changed", async () => {
+    const fetchMock = answeringInTurn(
+      { body: EN, etag: '"t1-2"' },
+      { body: VERSION, etag: '"v1-mine"' },
+      { body: { detail: 'Changed.' }, status: 412 },
+      {},
+      {}
+    )
+    const view = editor()
+    await userEvent.click(screen.getByRole('button', { name: 'ready Text in en' }))
+    await userEvent.click(screen.getByRole('button', { name: 'change Text in en' }))
+    await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
+    await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[1])
+    await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
+    expect(refresh).toHaveBeenCalled()
+
+    const theirs = { type: 'doc', content: [{ type: 'heading' }] }
+    const version = { ...VERSION, note: null } as unknown as Props['version']
+    const texts = [
+      { text: { ...EN, body: { format: 'tiptap', doc: theirs } }, etag: '"t1-3"' },
+    ] as unknown as Props['texts']
+    view.rerender(
+      <LegalVersionEditor version={version} etag='"v1-2"' texts={texts} languages={['en', 'tr']} mayManage />
+    )
+    expect(screen.getByTestId('Text in en').textContent).toBe(JSON.stringify(theirs))
+    expect(reloaded['Text in en']).toEqual(theirs)
+    // Each language from its own text: Turkish has none, so it opens empty.
+    expect(screen.getByTestId('Text in tr').textContent).toBe(
+      JSON.stringify({ type: 'doc', content: [{ type: 'paragraph' }] })
+    )
+    // Their version cleared the note, so it shows empty rather than what was open.
+    expect(screen.getByLabelText('What changed')).toHaveProperty('value', '')
+
+    // From here on, saves go on from theirs, not from what this page saved before.
+    await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
+    await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[1])
+    expect((await sent(fetchMock, 3)).ifMatch).toBe('"t1-3"')
+    expect((await sent(fetchMock, 4)).ifMatch).toBe('"v1-2"')
+
+    // The refresh those saves asked for is this page's own: it replaces nothing that is open.
+    const later = [
+      { text: { ...EN, body: { format: 'tiptap', doc: { type: 'doc', content: [] } } }, etag: '"t1-4"' },
+    ] as unknown as Props['texts']
+    view.rerender(
+      <LegalVersionEditor version={version} etag='"v1-3"' texts={later} languages={['en', 'tr']} mayManage />
+    )
+    expect(screen.getByTestId('Text in en').textContent).toBe(JSON.stringify(theirs))
+  })
+
   it('starts the text of a language the version has none in', async () => {
     const fetchMock = answering({}, 201)
     editor()
@@ -177,6 +260,42 @@ describe('LegalVersionEditor', () => {
       body: { format: 'tiptap', doc: { type: 'doc', content: [{ type: 'paragraph' }] } },
     })
     expect(refresh).toHaveBeenCalled()
+  })
+
+  it('saves a new text again against what it made, before the page has caught up with either save', async () => {
+    const fetchMock = answeringInTurn(
+      { body: { ...EN, id: 't2', language: 'tr' }, status: 201, etag: '"t2-1"' },
+      { body: { ...EN, id: 't2', language: 'tr' }, etag: '"t2-2"' },
+      {}
+    )
+    editor()
+    await userEvent.click(screen.getByRole('tab', { name: 'Türkçe' }))
+
+    for (let save = 0; save < 3; save++) await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
+
+    expect(await sent(fetchMock, 0)).toMatchObject({ method: 'POST', path: '/v0/document-texts/' })
+    expect(await sent(fetchMock, 1)).toMatchObject({
+      method: 'PATCH',
+      path: '/v0/document-texts/t2/',
+      ifMatch: '"t2-1"',
+    })
+    expect(await sent(fetchMock, 2)).toMatchObject({
+      method: 'PATCH',
+      path: '/v0/document-texts/t2/',
+      ifMatch: '"t2-2"',
+    })
+  })
+
+  it("saves the version again against its own last save's etag, and publishes against it too", async () => {
+    const fetchMock = answeringInTurn({ body: VERSION, etag: '"v1-2"' }, { body: VERSION, etag: '"v1-3"' }, {})
+    editor()
+
+    await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[1])
+    await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[1])
+    await userEvent.click(screen.getByRole('button', { name: 'Publish' }))
+
+    expect((await sent(fetchMock, 1)).ifMatch).toBe('"v1-2"')
+    expect((await sent(fetchMock, 2)).ifMatch).toBe('"v1-3"')
   })
 
   it('reads pasted Markdown into a text, once there is some', async () => {

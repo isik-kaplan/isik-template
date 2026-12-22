@@ -3,6 +3,10 @@ import { useState } from 'react'
 
 import { Button, ErrorText, Heading, {% if cookiecutter.legal_documents != "excluded" %}LegalConsentNotice, {% endif %}NameFields, Screen, Text, TextField } from '@/components'
 
+{%- if cookiecutter.invitations != "excluded" %}
+import { InvitedAsNotice } from '@/components/InvitedAsNotice'
+{%- endif %}
+
 import { useTranslation } from '@/lib/i18n'
 import { type NameField, offeredNames, offeredValues } from '@/lib/names'
 import { phoneOf } from '@/lib/phone'
@@ -87,6 +91,9 @@ export default function Signup() {
   return (
     <Screen testID="signup-form">
       <Heading testID="signup-heading">{t('signupHeading')}</Heading>
+{%- if cookiecutter.invitations != "excluded" %}
+      <InvitedAsNotice />
+{%- endif %}
       <>
         <NameFields
           shown={offeredNames()}
@@ -151,6 +158,9 @@ import {
 } from '@/components'
 {% else -%}
 import { Button, ErrorText, Heading, NameFields, Screen, SocialLoginButtons, Text, TextField } from '@/components'
+{% endif -%}
+{% if cookiecutter.invitations != "excluded" -%}
+import { InvitedAsNotice } from '@/components/InvitedAsNotice'
 {% endif %}
 import { useTranslation } from '@/lib/i18n'
 import { type NameField, offeredNames, offeredValues } from '@/lib/names'
@@ -237,6 +247,9 @@ export default function Signup() {
   return (
     <Screen testID="signup-form">
       <Heading testID="signup-heading">{t('signupHeading')}</Heading>
+{%- if cookiecutter.invitations != "excluded" %}
+      <InvitedAsNotice />
+{%- endif %}
       {passwordsSignIn() && (
         <>
           <NameFields

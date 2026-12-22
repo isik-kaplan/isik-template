@@ -15,6 +15,8 @@ class UsersConfig(AppConfig):
         import_module("apps.users.schema")
 {%- endif %}
         import_module("apps.users.headless_spec")
+        # Lets the mobile app's Android passkeys in: they carry its signing certificate as their origin.
+        import_module("apps.users.passkeys").install()
         # Registers the system check on MFA__REQUIRED and MFA__REQUIRED_FROM.
         import_module("apps.users.second_factor_requirement")
 {%- if cookiecutter.impersonation != "excluded" %}

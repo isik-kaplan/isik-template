@@ -184,6 +184,7 @@ function apiBody(path: string, w: World, visitor: Visitor, holding: boolean): un
       /^\/v0\/users\/me\/deletion\/$/,
       () => (holding ? { deletion_mode: 'erase', after_days: 14, self_deletion: true } : undefined),
     ],
+    [/^\/v0\/users\/me\/support-sessions\/$/, () => list([])],
     [/^\/v0\/users\/me\/$/, () => me],
     [
       /^\/v0\/users\/permissions\/$/,

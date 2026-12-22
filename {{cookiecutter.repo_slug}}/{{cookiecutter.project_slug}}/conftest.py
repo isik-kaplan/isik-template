@@ -294,17 +294,16 @@ def self_deletion_off(settings):
     settings.ACCOUNT_SELF_DELETION = False
 
 
-def declare_switched_tasks(monkeypatch, settings, *, oauth_provider_mode, signup_open):
+def declare_switched_tasks(monkeypatch, settings, *, oauth_provider_mode):
     """The project's declarations as a deployment with these switches makes them, read afresh."""
     settings.OAUTH_PROVIDER_MODE = oauth_provider_mode
-    settings.SIGNUP_OPEN = signup_open
     monkeypatch.setattr(scheduling, "declared", {})
     declarations.declare_switched_tasks()
 
 
 @pytest.fixture
 def every_switch_on(monkeypatch, settings):
-    declare_switched_tasks(monkeypatch, settings, oauth_provider_mode="approval", signup_open=True)
+    declare_switched_tasks(monkeypatch, settings, oauth_provider_mode="approval")
 
 
 @pytest.fixture(autouse=True)

@@ -72,7 +72,7 @@ export async function login(page: Page, login: string, password: string) {
   await page.getByLabel(LOGIN_LABEL).fill(login)
   // exact: a substring match also catches the "Show password" toggle.
   await page.getByLabel('Password', { exact: true }).fill(password)
-  await page.getByRole('button', { name: 'Log in' }).click()
+  await page.getByRole('button', { name: 'Log in', exact: true }).click()
 }
 
 export async function proveWithPassword(page: Page, password: string) {
@@ -103,7 +103,7 @@ export async function signInToAdmin(browser: Browser): Promise<Page> {
   await expect(page).toHaveURL(`${ADMIN}/auth/login?next=%2F`)
   await page.getByLabel(LOGIN_LABEL).fill(SUPERUSER)
   await page.getByLabel('Password', { exact: true }).fill(SUPERUSER_PASSWORD)
-  await page.getByRole('button', { name: 'Log in' }).click()
+  await page.getByRole('button', { name: 'Log in', exact: true }).click()
   await expect(page).toHaveURL(`${ADMIN}/people`)
   return page
 }

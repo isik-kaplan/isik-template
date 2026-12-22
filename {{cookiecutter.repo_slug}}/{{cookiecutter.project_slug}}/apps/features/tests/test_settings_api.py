@@ -45,10 +45,6 @@ def test_each_setting_says_what_it_is_and_why(client, signed_in):
         True,
     )
 {%- endif %}
-{%- if cookiecutter.webhooks == "users" %}
-    # Only staff set the limit, and without the feature it is its default.
-    assert (settings["max_endpoints"]["origin"], settings["max_endpoints"]["may_change"]) == ("feature_missing", False)
-{%- endif %}
 
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
 

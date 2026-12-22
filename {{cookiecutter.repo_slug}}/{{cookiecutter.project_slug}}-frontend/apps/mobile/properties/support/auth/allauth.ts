@@ -112,7 +112,7 @@ export const email = fc
   .stringMatching(/^[a-z][a-z0-9.]{0,8}[a-z0-9]@[a-z]{2,8}\.[a-z]{2,4}$/)
   .filter((value) => !value.includes('..'))
 
-export const password = fc.stringMatching(/^[A-Za-z0-9!#%]{8,20}$/)
+export const password = fc.stringMatching(/^[A-Za-z0-9!#%]{12,20}$/)
 
 export const handle = fc.stringMatching(/^[a-z][a-z0-9_]{1,11}$/)
 

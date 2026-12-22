@@ -136,6 +136,11 @@ CONFIG = config(
             "ONLY": boolean(missing_default={{ cookiecutter.social_login_only }}),
         },
 {%- endif %}
+        "APP_LINKS": {
+            # The mobile app's Android signing certificates, comma-separated SHA-256 fingerprints: its passkeys are
+            # accepted only from these. The website reads the same value for assetlinks.json.
+            "ANDROID_CERT_SHA256": string(missing_default=""),
+        },
         "MFA": {
             # Off hides two-factor and stops asking for it at sign-in; nobody's factors are deleted. The frontend
             # reads it too.
@@ -156,8 +161,6 @@ CONFIG = config(
             "SELF_DELETION": boolean(missing_default=True),
             # What a signup asks somebody to be called: one of apps/users/names.py's NameRequirement.
             "NAME_REQUIREMENT": string(missing_default={{ cookiecutter.name_requirement|tojson }}),
-            # Whether anybody new may sign up, by password or through a provider. Web and mobile ask allauth.
-            "SIGNUP_OPEN": boolean(missing_default=True),
 {%- if cookiecutter.phone != "excluded" %}
             # Off, accounts are as with no phone at all: nobody is asked for, shown or texted a number.
             "PHONE": {"ENABLED": boolean(missing_default={{ "True" if cookiecutter.phone_enabled == "on" else "False" }})},

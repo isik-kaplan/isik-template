@@ -21,10 +21,18 @@ vi.mock('@/components/app-admin/GrantFeatureDialog', () => ({
     <button type="button">grant {declared.map((each) => each.name).join(',')}</button>
   ),
 }))
+vi.mock('@/components/app-admin/FeatureChangesForm', () => ({
+  FeatureChangesForm: ({ changes, mayChange }: { changes: { feature: string | null }; mayChange: boolean }) => (
+    <p data-testid="changes">
+      changes of {changes.feature ?? 'nothing'}, {mayChange ? 'to change' : 'to read'}
+    </p>
+  ),
+}))
 const me = vi.fn()
+const featureChanges = vi.fn()
 const declaredFeatures = vi.fn()
 const featureGrants = vi.fn()
-vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ me, declaredFeatures, featureGrants }) }))
+vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ me, declaredFeatures, featureGrants, featureChanges }) }))
 
 const GRANTER = { is_staff: false, is_superuser: false, permissions: ['features:grant:feature'] }
 const DECLARED = [
@@ -37,6 +45,7 @@ const page = (name = 'beta.tools', asked: Record<string, string> = {}) =>
 describe('FeaturePage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    featureChanges.mockResolvedValue({ data: { feature: 'beta.tools', effects: [] } })
     me.mockResolvedValue({ data: GRANTER })
     declaredFeatures.mockResolvedValue({ data: DECLARED })
     featureGrants.mockResolvedValue({
@@ -112,6 +121,10 @@ describe('FeaturePage', () => {
     expect(within(grants).getByRole('link', { name: 'bob@x.test' }).getAttribute('href')).toBe('/people/u2')
     expect(screen.getByRole('button', { name: 'grant beta.tools' })).toBeTruthy()
     expect(screen.getByText('pages 2')).toBeTruthy()
+    expect(featureChanges).toHaveBeenCalledWith('beta.tools')
+    expect(
+      within(screen.getByRole('region', { name: 'What this feature changes' })).getByTestId('changes').textContent
+    ).toBe('changes of beta.tools, to change')
   })
 
   it('says nobody holds it yet, or that no grant matches the filter', async () => {
@@ -122,13 +135,17 @@ describe('FeaturePage', () => {
 
     expect(screen.getByRole('region', { name: 'Grants - 1 holder now' })).toBeTruthy()
     expect(screen.getByText('Nothing has been granted yet.')).toBeTruthy()
-    // Staff read it; only a granter grants it.
+    // Staff read it; only a granter grants it, or changes what it gives.
     expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.getByTestId('changes').textContent).toBe('changes of beta.tools, to read')
     expect(screen.queryByTestId('description')).toBeNull()
 
+    featureChanges.mockResolvedValue({ data: undefined })
     render(await page('webhooks', { status: 'revoked' }))
 
     expect(screen.getByText('No grant matches.')).toBeTruthy()
+    // What it changes could not be read: one panel, from the first render, rather than two.
+    expect(screen.getAllByTestId('changes')).toHaveLength(1)
   })
 
   it.each([

@@ -296,6 +296,12 @@ Everything a build reads, inlined when it is built; a store build refuses to sta
 {%- if cookiecutter.legal_documents != "excluded" %}
 | `EXPO_PUBLIC_LEGAL_DOCUMENTS_ENABLED` | `{{ cookiecutter.config_prefix }}__LEGAL_DOCUMENTS__ENABLED` | {{ "true" if cookiecutter.legal_documents != "none" and cookiecutter.legal_documents_enabled == "on" else "false" }} |
 {%- endif %}
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
+| `EXPO_PUBLIC_PERSONAL_ACCESS_TOKENS_ENABLED` | `{{ cookiecutter.config_prefix }}__PERSONAL_ACCESS_TOKENS__ENABLED` | {{ "true" if cookiecutter.personal_access_tokens == "on" else "false" }} |
+{%- endif %}
+{%- if cookiecutter.oauth_provider != "excluded" %}
+| `EXPO_PUBLIC_OAUTH_PROVIDER_MODE` | `{{ cookiecutter.config_prefix }}__OAUTH_PROVIDER__MODE` | {{ cookiecutter.oauth_provider }} |
+{%- endif %}
 {%- if cookiecutter.social_login != "excluded" %}
 | `EXPO_PUBLIC_SOCIAL_LOGIN_ENABLED` | `{{ cookiecutter.config_prefix }}__SOCIAL_LOGIN__ENABLED` | {{ "true" if cookiecutter.social_login == "on" else "false" }} |
 | `EXPO_PUBLIC_SOCIAL_LOGIN_ONLY` | `{{ cookiecutter.config_prefix }}__SOCIAL_LOGIN__ONLY` | {{ cookiecutter.social_login_only|lower }} |
@@ -536,8 +542,13 @@ declared in `apps/features/declarations.py`:
 - **Settings** a person chooses, within a feature or not, each a column on `UserOverrides`, so adding one is a
   migration. {% if cookiecutter.personal_access_tokens != "excluded" %}`token_lifetime_days` is the most days a
   new personal access token may work for (empty, the default: no limit, so one may never expire); {% endif %}`two_factor_required` keeps the last second factor from being removed, and changing
-  it asks for a fresh proof{% if cookiecutter.webhooks == "users" %}; `max_endpoints`, which staff set and
-  the person only reads, is 0 without `webhooks`{% endif %}.
+  it asks for a fresh proof.
+- **Effects** are values a feature changes, each model of them a subclass of isik's `AbstractFeatureEffect` with
+  one row per feature and a baseline row for holding nothing. A column it leaves empty inherits the baseline, and
+  a person's value combines the features they hold (`WebhookLimits.for_holder(user)`). Staff set them on a
+  feature's admin page, and mark a feature offered to let anybody read what it gives
+  (`/v0/feature-summaries/<name>/`, as for a pricing page); `/v0/users/me/feature-effects/` gives a person theirs.{% if cookiecutter.webhooks == "users" %}
+  `WebhookLimits` is one: how many webhook endpoints a person may register.{% endif %}
 - **Staff force a setting** with `force_setting(user, name, value, source=STAFF, reason=...)`; the
   person's own value is kept for `release_setting(...)`. Who forced what, when and why is
   `UserOverrides`' history.

@@ -1,7 +1,7 @@
 {% if cookiecutter.social_login == "excluded" -%}
 import { useEffect, useState } from 'react'
 
-import { Button, ErrorText, Heading, Screen, Text, TextField } from '@/components'
+import { Button, ErrorText, Heading, ProveWithSecondFactor, Screen, Text, TextField } from '@/components'
 
 import { useTranslation } from '@/lib/i18n'
 import { getAuthApi } from '@/lib/session'
@@ -77,6 +77,7 @@ export default function Prove() {
             />
           </>
         )}
+        <ProveWithSecondFactor />
       </Screen>
     )
   }
@@ -99,13 +100,14 @@ export default function Prove() {
         onPress={prove}
         label={submitting ? t('proveSubmitting') : t('proveSubmit')}
       />
+      <ProveWithSecondFactor />
     </Screen>
   )
 }
 {%- else -%}
 import { useEffect, useState } from 'react'
 
-import { Button, ErrorText, Heading, Screen, Text, TextField } from '@/components'
+import { Button, ErrorText, Heading, ProveWithSecondFactor, Screen, Text, TextField } from '@/components'
 
 import { useTranslation } from '@/lib/i18n'
 import { getAuthApi } from '@/lib/session'
@@ -223,6 +225,7 @@ export default function Prove() {
           />
         )}
         {error && <ErrorText testID="prove-error">{error}</ErrorText>}
+        <ProveWithSecondFactor />
       </Screen>
     )
   }
@@ -245,6 +248,7 @@ export default function Prove() {
             />
           </>
         )}
+        <ProveWithSecondFactor />
       </Screen>
     )
   }
@@ -267,6 +271,7 @@ export default function Prove() {
         onPress={prove}
         label={submitting ? t('proveSubmitting') : t('proveSubmit')}
       />
+      <ProveWithSecondFactor />
     </Screen>
   )
 }

@@ -31,7 +31,7 @@ describe('ResetPasswordForm', () => {
 
     await user.click(screen.getByRole('button', { name: 'Set new password' }))
 
-    expect(await screen.findByText('Use at least 8 characters.')).toBeTruthy()
+    expect(await screen.findByText('Use at least 12 characters.')).toBeTruthy()
     expect(push).not.toHaveBeenCalled()
   })
 

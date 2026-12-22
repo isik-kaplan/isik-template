@@ -42,7 +42,7 @@ export type MfaChallengeFormProps = {
   purpose?: keyof typeof CALLS
 }
 
-async function askForAssertion(options: PublicKeyCredentialRequestOptionsJSON) {
+export async function askForAssertion(options: PublicKeyCredentialRequestOptionsJSON) {
   try {
     return await getCredential(options)
   } catch {

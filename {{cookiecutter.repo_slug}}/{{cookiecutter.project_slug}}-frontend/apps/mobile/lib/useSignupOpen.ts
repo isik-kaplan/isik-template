@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { getAuthApi } from '@/lib/session'
 
 /**
- * allauth's own answer, read at runtime, so an installed app follows the backend's ACCOUNTS__SIGNUP_OPEN
+ * allauth's own answer, read at runtime, so an installed app follows the admin's Settings
  * without a rebuild. Open until it answers, and after a failed answer: allauth still refuses a closed signup.
  */
 export function useSignupOpen(): boolean {

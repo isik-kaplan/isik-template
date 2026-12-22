@@ -26,6 +26,9 @@ TRACKED = {
     "notifications.InboxItem",
     "notifications.NoticeKindPolicy",
     "notifications.Subscription",
+{%- if cookiecutter.webhooks == "users" %}
+    "notifications.WebhookLimits",
+{%- endif %}
 }
 
 

@@ -38,7 +38,7 @@ const phoneOption = fc.constantFrom<Phone>('none', 'optional', 'required')
 const LABELS = { first_name: 'First name', last_name: 'Last name', username: 'Username' } as const
 const name = fc.stringMatching(/^[A-Za-z][a-z]{1,10}$/)
 const number = fc.stringMatching(/^\+[1-9]\d{6,13}$/)
-const password = fc.stringMatching(/^[A-Za-z0-9]{8,20}$/)
+const password = fc.stringMatching(/^[A-Za-z0-9]{12,20}$/)
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })

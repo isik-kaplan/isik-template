@@ -1,6 +1,9 @@
 import { AppAuthApi } from '@{{ cookiecutter.repo_slug }}/auth-api/app'
 
 import { authOrigin } from './config'
+{%- if cookiecutter.invitations != "excluded" %}
+import { INVITATION_HEADER, carriedInvitation } from './invitation'
+{%- endif %}
 import { router } from 'expo-router'
 import * as SecureStore from 'expo-secure-store'
 
@@ -40,6 +43,14 @@ export async function answered(request: () => Promise<Response>): Promise<Respon
 }
 
 async function reauthenticatingFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+{%- if cookiecutter.invitations != "excluded" %}
+  const invitation = await carriedInvitation()
+  if (invitation) {
+    const headers = new Headers(init?.headers)
+    headers.set(INVITATION_HEADER, invitation)
+    init = { ...init, headers }
+  }
+{%- endif %}
   const response = await answered(() => fetch(input, init))
   if (response.headers.has(REAUTHENTICATION_REQUIRED_HEADER)) router.push(PROVE_ROUTE)
   if (response.headers.has(SECOND_FACTOR_REQUIRED_HEADER) && !atSecondFactorSetup) router.replace(SECOND_FACTOR_ROUTE)

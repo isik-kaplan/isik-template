@@ -15,9 +15,8 @@ def _names(client, path):
 
 
 @pytest.mark.django_db
-def test_webhooks_feature_and_limit_are_shown_while_they_are_on(client, signed_in):
+def test_webhooks_feature_is_shown_while_they_are_on(client, signed_in):
     assert "webhooks" in _names(client, FEATURES)
-    assert "max_endpoints" in _names(client, SETTINGS)
 
 
 @pytest.mark.django_db
@@ -26,7 +25,6 @@ def test_webhooks_switched_off_neither_is_shown_and_the_rest_stay(client, signed
     settings = _names(client, SETTINGS)
 
     assert "webhooks" not in features
-    assert "max_endpoints" not in settings
     assert "two_factor_required" in settings
 {%- endif %}
 {%- if cookiecutter.personal_access_tokens != "excluded" %}

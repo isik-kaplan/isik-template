@@ -5,16 +5,17 @@ import pytest
 from django.contrib.auth.models import Permission as PermissionRow
 {%- endif %}
 {%- if cookiecutter.webhooks == "users" %}
-from isik.django.apps.features.operations import force_setting, grant
+from isik.django.apps.features.operations import grant
 {%- endif %}
 from isik.django.apps.notifications import conf{% if cookiecutter.webhooks == "users" and cookiecutter.personal_access_tokens != "excluded" %}, pipeline{% endif %}
 
 from apps.common.links import api_path
 {% if cookiecutter.webhooks == "users" -%}
-from apps.features.declarations import STAFF, WEBHOOKS
+from apps.features.declarations import WEBHOOKS
+from apps.features.models import Feature
 {% endif -%}
 {%- set kind = "token_created" if cookiecutter.personal_access_tokens != "excluded" else ("application_reviewed" if cookiecutter.oauth_provider != "excluded" else "") -%}
-from apps.notifications.models import {% if cookiecutter.personal_access_tokens != "excluded" %}Delivery, {% endif %}Endpoint{% if kind %}, EndpointKind, NoticeKindPolicy{% endif %}
+from apps.notifications.models import {% if cookiecutter.personal_access_tokens != "excluded" %}Delivery, {% endif %}Endpoint{% if kind %}, EndpointKind, NoticeKindPolicy{% endif %}{% if cookiecutter.webhooks == "users" %}, WebhookLimits{% endif %}
 from apps.users.models.user import User
 {%- if cookiecutter.webhooks == "staff" %}
 from apps.users.permissions import Permission
@@ -187,9 +188,9 @@ def test_registering_one_needs_the_webhooks_feature(client, signed_in, headless)
 
 
 @pytest.mark.django_db
-def test_no_more_endpoints_than_the_limit_staff_set(client, signed_in, headless):
+def test_no_more_endpoints_than_the_limit_staff_set_for_the_feature(client, signed_in, headless):
     grant(signed_in, WEBHOOKS, source="staff")
-    force_setting(signed_in, "max_endpoints", 1, source=STAFF, reason="One endpoint while the integration is reviewed.")
+    WebhookLimits.objects.create(feature=Feature.objects.get(name=WEBHOOKS), endpoints=1)
     _endpoint("https://first.example.test/", owner=signed_in)
     headless.prove()
 

@@ -20,6 +20,9 @@ const read = () =>
       // Who terminates TLS, as nginx's own TLS__TERMINATION: docker-compose.self-tls.yml sets both. Unset is a load
       // balancer's, where nginx listens on plain http alone - see lib/requestOrigin.ts's fetchOrigin.
       TLS: { TERMINATION: tlsTermination({ missingDefault: 'external' }) },
+      // What the mobile app's stores sign it with, so iOS and Android trust it to open this site's emailed links.
+      // Each unset serves no file for its platform, and those links open the website.
+      APP_LINKS: { APPLE_TEAM_ID: string({ missingDefault: '' }), ANDROID_CERT_SHA256: string({ missingDefault: '' }) },
     },
     // A prefix apart from public.ts's, so a server secret can't be read through the public accessor.
     { prefix: '{{ cookiecutter.config_prefix }}_SERVER' }

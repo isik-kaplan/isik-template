@@ -3,9 +3,30 @@ import TwoFactor from '@/app/two-factor'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 
 const mockCompleteMfaChallenge = jest.fn()
+const mockSession = jest.fn()
+const mockChallengeOptions = jest.fn()
+const mockCompleteWebauthn = jest.fn()
 jest.mock('@/lib/session', () => ({
-  getAuthApi: () => ({ completeMfaChallenge: (...args: unknown[]) => mockCompleteMfaChallenge(...args) }),
+  getAuthApi: () => ({
+    completeMfaChallenge: (...args: unknown[]) => mockCompleteMfaChallenge(...args),
+    session: () => mockSession(),
+    webauthnChallengeOptions: () => mockChallengeOptions(),
+    completeWebauthnChallenge: (credential: unknown) => mockCompleteWebauthn(credential),
+  }),
 }))
+const mockSupported = jest.fn()
+const mockGetPasskey = jest.fn()
+jest.mock('@/lib/passkeys', () => ({
+  passkeysSupported: () => mockSupported(),
+  getPasskey: (options: unknown) => mockGetPasskey(options),
+}))
+
+const PENDING = (types: string[]) => ({
+  data: undefined,
+  error: { status: 401, data: { flows: [{ id: 'mfa_authenticate', is_pending: true, types }] } },
+})
+const OPTIONS = { data: { data: { request_options: { publicKey: { challenge: 'c' } } } } }
+const CREDENTIAL = { id: 'credential' }
 
 const mockReplace = jest.fn()
 jest.mock('expo-router', () => {
@@ -17,7 +38,10 @@ jest.mock('expo-router', () => {
 })
 
 describe('TwoFactor', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockSupported.mockReturnValue(false)
+  })
 
   it('finishes the login with the code, trimmed, and lands on home', async () => {
     mockCompleteMfaChallenge.mockResolvedValue({ data: { meta: { is_authenticated: true } }, error: undefined })
@@ -128,5 +152,130 @@ describe('TwoFactor', () => {
       expect(screen.getByTestId('two-factor-error').props.children).toBe('Too many requests. Try again in 12 seconds.')
     )
     expect(mockReplace).not.toHaveBeenCalled()
+  })
+
+  it('switches to a keyboard with letters for a recovery code, and back', async () => {
+    await render(<TwoFactor />)
+    const input = () => screen.getByTestId('two-factor-code-input')
+    expect(input().props.autoCapitalize).toBe('none')
+    expect(screen.getByText('Use a recovery code')).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('two-factor-recovery-toggle'))
+    expect(input().props.keyboardType).toBe('default')
+    expect(screen.getByText('Use your authenticator app')).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('two-factor-recovery-toggle'))
+    expect(input().props.keyboardType).toBe('number-pad')
+  })
+
+  describe('with a passkey', () => {
+    beforeEach(() => {
+      mockSupported.mockReturnValue(true)
+      mockSession.mockResolvedValue(PENDING(['totp', 'webauthn']))
+      mockChallengeOptions.mockResolvedValue(OPTIONS)
+      mockGetPasskey.mockResolvedValue(CREDENTIAL)
+    })
+
+    it.each([
+      ['the device has none', () => mockSupported.mockReturnValue(false)],
+      ['the sign-in takes none', () => mockSession.mockResolvedValue(PENDING(['totp']))],
+      ['no sign-in is pending', () => mockSession.mockResolvedValue({ data: { status: 200 }, error: undefined })],
+    ])('is not offered when %s', async (_, arrange) => {
+      arrange()
+      await render(<TwoFactor />)
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      expect(screen.queryByTestId('two-factor-passkey')).toBeNull()
+    })
+
+    it('signs in with the passkey the sheet gives for fresh options, and lands on home', async () => {
+      mockCompleteWebauthn.mockResolvedValue({ data: { meta: { is_authenticated: true } }, response: new Response() })
+      await render(<TwoFactor />)
+      await waitFor(() => expect(screen.getByText('Use a passkey')).toBeTruthy())
+      await fireEvent.press(screen.getByTestId('two-factor-passkey'))
+      expect(mockGetPasskey).toHaveBeenCalledWith({ publicKey: { challenge: 'c' } })
+      expect(mockCompleteWebauthn).toHaveBeenCalledWith(CREDENTIAL)
+      expect(mockReplace).toHaveBeenCalledWith('/(authenticated)/home')
+    })
+
+    it('does nothing when they dismiss the sheet', async () => {
+      mockGetPasskey.mockResolvedValue(null)
+      await render(<TwoFactor />)
+      await waitFor(() => expect(screen.getByTestId('two-factor-passkey')).toBeTruthy())
+      await fireEvent.press(screen.getByTestId('two-factor-passkey'))
+      expect(mockCompleteWebauthn).not.toHaveBeenCalled()
+      expect(screen.queryByTestId('two-factor-error')).toBeNull()
+      expect(screen.getByTestId('two-factor-passkey').props.accessibilityState.disabled).toBe(false)
+    })
+
+    it.each([
+      [
+        "allauth's words",
+        () =>
+          mockCompleteWebauthn.mockResolvedValue({
+            error: { status: 400, errors: [{ message: 'Unknown key.' }] },
+            response: new Response(),
+          }),
+        'Unknown key.',
+      ],
+      [
+        'how long to wait',
+        () =>
+          mockCompleteWebauthn.mockResolvedValue({
+            response: new Response(null, { status: 429, headers: { 'Retry-After': '4' } }),
+          }),
+        'Too many requests. Try again in 4 seconds.',
+      ],
+      [
+        'its own words when not signed in',
+        () =>
+          mockCompleteWebauthn.mockResolvedValue({
+            data: { meta: { is_authenticated: false } },
+            response: new Response(),
+          }),
+        "That passkey didn't work. Try again, or use a code.",
+      ],
+      [
+        'its own words without options',
+        () => mockChallengeOptions.mockResolvedValue({ data: undefined }),
+        "That passkey didn't work. Try again, or use a code.",
+      ],
+      [
+        'its own words when the sheet fails',
+        () => mockGetPasskey.mockRejectedValue(new Error('no')),
+        "That passkey didn't work. Try again, or use a code.",
+      ],
+    ])('says why it could not, in %s', async (_, arrange, said) => {
+      arrange()
+      await render(<TwoFactor />)
+      await waitFor(() => expect(screen.getByTestId('two-factor-passkey')).toBeTruthy())
+      await fireEvent.press(screen.getByTestId('two-factor-passkey'))
+      expect(screen.getByTestId('two-factor-error').props.children).toBe(said)
+      expect(mockReplace).not.toHaveBeenCalled()
+    })
+
+    it.each([['session'], ['options'], ['sheet'], ['answer'], ['failure']])(
+      'heeds nothing it hears after the screen has gone: the %s',
+      async (late) => {
+        let settle: (value: unknown) => void = () => undefined
+        const held = new Promise((resolve) => (settle = resolve))
+        if (late === 'session') mockSession.mockReturnValue(held)
+        if (late === 'options') mockChallengeOptions.mockReturnValue(held)
+        if (late === 'sheet') mockGetPasskey.mockReturnValue(held)
+        if (late === 'answer') mockCompleteWebauthn.mockReturnValue(held)
+        if (late === 'failure') mockGetPasskey.mockReturnValue(held.then(() => Promise.reject(new Error('no'))))
+        const view = await render(<TwoFactor />)
+        if (late !== 'session') {
+          await waitFor(() => expect(screen.getByTestId('two-factor-passkey')).toBeTruthy())
+          // Not awaited: the answer stays out until the screen has gone.
+          fireEvent.press(screen.getByTestId('two-factor-passkey'))
+        }
+        await new Promise((resolve) => setTimeout(resolve, 10))
+        await view.unmount()
+        const answers: Record<string, unknown> = { session: PENDING(['webauthn']), options: OPTIONS, sheet: CREDENTIAL }
+        settle(answers[late] ?? { data: { meta: { is_authenticated: true } } })
+        await new Promise((resolve) => setTimeout(resolve, 10))
+        expect(mockReplace).not.toHaveBeenCalled()
+        if (late === 'options') expect(mockGetPasskey).not.toHaveBeenCalled()
+        if (late === 'sheet') expect(mockCompleteWebauthn).not.toHaveBeenCalled()
+      }
+    )
   })
 })

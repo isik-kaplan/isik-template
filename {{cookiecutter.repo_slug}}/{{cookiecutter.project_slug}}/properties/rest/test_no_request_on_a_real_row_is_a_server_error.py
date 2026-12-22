@@ -84,6 +84,9 @@ LINK_TOKEN = "fuzzed-join-link-token"
 {%- endif %}
 # A collection with no list to read an id off.
 UNLISTED = {
+    # A summary is read by a feature's name, never listed. Without per-person webhooks no feature is declared, so the
+    # route is asked about one that isn't.
+    "/v0/feature-summaries/": "{% if cookiecutter.webhooks == "users" %}webhooks{% else %}undeclared{% endif %}",
 {%- if cookiecutter.invitations != "excluded" %}
     "/v0/invitation-tokens/": LINK_TOKEN,
 {%- endif %}

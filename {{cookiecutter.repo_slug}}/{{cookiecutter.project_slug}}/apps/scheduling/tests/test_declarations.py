@@ -54,25 +54,25 @@ def test_every_task_says_what_it_is_and_the_check_holds_new_ones_to_it(every_swi
 
 
 @pytest.mark.parametrize(
-    ("oauth_provider_mode", "signup_open", "declared"),
+    ("oauth_provider_mode", "declared"),
     [
-        ("off", False, set()),
+        ("off", {"remove_unverified_accounts"}),
 {%- if cookiecutter.oauth_provider == "excluded" %}
         # Generated without the provider: no mode brings the token cleanup back.
-        ("approval", False, set()),
-        ("auto", True, {"remove_unverified_accounts"}),
+        ("approval", {"remove_unverified_accounts"}),
+        ("auto", {"remove_unverified_accounts"}),
 {%- else %}
-        ("approval", False, {"clear_expired_tokens"}),
-        ("auto", True, {"clear_expired_tokens", "remove_unverified_accounts"}),
+        ("approval", {"clear_expired_tokens", "remove_unverified_accounts"}),
+        ("auto", {"clear_expired_tokens", "remove_unverified_accounts"}),
 {%- endif %}
-        ("off", True, {"remove_unverified_accounts"}),
     ],
 )
 def test_a_housekeeping_task_is_declared_only_while_its_feature_is_on(
-    monkeypatch, settings, oauth_provider_mode, signup_open, declared
+    monkeypatch, settings, oauth_provider_mode, declared
 ):
-    """Undeclared, beat never sends it and staff never see it."""
-    declare_switched_tasks(monkeypatch, settings, oauth_provider_mode=oauth_provider_mode, signup_open=signup_open)
+    """Undeclared, beat never sends it and staff never see it. Who may sign up is a site setting, so that cleanup
+    always is."""
+    declare_switched_tasks(monkeypatch, settings, oauth_provider_mode=oauth_provider_mode)
 
     assert {"clear_expired_tokens", "remove_unverified_accounts"} & set(declared_tasks()) == declared
 
@@ -80,7 +80,7 @@ def test_a_housekeeping_task_is_declared_only_while_its_feature_is_on(
 def test_the_second_factor_reminders_go_daily_at_nine_once_a_start_date_is_set(monkeypatch, settings):
     settings.MFA_ENABLED = True
     settings.MFA_REQUIRED_FROM = "2030-06-01"
-    declare_switched_tasks(monkeypatch, settings, oauth_provider_mode="off", signup_open=False)
+    declare_switched_tasks(monkeypatch, settings, oauth_provider_mode="off")
 
     task = declared_tasks()["remind_of_second_factor"]
     assert (task.task, task.crontab, task.staff_may, task.on_restart, str(task.title), str(task.description)) == (

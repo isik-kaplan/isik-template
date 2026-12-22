@@ -71,7 +71,7 @@ describe('CompleteSignupForm', () => {
     await user.type(screen.getByLabelText('Password'), 'short')
     await user.click(screen.getByRole('button', { name: 'Finish signing up' }))
 
-    expect(await screen.findByText('Use at least 8 characters.')).toBeTruthy()
+    expect(await screen.findByText('Use at least 12 characters.')).toBeTruthy()
     expect(push).not.toHaveBeenCalled()
   })
 

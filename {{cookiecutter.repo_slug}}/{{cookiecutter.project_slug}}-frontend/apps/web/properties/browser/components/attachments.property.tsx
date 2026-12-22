@@ -217,7 +217,13 @@ const answering = (status: number) => {
 }
 
 describe('managing an attachment', () => {
-  test.prop([fc.constantFrom(200, 400, 412), fc.boolean(), fc.subarray(['legal', 'open']), fc.boolean()])(
+  // An accepted save and move, with and without a library held, whatever the seed draws.
+  test.prop([fc.constantFrom(200, 400, 412), fc.boolean(), fc.subarray(['legal', 'open']), fc.boolean()], {
+    examples: [
+      [200, true, ['legal'], true],
+      [200, true, [], false],
+    ],
+  })(
     'uploads, renames, moves between libraries and deletes, saying how each went',
     async (status, mayChange, holding, named) => {
       freshDom()

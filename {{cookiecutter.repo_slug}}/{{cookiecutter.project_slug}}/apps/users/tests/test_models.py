@@ -53,3 +53,18 @@ def test_the_column_takes_every_rung(policy):
     SiteSettings.objects.create()
 
     assert not _refused(SiteSettings.objects.all(), login_policy=policy)
+
+
+@pytest.mark.django_db
+def test_the_column_refuses_a_signup_policy_it_does_not_know():
+    SiteSettings.objects.create()
+
+    assert _refused(SiteSettings.objects.all(), signup_policy="sometimes")
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("policy", SiteSettings.SignupPolicy.values)
+def test_the_column_takes_every_signup_policy(policy):
+    SiteSettings.objects.create()
+
+    assert not _refused(SiteSettings.objects.all(), signup_policy=policy)

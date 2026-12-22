@@ -16,7 +16,7 @@ import { describe, expect, vi } from 'vitest'
 
 const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', ...headers } })
-const password = fc.stringMatching(/^[A-Za-z0-9]{8,20}$/)
+const password = fc.stringMatching(/^[A-Za-z0-9]{12,20}$/)
 const key = fc.stringMatching(/^[A-Za-z0-9:_-]{6,30}$/)
 const code = fc.stringMatching(/^[A-Z0-9]{4}-[A-Z0-9]{4}$/)
 const recipient = fc.oneof(
@@ -154,7 +154,7 @@ describe('changing a password', () => {
 describe('a new password typed twice', () => {
   for (const form of ['change', 'reset'] as const)
     // Matching twice is one draw in billions, so the agreeing case is given outright.
-    test.prop([key, password, password], { examples: [['reset-key', 'abcdefgh1', 'abcdefgh1']] })(
+    test.prop([key, password, password], { examples: [['reset-key', 'abcdefghijk1', 'abcdefghijk1']] })(
       `is sent only when both match, saying beside the repeat when they don't: ${form}`,
       async (resetKey, first, again) => {
         freshDom()

@@ -1,9 +1,15 @@
 import { Button, Heading, ListRow, Screen, Text, TextButton } from '@/components'
 
+{% if cookiecutter.oauth_provider != "excluded" -%}
+import { applicationsAreOn } from '@/lib/authorizedApplications'
+{% endif -%}
 {% if cookiecutter.billing != "excluded" -%}
 import { billingIsOn } from '@/lib/billing'
 {% endif -%}
 import { useTranslation } from '@/lib/i18n'
+{% if cookiecutter.personal_access_tokens != "excluded" -%}
+import { personalAccessTokensAreOn } from '@/lib/personalAccessTokens'
+{% endif -%}
 import { useTotpSupported } from '@/lib/secondFactor'
 import { selfDeletionIsOn } from '@/lib/selfDeletion'
 {% if cookiecutter.social_login != "excluded" -%}
@@ -30,6 +36,22 @@ const LINKS = [
 {%- endif %}
   { testID: 'profile-two-factor-link', labelKey: 'profileTwoFactorLinkLabel', href: '/profile/two-factor' as const },
   { testID: 'profile-sessions-link', labelKey: 'profileSessionsLinkLabel', href: '/profile/sessions' as const },
+  {
+    testID: 'profile-notification-settings-link',
+    labelKey: 'profileNotificationSettingsLinkLabel',
+    href: '/profile/notification-settings' as const,
+  },
+  { testID: 'profile-settings-link', labelKey: 'profileSettingsLinkLabel', href: '/profile/settings' as const },
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
+  { testID: 'profile-tokens-link', labelKey: 'profileTokensLinkLabel', href: '/profile/tokens' as const },
+{%- endif %}
+{%- if cookiecutter.oauth_provider != "excluded" %}
+  {
+    testID: 'profile-applications-link',
+    labelKey: 'profileAuthorizedApplicationsLinkLabel',
+    href: '/profile/applications' as const,
+  },
+{%- endif %}
   { testID: 'profile-whats-new-link', labelKey: 'whatsNewTitle', href: '/profile/whats-new' as const },
   { testID: 'profile-delete-link', labelKey: 'profileDeleteLinkLabel', href: '/profile/delete' as const },
 ] as const
@@ -51,7 +73,9 @@ export default function Profile() {
 {%- if cookiecutter.social_login == "excluded" %}
       {LINKS.filter(
         (link) =>
-          (link.href !== '/profile/two-factor' || totp) && (link.href !== '/profile/delete' || selfDeletionIsOn())
+          (link.href !== '/profile/two-factor' || totp) && (link.href !== '/profile/delete' || selfDeletionIsOn()){% if cookiecutter.personal_access_tokens != "excluded" %} &&
+          (link.href !== '/profile/tokens' || personalAccessTokensAreOn()){% endif %}{% if cookiecutter.oauth_provider != "excluded" %} &&
+          (link.href !== '/profile/applications' || applicationsAreOn()){% endif %}
       ).map((link) => (
 {%- else %}
       {LINKS.filter(
@@ -59,7 +83,9 @@ export default function Profile() {
           (link.href !== '/profile/password' || passwordsSignIn()) &&
           (link.href !== '/profile/connections' || socialLoginIsOn()) &&
           (link.href !== '/profile/two-factor' || totp) &&
-          (link.href !== '/profile/delete' || selfDeletionIsOn())
+          (link.href !== '/profile/delete' || selfDeletionIsOn()){% if cookiecutter.personal_access_tokens != "excluded" %} &&
+          (link.href !== '/profile/tokens' || personalAccessTokensAreOn()){% endif %}{% if cookiecutter.oauth_provider != "excluded" %} &&
+          (link.href !== '/profile/applications' || applicationsAreOn()){% endif %}
       ).map((link) => (
 {%- endif %}
         <Button key={link.href} testID={link.testID} label={t(link.labelKey)} onPress={() => router.push(link.href)} />

@@ -31,17 +31,16 @@ def declare_switched_tasks():
             description=_("Deletes OAuth access, refresh and grant tokens that have expired."),
         )
 {%- endif %}
-    if settings.SIGNUP_OPEN:
-        # Daily: an address held by a signup that never proved it is released within a day of its link expiring.
-        scheduled_task(
-            "remove_unverified_accounts",
-            task="remove_unverified_accounts",
-            crontab="0 0 * * *",
-            staff_may=HOUSEKEEPING,
-            on_restart=KEPT,
-            title=_("Remove unverified signups"),
-            description=_("Deletes signups whose email link expired unused, so their address is free again."),
-        )
+    # Daily: an address held by a signup that never proved it is released within a day of its link expiring.
+    scheduled_task(
+        "remove_unverified_accounts",
+        task="remove_unverified_accounts",
+        crontab="0 0 * * *",
+        staff_may=HOUSEKEEPING,
+        on_restart=KEPT,
+        title=_("Remove unverified signups"),
+        description=_("Deletes signups whose email link expired unused, so their address is free again."),
+    )
 
 {%- if cookiecutter.__attachments != "excluded" %}
     if settings.ATTACHMENTS_ENABLED:

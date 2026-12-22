@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { AdminPage } from '@/components/app-admin/AdminPage'
+import { FeatureChangesForm } from '@/components/app-admin/FeatureChangesForm'
 import { GrantFeatureDialog } from '@/components/app-admin/GrantFeatureDialog'
 import { ListTable } from '@/components/app/ListTable'
 import { TablePanel } from '@/components/app/TablePanel'
@@ -22,9 +23,10 @@ export default async function FeaturesPage() {
   const { data: me } = await api.me()
   if (!me || !maySeeFeatures(me)) notFound()
   const { t, i18n } = await sUseTranslation(['auth'])
-  const [{ data: declared }, { data: recent }] = await Promise.all([
+  const [{ data: declared }, { data: recent }, { data: baseline }] = await Promise.all([
     api.declaredFeatures(),
     api.featureGrants({ page_size: RECENT }),
+    api.featureChanges(),
   ])
   const features = declared ?? []
   const grants = recent?.results ?? []
@@ -64,6 +66,12 @@ export default async function FeaturesPage() {
           </TableBody>
         </ListTable>
       </TablePanel>
+      {/* Only where the project has effects: without one, holding nothing gives nothing to tune. */}
+      {baseline && baseline.effects.length > 0 && (
+        <TablePanel title={t('auth:featureBaselineTitle')}>
+          <FeatureChangesForm key={JSON.stringify(baseline)} changes={baseline} mayChange={mayGrantFeatures(me)} />
+        </TablePanel>
+      )}
       <TablePanel title={t('auth:featureGrantsTitle')}>
         <ListTable rows={grants.length} empty={t('auth:featureGrantsEmpty')}>
           <TableHeader>

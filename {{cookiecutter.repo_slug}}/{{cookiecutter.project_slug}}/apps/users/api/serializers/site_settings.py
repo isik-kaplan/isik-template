@@ -9,7 +9,7 @@ from apps.users.tasks.logins_closed import tell_the_people_a_rung_signed_out
 
 
 class SiteSettingsSerializer(BaseModelSerializer):
-    """The site-wide settings: for now, who may sign in at all."""
+    """The site-wide settings: who may sign in at all, and who may sign up."""
 
     # Per change, not stored: during a breach you do not want to mail the account you just cut off.
     mail_the_people_signed_out = serializers.BooleanField(
@@ -25,12 +25,27 @@ class SiteSettingsSerializer(BaseModelSerializer):
 
     class Meta:
         model = SiteSettings
-        fields = ["login_policy", "mail_the_people_signed_out", "signed_out", "created_at", "updated_at"]
+        fields = [
+            "login_policy",
+            "signup_policy",
+            "mail_the_people_signed_out",
+            "signed_out",
+            "created_at",
+            "updated_at",
+        ]
 
     def validate_login_policy(self, policy):
         if policy == SiteSettings.LoginPolicy.SUPERUSERS and not self.context["request"].user.is_superuser:
             raise serializers.ValidationError(_("Only a superuser may shut out everybody but superusers."))
         return policy
+{%- if cookiecutter.invitations == "excluded" %}
+
+    def validate_signup_policy(self, policy):
+        # Generated without invitations, nobody could ever carry one in.
+        if policy == SiteSettings.SignupPolicy.INVITATIONS:
+            raise serializers.ValidationError(_("This project has no invitations to let anybody in with."))
+        return policy
+{%- endif %}
 
     @transaction.atomic
     def update(self, settings, validated_data):

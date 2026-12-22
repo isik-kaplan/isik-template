@@ -64,6 +64,7 @@ GATED = {
     "PublicInvitationViewSet": {"revoke", "revoke_many"},
 {%- endif %}
     "FeatureGrantViewSet": {"create", "destroy"},
+    "FeatureChangesViewSet": {"change"},
     "FeatureSettingViewSet": {"force", "release"},
 {%- if cookiecutter.webhooks != "excluded" %}
     # Where notices go, and the secret that proves they came from here.

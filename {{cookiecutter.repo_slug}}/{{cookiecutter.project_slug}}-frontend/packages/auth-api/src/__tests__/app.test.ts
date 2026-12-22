@@ -165,6 +165,54 @@ describe('AppAuthApi', () => {
     ['totpStatus', [], 'GET', '/v0/app/account/authenticators/totp', undefined],
     ['activateTotp', ['654321'], 'POST', '/v0/app/account/authenticators/totp', { code: '654321' }],
     ['recoveryCodes', [], 'GET', '/v0/app/account/authenticators/recovery-codes', undefined],
+    ['authenticators', [], 'GET', '/v0/app/account/authenticators', undefined],
+    ['deactivateTotp', [], 'DELETE', '/v0/app/account/authenticators/totp', undefined],
+    ['regenerateRecoveryCodes', [], 'POST', '/v0/app/account/authenticators/recovery-codes', undefined],
+    ['reauthenticateWithCode', ['123456'], 'POST', '/v0/app/auth/2fa/reauthenticate', { code: '123456' }],
+    ['webauthnCreationOptions', [], 'GET', '/v0/app/account/authenticators/webauthn', undefined],
+    ['webauthnCreationOptions', [true], 'GET', '/v0/app/account/authenticators/webauthn?passwordless=', undefined],
+    [
+      'addWebauthn',
+      [{ id: 'c' }, 'Phone'],
+      'POST',
+      '/v0/app/account/authenticators/webauthn',
+      { credential: { id: 'c' }, name: 'Phone' },
+    ],
+    ['removeWebauthn', [[3, 4]], 'DELETE', '/v0/app/account/authenticators/webauthn', { authenticators: [3, 4] }],
+    ['passkeyLoginOptions', [], 'GET', '/v0/app/auth/webauthn/login', undefined],
+    ['loginWithPasskey', [{ id: 'c' }], 'POST', '/v0/app/auth/webauthn/login', { credential: { id: 'c' } }],
+    ['webauthnChallengeOptions', [], 'GET', '/v0/app/auth/webauthn/authenticate', undefined],
+    [
+      'completeWebauthnChallenge',
+      [{ id: 'c' }],
+      'POST',
+      '/v0/app/auth/webauthn/authenticate',
+      { credential: { id: 'c' } },
+    ],
+    ['webauthnReauthenticationOptions', [], 'GET', '/v0/app/auth/webauthn/reauthenticate', undefined],
+    [
+      'reauthenticateWithWebauthn',
+      [{ id: 'c' }],
+      'POST',
+      '/v0/app/auth/webauthn/reauthenticate',
+      { credential: { id: 'c' } },
+    ],
+{%- if cookiecutter.social_login != "excluded" %}
+    [
+      'loginWithProviderToken',
+      ['google', { id_token: 'x' }],
+      'POST',
+      '/v0/app/auth/provider/token',
+      { provider: 'google', process: 'login', token: { id_token: 'x' } },
+    ],
+    [
+      'connectWithProviderToken',
+      ['apple', { id_token: 'y' }],
+      'POST',
+      '/v0/app/auth/provider/token',
+      { provider: 'apple', process: 'connect', token: { id_token: 'y' } },
+    ],
+{%- endif %}
   ] as const)('%s() reaches the app tree', async (method, args, verb, path, body) => {
     const baseFetch = vi.fn<typeof fetch>(async () => jsonResponse({ status: 200, data: {}, meta: {} }))
     const api = new AppAuthApi('https://auth.example.test', { getToken: () => 't', setToken: vi.fn(), baseFetch })

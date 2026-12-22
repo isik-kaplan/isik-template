@@ -215,6 +215,56 @@
   ],
 {%- endif %}
 {%- if cookiecutter.social_login != "excluded" %}
+  "components/PasskeySignIn.tsx": [
+    {
+      "mutator": "ConditionalExpression",
+      "fingerprint": "a224ac3b88f4",
+      "reason": [
+        "Equivalent mutant: it only differs once the screen is gone, where a state update changes nothing anybody",
+        "sees and React no longer warns about it."
+      ]
+    },
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "1cf406907db3",
+      "reason": [
+        "Equivalent mutant: useIsMounted's function is stable, so the effect runs once on mount either way,",
+        "as it does with no dependencies."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "c1c8a1a9de1f",
+      "reason": [
+        "Equivalent mutant: whatever is thrown instead is caught below, which reports the same message, so no",
+        "assertion can tell the two apart."
+      ]
+    },
+    {
+      "mutator": "ConditionalExpression",
+      "fingerprint": "c1c8a1a9de1f",
+      "reason": [
+        "Equivalent mutant: without the check, reading the missing options throws a TypeError, which the catch",
+        "below reports with the same message."
+      ]
+    },
+    {
+      "mutator": "OptionalChaining",
+      "fingerprint": "6591b21a7567",
+      "reason": [
+        "Equivalent mutant: whatever is thrown instead is caught below, which reports the same message, so no",
+        "assertion can tell the two apart."
+      ]
+    },
+    {
+      "mutator": "ConditionalExpression",
+      "fingerprint": "eb262038c80a",
+      "reason": [
+        "Equivalent mutant: it only differs once the screen is gone, where a state update changes nothing anybody",
+        "sees and React no longer warns about it."
+      ]
+    }
+  ],
   "components/SocialLoginButtons.tsx": [
     {
       "mutator": "ConditionalExpression",

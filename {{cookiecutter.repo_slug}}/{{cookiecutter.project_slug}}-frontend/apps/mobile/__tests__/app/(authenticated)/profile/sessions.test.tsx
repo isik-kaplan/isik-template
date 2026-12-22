@@ -10,6 +10,10 @@ const mockEndSessions = jest.fn()
 jest.mock('@/lib/session', () => ({
   getAuthApi: () => ({ sessions: () => mockSessions(), endSessions: (...args: unknown[]) => mockEndSessions(...args) }),
 }))
+{%- if cookiecutter.impersonation != "excluded" %}
+const mockSupport = jest.fn()
+jest.mock('@/lib/api', () => ({ getApi: () => ({ supportSessions: () => mockSupport() }) }))
+{%- endif %}
 
 const twoSessions = [
   { id: 1, ip: '1.1.1.1', is_current: true, user_agent: 'ua-1', created_at: 0 },
@@ -17,14 +21,19 @@ const twoSessions = [
 ]
 
 describe('ProfileSessions', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => {
+    jest.clearAllMocks()
+{%- if cookiecutter.impersonation != "excluded" %}
+    mockSupport.mockResolvedValue({ data: [] })
+{%- endif %}
+  })
 
   it('lists every session, marking the current device', async () => {
     mockSessions.mockResolvedValue({ data: { data: twoSessions } })
     await render(<ProfileSessions />)
     await waitFor(() => expect(screen.getByTestId('session-row-1')).toBeTruthy())
-    expect(screen.getByTestId('session-label-1').props.children.join('')).toBe('1.1.1.1 (this device)')
-    expect(screen.getByTestId('session-label-2').props.children.join('')).toBe('2.2.2.2')
+    expect(screen.getByTestId('session-label-1').props.children.join('')).toBe('ua-1 (this device)')
+    expect(screen.getByTestId('session-label-2').props.children.join('')).toBe('ua-2')
     expect(screen.getByTestId('profile-sessions-heading').props.children).toBe('Active sessions')
   })
 
@@ -126,4 +135,85 @@ describe('ProfileSessions', () => {
     expect(screen.getByTestId('profile-sessions').props.contentContainerStyle).toEqual(look.screen())
     expect(screen.getByTestId('profile-sessions-heading').props.style).toEqual(look.heading(LIGHT))
   })
+
+  it('names each device from its browser, or as unknown without one, with its address and since when', async () => {
+    mockSessions.mockResolvedValue({
+      data: {
+        data: [
+          {
+            id: 3,
+            ip: '3.3.3.3',
+            is_current: false,
+            user_agent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) Safari/605',
+            created_at: 1798848000,
+          },
+          { id: 4, ip: '4.4.4.4', is_current: false, user_agent: '  ', created_at: 1798848000 },
+        ],
+      },
+    })
+    await render(<ProfileSessions />)
+
+    await waitFor(() => expect(screen.getByTestId('session-label-3').props.children.join('')).toBe('Safari on iOS'))
+    expect(screen.getByTestId('session-label-4').props.children.join('')).toBe('Unknown device')
+    // In the phone's own time zone, as the screen shows it.
+    const day = new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(new Date(1798848000 * 1000))
+    expect(screen.getByTestId('session-meta-3').props.children).toBe(`3.3.3.3 · since ${day}`)
+  })
+{%- if cookiecutter.impersonation != "excluded" %}
+
+  it('marks the sessions support is signed in as them in, and lists every time support signed in', async () => {
+    mockSessions.mockResolvedValue({ data: { data: twoSessions } })
+    mockSupport.mockResolvedValue({
+      data: [
+        { id: 's1', impersonator_label: 'Ada', session: 2, created_at: '2027-01-02T10:00:00Z', ended_at: null },
+        {
+          id: 's2',
+          impersonator_label: 'Grace',
+          session: null,
+          created_at: '2027-01-01T10:00:00Z',
+          ended_at: '2027-01-01T11:00:00Z',
+        },
+      ],
+    })
+    await render(<ProfileSessions />)
+
+    await waitFor(() => expect(screen.getByTestId('session-support-2').props.children).toBe('Support session by Ada'))
+    expect(screen.queryByTestId('session-support-1')).toBeNull()
+    expect(screen.getByTestId('support-sessions-heading').props.children).toBe('Support sessions')
+    // In the phone's own time zone, as the screen shows it.
+    const when = (iso: string) =>
+      new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso))
+    expect(screen.getByTestId('support-session-s1-when').props.children).toBe(
+      `Since ${when('2027-01-02T10:00:00Z')}, going on now`
+    )
+    expect(screen.getByTestId('support-session-s2-when').props.children).toBe(
+      `${when('2027-01-01T10:00:00Z')} to ${when('2027-01-01T11:00:00Z')}`
+    )
+  })
+
+  it('lists no support sessions when there are none, or they cannot be read', async () => {
+    mockSessions.mockResolvedValue({ data: { data: twoSessions } })
+    mockSupport.mockResolvedValue({ data: undefined })
+    await render(<ProfileSessions />)
+
+    await waitFor(() => expect(screen.getByTestId('session-row-1')).toBeTruthy())
+    expect(screen.queryByTestId('support-sessions-heading')).toBeNull()
+  })
+
+  it('shows no support sessions it hears of after the screen has gone', async () => {
+    let answer: (value: unknown) => void = () => undefined
+    mockSessions.mockResolvedValue({ data: { data: [] } })
+    mockSupport.mockReturnValue(new Promise((settle) => (answer = settle)))
+    const view = await render(<ProfileSessions />)
+    await view.unmount()
+    answer({
+      data: [
+        { id: 's1', impersonator_label: 'Ada', session: null, created_at: '2027-01-02T10:00:00Z', ended_at: null },
+      ],
+    })
+    await new Promise((settle) => setTimeout(settle, 0))
+
+    expect(screen.queryByTestId('support-session-s1')).toBeNull()
+  })
+{%- endif %}
 })

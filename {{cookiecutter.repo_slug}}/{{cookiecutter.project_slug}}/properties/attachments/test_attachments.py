@@ -86,5 +86,5 @@ def test_only_bytes_an_image_library_reads_are_an_image(data):
 def test_attachments_answer_and_are_swept_only_while_they_are_on(writer, settings, monkeypatch, on):
     with override_settings(ATTACHMENTS_ENABLED=on):
         assert (writer.get(api_path("attachments:attachment-libraries-list")).status_code == 200) is on
-        declare_switched_tasks(monkeypatch, settings, oauth_provider_mode="off", signup_open=False)
+        declare_switched_tasks(monkeypatch, settings, oauth_provider_mode="off")
         assert ("sweep_unused_attachments" in declared_tasks()) is on

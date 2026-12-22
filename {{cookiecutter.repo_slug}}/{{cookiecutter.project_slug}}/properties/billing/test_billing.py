@@ -4,7 +4,7 @@ import pytest
 from django.core.exceptions import ImproperlyConfigured
 from django.db import transaction
 from django.test import Client
-from hypothesis import given
+from hypothesis import example, given
 from hypothesis import strategies as st
 
 from apps.billing.pairs import pairs
@@ -22,6 +22,7 @@ def test_pairs_read_back_as_the_mapping_they_were_written_from(mapping, spaced):
 
 
 @given(key=st.sampled_from(["", " "]) | NAMES, value=st.sampled_from(["", " "]) | NAMES, equals=st.booleans())
+@example(key="plan", value="pro", equals=True)
 def test_anything_but_a_key_and_a_value_either_side_of_an_equals_refuses_to_start(key, value, equals):
     written = f"{key}{'=' if equals else ''}{value}"
     if equals and key.strip() and value.strip():

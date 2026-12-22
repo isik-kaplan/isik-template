@@ -6,6 +6,9 @@ import { Linking } from 'react-native'
 const mockTotpStatus = jest.fn()
 const mockActivateTotp = jest.fn()
 const mockRecoveryCodes = jest.fn()
+const mockAuthenticators = jest.fn()
+const mockDeactivateTotp = jest.fn()
+const mockRegenerate = jest.fn()
 const mockLogout = jest.fn()
 const mockMarkSecondFactorSetup = jest.fn()
 jest.mock('@/lib/session', () => ({
@@ -15,6 +18,9 @@ jest.mock('@/lib/session', () => ({
     totpStatus: () => mockTotpStatus(),
     activateTotp: (code: string) => mockActivateTotp(code),
     recoveryCodes: () => mockRecoveryCodes(),
+    authenticators: () => mockAuthenticators(),
+    deactivateTotp: () => mockDeactivateTotp(),
+    regenerateRecoveryCodes: () => mockRegenerate(),
     logout: () => mockLogout(),
   }),
 }))
@@ -30,16 +36,26 @@ jest.mock('@/lib/secondFactor', () => ({
 const mockForgetPush = jest.fn()
 jest.mock('@/lib/push', () => ({ forgetPush: () => mockForgetPush() }))
 jest.mock('@/lib/config', () => ({ webOrigin: () => 'https://example.test' }))
+const mockPasskeysSupported = jest.fn()
+jest.mock('@/lib/passkeys', () => ({ passkeysSupported: () => mockPasskeysSupported() }))
 
 const mockReplace = jest.fn()
 const mockPush = jest.fn()
-jest.mock('expo-router', () => ({
-  router: {
-    replace: (...args: unknown[]) => mockReplace(...args),
-    push: (...args: unknown[]) => mockPush(...args),
-    back: jest.fn(),
-  },
-}))
+jest.mock('expo-router', () => {
+  const { Text } = jest.requireActual('react-native')
+  return {
+    router: {
+      replace: (...args: unknown[]) => mockReplace(...args),
+      push: (...args: unknown[]) => mockPush(...args),
+      back: jest.fn(),
+    },
+    Link: ({ children, testID, href }: { children: unknown; testID?: string; href: string }) => (
+      <Text testID={testID} accessibilityHint={href}>
+        {children}
+      </Text>
+    ),
+  }
+})
 
 const TOTP_URL = 'otpauth://totp/Example:jane?secret=JBSWY3DPEHPK3PXP'
 const NOT_SET_UP = { data: undefined, error: { status: 404, meta: { secret: 'JBSWY3DPEHPK3PXP', totp_url: TOTP_URL } } }
@@ -53,6 +69,8 @@ describe('ProfileTwoFactor', () => {
     mockTotpSupported.mockReturnValue(true)
     mockTotpStatus.mockResolvedValue(NOT_SET_UP)
     mockForgetPush.mockResolvedValue(undefined)
+    mockPasskeysSupported.mockReturnValue(false)
+    mockAuthenticators.mockResolvedValue({ data: { data: [{ type: 'totp' }] } })
   })
 
   it('says while it is open, so its own refused calls do not send it to itself', async () => {
@@ -163,7 +181,7 @@ describe('ProfileTwoFactor', () => {
     await waitFor(() => expect(screen.getByTestId('profile-two-factor-code')).toBeTruthy())
     await fireEvent.press(screen.getByTestId('profile-two-factor-activate'))
     await waitFor(() => expect(screen.getByTestId('profile-two-factor-codes-hidden')).toBeTruthy())
-    expect(screen.getByText(/can't be shown again here/)).toBeTruthy()
+    expect(screen.getByText(/can't be shown again/)).toBeTruthy()
   })
 
   it('already on: says so and shows the recovery codes on asking, with nowhere to continue to', async () => {
@@ -213,7 +231,7 @@ describe('ProfileTwoFactor', () => {
     )
   })
 
-  it('sends a stale sign-in to prove it is them first', async () => {
+  it('leaves a stale sign-in to the fetch underneath, which sends it to prove it is them', async () => {
     mockActivateTotp.mockResolvedValue({
       data: undefined,
       error: { status: 401, data: { flows: [{ id: 'reauthenticate' }] } },
@@ -221,7 +239,8 @@ describe('ProfileTwoFactor', () => {
     await render(<ProfileTwoFactor />)
     await waitFor(() => expect(screen.getByTestId('profile-two-factor-code')).toBeTruthy())
     await fireEvent.press(screen.getByTestId('profile-two-factor-activate'))
-    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/prove'))
+    expect(mockActivateTotp).toHaveBeenCalled()
+    expect(mockPush).not.toHaveBeenCalled()
     expect(screen.queryByTestId('profile-two-factor-error')).toBeNull()
   })
 
@@ -242,12 +261,149 @@ describe('ProfileTwoFactor', () => {
     resolve({ data: undefined, error: { status: 400, errors: [] } })
     await waitFor(() => expect(screen.getByText('Turn on')).toBeTruthy())
   })
+
+  it('sends passkeys to their own screen where the device has them, and to the web where it has not', async () => {
+    mockPasskeysSupported.mockReturnValue(true)
+    const view = await render(<ProfileTwoFactor />)
+    await waitFor(() => expect(screen.getByTestId('profile-two-factor-passkeys-link')).toBeTruthy())
+    expect(screen.getByTestId('profile-two-factor-passkeys-link').props.accessibilityHint).toBe('/profile/passkeys')
+    expect(screen.getByText('Passkeys')).toBeTruthy()
+    expect(screen.queryByTestId('profile-two-factor-web-note')).toBeNull()
+    await view.unmount()
+
+    mockTotpSupported.mockReturnValue(false)
+    await render(<ProfileTwoFactor />)
+    expect(screen.queryByTestId('profile-two-factor-passkeys-link')).toBeNull()
+    expect(screen.getByTestId('profile-two-factor-web-note')).toBeTruthy()
+  })
+
+  describe('once it is on', () => {
+    beforeEach(() => mockTotpStatus.mockResolvedValue(SET_UP))
+
+    it('says how many recovery codes are left, and nothing of them without any', async () => {
+      mockAuthenticators.mockResolvedValue({
+        data: { data: [{ type: 'totp' }, { type: 'recovery_codes', unused_code_count: 7, total_code_count: 10 }] },
+      })
+      const view = await render(<ProfileTwoFactor />)
+      await waitFor(() =>
+        expect(screen.getByTestId('profile-two-factor-codes-left').props.children).toBe('7 of 10 recovery codes left.')
+      )
+      await view.unmount()
+
+      mockAuthenticators.mockResolvedValue({ data: undefined })
+      await render(<ProfileTwoFactor />)
+      await waitFor(() => expect(screen.getByTestId('profile-two-factor-on')).toBeTruthy())
+      expect(screen.queryByTestId('profile-two-factor-codes-left')).toBeNull()
+    })
+
+    it('generates new recovery codes, shows them, and counts them afresh', async () => {
+      mockRegenerate.mockResolvedValue({ data: { status: 200, data: { unused_codes: ['cccc3333'] } } })
+      await render(<ProfileTwoFactor />)
+      await waitFor(() => expect(screen.getByTestId('profile-two-factor-regenerate')).toBeTruthy())
+      mockAuthenticators.mockResolvedValue({
+        data: { data: [{ type: 'recovery_codes', unused_code_count: 1, total_code_count: 1 }] },
+      })
+
+      await fireEvent.press(screen.getByTestId('profile-two-factor-regenerate'))
+
+      expect(screen.getByTestId('profile-two-factor-codes').props.children).toBe('cccc3333')
+      expect(screen.getByTestId('profile-two-factor-codes-left').props.children).toBe('1 of 1 recovery codes left.')
+    })
+
+    it('turns the app off and offers setting one up again, with a fresh key', async () => {
+      mockDeactivateTotp.mockResolvedValue({ data: { status: 200 } })
+      await render(<ProfileTwoFactor />)
+      await waitFor(() => expect(screen.getByTestId('profile-two-factor-deactivate')).toBeTruthy())
+      mockTotpStatus.mockResolvedValue(NOT_SET_UP)
+
+      await fireEvent.press(screen.getByTestId('profile-two-factor-deactivate'))
+
+      await waitFor(() =>
+        expect(screen.getByTestId('profile-two-factor-secret').props.children).toBe('JBSWY3DPEHPK3PXP')
+      )
+      expect(screen.queryByTestId('profile-two-factor-on')).toBeNull()
+    })
+
+    it('says nothing to a stale sign-in, either way: the fetch underneath sends it to prove it is them', async () => {
+      const stale = { data: undefined, error: { status: 401, data: { flows: [{ id: 'reauthenticate' }] } } }
+      mockDeactivateTotp.mockResolvedValue(stale)
+      mockRegenerate.mockResolvedValue(stale)
+      await render(<ProfileTwoFactor />)
+      await waitFor(() => expect(screen.getByTestId('profile-two-factor-deactivate')).toBeTruthy())
+
+      await fireEvent.press(screen.getByTestId('profile-two-factor-deactivate'))
+      await fireEvent.press(screen.getByTestId('profile-two-factor-regenerate'))
+
+      expect(mockDeactivateTotp).toHaveBeenCalled()
+      expect(mockRegenerate).toHaveBeenCalled()
+      expect(mockPush).not.toHaveBeenCalled()
+      expect(screen.queryByTestId('profile-two-factor-change-error')).toBeNull()
+    })
+
+    it("says why it could not, or that it couldn't, in each case's own words", async () => {
+      await render(<ProfileTwoFactor />)
+      await waitFor(() => expect(screen.getByTestId('profile-two-factor-deactivate')).toBeTruthy())
+
+      mockDeactivateTotp.mockResolvedValueOnce({
+        data: undefined,
+        error: { status: 400, errors: [{ message: 'No.' }] },
+      })
+      await fireEvent.press(screen.getByTestId('profile-two-factor-deactivate'))
+      expect(screen.getByTestId('profile-two-factor-change-error').props.children).toBe('No.')
+
+      mockDeactivateTotp.mockResolvedValueOnce({ data: undefined, error: undefined })
+      await fireEvent.press(screen.getByTestId('profile-two-factor-deactivate'))
+      expect(screen.getByTestId('profile-two-factor-change-error').props.children).toBe(
+        'Could not remove the authenticator app.'
+      )
+
+      mockRegenerate.mockResolvedValueOnce({ data: undefined, error: undefined })
+      await fireEvent.press(screen.getByTestId('profile-two-factor-regenerate'))
+      expect(screen.getByTestId('profile-two-factor-change-error').props.children).toBe(
+        'Could not generate new recovery codes.'
+      )
+    })
+
+    it('holds both buttons while a change is out', async () => {
+      mockRegenerate.mockReturnValue(new Promise(() => {}))
+      await render(<ProfileTwoFactor />)
+      await waitFor(() => expect(screen.getByTestId('profile-two-factor-regenerate')).toBeTruthy())
+
+      // Not awaited: fireEvent's act() would wait on the never-resolving promise.
+      fireEvent.press(screen.getByTestId('profile-two-factor-regenerate'))
+
+      await waitFor(() =>
+        expect(screen.getByTestId('profile-two-factor-deactivate').props.accessibilityState.disabled).toBe(true)
+      )
+      expect(screen.getByTestId('profile-two-factor-regenerate').props.accessibilityState.disabled).toBe(true)
+    })
+
+    it('shows nothing it hears after the screen has gone, whether a count or a change', async () => {
+      let counted: (value: unknown) => void = () => undefined
+      mockAuthenticators.mockReturnValue(new Promise((settle) => (counted = settle)))
+      let changed: (value: unknown) => void = () => undefined
+      mockDeactivateTotp.mockReturnValue(new Promise((settle) => (changed = settle)))
+      const view = await render(<ProfileTwoFactor />)
+      await waitFor(() => expect(screen.getByTestId('profile-two-factor-deactivate')).toBeTruthy())
+      // The press returns at once: the screen fires its change off without waiting on it.
+      await fireEvent.press(screen.getByTestId('profile-two-factor-deactivate'))
+      await view.unmount()
+      counted({ data: { data: [{ type: 'recovery_codes', unused_code_count: 1, total_code_count: 1 }] } })
+      // Done, which would read its status afresh were it still there.
+      changed({ data: { status: 200 } })
+      await new Promise((settle) => setTimeout(settle, 0))
+
+      expect(mockTotpStatus).toHaveBeenCalledTimes(1)
+      expect(mockPush).not.toHaveBeenCalled()
+    })
+  })
 })
 
 describe('ProfileTwoFactor requirement', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockTotpSupported.mockReturnValue(false)
+    mockPasskeysSupported.mockReturnValue(false)
     mockForgetPush.mockResolvedValue(undefined)
   })
 

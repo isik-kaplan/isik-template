@@ -16,7 +16,7 @@ async function login(page: Page, username: string, password: string) {
   await page.goto(`${HTTPS}/auth/login`)
   await page.getByLabel(LOGIN_LABEL).fill(username)
   await page.getByLabel('Password', { exact: true }).fill(password)
-  await page.getByRole('button', { name: 'Log in' }).click()
+  await page.getByRole('button', { name: 'Log in', exact: true }).click()
 }
 
 /** Chromium's virtual authenticator, so the browser half of the ceremony is real rather than stubbed. */
@@ -36,7 +36,7 @@ async function attachAuthenticator(page: Page): Promise<CDPSession> {
   return session
 }
 
-test('a passkey enrolled as a second factor answers the login challenge, and removing it ends the challenge', async ({
+test('a passkey answers the login challenge, signs in on its own, and removing it ends both', async ({
   page,
 }) => {
   const session = await attachAuthenticator(page)
@@ -60,11 +60,17 @@ test('a passkey enrolled as a second factor answers the login challenge, and rem
   await page.reload()
   await expect(remove).toHaveCount(1)
 
-  // A passkey is never a way in on its own: the password comes first, the passkey second.
+  // After a password, it answers the second-factor challenge.
   await page.context().clearCookies()
   await login(page, username, PASSWORD)
   await expect(page).toHaveURL(/\/auth\/two-factor/)
   await page.getByRole('button', { name: 'Use a passkey' }).click()
+  await expect(page.getByText(`Signed in as ${username}.`)).toBeVisible()
+
+  // On its own it stands for both factors: no password, no challenge after.
+  await page.context().clearCookies()
+  await page.goto(`${HTTPS}/auth/login`)
+  await page.getByRole('button', { name: 'Log in with a passkey' }).click()
   await expect(page.getByText(`Signed in as ${username}.`)).toBeVisible()
 
   await page.goto(`${HTTPS}/profile/two-factor`)

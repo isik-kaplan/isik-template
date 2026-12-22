@@ -21,17 +21,15 @@ MODES = ("off", "approval", "auto")
 
 @given(
     oauth_provider_mode=st.sampled_from(MODES),
-    signup_open=st.booleans(),
     mfa_enabled=st.booleans(),
     mfa_required_from=st.sampled_from(["", "2030-06-10"]),
 )
 def test_a_housekeeping_task_is_declared_exactly_while_its_feature_is_on(
-    oauth_provider_mode, signup_open, mfa_enabled, mfa_required_from
+    oauth_provider_mode, mfa_enabled, mfa_required_from
 ):
     with (
         override_settings(
             OAUTH_PROVIDER_MODE=oauth_provider_mode,
-            SIGNUP_OPEN=signup_open,
             MFA_ENABLED=mfa_enabled,
             MFA_REQUIRED_FROM=mfa_required_from,
         ),
@@ -45,5 +43,5 @@ def test_a_housekeeping_task_is_declared_exactly_while_its_feature_is_on(
 {%- else %}
     assert ("clear_expired_tokens" in declared) == (oauth_provider_mode != "off")
 {%- endif %}
-    assert ("remove_unverified_accounts" in declared) == signup_open
+    assert "remove_unverified_accounts" in declared
     assert ("remind_of_second_factor" in declared) == (mfa_enabled and bool(mfa_required_from))

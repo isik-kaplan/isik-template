@@ -149,3 +149,22 @@ def test_staff_below_superuser_may_not_shut_out_everybody_but_superusers(client,
         assert response.status_code == 400
         assert SiteSettings.current().login_policy == was
         transaction.set_rollback(True)
+
+
+@given(was=st.sampled_from(SiteSettings.SignupPolicy), asked=st.sampled_from(SiteSettings.SignupPolicy))
+def test_who_may_sign_up_is_kept_as_asked_unless_nobody_could_be_let_in_that_way(client, proved, was, asked):
+    with transaction.atomic():
+        settings = SiteSettings.objects.create(signup_policy=was)
+
+        body = {"signup_policy": asked}
+        response = client.patch(URL, body, content_type="application/json", headers=versioned(settings))
+
+{%- if cookiecutter.invitations == "excluded" %}
+        # Generated without invitations, nobody could ever carry one in.
+        refused = asked == SiteSettings.SignupPolicy.INVITATIONS
+{%- else %}
+        refused = False
+{%- endif %}
+        assert response.status_code == (400 if refused else 200)
+        assert SiteSettings.current().signup_policy == (was if refused else asked)
+        transaction.set_rollback(True)

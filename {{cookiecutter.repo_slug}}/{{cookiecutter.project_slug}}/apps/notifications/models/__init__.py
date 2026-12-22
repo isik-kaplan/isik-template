@@ -12,6 +12,9 @@ from apps.notifications.models.notice_kind_policy import NoticeKindPolicy
 from apps.notifications.models.push_delivery import PushDelivery
 from apps.notifications.models.subscription import Subscription
 from apps.notifications.models.webhook_delivery import WebhookDelivery
+{%- if cookiecutter.webhooks == "users" %}
+from apps.notifications.models.webhook_limits import WebhookLimits
+{%- endif %}
 
 
 __all__ = [
@@ -29,4 +32,7 @@ __all__ = [
     "PushDelivery",
     "Subscription",
     "WebhookDelivery",
+{%- if cookiecutter.webhooks == "users" %}
+    "WebhookLimits",
+{%- endif %}
 ]

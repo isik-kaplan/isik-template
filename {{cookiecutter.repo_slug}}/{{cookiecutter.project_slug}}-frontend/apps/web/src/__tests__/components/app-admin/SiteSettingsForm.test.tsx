@@ -12,7 +12,7 @@ const refresh = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
 
 type Settings = Parameters<typeof SiteSettingsForm>[0]['settings']
-const SETTINGS = { login_policy: 'everyone', signed_out: null } as unknown as Settings
+const SETTINGS = { login_policy: 'everyone', signup_policy: 'open', signed_out: null } as unknown as Settings
 const ETAG = '"3"'
 
 const rung = (name: string) => screen.getByRole('radio', { name }) as HTMLInputElement
@@ -78,7 +78,11 @@ describe('SiteSettingsForm', () => {
     await userEvent.click(rung('Everyone'))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(await (await sent()).json()).toEqual({ login_policy: 'everyone', mail_the_people_signed_out: false })
+    expect(await (await sent()).json()).toEqual({
+      login_policy: 'everyone',
+      signup_policy: 'open',
+      mail_the_people_signed_out: false,
+    })
   })
 
   it('shows staff without the permission the rung saved, with nothing to change or save', () => {
@@ -86,15 +90,17 @@ describe('SiteSettingsForm', () => {
 
     expect(rung('Everyone').checked).toBe(true)
     expect([rung('Everyone').disabled, rung('Staff and superusers').disabled]).toEqual([true, true])
+    expect([rung('Anybody').disabled, rung('Nobody').disabled]).toEqual([true, true])
     expect(screen.queryByRole('checkbox')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
   })
 
-  it('reads settings whose answer left the rung unsaid as letting everyone in', () => {
-    const unsaid = { ...SETTINGS, login_policy: undefined }
+  it('reads settings whose answer left both unsaid as letting everyone in and anybody sign up', () => {
+    const unsaid = { ...SETTINGS, login_policy: undefined, signup_policy: undefined }
     render(<SiteSettingsForm settings={unsaid} etag={ETAG} isSuperuser mayChange />)
 
     expect(rung('Everyone').checked).toBe(true)
+    expect(rung('Anybody').checked).toBe(true)
     expect(rung('Superusers only').disabled).toBe(false)
   })
 
@@ -110,19 +116,59 @@ describe('SiteSettingsForm', () => {
     expect(request.method).toBe('PATCH')
     expect(new URL(request.url).pathname).toBe('/v0/site-settings/')
     expect(request.headers.get('If-Match')).toBe('"3"')
-    expect(await request.json()).toEqual({ login_policy: 'superusers', mail_the_people_signed_out: true })
+    expect(await request.json()).toEqual({
+      login_policy: 'superusers',
+      signup_policy: 'open',
+      mail_the_people_signed_out: true,
+    })
     expect(toast.success).toHaveBeenCalledWith('Saved. 2 sessions signed out.')
     expect(refresh).toHaveBeenCalled()
   })
 
-  it('counts nobody signed out where the answer did not say', async () => {
+  it('says only that it saved where nobody was signed out, or the answer did not say', async () => {
     answering(200, SETTINGS)
     render(<SiteSettingsForm settings={SETTINGS} etag={ETAG} isSuperuser mayChange />)
 
     await userEvent.click(rung('Staff and superusers'))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(toast.success).toHaveBeenCalledWith('Saved. 0 sessions signed out.')
+    expect(toast.success).toHaveBeenCalledWith('Saved.')
+  })
+
+  it('saves who may sign up on its own, leaving who may sign in as it was', async () => {
+    const sent = answering(200, { ...SETTINGS, signup_policy: 'closed', signed_out: 0 })
+    render(<SiteSettingsForm settings={SETTINGS} etag={ETAG} isSuperuser={false} mayChange />)
+    const save = screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement
+    expect(screen.getByRole('group', { name: 'Who may sign up' })).toBeTruthy()
+    expect(rung('Anybody').checked).toBe(true)
+    expect(save.disabled).toBe(true)
+
+    await userEvent.click(rung('Nobody'))
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    await userEvent.click(save)
+
+    expect(await (await sent()).json()).toEqual({
+      login_policy: 'everyone',
+      signup_policy: 'closed',
+      mail_the_people_signed_out: false,
+    })
+    expect(toast.success).toHaveBeenCalledWith('Saved.')
+  })
+
+  it('says what each choice of who may sign up means', () => {
+    render(<SiteSettingsForm settings={SETTINGS} etag={ETAG} isSuperuser mayChange />)
+    const described = (name: string) => document.getElementById(rung(name).getAttribute('aria-describedby') ?? '')
+
+    expect(described('Anybody')?.textContent).toBe('Anybody can make an account, by password or through a provider.')
+    expect(described('Nobody')?.textContent).toBe(
+      'Nobody new, invited or not. The accounts already made are not touched.'
+    )
+{%- if cookiecutter.invitations != "excluded" %}
+    expect(described('Only the invited')?.textContent).toBe('Only somebody an invitation or a join link lets in.')
+{%- else %}
+    // Generated without invitations, nobody could be let in by one.
+    expect(screen.queryByRole('radio', { name: 'Only the invited' })).toBeNull()
+{%- endif %}
   })
 
   it('reads the page again when somebody else changed them since it loaded', async () => {
@@ -151,7 +197,7 @@ describe('SiteSettingsForm on the way back from proving who is changing them', (
   it('saves what was asked, against the version shown then', () =>
     afterProving(
       async (sent) => {
-        const changes = { login_policy: 'staff', mail_the_people_signed_out: false }
+        const changes = { login_policy: 'staff', signup_policy: 'invitations', mail_the_people_signed_out: false }
         returningFrom('site-settings:save', { changes, version: '"2"' }, '/settings')
         render(<SiteSettingsForm settings={SETTINGS} etag={ETAG} isSuperuser={false} mayChange />)
 

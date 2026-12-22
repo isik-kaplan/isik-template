@@ -22,7 +22,7 @@ export function ChangePasswordForm() {
       z
         .object({
           current_password: z.string().min(1, t('auth:validationPasswordRequired')),
-          new_password: z.string().min(8, t('auth:validationPasswordMinLength')),
+          new_password: z.string().min(12, t('auth:validationPasswordMinLength')),
           new_password_again: z.string(),
         })
         // Typed twice, so a slip of the finger doesn't become a password nobody knows.

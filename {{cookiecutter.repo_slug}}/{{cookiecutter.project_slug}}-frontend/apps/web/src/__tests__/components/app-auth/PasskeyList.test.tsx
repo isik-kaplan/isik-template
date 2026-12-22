@@ -144,6 +144,21 @@ describe('PasskeyList', () => {
     expect(requests()).toHaveLength(2)
     expect(screen.queryByRole('region', { name: 'Your recovery codes' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Add a passkey' })).toHaveProperty('disabled', false)
+    // Not told a passkey signs in alone here, it asks for an ordinary second factor.
+    expect(new URL(requests()[0].url).search).toBe('')
+  })
+
+  it('asks for a passkey that can sign in alone, where one may', async () => {
+    serve(
+      on('GET', WEBAUTHN, 200, CREATION_OPTIONS),
+      on('POST', WEBAUTHN, 200, { status: 200, data: {}, meta: { recovery_codes_generated: false } })
+    )
+    create.mockResolvedValue(CREDENTIAL)
+    render(<PasskeyList passkeys={[]} signsIn />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add a passkey' }))
+
+    expect(new URL(requests()[0].url).searchParams.has('passwordless')).toBe(true)
   })
 
   it('shows the recovery codes a first factor generated', async () => {

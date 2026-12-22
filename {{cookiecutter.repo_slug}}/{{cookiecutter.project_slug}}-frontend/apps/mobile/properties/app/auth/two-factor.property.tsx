@@ -61,4 +61,20 @@ describe('the two-factor screen', () => {
       })
     )
   })
+
+  it('has letters on the keyboard exactly after an odd number of switches to a recovery code', async () => {
+    await fc.assert(
+      fc.asyncProperty(fc.nat({ max: 5 }), async (presses) => {
+        const view = await render(<TwoFactor />)
+        for (let press = 0; press < presses; press++) {
+          await fireEvent.press(view.getByTestId('two-factor-recovery-toggle'))
+        }
+        const recovery = presses % 2 === 1
+        expect(view.getByTestId('two-factor-code-input').props.keyboardType).toBe(recovery ? 'default' : 'number-pad')
+        expect(view.getByText(t(recovery ? 'twoFactorUseApp' : 'twoFactorUseRecovery'))).toBeTruthy()
+        await view.unmount()
+      }),
+      { examples: [[0], [1], [2]] }
+    )
+  })
 })

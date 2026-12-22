@@ -2,14 +2,18 @@ import time
 from datetime import timedelta
 
 import pytest
+from allauth.account.adapter import get_adapter
+from allauth.core import context as allauth_context
 from allauth.usersessions.models import UserSession
 from django.conf import settings
 from django.contrib.auth import authenticate
 from django.contrib.sessions.backends.db import SessionStore
+from django.contrib.sessions.middleware import SessionMiddleware
 from django.contrib.sessions.models import Session
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, connection, transaction
+from django.test import RequestFactory
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
@@ -300,3 +304,36 @@ def test_an_inactive_account_is_refused_whatever_the_ladder_says(alice):
     alice.save()
 
     assert AuthenticationBackend().user_can_authenticate(alice) is False
+
+
+def _signing_in(user):
+    """What allauth asks before any sign-in, a passkey's included, whose user no backend's `authenticate` saw."""
+    request = RequestFactory().post("/")
+    SessionMiddleware(lambda request: None).process_request(request)
+    with allauth_context.request_context(request):
+        return get_adapter(request).pre_login(
+            request, user, email_verification="none", signal_kwargs=None, email=None, signup=False, redirect_url=None
+        )
+
+
+@pytest.mark.django_db
+def test_a_sign_in_no_backend_checked_is_refused_past_the_ladder_and_recorded(alice, logged):
+    SiteSettings.objects.create(login_policy=LoginPolicy.STAFF)
+
+    assert _signing_in(alice) is not None
+    assert [line["event"] for line in logged] == ["login.refused_by_policy"]
+
+
+@pytest.mark.django_db
+def test_a_sign_in_no_backend_checked_goes_on_when_the_ladder_admits_them(alice, logged):
+    assert _signing_in(alice) is None
+    assert logged == []
+
+
+@pytest.mark.django_db
+def test_an_inactive_account_is_refused_before_the_ladder_is_asked(alice, logged):
+    alice.is_active = False
+    SiteSettings.objects.create(login_policy=LoginPolicy.STAFF)
+
+    assert _signing_in(alice) is not None
+    assert logged == []

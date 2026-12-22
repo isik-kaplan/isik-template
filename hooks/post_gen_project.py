@@ -353,6 +353,7 @@ def remove_legal_documents() -> None:
     os.remove(f"{web}/__tests__/support/legalDocuments.json")
     os.remove(f"{web}/__tests__/support/legalDocumentList.ts")
     os.remove("e2e/playwright/tests/legal/legal-pages.spec.ts")
+    os.remove("e2e/playwright/tests/admin/legal-editor.spec.ts")
     if INCLUDE_MOBILE:
         mobile = f"{PROJECT_SLUG}-frontend/apps/mobile"
         for module in (
@@ -502,6 +503,16 @@ def main() -> None:
             os.remove(f"{PROJECT_SLUG}/apps/users/tests/test_token_pause.py")
             # Its field class styles the token and application forms alone.
             os.remove(f"{PROJECT_SLUG}-frontend/apps/web/src/components/app-applications/fieldClass.ts")
+        if INCLUDE_MOBILE:
+            mobile = f"{PROJECT_SLUG}-frontend/apps/mobile"
+            for module in (
+                "app/(authenticated)/profile/applications.tsx",
+                "lib/authorizedApplications.ts",
+                "__tests__/app/(authenticated)/profile/applications.test.tsx",
+                "__tests__/lib/authorizedApplications.test.ts",
+                "properties/app/signedIn/applications.property.tsx",
+            ):
+                os.remove(f"{mobile}/{module}")
         web = f"{PROJECT_SLUG}-frontend/apps/web"
         for screen in (
             "app/applications",
@@ -540,11 +551,15 @@ def main() -> None:
         os.remove(f"{web}/properties/browser/components/applications.property.tsx")
         for spec in ("oauth-provider", "device-authorization"):
             os.remove(f"e2e/playwright/tests/auth/{spec}.spec.ts")
-    # The per-person endpoint limit is a feature only where each person registers their own: the only feature there
-    # is to grant, so to sweep.
+    # The per-person endpoint limit is a feature's effect only where each person registers their own: the only
+    # feature there is to grant, so to sweep.
     if WEBHOOKS != "users":
         os.remove(f"{PROJECT_SLUG}/properties/notifications/test_endpoint_limit.py")
         os.remove(f"{PROJECT_SLUG}/apps/features/tests/test_sweep.py")
+        # The limit is an effect of the feature: its table, and the migration that makes it, go with it.
+        os.remove(f"{PROJECT_SLUG}/apps/notifications/models/webhook_limits.py")
+        os.remove(f"{PROJECT_SLUG}/apps/notifications/migrations/0003_webhook_limits.py")
+        os.remove("e2e/playwright/tests/admin/feature-changes.spec.ts")
     # What hides a switched-off feature's grant or setting: webhooks' per person, and personal access tokens' lifetime.
     if WEBHOOKS != "users" and PERSONAL_ACCESS_TOKENS == "excluded":
         os.remove(f"{PROJECT_SLUG}/apps/features/visible.py")
@@ -583,6 +598,20 @@ def main() -> None:
             os.remove(f"{web}/src/__tests__/components/app-auth/{module}.test.tsx")
         os.remove(f"{web}/properties/browser/components/tokens.property.tsx")
         os.remove("e2e/playwright/tests/profile/personal-access-tokens.spec.ts")
+        if INCLUDE_MOBILE:
+            mobile = f"{PROJECT_SLUG}-frontend/apps/mobile"
+            for module in (
+                "app/(authenticated)/profile/tokens.tsx",
+                "lib/personalAccessTokens.ts",
+                "__tests__/app/(authenticated)/profile/tokens.test.tsx",
+                "__tests__/lib/personalAccessTokens.test.ts",
+                "properties/app/signedIn/tokens.property.tsx",
+            ):
+                os.remove(f"{mobile}/{module}")
+    if OAUTH_PROVIDER == "excluded" and PERSONAL_ACCESS_TOKENS == "excluded" and INCLUDE_MOBILE:
+        # Scopes are shown on the token and application screens alone.
+        for module in ("lib/scopes.ts", "__tests__/lib/scopes.test.ts"):
+            os.remove(f"{PROJECT_SLUG}-frontend/apps/mobile/{module}")
     if SOCIAL_LOGIN == "excluded":
         users = f"{PROJECT_SLUG}/apps/users"
         for module in (
@@ -709,6 +738,18 @@ def main() -> None:
             shutil.rmtree(f"{web}/{tree}")
         os.remove(f"{web}/properties/browser/components/invitations.property.tsx")
         os.remove("e2e/playwright/tests/auth/invitations.spec.ts")
+        if INCLUDE_MOBILE:
+            mobile = f"{PROJECT_SLUG}-frontend/apps/mobile"
+            shutil.rmtree(f"{mobile}/app/auth/invitation")
+            shutil.rmtree(f"{mobile}/__tests__/app/auth/invitation")
+            for path in (
+                "lib/invitation.ts",
+                "components/InvitedAsNotice.tsx",
+                "__tests__/lib/invitation.test.ts",
+                "__tests__/components/InvitedAsNotice.test.tsx",
+                "properties/app/auth/invitation.property.tsx",
+            ):
+                os.remove(f"{mobile}/{path}")
     if BILLING == "excluded":
         shutil.rmtree(f"{PROJECT_SLUG}/apps/billing")
         shutil.rmtree(f"{PROJECT_SLUG}/properties/billing")

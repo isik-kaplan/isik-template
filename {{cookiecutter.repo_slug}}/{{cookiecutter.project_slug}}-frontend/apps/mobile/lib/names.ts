@@ -31,3 +31,8 @@ export function offeredValues(values: Record<NameField, string>, requirement = n
     Record<NameField, string>
   >
 }
+
+/** The names a person may still change: every offered one, but a handle only while they have none. */
+export function editableNames(person: { username?: string | null }, requirement = nameRequirement()) {
+  return offeredNames(requirement).filter((name) => name !== 'username' || !person.username)
+}

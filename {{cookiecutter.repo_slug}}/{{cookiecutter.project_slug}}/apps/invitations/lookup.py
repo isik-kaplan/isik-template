@@ -1,6 +1,7 @@
 """The invitation a visitor is carrying, from the token they claimed.
 
-On the session, not the URL: a provider signup leaves this origin and comes back several redirects later.
+On the session, not the URL: a provider signup leaves this origin and comes back several redirects later. An app has no
+session before it signs in, so it sends the token it claimed in a header instead.
 """
 
 from django.conf import settings
@@ -11,6 +12,7 @@ from apps.invitations.tokens import digest
 
 
 SESSION_KEY = "invitation_token"
+HEADER = "X-Invitation-Token"
 
 
 def find(token):
@@ -27,5 +29,5 @@ def find(token):
 
 def carried_by(request):
     session = getattr(request, "session", None)
-    token = session.get(SESSION_KEY) if session is not None else None
+    token = (session.get(SESSION_KEY) if session is not None else None) or request.headers.get(HEADER)
     return find(token) if token else None

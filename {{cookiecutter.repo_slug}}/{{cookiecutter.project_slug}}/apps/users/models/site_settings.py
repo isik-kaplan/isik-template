@@ -27,6 +27,13 @@ class SiteSettings(BaseModel):
             held = cls.SUPERUSERS if is_superuser else cls.STAFF if is_staff else cls.EVERYONE
             return ladder.index(held.value) >= ladder.index(policy)
 
+    class SignupPolicy(models.TextChoices):
+        """Who may make an account. An invitation is what lets somebody in under INVITATIONS; CLOSED refuses it too."""
+
+        OPEN = "open", _("Anybody")
+        INVITATIONS = "invitations", _("Only the invited")
+        CLOSED = "closed", _("Nobody")
+
     login_policy = models.CharField(
         max_length=16,
         choices=LoginPolicy.choices,
@@ -34,6 +41,14 @@ class SiteSettings(BaseModel):
         verbose_name=_("who may sign in"),
         help_text=_("Raising it signs out everybody it no longer admits, straight away."),
         db_comment="Who may still sign in: everyone, staff (and superusers) or superusers only.",
+    )
+    signup_policy = models.CharField(
+        max_length=16,
+        choices=SignupPolicy.choices,
+        default=SignupPolicy.OPEN,
+        verbose_name=_("who may sign up"),
+        help_text=_("By password or through a provider; the accounts already made are not touched."),
+        db_comment="Who may make an account: anybody, only somebody an invitation lets in, or nobody.",
     )
     singleton = models.BooleanField(
         verbose_name=_("singleton"),

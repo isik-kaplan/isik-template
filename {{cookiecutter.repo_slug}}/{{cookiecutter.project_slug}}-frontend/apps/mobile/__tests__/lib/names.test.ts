@@ -1,5 +1,5 @@
 import type { NameRequirement } from '@/lib/nameRequirement'
-import { handleLogsIn, offeredNames, offeredValues } from '@/lib/names'
+import { editableNames, handleLogsIn, offeredNames, offeredValues } from '@/lib/names'
 
 let mockRequirement: NameRequirement = 'username_with_optional_full'
 jest.mock('@/lib/nameRequirement', () => ({
@@ -42,5 +42,14 @@ describe('names', () => {
   it('covers exactly the five a build accepts', () => {
     const { NAME_REQUIREMENTS } = jest.requireActual('@/lib/nameRequirement')
     expect(TABLE.map(([name]) => name).sort()).toEqual([...NAME_REQUIREMENTS].sort())
+  })
+})
+
+describe('editableNames', () => {
+  it('offers every name but a handle already chosen', () => {
+    expect(editableNames({ username: '' }, 'full_and_username')).toEqual(['first_name', 'last_name', 'username'])
+    expect(editableNames({ username: null }, 'username_only')).toEqual(['username'])
+    expect(editableNames({ username: 'ada' }, 'full_and_username')).toEqual(['first_name', 'last_name'])
+    expect(editableNames({ username: 'ada' }, 'username_only')).toEqual([])
   })
 })
