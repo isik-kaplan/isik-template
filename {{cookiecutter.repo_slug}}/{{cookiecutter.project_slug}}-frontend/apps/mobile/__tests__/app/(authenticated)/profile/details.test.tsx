@@ -1,7 +1,8 @@
 import ProfileDetails from '@/app/(authenticated)/profile/details'
+import { SUPPORTED_LANGUAGES } from '@/lib/i18n'
 import { look, themeOf } from '@/theme'
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 
 const LIGHT = themeOf('light')
 
@@ -29,6 +30,9 @@ jest.mock('expo-router', () => {
   }
 })
 
+// The mock's own list, changed in place by a test that needs one language.
+const languages = SUPPORTED_LANGUAGES as unknown as string[]
+
 const ME = { id: 'u1', email: 'jane@test.test', username: '', first_name: 'Jane', last_name: '', language: '' }
 
 const answer = (data: unknown, status = 200, etag: string | null = '"v1"') => ({
@@ -48,6 +52,7 @@ async function opened(me: Record<string, unknown> | null = ME, etag: string | nu
 describe('ProfileDetails', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    languages.splice(0, languages.length, 'en', 'tr')
     process.env.EXPO_PUBLIC_NAME_REQUIREMENT = 'full_with_optional_username'
   })
   afterAll(() => {
@@ -256,5 +261,81 @@ describe('ProfileDetails', () => {
     for (const row of ['username', 'email', 'first-name', 'last-name', 'language']) {
       expect(screen.getByTestId(`profile-details-${row}-row`).props.style).toEqual(look.row(LIGHT))
     }
+  })
+
+  it('labels each row and action', async () => {
+    await opened({ ...ME, username: 'jane' })
+
+    for (const [row, label] of [
+      ['username', 'Username'],
+      ['email', 'Email'],
+      ['first-name', 'First name'],
+      ['last-name', 'Last name'],
+      ['language', 'Language'],
+    ]) {
+      expect(within(screen.getByTestId(`profile-details-${row}-row`)).getByText(label)).toBeTruthy()
+    }
+    expect(within(screen.getByTestId('profile-details-edit')).getByText('Edit names')).toBeTruthy()
+
+    await fireEvent.press(screen.getByTestId('profile-details-edit'))
+    expect(screen.getByTestId('profile-details-save-label').props.children).toBe('Save')
+    expect(within(screen.getByTestId('profile-details-cancel')).getByText('Cancel')).toBeTruthy()
+  })
+
+  it('offers no language choice when this build speaks only one', async () => {
+    languages.splice(1)
+    await opened()
+
+    expect(screen.queryByTestId('profile-details-language-row')).toBeNull()
+  })
+
+  it('lays the languages out in a wrapping row', async () => {
+    await opened()
+
+    expect(screen.getByTestId('profile-details-languages').props.style).toEqual({
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+    })
+  })
+
+  it('can save again after a refused save, and clears the error while it does', async () => {
+    await opened()
+    mockUpdateMe.mockResolvedValueOnce(answer(undefined, 400))
+
+    await fireEvent.press(screen.getByTestId('profile-details-edit'))
+    await fireEvent.press(screen.getByTestId('profile-details-save'))
+    expect(screen.getByTestId('profile-details-save-label').props.children).toBe('Save')
+    expect(screen.getByTestId('profile-details-save').props.accessibilityState.disabled).toBe(false)
+
+    mockUpdateMe.mockReturnValue(new Promise(() => {}))
+    // Not awaited: fireEvent's act() would wait on the never-resolving promise.
+    fireEvent.press(screen.getByTestId('profile-details-save'))
+    await waitFor(() => expect(screen.queryByTestId('profile-details-error')).toBeNull())
+  })
+
+  it('saves the next change against the version the last save returned', async () => {
+    await opened()
+    mockUpdateMe.mockResolvedValue(answer(ME, 200, '"v2"'))
+
+    await fireEvent.press(screen.getByTestId('profile-details-edit'))
+    await fireEvent.press(screen.getByTestId('profile-details-save'))
+    await fireEvent.press(screen.getByTestId('profile-details-edit'))
+    await fireEvent.press(screen.getByTestId('profile-details-save'))
+
+    expect(mockUpdateMe.mock.calls[1][1]['If-Match']).toBe('"v2"')
+  })
+
+  it('keeps showing the account when the fresh read after a conflict fails', async () => {
+    await opened()
+    mockUpdateMe.mockResolvedValue(answer(undefined, 412))
+    mockMe.mockResolvedValue({ data: undefined, response: new Response(null, { status: 503 }) })
+
+    await fireEvent.press(screen.getByTestId('profile-details-edit'))
+    await fireEvent.press(screen.getByTestId('profile-details-save'))
+    await fireEvent.press(screen.getByTestId('profile-details-cancel'))
+
+    expect(screen.getByTestId('profile-details-email').props.children).toBe(ME.email)
+    expect(screen.getByTestId('profile-details-edit')).toBeTruthy()
   })
 })

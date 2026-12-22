@@ -1,5 +1,6 @@
-"""Who must have a second factor: whoever MFA__REQUIRED covers, from MFA__REQUIRED_FROM on, and anybody whose
-`two_factor_required` is on. A TOTP authenticator or a passkey counts; recovery codes alone don't."""
+"""Who must have a second factor: whoever MFA__REQUIRED covers, from MFA__REQUIRED_FROM on (or the site settings',
+where MFA__REQUIRED is site), and anybody whose `two_factor_required` is on. A TOTP authenticator or a passkey
+counts; recovery codes alone don't."""
 
 import datetime
 from dataclasses import dataclass
@@ -13,6 +14,7 @@ from django.utils.module_loading import import_string
 from isik.django.apps.features.resolution import effective
 
 from apps.users.models.user import User
+from apps.users.site_decides import SITE, mfa_required, mfa_required_from
 
 
 FACTORS = (Authenticator.Type.TOTP, Authenticator.Type.WEBAUTHN)
@@ -31,7 +33,7 @@ SETTING = "setting"
 def rule(name=None):
     """MFA__REQUIRED as a Q over users: a preset, or a dotted path to a Q, to an argless function returning one,
     or to an argless function returning a queryset of users."""
-    name = settings.MFA_REQUIRED if name is None else name
+    name = mfa_required() if name is None else name
     if name in PRESETS:
         return PRESETS[name]
     found = import_string(name)
@@ -44,8 +46,9 @@ def rule(name=None):
 
 
 def required_from(value=None):
-    """MFA__REQUIRED_FROM as a date, or None when empty."""
-    value = settings.MFA_REQUIRED_FROM if value is None else value
+    """MFA__REQUIRED_FROM (or the site settings' day) as a date, or None for at once."""
+    if value is None:
+        return mfa_required_from()
     return datetime.date.fromisoformat(value) if value else None
 
 
@@ -53,9 +56,12 @@ def required_from(value=None):
 def mfa_settings_are_valid(app_configs, **kwargs):
     """At startup, so a mistyped rule or date stops the deploy rather than every request."""
     errors = []
+    # The site settings' choices are all valid, and there may be no table to read yet.
+    if settings.MFA_REQUIRED == SITE:
+        return errors
     try:
         # Built, not run: a function's queryset is only read once somebody signs in.
-        rule()
+        rule(settings.MFA_REQUIRED)
     # Whatever the project's rule raises is the message to show.
     except Exception as error:
         errors.append(
@@ -67,7 +73,7 @@ def mfa_settings_are_valid(app_configs, **kwargs):
             )
         )
     try:
-        required_from()
+        required_from(settings.MFA_REQUIRED_FROM)
     except ValueError:
         errors.append(
             Error(

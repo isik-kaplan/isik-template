@@ -105,7 +105,7 @@ CONFIG = config(
 {%- endif %}
 {%- if cookiecutter.oauth_provider != "excluded" %}
         "OAUTH_PROVIDER": {
-            # off, approval (a superuser approves each app) or auto.
+            # off, approval (a superuser approves each app), auto, or site (the admin's site settings decide).
             "MODE": string(missing_default={{ cookiecutter.oauth_provider|tojson }}),
             # RSA private key as PEM; a literal \n stands for a line break.
             "SIGNING_KEY": string(missing_default=""),
@@ -145,7 +145,8 @@ CONFIG = config(
             # Off hides two-factor and stops asking for it at sign-in; nobody's factors are deleted. The frontend
             # reads it too.
             "ENABLED": boolean(missing_default=True),
-            # Who must have a second factor: off, superusers, staff, everyone, or a dotted path to a rule of your own.
+            # Who must have a second factor: off, superusers, staff, everyone, a dotted path to a rule of your own, or
+            # site, which hands it, REQUIRED_FROM and PAUSE_TOKENS to the admin's site settings.
             "REQUIRED": string(missing_default={{ cookiecutter.mfa_required|tojson }}),
             # YYYY-MM-DD: before it, people REQUIRED covers are reminded; from it, they must have one. Empty: now.
             "REQUIRED_FROM": string(missing_default=""),
@@ -157,8 +158,9 @@ CONFIG = config(
             "DELETION": string(missing_default={{ cookiecutter.account_deletion|tojson }}),
             # How long a person has to change their mind, by signing back in.
             "DELETION_AFTER_DAYS": integer(missing_default=14),
-            # Off, nobody deletes their own account; staff holding users:delete:user still can. The clients ask the API.
-            "SELF_DELETION": boolean(missing_default=True),
+            # false, nobody deletes their own account; staff holding users:delete:user still can. site, the admin's
+            # site settings decide it and the days above. The clients ask the API.
+            "SELF_DELETION": string(missing_default="true"),
             # What a signup asks somebody to be called: one of apps/users/names.py's NameRequirement.
             "NAME_REQUIREMENT": string(missing_default={{ cookiecutter.name_requirement|tojson }}),
 {%- if cookiecutter.phone != "excluded" %}

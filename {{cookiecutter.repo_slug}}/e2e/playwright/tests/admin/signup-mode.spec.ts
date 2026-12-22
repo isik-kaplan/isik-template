@@ -16,7 +16,8 @@ async function letSignUp(browser: Browser, who: 'Anybody' | 'Nobody') {
       SUPERUSER_PASSWORD,
       async () => {
         await choice.check()
-        await page.getByRole('button', { name: 'Save' }).click()
+        // The form holding the choice: the switches below have a Save of their own.
+        await page.locator('form', { has: choice }).getByRole('button', { name: 'Save' }).click()
       },
       saved
     )

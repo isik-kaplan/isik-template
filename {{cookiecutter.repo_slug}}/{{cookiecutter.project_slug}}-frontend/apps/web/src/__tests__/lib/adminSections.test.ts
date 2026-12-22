@@ -6,7 +6,6 @@ import { describe, expect, it, vi } from 'vitest'
 const CONFIG = vi.hoisted(() => ({
   ATTACHMENTS: { ENABLED: true },
   LEGAL_DOCUMENTS: { ENABLED: true },
-  OAUTH_PROVIDER: { MODE: 'approval' },
   PERSONAL_ACCESS_TOKENS: { ENABLED: true },
 {%- if cookiecutter.invitations != "excluded" %}
   INVITATIONS: { ENABLED: true },
@@ -18,7 +17,7 @@ vi.mock('@/config/public', () => ({ CONFIG }))
 
 type Me = Parameters<typeof adminSections>[0]
 const me = (fields: Partial<Record<'is_staff' | 'is_superuser', boolean>> & { permissions?: string[] } = {}) =>
-  ({ is_staff: false, is_superuser: false, permissions: [], ...fields }) as unknown as Me
+  ({ is_staff: false, is_superuser: false, permissions: [], applications_on: true, ...fields }) as unknown as Me
 const hrefs = (asked: Me) => adminSections(asked).map((section) => section.href)
 
 describe('adminSections', () => {
@@ -34,7 +33,9 @@ describe('adminSections', () => {
       '/support-sessions',
 {%- endif %}
       '/features',
+{%- if cookiecutter.oauth_provider != "excluded" %}
       '/app-approvals',
+{%- endif %}
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
       '/tokens',
 {%- endif %}

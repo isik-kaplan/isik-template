@@ -8,6 +8,7 @@ import { AdminPage } from '@/components/app-admin/AdminPage'
 import { AttachmentDetailsForm } from '@/components/app-admin/AttachmentDetailsForm'
 import { AttachmentLibraries } from '@/components/app-admin/AttachmentLibraries'
 import { DeleteAttachmentButton } from '@/components/app-admin/DeleteAttachmentButton'
+import { HistoryTable } from '@/components/app-admin/HistoryTable'
 import { DetailPanel, DetailRow } from '@/components/app/DetailPanel'
 import { ListTable } from '@/components/app/ListTable'
 import { TablePanel } from '@/components/app/TablePanel'
@@ -113,23 +114,13 @@ export default async function AttachmentPage({ params }: { params: Promise<{ id:
               </TableBody>
             </ListTable>
           </TablePanel>
-          <TablePanel title={t('auth:attachmentHistoryTitle')}>
-            <ListTable rows={events.length} empty={t('auth:attachmentHistoryEmpty')}>
-              <TableBody>
-                {events.map((event) => (
-                  <TableRow key={event.event_id}>
-                    <TableCell className="font-medium">{actions[event.action] ?? event.action}</TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {Object.keys((event.changes ?? {}) as Record<string, unknown>).join(', ')}
-                    </TableCell>
-                    <TableCell className="text-right text-muted-foreground">
-                      {when.format(new Date(event.event_created_at))}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </ListTable>
-          </TablePanel>
+          <HistoryTable
+            events={events}
+            title={t('auth:attachmentHistoryTitle')}
+            empty={t('auth:attachmentHistoryEmpty')}
+            actions={actions}
+            language={i18n.language}
+          />
         </div>
         <div className="flex flex-col gap-6">
           <DetailPanel>

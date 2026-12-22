@@ -171,39 +171,42 @@ ACCOUNT_CHANGED = declare_kind(
     message=lambda data, variant: ACCOUNT_CHANGES.get(variant, _("Something changed on your account.")),
 )
 
-# allauth's own mail: sent at once, as allauth sends it, and recorded beside everything else sent.
+# allauth's own mail: sent at once, as allauth sends it, and recorded beside everything else sent. Named for staff,
+# with the mail's own template as its description.
+SIGN_IN_MAIL = {
+    "account/email/account_already_exists": _("Account already exists"),
+    "account/email/email_changed": _("Email address changed"),
+    "account/email/email_confirm": _("Email address confirmation"),
+    "account/email/email_confirmation": _("Email address confirmation link"),
+    "account/email/email_confirmation_signup": _("Sign-up confirmation link"),
+    "account/email/email_deleted": _("Email address removed"),
+    "account/email/login_code": _("Sign-in code"),
+    "account/email/password_changed": _("Password changed"),
+    "account/email/password_reset": _("Password reset"),
+    "account/email/password_reset_code": _("Password reset code"),
+    "account/email/password_reset_key": _("Password reset link"),
+    "account/email/password_set": _("Password set"),
+    "account/email/unknown_account": _("No account for this address"),
+    "mfa/email/recovery_codes_generated": _("Recovery codes made"),
+    "mfa/email/totp_activated": _("Authenticator app turned on"),
+    "mfa/email/totp_deactivated": _("Authenticator app turned off"),
+    "mfa/email/webauthn_added": _("Passkey added"),
+    "mfa/email/webauthn_removed": _("Passkey removed"),
+{%- if cookiecutter.social_login != "excluded" %}
+    "socialaccount/email/account_connected": _("Sign-in provider connected"),
+    "socialaccount/email/account_disconnected": _("Sign-in provider disconnected"),
+{%- endif %}
+{%- if cookiecutter.invitations != "excluded" %}
+    "invitations/email/direct_invitation": _("Invitation"),
+{%- endif %}
+}
 RECORDED_MAIL = {
     prefix: declare_kind(
         f"mail_{prefix.rsplit('/', 1)[-1]}",
         source=Source.RECORDED,
-        # Kept out of the kinds people see (apps.notifications.visible_kinds), so its label is staff's alone.
-        label=f"allauth mail: {prefix}",
+        # Kept out of the kinds people see (apps.notifications.visible_kinds), so it is named for staff alone.
+        label=label,
+        description=prefix,
     )
-    for prefix in (
-        "account/email/account_already_exists",
-        "account/email/email_changed",
-        "account/email/email_confirm",
-        "account/email/email_confirmation",
-        "account/email/email_confirmation_signup",
-        "account/email/email_deleted",
-        "account/email/login_code",
-        "account/email/password_changed",
-        "account/email/password_reset",
-        "account/email/password_reset_code",
-        "account/email/password_reset_key",
-        "account/email/password_set",
-        "account/email/unknown_account",
-        "mfa/email/recovery_codes_generated",
-        "mfa/email/totp_activated",
-        "mfa/email/totp_deactivated",
-        "mfa/email/webauthn_added",
-        "mfa/email/webauthn_removed",
-{%- if cookiecutter.social_login != "excluded" %}
-        "socialaccount/email/account_connected",
-        "socialaccount/email/account_disconnected",
-{%- endif %}
-{%- if cookiecutter.invitations != "excluded" %}
-        "invitations/email/direct_invitation",
-{%- endif %}
-    )
+    for prefix, label in SIGN_IN_MAIL.items()
 }

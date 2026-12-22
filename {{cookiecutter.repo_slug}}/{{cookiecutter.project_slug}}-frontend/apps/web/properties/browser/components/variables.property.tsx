@@ -1,15 +1,19 @@
-{% if cookiecutter.legal_documents != "excluded" -%}
-import { VariablesPanel } from '@/components/app-admin/VariablesPanel'
-{% endif -%}
 import { RichTextEditor } from '@/components/app/RichTextEditor'
-import { type RichTextVariable, variableShown{% if cookiecutter.legal_documents != "excluded" %}, variableToken{% endif %} } from '@/components/app/VariableChip'
+import {
+  type RichTextVariable,
+  VariablePicker,
+  VariableSuggestions,
+  variableShown,
+  variableToken,
+  variablesMatching,
+} from '@/components/app/VariableChip'
 
 import { freshDom } from '../../support/dom'
 import { test } from '@fast-check/vitest'
-import { act, cleanup, fireEvent, render, screen, waitFor{% if cookiecutter.legal_documents != "excluded" %}, within{% endif %} } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { Editor } from '@tiptap/core'
 import fc from 'fast-check'
-import { describe, expect{% if cookiecutter.legal_documents != "excluded" %}, vi{% endif %} } from 'vitest'
+import { describe, expect, vi } from 'vitest'
 
 // Two braces spelled apart: the project template would read a literal pair as its own.
 const OPEN = '{' + '{'
@@ -31,19 +35,23 @@ const variable = fc
   })
   .map((each) => ({ ...each, label: LABELS[each.name] })) as fc.Arbitrary<RichTextVariable>
 
+const EMPTY = { type: 'doc', content: [{ type: 'paragraph' }] }
 const variables = fc.uniqueArray(variable, { selector: (each) => each.name, maxLength: 4 })
-{%- if cookiecutter.legal_documents != "excluded" %}
+const query = fc.constantFrom('', 'o', 'VER', 'company', 'zz')
 
-describe('the variables panel', () => {
-  test.prop([variables.filter((all) => all.length > 0), fc.boolean()])(
-    'lists each variable with its kind, name, what it shows and when it froze, and inserts it when it may',
-    async (all, inserting) => {
+describe('the variable picker', () => {
+  test.prop([variables.filter((all) => all.length > 0), query])(
+    'lists each variable matching the search with its kind, name, what it shows and when it froze, and picks it',
+    async (all, searched) => {
       freshDom()
-      const onInsert = vi.fn()
-      render(<VariablesPanel variables={all} onInsert={inserting ? onInsert : undefined} />)
-      const rows = within(screen.getByRole('region', { name: 'Variables' })).getAllByRole('listitem')
-      expect(rows).toHaveLength(all.length)
-      all.forEach((each, at) => {
+      const onPick = vi.fn()
+      render(<VariablePicker variables={all} open onOpenChange={vi.fn()} onPick={onPick} />)
+      fireEvent.change(screen.getByRole('searchbox', { name: 'Search variables' }), { target: { value: searched } })
+      const matching = variablesMatching(all, searched)
+      const rows = within(screen.getByRole('dialog')).queryAllByRole('listitem')
+      expect(rows).toHaveLength(matching.length)
+      expect(screen.queryByText('No variable matches.') !== null).toBe(matching.length === 0)
+      matching.forEach((each, at) => {
         const row = rows[at]
         expect(row.textContent).toContain(each.label)
         expect(row.textContent).toContain(variableToken(each.name))
@@ -51,21 +59,18 @@ describe('the variables panel', () => {
         // The kind's own badge says "Frozen on publish"; when it froze is a line of its own.
         expect(/Frozen (?!on publish)/.test(row.textContent ?? '')).toBe(each.frozen_at !== null)
       })
-      const inserts = screen.queryAllByRole('button', { name: 'Insert' })
-      expect(inserts).toHaveLength(inserting ? all.length : 0)
-      if (inserting) {
-        fireEvent.click(inserts[0])
-        expect(onInsert).toHaveBeenCalledWith(all[0].name)
+      if (matching.length > 0) {
+        fireEvent.click(within(rows[0]).getByRole('button'))
+        expect(onPick).toHaveBeenCalledWith(matching[0].name)
       }
       cleanup()
     }
   )
 })
-{%- endif %}
 
 describe('a variable in the editor', () => {
   test.prop([variables])(
-    'shows each named variable as a chip of what it shows, and asks which one on two opening braces',
+    'shows each named variable as a chip of what it shows, and lists them on two opening braces',
     async (all) => {
       freshDom()
       let editor: Editor | undefined
@@ -108,26 +113,89 @@ describe('a variable in the editor', () => {
         expect(document.querySelector(`[data-variable="${named[0]}"]`)?.className).toContain('ring-1')
       )
       act(() => {
-        editor!.commands.focus('end')
-        editor!.view.someProp('handleTextInput', (handle) =>
-          handle(editor!.view, editor!.state.selection.from, editor!.state.selection.from, OPEN, () =>
-            editor!.state.tr.insertText(OPEN)
-          )
-        )
+        editor!.chain().focus('end').insertContent(OPEN).run()
       })
       if (all.length > 0) {
-        // The braces become a question; the one picked goes in.
-        fireEvent.click(await screen.findByRole('button', { name: new RegExp(all[0].label) }))
+        // The braces become a list at the cursor; the one picked goes in their place.
+        fireEvent.mouseDown(await screen.findByRole('option', { name: new RegExp(all[0].label) }))
         await waitFor(() => expect(editor!.getJSON().content![0].content!.length).toBe(named.length + 1))
-        // The toolbar asks the same question.
-        fireEvent.click(screen.getByRole('button', { name: 'Insert a variable' }))
-        fireEvent.click(await screen.findByRole('button', { name: new RegExp(all[0].label) }))
+        // The shelf above the text puts one in too.
+        fireEvent.click(
+          within(screen.getByRole('group', { name: 'Variables' })).getByRole('button', { name: all[0].label })
+        )
         await waitFor(() => expect(editor!.getJSON().content![0].content!.length).toBe(named.length + 2))
       } else {
-        // Nothing to name: no question, and the document keeps only what it had.
-        expect(screen.queryByRole('dialog')).toBeNull()
-        expect(editor!.getJSON().content![0].content!.length).toBe(named.length)
+        // Nothing to name: no list, and the braces stay as text.
+        expect(screen.queryByRole('listbox')).toBeNull()
+        expect(screen.queryByRole('group', { name: 'Variables' })).toBeNull()
+        expect(editor!.getText()).toContain(OPEN)
       }
+      cleanup()
+    }
+  )
+})
+
+describe('the list two braces open', () => {
+  test.prop([
+    variables.filter((all) => all.length > 0),
+    // A key the list leaves to the editor now and then among the arrows.
+    fc.array(fc.constantFrom('ArrowDown', 'ArrowUp', 'Shift'), { maxLength: 6 }),
+    fc.constantFrom('Enter', 'Tab'),
+  ])(
+    'moves round with the arrows, puts in the one marked on Enter or Tab, and says when nothing matches',
+    async (all, moves, pick) => {
+      freshDom()
+      let editor: Editor | undefined
+      render(<RichTextEditor content={EMPTY} label="Body" variables={all} onReady={(ready) => (editor = ready)} />)
+      await waitFor(() => expect(editor).toBeDefined())
+      const press = (key: string) => fireEvent.keyDown(editor!.view.dom, { key })
+      act(() => {
+        editor!.chain().focus('end').insertContent(OPEN).run()
+      })
+      await screen.findByRole('listbox')
+      // Where the arrows leave the mark, counted round the list as the list counts it.
+      let at = 0
+      for (const move of moves) {
+        act(() => {
+          press(move)
+        })
+        if (move !== 'Shift') at = (at + (move === 'ArrowDown' ? 1 : all.length - 1)) % all.length
+      }
+      expect(screen.getAllByRole('option')[at].getAttribute('aria-selected')).toBe('true')
+      act(() => {
+        press(pick)
+      })
+      await waitFor(() =>
+        expect(
+          editor!.getJSON().content![0].content!.map((node) => (node as { attrs?: { name?: string } }).attrs?.name)
+        ).toEqual([all[at].name])
+      )
+
+      act(() => {
+        editor!
+          .chain()
+          .focus('end')
+          .insertContent(OPEN + 'zz')
+          .run()
+      })
+      expect(await screen.findByText('No variable matches.')).toBeTruthy()
+      // Nothing to put in: the keys are the editor's again.
+      expect(press('ArrowDown')).toBe(true)
+      cleanup()
+    }
+  )
+})
+
+describe('the list at the braces', () => {
+  test.prop([variables, fc.option(fc.record({ left: fc.nat(500), bottom: fc.nat(500) }), { nil: null })])(
+    'sits under the braces, or at the top left while the editor cannot say where they are',
+    (all, rect) => {
+      freshDom()
+      const asking = { query: '', clientRect: () => rect, command: vi.fn() }
+      render(<VariableSuggestions asking={asking as never} variables={all} />)
+      expect(screen.getByRole('listbox').style.cssText).toBe(
+        `left: ${rect?.left ?? 0}px; top: ${(rect?.bottom ?? 0) + 4}px;`
+      )
       cleanup()
     }
   )

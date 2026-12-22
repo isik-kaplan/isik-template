@@ -14,6 +14,6 @@ describe('scopes', () => {
   })
 
   it('describes nothing when the scopes cannot be read', () => {
-    expect(describedScopes(undefined)).toEqual({})
+    expect(describedScopes(undefined)).toStrictEqual({})
   })
 })

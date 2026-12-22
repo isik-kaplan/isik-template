@@ -106,6 +106,8 @@ describe('ProfileTwoFactor', () => {
     expect(screen.getByText('Open on the web')).toBeTruthy()
     expect(screen.queryByTestId('profile-two-factor-required')).toBeNull()
     expect(screen.queryByTestId('profile-two-factor-logout')).toBeNull()
+    // Recovery codes are counted only once the app is on.
+    expect(mockAuthenticators).not.toHaveBeenCalled()
     openURL.mockRestore()
   })
 
@@ -308,6 +310,34 @@ describe('ProfileTwoFactor', () => {
 
       expect(screen.getByTestId('profile-two-factor-codes').props.children).toBe('cccc3333')
       expect(screen.getByTestId('profile-two-factor-codes-left').props.children).toBe('1 of 1 recovery codes left.')
+      expect(screen.getByText('Generate new recovery codes')).toBeTruthy()
+      expect(screen.getByText('Turn off')).toBeTruthy()
+    })
+
+    it('forgets the codes and the count it had once turned off, and shows what it reads afresh', async () => {
+      mockAuthenticators.mockResolvedValue({
+        data: { data: [{ type: 'recovery_codes', unused_code_count: 7, total_code_count: 10 }] },
+      })
+      mockRecoveryCodes.mockResolvedValue(CODES)
+      mockDeactivateTotp.mockResolvedValue({ data: { status: 200 } })
+      await render(<ProfileTwoFactor />)
+      await waitFor(() => expect(screen.getByTestId('profile-two-factor-codes-left')).toBeTruthy())
+      await fireEvent.press(screen.getByTestId('profile-two-factor-show-codes'))
+      expect(screen.getByTestId('profile-two-factor-codes')).toBeTruthy()
+      let read: (value: unknown) => void = () => undefined
+      mockTotpStatus.mockReturnValue(new Promise((settle) => (read = settle)))
+      mockAuthenticators.mockResolvedValue({ data: undefined })
+
+      // Not awaited: fireEvent's act() would wait on the pending read.
+      fireEvent.press(screen.getByTestId('profile-two-factor-deactivate'))
+
+      await waitFor(() => expect(screen.queryByTestId('profile-two-factor-on')).toBeNull())
+      // Still on by another's hand, say: what it shows is only what it reads now.
+      read(SET_UP)
+      await waitFor(() => expect(screen.getByTestId('profile-two-factor-show-codes')).toBeTruthy())
+      await waitFor(() => expect(mockAuthenticators).toHaveBeenCalledTimes(2))
+      expect(screen.queryByTestId('profile-two-factor-codes')).toBeNull()
+      expect(screen.queryByTestId('profile-two-factor-codes-left')).toBeNull()
     })
 
     it('turns the app off and offers setting one up again, with a fresh key', async () => {
@@ -357,11 +387,31 @@ describe('ProfileTwoFactor', () => {
         'Could not remove the authenticator app.'
       )
 
+      mockDeactivateTotp.mockResolvedValueOnce({ data: undefined, error: { status: 400, errors: [] } })
+      await fireEvent.press(screen.getByTestId('profile-two-factor-deactivate'))
+      expect(screen.getByTestId('profile-two-factor-change-error').props.children).toBe(
+        'Could not remove the authenticator app.'
+      )
+
       mockRegenerate.mockResolvedValueOnce({ data: undefined, error: undefined })
       await fireEvent.press(screen.getByTestId('profile-two-factor-regenerate'))
       expect(screen.getByTestId('profile-two-factor-change-error').props.children).toBe(
         'Could not generate new recovery codes.'
       )
+    })
+
+    it('clears an earlier refusal while another change is out', async () => {
+      mockDeactivateTotp.mockResolvedValueOnce({ data: undefined, error: undefined })
+      mockDeactivateTotp.mockReturnValueOnce(new Promise(() => undefined))
+      await render(<ProfileTwoFactor />)
+      await waitFor(() => expect(screen.getByTestId('profile-two-factor-deactivate')).toBeTruthy())
+      await fireEvent.press(screen.getByTestId('profile-two-factor-deactivate'))
+      expect(screen.getByTestId('profile-two-factor-change-error')).toBeTruthy()
+
+      // Not awaited: fireEvent's act() would wait on the never-resolving promise.
+      fireEvent.press(screen.getByTestId('profile-two-factor-deactivate'))
+
+      await waitFor(() => expect(screen.queryByTestId('profile-two-factor-change-error')).toBeNull())
     })
 
     it('holds both buttons while a change is out', async () => {

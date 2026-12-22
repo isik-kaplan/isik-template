@@ -38,6 +38,7 @@
     "@tiptap/react": "^3.29.1",
     "@tiptap/starter-kit": "^3.29.1",
     "@tiptap/extension-mention": "^3.29.1",
+    "@tiptap/suggestion": "^3.29.1",
     "@tiptap/extension-image": "^3.29.1",
     "qrcode": "^1.5.4",
     "react-markdown": "^9.0.0",

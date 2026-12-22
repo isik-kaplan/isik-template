@@ -1,6 +1,7 @@
-from django.conf import settings
 from django.utils.translation import gettext_lazy as _
 from isik.django.drf.permissions import SignedInPermission
+
+from apps.users.site_decides import oauth_provider_mode
 
 
 class MayReviewApplications(SignedInPermission):
@@ -9,4 +10,4 @@ class MayReviewApplications(SignedInPermission):
     message = _("Only a superuser reviews applications.")
 
     def allows(self, user, request, view):
-        return settings.OAUTH_PROVIDER_MODE != "off" and user.is_superuser
+        return oauth_provider_mode() != "off" and user.is_superuser

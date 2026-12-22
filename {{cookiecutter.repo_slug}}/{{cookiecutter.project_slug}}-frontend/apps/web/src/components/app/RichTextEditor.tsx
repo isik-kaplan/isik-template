@@ -21,11 +21,13 @@ import {
 
 import { type FindLibraryImages, LibraryPicker } from '@/components/app/LibraryPicker'
 import {
+  type Asking,
   type RichTextVariable,
   VariableChip,
-  VariablePicker,
+  VariableShelf,
+  VariableSuggestions,
   VariablesContext,
-  variableTrigger,
+  variableSuggestion,
 } from '@/components/app/VariableChip'
 import { Button } from '@/components/base/button'
 
@@ -80,7 +82,7 @@ export function RichTextEditor({
   label: string
   actions?: React.ReactNode
   className?: string
-  // What the field may name, with values: shown on each chip, and offered by the picker and on typing two braces.
+  // What the field may name, with values: shown on each chip, offered above the text and on typing two braces.
   variables?: RichTextVariable[]
   // The editor once it exists, for a page that puts content in from outside it.
   onReady?: (editor: Editor) => void
@@ -114,12 +116,13 @@ export function RichTextEditor({
     ],
   ]
 
-  const [asking, setAsking] = useState(false)
+  const [asking, setAsking] = useState<Asking | null>(null)
+  const naming = editable && Boolean(variables?.length)
   const editor = useEditor({
     extensions: [
       ...richTextExtensions.map((each) => (each.name === 'variable' ? VariableChip : each)),
       // Only where there is something to name: elsewhere two braces are just text.
-      ...(variables?.length ? [variableTrigger(() => setAsking(true))] : []),
+      ...(naming ? [variableSuggestion(setAsking)] : []),
     ],
     content,
     editable,
@@ -211,14 +214,6 @@ export function RichTextEditor({
               </label>
             </>
           )}
-          {variables && variables.length > 0 && (
-            <VariablePicker
-              variables={variables}
-              open={asking}
-              onOpenChange={setAsking}
-              onPick={(name) => editor.chain().focus().insertContent({ type: 'variable', attrs: { name } }).run()}
-            />
-          )}
           {pickImage && (
             <LibraryPicker
               find={pickImage}
@@ -236,6 +231,14 @@ export function RichTextEditor({
           )}
         </div>
       )}
+      {naming && editor && (
+        <VariableShelf
+          variables={variables!}
+          onPick={(name) => editor.chain().focus().insertContent({ type: 'variable', attrs: { name } }).run()}
+        />
+      )}
+      {/* Afresh for each query, so the first match is the one marked. */}
+      {asking && <VariableSuggestions key={asking.query} asking={asking} variables={variables!} />}
       <VariablesContext.Provider value={variables ?? []}>
         <EditorContent editor={editor} />
       </VariablesContext.Provider>

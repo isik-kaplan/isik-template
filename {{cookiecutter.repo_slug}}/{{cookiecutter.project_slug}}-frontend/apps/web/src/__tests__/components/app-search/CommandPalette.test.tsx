@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const push = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
-const CONFIG = vi.hoisted(() => ({ OAUTH_PROVIDER: { MODE: 'off' }, WEBHOOKS: { ENABLED: true } }))
+const CONFIG = vi.hoisted(() => ({ WEBHOOKS: { ENABLED: true } }))
 vi.mock('@/config/public', () => ({ CONFIG }))
 
 function jsonResponse(status: number, body: unknown) {
@@ -49,7 +49,6 @@ describe('CommandPalette', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
-    CONFIG.OAUTH_PROVIDER.MODE = 'off'
   })
 
   afterEach(() => {
@@ -342,8 +341,7 @@ describe('CommandPalette', () => {
   })
 
   it('says which field nothing can be narrowed by, and what can, in order', async () => {
-    CONFIG.OAUTH_PROVIDER.MODE = 'approval'
-    serve({ ...STAFF, is_superuser: true })
+    serve({ ...STAFF, is_superuser: true, applications_on: true })
     render(<CommandPalette />)
     await opened()
     await vi.waitFor(() => expect(options()).toContain('People'))

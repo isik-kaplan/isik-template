@@ -871,7 +871,8 @@ def test_the_oauth_provider_answer_is_where_its_switch_starts(cookies, mode):
     root, slug, prefix = result.project_path, result.context["project_slug"], result.context["config_prefix"]
 
     assert f'"MODE": string(missing_default="{mode}")' in (root / slug / slug / "config.py").read_text()
-    assert f"__OAUTH_PROVIDER__MODE:-{mode}}}" in (root / "docker-compose.yml").read_text()
+    # The clients ask the server whether apps are on, so no other service is told the mode.
+    assert "OAUTH_PROVIDER__MODE" not in (root / "docker-compose.yml").read_text()
     example = (root / ".env.example").read_text()
     if mode == "off":
         assert f"#{prefix}__OAUTH_PROVIDER__SIGNING_KEY=\n" in example

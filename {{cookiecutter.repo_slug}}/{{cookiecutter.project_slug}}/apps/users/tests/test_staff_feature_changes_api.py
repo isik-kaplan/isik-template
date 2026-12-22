@@ -177,6 +177,12 @@ def test_a_holder_of_the_permission_offers_it_and_sets_and_clears_its_values(cha
     assert (cleared.json()["effects"][0]["sets"], Seats.rows) == ({}, {})
 
 
+def test_a_feature_is_offered_with_no_effects_named(change, tuner, seats, pro):
+    response = change({"feature": "pro", "offered": True})
+
+    assert (response.status_code, response.json()["offered"]) == (200, True)
+
+
 def test_clearing_what_no_row_sets_makes_no_row(change, tuner, seats, pro):
     response = change({"feature": "pro", "effects": {"billing.seats": {"seats": None}}})
 
@@ -197,16 +203,21 @@ def test_values_are_checked_against_their_columns_and_nothing_is_saved_otherwise
         {
             "feature": "pro",
             "effects": {
-                "billing.seats": {"seats": -1, "colour": "red", "priority": True},
+                # An unknown effect first: the ones after it are still checked.
                 "billing.nothing": {"seats": 1},
+                "billing.seats": {"seats": -1, "colour": "red", "priority": True},
             },
         },
     )
 
     assert response.status_code == 400
-    problems = response.json()["effects"]
-    assert set(problems) == {"billing.seats", "billing.nothing"}
-    assert set(problems["billing.seats"]) == {"seats", "colour"}
+    assert response.json()["effects"] == {
+        "billing.nothing": [{"message": "No effect by that key.", "code": "invalid"}],
+        "billing.seats": {
+            "seats": [{"message": "Ensure this value is greater than or equal to 0.", "code": "invalid"}],
+            "colour": [{"message": "No such column.", "code": "invalid"}],
+        },
+    }
     assert Seats.rows == {}
 
 

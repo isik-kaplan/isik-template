@@ -7,10 +7,11 @@ import { SessionWatcher } from '@/components/app/SessionWatcher'
 
 import { applicationsAreOn } from '@/lib/access'
 import { requireSession } from '@/lib/getSession'
+import { serverApi } from '@/lib/serverApi'
 
 export default async function ApplicationsLayout({ children }: { children: React.ReactNode }) {
-  if (!applicationsAreOn()) notFound()
   await requireSession()
+  if (!applicationsAreOn((await (await serverApi()).me()).data)) notFound()
   return (
     <>
       <SessionWatcher />

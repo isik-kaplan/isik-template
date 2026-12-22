@@ -4,7 +4,7 @@ import { LogoutButton } from '@/components/app-auth/LogoutButton'
 import { Button } from '@/components/base/button'
 
 import { sUseTranslation } from '@/i18n'
-import { applicationsAreOn, mayEnterAdmin{% if cookiecutter.webhooks != "excluded" %}, maySeeWebhooks{% endif %} } from '@/lib/access'
+import { {% if cookiecutter.oauth_provider != "excluded" %}applicationsAreOn, {% endif %}mayEnterAdmin{% if cookiecutter.webhooks != "excluded" %}, maySeeWebhooks{% endif %} } from '@/lib/access'
 import { getSession } from '@/lib/getSession'
 import { serverApi } from '@/lib/serverApi'
 import { signupOpen } from '@/lib/signupOpen'
@@ -28,11 +28,13 @@ export default async function HomePage() {
             <Button variant="outline" render={<Link href="/profile" />}>
               {t('auth:homeProfileLink')}
             </Button>
-            {applicationsAreOn() && (
+{%- if cookiecutter.oauth_provider != "excluded" %}
+            {applicationsAreOn(me) && (
               <Button variant="outline" render={<Link href="/applications" />}>
                 {t('auth:homeApplicationsLink')}
               </Button>
             )}
+{%- endif %}
             {me && mayEnterAdmin(me) && (
               // A plain link: the admin is another host, which /admin redirects to.
               <Button variant="outline" render={<a href="/admin" />}>

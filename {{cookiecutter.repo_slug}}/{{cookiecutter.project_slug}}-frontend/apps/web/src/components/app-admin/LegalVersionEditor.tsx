@@ -4,7 +4,6 @@ import { useRouter } from 'next/navigation'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { VariablesPanel } from '@/components/app-admin/VariablesPanel'
 import { RichTextEditor } from '@/components/app/RichTextEditor'
 import type { RichTextVariable } from '@/components/app/VariableChip'
 import { Button } from '@/components/base/button'
@@ -39,12 +38,13 @@ function localInput(iso: string | null | undefined): string {
 }
 
 // Each language's saved text, or an empty document where it has none.
+function docOf(body: unknown): JSONContent {
+  return isRichText(body, 'tiptap') ? body.doc : emptyRichText('tiptap').doc
+}
+
 function docsOf(languages: string[], texts: { text: Text }[]): Record<string, JSONContent> {
   return Object.fromEntries(
-    languages.map((language) => {
-      const body = texts.find((entry) => entry.text.language === language)?.text.body
-      return [language, isRichText(body, 'tiptap') ? body.doc : emptyRichText('tiptap').doc]
-    })
+    languages.map((language) => [language, docOf(texts.find((entry) => entry.text.language === language)?.text.body)])
   )
 }
 
@@ -83,6 +83,8 @@ export function LegalVersionEditor({
   const editors = useRef<Record<string, Editor>>({})
   const [docs, setDocs] = useState<Record<string, JSONContent>>(() => docsOf(languages, texts))
   const [markdown, setMarkdown] = useState<Record<string, string>>({})
+  // The language whose Markdown import is open, shut once what it read is saved.
+  const [importing, setImporting] = useState<string | null>(null)
   const [previewing, setPreviewing] = useState(false)
   const [note, setNote] = useState(version.note ?? '')
   const [effectiveAt, setEffectiveAt] = useState(localInput(version.effective_at))
@@ -153,19 +155,28 @@ export function LegalVersionEditor({
   }, [])
 
   async function saveText(language: string, changes: { body: unknown } | { markdown: string }) {
+    // What the server read from Markdown goes into the editor, which a save of their own never remounts.
+    const took = <A extends { data?: { id: string; body?: unknown }; response: Response }>(answer: A) => {
+      if ('markdown' in changes && answer.data) {
+        const doc = docOf(answer.data.body)
+        setDocs((current) => ({ ...current, [language]: doc }))
+        editors.current[language]?.commands.setContent(doc)
+      }
+      return remember(language)(answer)
+    }
     const known = byLanguage[language]
     const existing = saved.current[language] ?? (known && { id: known.text.id, etag: known.etag })
     if (existing) {
-      await submit(
+      return await submit(
         (headers) =>
           api()
             .updateDocumentText(existing.id, changes, { ...headers, ...saving.headerFor(changes) })
-            .then(remember(language)),
+            .then(took),
         { ...settled, etag: existing.etag, onSuccess: refreshed(saving) }
       )
     } else {
       const created = { version: version.id, language: language as Text['language'], ...changes }
-      await submit(() => api().createDocumentText(created, saving.keyFor(created)).then(remember(language)), {
+      return await submit(() => api().createDocumentText(created, saving.keyFor(created)).then(took), {
         ...settled,
         onSuccess: refreshed(saving),
       })
@@ -251,7 +262,10 @@ export function LegalVersionEditor({
                 actions={
                   mayManage && (
                     <>
-                      <Dialog>
+                      <Dialog
+                        open={importing === language}
+                        onOpenChange={(open) => setImporting(open ? language : null)}
+                      >
                         <DialogTrigger render={<Button variant="ghost" size="sm" />}>
                           {t('auth:documentsImportOpen')}
                         </DialogTrigger>
@@ -271,7 +285,9 @@ export function LegalVersionEditor({
                           <DialogFooter>
                             <Button
                               disabled={isSubmitting || !markdown[language]?.trim()}
-                              onClick={() => void saveText(language, { markdown: markdown[language] })}
+                              onClick={async () => {
+                                if (await saveText(language, { markdown: markdown[language] })) setImporting(null)
+                              }}
                             >
                               {t('auth:documentsImport')}
                             </Button>
@@ -378,17 +394,6 @@ export function LegalVersionEditor({
             </>
           )}
         </aside>
-        {variables.length > 0 && (
-          <VariablesPanel
-            variables={variables}
-            onInsert={
-              mayManage
-                ? (name) =>
-                    editors.current[writing]?.chain().focus().insertContent({ type: 'variable', attrs: { name } }).run()
-                : undefined
-            }
-          />
-        )}
       </div>
     </div>
   )

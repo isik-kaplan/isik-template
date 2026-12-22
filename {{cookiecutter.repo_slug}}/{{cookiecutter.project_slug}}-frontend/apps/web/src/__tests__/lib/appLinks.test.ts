@@ -42,7 +42,7 @@ describe("the mobile app's link proofs", () => {
       },
       webcredentials: { apps: ['ABCDE12345.{{ cookiecutter.app_id }}'] },
     })
-    expect(LINKED_PATHS).toEqual(expect.arrayContaining(['/auth/password-reset', '/auth/verify-email']))
+    expect(LINKED_PATHS).toEqual(['/auth/password-reset', '/auth/verify-email'{% if cookiecutter.invitations != "excluded" %}, '/auth/invitation'{% endif %}])
   })
 
   it('names every Android signing certificate given, spaces and empty entries aside', async () => {

@@ -173,20 +173,23 @@ describe("a person's settings", () => {
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
 
 describe("revoking somebody's token", () => {
-  test.prop([fc.boolean(), fc.option(fc.constant('/tokens'), { nil: undefined })])(
-    "sends the revoke, says how it went, and leaves the token's own page once it is gone",
-    async (ok, gone) => {
-      freshDom()
-      const sent = answering(ok)
-      render(<RevokeTokenButton id="t1" gone={gone} />)
-      fireEvent.click(screen.getByRole('button', { name: 'Revoke' }))
-      await vi.waitFor(() => expect(sent).toHaveBeenCalled())
-      expect(new URL((calls(sent)[0][0] as Request).url).pathname).toBe('/v0/staff-personal-access-tokens/t1/')
-      await vi.waitFor(() => expect(ok ? toast.success : toast.error).toHaveBeenCalled())
-      expect(navigation.push).toHaveBeenCalledTimes(ok && gone ? 1 : 0)
-      expect(navigation.refresh).toHaveBeenCalledTimes(ok && !gone ? 1 : 0)
-    }
-  )
+  // Gone from its own page and from a list, each at least once.
+  test.prop([fc.boolean(), fc.option(fc.constant('/tokens'), { nil: undefined })], {
+    examples: [
+      [true, '/tokens'],
+      [true, undefined],
+    ],
+  })("sends the revoke, says how it went, and leaves the token's own page once it is gone", async (ok, gone) => {
+    freshDom()
+    const sent = answering(ok)
+    render(<RevokeTokenButton id="t1" gone={gone} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Revoke' }))
+    await vi.waitFor(() => expect(sent).toHaveBeenCalled())
+    expect(new URL((calls(sent)[0][0] as Request).url).pathname).toBe('/v0/staff-personal-access-tokens/t1/')
+    await vi.waitFor(() => expect(ok ? toast.success : toast.error).toHaveBeenCalled())
+    expect(navigation.push).toHaveBeenCalledTimes(ok && gone ? 1 : 0)
+    expect(navigation.refresh).toHaveBeenCalledTimes(ok && !gone ? 1 : 0)
+  })
 
   test.prop([fc.uniqueArray(fc.uuid(), { minLength: 1, maxLength: 3 }), fc.nat(), fc.boolean()])(
     'revokes every picked one at once under one key, reading the page again once done',

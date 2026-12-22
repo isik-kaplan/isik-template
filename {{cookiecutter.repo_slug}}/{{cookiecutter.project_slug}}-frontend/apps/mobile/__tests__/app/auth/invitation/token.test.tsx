@@ -16,11 +16,12 @@ let mockAuthenticated: boolean | null = false
 jest.mock('@/lib/useAuthenticated', () => ({ useAuthenticated: () => mockAuthenticated }))
 
 const mockPush = jest.fn()
+let mockToken = 'the-token'
 jest.mock('expo-router', () => {
   const { Text } = jest.requireActual('react-native')
   return {
     router: { push: (...args: unknown[]) => mockPush(...args) },
-    useLocalSearchParams: () => ({ token: 'the-token' }),
+    useLocalSearchParams: () => ({ token: mockToken }),
     Link: ({ children, testID }: { children: unknown; testID?: string }) => <Text testID={testID}>{children}</Text>,
     Redirect: ({ href }: { href: string }) => <Text testID="redirect">{href}</Text>,
   }
@@ -47,6 +48,7 @@ describe('InvitationScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockAuthenticated = false
+    mockToken = 'the-token'
   })
 
   it('sends somebody signed in already home: an invitation is for somebody new', async () => {
@@ -68,9 +70,18 @@ describe('InvitationScreen', () => {
       'Sign up with new@example.test, the address it was sent to.'
     )
     expect(screen.getByTestId('invitation-until').props.children).toBe('It works until Jan 2, 2027.')
-    expect(screen.getByTestId('invitation-accept')).toBeTruthy()
-    expect(screen.getByTestId('invitation-decline')).toBeTruthy()
-    expect(screen.getByTestId('login-link')).toBeTruthy()
+    expect(screen.getByText('Accept and sign up')).toBeTruthy()
+    expect(screen.getByText('Decline')).toBeTruthy()
+    expect(screen.getByText('Back to log in')).toBeTruthy()
+  })
+
+  it('reads the invitation afresh when the link changes under it', async () => {
+    const view = await opened()
+    mockToken = 'another-token'
+
+    await view.rerender(<InvitationScreen />)
+
+    await waitFor(() => expect(mockInvitationByToken).toHaveBeenLastCalledWith('another-token'))
   })
 
   it('names neither sender, rank, address nor deadline when the invitation carries none', async () => {

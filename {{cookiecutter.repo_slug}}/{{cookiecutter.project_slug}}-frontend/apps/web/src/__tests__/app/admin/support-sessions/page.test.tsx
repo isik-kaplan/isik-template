@@ -85,6 +85,7 @@ describe('SupportSessionsPage', () => {
     expect(user).not.toHaveBeenCalled()
     expect(screen.getByText('pages 1')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'bob@x.test' }).getAttribute('href')).toBe('/people/u2')
+    expect(screen.getByRole('link', { name: 'Dec 1, 2026, 9:00 AM' }).getAttribute('href')).toBe('/support-sessions/s1')
   })
 
   it('says so when support never signed in as anybody', async () => {

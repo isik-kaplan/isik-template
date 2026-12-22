@@ -48,8 +48,10 @@ def test_publishing_freezes_every_value_once_and_never_again():
     text = DocumentText.objects.get(version=version)
 
     frozen = text.body_variables
-    assert set(frozen["values"]) == {"company", "contact_email", "version", "in_force_from"}
+    assert set(frozen["values"]) == {"company", "contact_email", "version", "in_force_from", "document_link"}
     assert frozen["values"]["version"] == version.label
+    document = version.document
+    assert frozen["values"]["document_link"] == f"{settings.FRONTEND_ORIGIN}/docs/{document.kind}/{document.key}"
     assert {each["frozen_at"] for each in _values(text).values()} == {frozen["frozen_at"]}
 
     # What the row says later no longer reaches what was frozen.
@@ -119,4 +121,10 @@ def test_markdown_names_a_declared_variable_and_leaves_any_other_as_text(client,
     assert {"type": "variable", "attrs": {"name": "company"}} in [
         {"type": node["type"], "attrs": {"name": node["attrs"]["name"]}} for node in nodes if node["type"] == "variable"
     ]
-    assert [each["name"] for each in body["variables"]] == ["company", "contact_email", "version", "in_force_from"]
+    assert [each["name"] for each in body["variables"]] == [
+        "company",
+        "contact_email",
+        "version",
+        "in_force_from",
+        "document_link",
+    ]

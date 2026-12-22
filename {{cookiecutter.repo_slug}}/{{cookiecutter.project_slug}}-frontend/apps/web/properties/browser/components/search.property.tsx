@@ -15,7 +15,6 @@ import { describe, expect, vi } from 'vitest'
 vi.mock('@/config/public', () => ({
   CONFIG: {
     DOMAIN: 'test-project.test',
-    OAUTH_PROVIDER: { MODE: 'approval' },
     WEBHOOKS: { ENABLED: true },
 {%- if cookiecutter.social_login != "excluded" %}
     SOCIAL_LOGIN: { ENABLED: true, PROVIDERS: [], ICONS: [], ADMIN_ONLY: [] },

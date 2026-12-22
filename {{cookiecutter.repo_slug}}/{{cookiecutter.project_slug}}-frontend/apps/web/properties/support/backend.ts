@@ -40,6 +40,11 @@ const person = fc.record({
   ]),
   language: fc.constantFrom(...languages),
   last_login: fc.option(when, { nil: null }),
+  self_deletion: fc.boolean(),
+{%- if cookiecutter.oauth_provider != "excluded" %}
+  // On, so the pages behind it are read; the unit tests take the server turning them off.
+  applications_on: fc.constant(true),
+{%- endif %}
   // Somebody from support, while they are signed in as this person.
   impersonated_by: fc.option(fc.record({ id: fc.uuid(), label: text }), { nil: null }),
   // Whether a second factor is required of them, why, from when (only while that is ahead), and whether they have one.
@@ -244,10 +249,44 @@ const siteSettings = fc.record(
     login_policy: fc.constantFrom('everyone', 'staff', 'superusers'),
     signup_policy: fc.constantFrom({% if cookiecutter.invitations != "excluded" %}'open', 'invitations', 'closed'{% else %}'open', 'closed'{% endif %}),
     signed_out: fc.constant(null),
+    mfa_required: fc.constantFrom('off', 'superusers', 'staff', 'everyone'),
+    mfa_required_from: fc.option(fc.constant('2027-01-15'), { nil: null }),
+    mfa_pause_tokens: fc.boolean(),
+    self_deletion: fc.boolean(),
+    deletion_after_days: fc.integer({ min: 1, max: 365 }),
+{%- if cookiecutter.oauth_provider != "excluded" %}
+    oauth_provider_mode: fc.constantFrom('off', 'approval', 'auto'),
+{%- endif %}
+    // What the server configuration fixes, each left to the site or not.
+    fixed: fc.record({
+      mfa_required: fc.option(fc.constantFrom('off', 'staff'), { nil: null }),
+      mfa_required_from: fc.constant(null),
+      mfa_pause_tokens: fc.option(fc.boolean(), { nil: null }),
+      self_deletion: fc.option(fc.boolean(), { nil: null }),
+      deletion_after_days: fc.option(fc.integer({ min: 1, max: 365 }), { nil: null }),
+{%- if cookiecutter.oauth_provider != "excluded" %}
+      oauth_provider_mode: fc.option(fc.constantFrom('off', 'auto'), { nil: null }),
+{%- endif %}
+    }),
     created_at: when,
     updated_at: when,
   },
-  { requiredKeys: ['signed_out', 'created_at', 'updated_at'] }
+  {
+    requiredKeys: [
+      'signed_out',
+      'mfa_required',
+      'mfa_required_from',
+      'mfa_pause_tokens',
+      'self_deletion',
+      'deletion_after_days',
+{%- if cookiecutter.oauth_provider != "excluded" %}
+      'oauth_provider_mode',
+{%- endif %}
+      'fixed',
+      'created_at',
+      'updated_at',
+    ],
+  }
 )
 
 // Every so often, or at a crontab: never both, as the backend's constraint has it.
@@ -576,6 +615,15 @@ const STAFF_WORLD = {
       source: 'trigger',
       status: 'active',
     },
+    // A sign-in mail, only recorded: named by its template, with no channels.
+    {
+      name: 'account/email/password_reset',
+      label: 'Password reset',
+      description: 'account/email/password_reset',
+      channels: {},
+      source: 'recorded',
+      status: 'active',
+    },
   ],
   tokens: [
     {
@@ -707,7 +755,7 @@ const STAFF_WORLD = {
   ],
 {%- endif %}
 {%- if cookiecutter.invitations != "excluded" %}
-  // One invitation giving a group the staff reader can't see, and one giving nothing, as the world holds groups.
+  // One invitation giving a group the staff reader can't see, and one expired giving nothing, as the world holds groups.
   invitations: [
     {
       id: 'i1',
@@ -730,8 +778,9 @@ const STAFF_WORLD = {
     {
       id: 'i2',
       email: 'came@x.xx',
-      status: 'accepted',
-      expired: false,
+      status: 'pending',
+      // Past its date unanswered, so it reads as expired whatever its status says.
+      expired: true,
       expires_at: null,
       strict_to_email: false,
       grants_is_staff: false,
@@ -780,6 +829,12 @@ const STAFF_WORLD = {
 }
 
 const DOWN = Symbol('down')
+const RETIRED_ACTION = {
+  event_id: 'retired',
+  action: 'retired',
+  event_created_at: '2026-01-01T00:00:00Z',
+  changes: null,
+}
 
 function routesFor(w: World, visitor: Visitor, holding: boolean): [RegExp, () => unknown][] {
   const me = {
@@ -822,7 +877,8 @@ function routesFor(w: World, visitor: Visitor, holding: boolean): [RegExp, () =>
     [/^\/v0\/groups\/$/, () => page(w.groups, holding)],
     [/^\/v0\/site-settings\/$/, () => w.siteSettings],
     [/^\/v0\/release-notes\/$/, () => list(w.releaseNotes)],
-    [/^\/v0\/scheduled-tasks\/[^/]+\/$/, () => w.scheduledTasks[0]],
+    // The titled one or the untitled one, as the world holds groups or not.
+    [/^\/v0\/scheduled-tasks\/[^/]+\/$/, () => w.scheduledTasks[w.groups.length ? 0 : 1]],
     [/^\/v0\/scheduled-tasks\/$/, () => page(w.scheduledTasks, holding)],
     // Typed in for every other count of versions, so both ways a new draft starts are reached.
     [
@@ -851,7 +907,14 @@ function routesFor(w: World, visitor: Visitor, holding: boolean): [RegExp, () =>
     [/^\/v0\/staff-personal-access-tokens\/$/, () => page(STAFF_WORLD.tokens, holding)],
     [/^\/v0\/support-sessions\/$/, () => page(STAFF_WORLD.supportSessions, holding)],
 {%- if cookiecutter.invitations != "excluded" %}
-    [/^\/v0\/invitations\/[^/]+\/$/, () => STAFF_WORLD.invitations[w.groups.length ? 0 : 1]],
+    // A group the reader can see beside the one they can't, whenever there are groups to see.
+    [
+      /^\/v0\/invitations\/[^/]+\/$/,
+      () =>
+        w.groups.length
+          ? { ...STAFF_WORLD.invitations[0], grants_groups: ['g-hidden', w.groups[0].id] }
+          : STAFF_WORLD.invitations[1],
+    ],
     [/^\/v0\/join-links\/[^/]+\/$/, () => STAFF_WORLD.joinLinks[w.groups.length ? 0 : 1]],
 {%- endif %}
     // Last, so every route above keeps the place `down` names it by.
@@ -862,6 +925,14 @@ function routesFor(w: World, visitor: Visitor, holding: boolean): [RegExp, () =>
     [/^\/v0\/staff-webhook-endpoints\/$/, () => page(STAFF_WORLD.webhookEndpoints, holding)],
     [/^\/v0\/staff-webhook-deliveries\/$/, () => page(STAFF_WORLD.webhookDeliveries, holding)],
 {%- endif %}
+    // A kind's history comes as a plain list; a task's and a support session's come a page at a time. Each detail is
+    // the one kind of row or the other as the world holds groups or not, so a full and an empty world read both.
+    [/^\/v0\/notifications\/policies\/[^/]+\/history\/$/, () => list(w.history)],
+    [/^\/v0\/notifications\/policies\/[^/]+\/$/, () => STAFF_WORLD.policies[w.groups.length ? 0 : 2]],
+    // With an action no label names, which shows as the API spells it.
+    [/^\/v0\/scheduled-tasks\/[^/]+\/history\/$/, () => page([...w.history, RETIRED_ACTION], holding)],
+    [/^\/v0\/support-sessions\/[^/]+\/history\/$/, () => page(w.history, holding)],
+    [/^\/v0\/support-sessions\/[^/]+\/$/, () => STAFF_WORLD.supportSessions[w.groups.length ? 0 : 1]],
   ]
 }
 

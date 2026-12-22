@@ -7,6 +7,9 @@ const mockPush = jest.fn()
 jest.mock('expo-router', () => ({ router: { push: (...args: unknown[]) => mockPush(...args), back: jest.fn() } }))
 const mockTotpSupported = jest.fn(() => true)
 jest.mock('@/lib/secondFactor', () => ({ useTotpSupported: () => mockTotpSupported() }))
+const ON = { selfDeletion: true{% if cookiecutter.oauth_provider != "excluded" %}, applicationsOn: true{% endif %} }
+const mockSwitches = jest.fn(() => ON)
+jest.mock('@/lib/serverSwitches', () => ({ useServerSwitches: () => mockSwitches() }))
 
 describe('Profile', () => {
   beforeEach(() => jest.clearAllMocks())
@@ -51,12 +54,8 @@ describe('Profile without two-factor', () => {
 })
 
 describe('Profile without self-deletion', () => {
-  beforeEach(() => {
-    process.env.EXPO_PUBLIC_SELF_DELETION = 'false'
-  })
-  afterEach(() => {
-    delete process.env.EXPO_PUBLIC_SELF_DELETION
-  })
+  beforeEach(() => mockSwitches.mockReturnValue({ ...ON, selfDeletion: false }))
+  afterEach(() => mockSwitches.mockReturnValue(ON))
 
   it('offers no way to delete the account', async () => {
     await render(<Profile />)
@@ -65,6 +64,43 @@ describe('Profile without self-deletion', () => {
     expect(screen.getByTestId('profile-sessions-link')).toBeTruthy()
   })
 })
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
+
+describe('Profile with personal access tokens', () => {
+  afterEach(() => {
+    delete process.env.EXPO_PUBLIC_PERSONAL_ACCESS_TOKENS_ENABLED
+  })
+
+  it('offers none while they are off, and them while they are on', async () => {
+    process.env.EXPO_PUBLIC_PERSONAL_ACCESS_TOKENS_ENABLED = 'false'
+    await render(<Profile />)
+    expect(screen.queryByTestId('profile-tokens-link')).toBeNull()
+    expect(screen.getByTestId('profile-sessions-link')).toBeTruthy()
+
+    process.env.EXPO_PUBLIC_PERSONAL_ACCESS_TOKENS_ENABLED = 'true'
+    await render(<Profile />)
+    expect(screen.getByTestId('profile-tokens-link')).toBeTruthy()
+  })
+})
+{%- endif %}
+{%- if cookiecutter.oauth_provider != "excluded" %}
+
+describe('Profile while the server lets no app in', () => {
+  beforeEach(() => mockSwitches.mockReturnValue({ ...ON, applicationsOn: false }))
+  afterEach(() => mockSwitches.mockReturnValue(ON))
+
+  it('lists no apps let in, and does while it does', async () => {
+    await render(<Profile />)
+    expect(screen.queryByTestId('profile-applications-link')).toBeNull()
+    expect(screen.getByTestId('profile-sessions-link')).toBeTruthy()
+
+    mockSwitches.mockReturnValue(ON)
+    await render(<Profile />)
+    await fireEvent.press(screen.getByTestId('profile-applications-link'))
+    expect(mockPush).toHaveBeenCalledWith('/profile/applications')
+  })
+})
+{%- endif %}
 {%- if cookiecutter.billing != "excluded" %}
 
 describe('Profile membership', () => {

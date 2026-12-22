@@ -44,7 +44,6 @@ import {
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const CONFIG = vi.hoisted(() => ({
-  OAUTH_PROVIDER: { MODE: 'approval' },
   WEBHOOKS: { ENABLED: true },
   MFA: { ENABLED: true },
 {%- if cookiecutter.__attachments != "excluded" %}
@@ -56,15 +55,20 @@ const CONFIG = vi.hoisted(() => ({
 }))
 vi.mock('@/config/public', () => ({ CONFIG }))
 
-function me(fields: { is_staff?: boolean; is_superuser?: boolean; permissions?: string[] } = {}) {
-  return { is_staff: false, is_superuser: false, permissions: [], ...fields } as unknown as Parameters<
-    typeof maySeePeople
-  >[0]
+function me(
+  fields: { is_staff?: boolean; is_superuser?: boolean; permissions?: string[]; applications_on?: boolean } = {}
+) {
+  return {
+    is_staff: false,
+    is_superuser: false,
+    permissions: [],
+    applications_on: true,
+    ...fields,
+  } as unknown as Parameters<typeof maySeePeople>[0]
 }
 
 describe('access', () => {
   beforeEach(() => {
-    CONFIG.OAUTH_PROVIDER.MODE = 'approval'
     CONFIG.WEBHOOKS.ENABLED = true
 {%- if cookiecutter.__attachments != "excluded" %}
     CONFIG.ATTACHMENTS.ENABLED = true
@@ -74,14 +78,10 @@ describe('access', () => {
 {%- endif %}
   })
 
-  it.each([
-    ['off', false],
-    ['approval', true],
-    ['auto', true],
-  ])('has applications while the provider is %s: %s', (mode, on) => {
-    CONFIG.OAUTH_PROVIDER.MODE = mode
-
-    expect(applicationsAreOn()).toBe(on)
+  it('has applications only while the server says it lets apps in, for somebody it knows', () => {
+    expect(applicationsAreOn(me())).toBe({{ "false" if cookiecutter.oauth_provider == "excluded" else "true" }})
+    expect(applicationsAreOn(me({ applications_on: false }))).toBe(false)
+    expect(applicationsAreOn(undefined)).toBe(false)
   })
 
   it.each([true, false])('asks for a second factor only while MFA is on: %s', (on) => {
@@ -187,10 +187,11 @@ describe('access', () => {
   })
 
   it('has superusers review applications, while there are any', () => {
+{%- if cookiecutter.oauth_provider != "excluded" %}
     expect(mayReviewApplications(me({ is_superuser: true }))).toBe(true)
+{%- endif %}
     expect(mayReviewApplications(me({ is_staff: true }))).toBe(false)
-    CONFIG.OAUTH_PROVIDER.MODE = 'off'
-    expect(mayReviewApplications(me({ is_superuser: true }))).toBe(false)
+    expect(mayReviewApplications(me({ is_superuser: true, applications_on: false }))).toBe(false)
   })
 {%- if cookiecutter.webhooks == "staff" %}
 

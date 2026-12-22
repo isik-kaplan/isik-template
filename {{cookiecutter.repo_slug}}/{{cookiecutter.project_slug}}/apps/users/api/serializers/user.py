@@ -13,6 +13,7 @@ from apps.users.impersonation import impersonator_pk
 from apps.users.models.user import User
 from apps.users.names import NAMES, NameRequirement{% if cookiecutter.impersonation != "excluded" %}, label{% endif %}
 from apps.users.second_factor_requirement import requirement
+from apps.users.site_decides import {% if cookiecutter.oauth_provider != "excluded" %}oauth_provider_mode, {% endif %}self_deletion
 
 
 class UserSerializer(BaseModelSerializer):
@@ -24,6 +25,14 @@ class UserSerializer(BaseModelSerializer):
     second_factor = serializers.SerializerMethodField(
         help_text="Whether they must have a second factor, from when, and whether they have one."
     )
+    self_deletion = serializers.SerializerMethodField(
+        help_text="Whether they may ask for their own account to be deleted here (ACCOUNTS__SELF_DELETION)."
+    )
+{%- if cookiecutter.oauth_provider != "excluded" %}
+    applications_on = serializers.SerializerMethodField(
+        help_text="Whether other apps sign people in here (OAUTH_PROVIDER__MODE isn't off)."
+    )
+{%- endif %}
 {%- if cookiecutter.impersonation != "excluded" %}
     impersonated_by = serializers.SerializerMethodField(
         help_text="Who from support is signed in as them right now, or null - what the web app's banner names."
@@ -43,6 +52,10 @@ class UserSerializer(BaseModelSerializer):
             "is_superuser",
             "permissions",
             "second_factor",
+            "self_deletion",
+{%- if cookiecutter.oauth_provider != "excluded" %}
+            "applications_on",
+{%- endif %}
 {%- if cookiecutter.impersonation != "excluded" %}
             "impersonated_by",
 {%- endif %}
@@ -75,6 +88,15 @@ class UserSerializer(BaseModelSerializer):
     @extend_schema_field(SecondFactorSerializer)
     def get_second_factor(self, user):
         return SecondFactorSerializer(requirement(user)).data
+
+    # Asked of the server rather than the clients' builds, so a change in the site settings reaches them at once.
+    def get_self_deletion(self, user) -> bool:
+        return self_deletion()
+{%- if cookiecutter.oauth_provider != "excluded" %}
+
+    def get_applications_on(self, user) -> bool:
+        return oauth_provider_mode() != "off"
+{%- endif %}
 {%- if cookiecutter.impersonation != "excluded" %}
 
     @extend_schema_field(ImpersonatorSerializer(allow_null=True))

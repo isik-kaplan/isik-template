@@ -22,7 +22,6 @@ vi.mock('@/config/public', () => ({
 {%- endif %}
     LEGAL_DOCUMENTS: { ENABLED: true },
     DOMAIN: 'example.test',
-    OAUTH_PROVIDER: { MODE: 'approval' },
     PERSONAL_ACCESS_TOKENS: { ENABLED: true },
 {%- if cookiecutter.invitations != "excluded" %}
     INVITATIONS: { ENABLED: true },
@@ -47,7 +46,9 @@ describe('AdminLayout', () => {
   })
 
   it('requires a session, then lists the parts of the admin and the way back to the app', async () => {
-    me.mockResolvedValue({ data: { is_staff: true, is_superuser: true, permissions: [], username: 'jane' } })
+    me.mockResolvedValue({
+      data: { is_staff: true, is_superuser: true, permissions: [], username: 'jane', applications_on: true },
+    })
 
     render(await AdminLayout({ children: <p>content</p> }))
 
@@ -64,7 +65,9 @@ describe('AdminLayout', () => {
       ['/support-sessions', 'Support sessions', 'Headset', 'People'],
 {%- endif %}
       ['/features', 'Features', 'Sparkles', 'Access'],
+{%- if cookiecutter.oauth_provider != "excluded" %}
       ['/app-approvals', 'App approvals', 'AppWindow', 'Access'],
+{%- endif %}
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
       ['/tokens', 'Tokens', 'KeyRound', 'Access'],
 {%- endif %}

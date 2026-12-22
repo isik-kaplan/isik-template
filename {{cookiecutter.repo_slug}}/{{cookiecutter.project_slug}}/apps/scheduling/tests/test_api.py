@@ -83,6 +83,16 @@ def test_a_paused_task_stays_paused_until_resumed(client, staff):
 
 
 @pytest.mark.django_db
+def test_a_tasks_history_lists_each_pause_and_resume_newest_first(client, staff):
+    client.post(_action("remove_unverified_accounts", "pause"))
+    client.post(_action("remove_unverified_accounts", "resume"))
+
+    events = client.get(_action("remove_unverified_accounts", "history")).json()["results"]
+
+    assert [event["action"] for event in events[:2]] == ["update", "update"]
+
+
+@pytest.mark.django_db
 def test_running_a_task_now_sends_it_and_says_when(client, staff, monkeypatch):
     sent = []
     monkeypatch.setattr(app, "send_task", lambda name, **options: sent.append(name))

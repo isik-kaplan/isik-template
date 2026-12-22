@@ -9,8 +9,8 @@ import { describedScopes } from '@/lib/oauthScopes'
 import { serverApi } from '@/lib/serverApi'
 
 export default async function ProfileApplicationsPage() {
-  if (!applicationsAreOn()) notFound()
   const api = await serverApi()
+  if (!applicationsAreOn((await api.me()).data)) notFound()
   const [authorized, scopes] = await Promise.all([api.authorizedApplications(), api.delegatableScopes()])
   const { t } = await sUseTranslation(['auth'])
 

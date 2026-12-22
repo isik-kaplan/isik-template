@@ -185,4 +185,29 @@ describe('NotificationSettings', () => {
     expect(screen.getByTestId('notification-settings-heading').props.style).toEqual(look.heading(LIGHT))
     expect(screen.getByTestId('kind-reply-inbox-row').props.style).toEqual(look.row(LIGHT))
   })
+
+  it("says nothing of staff on a kind whose channels are all the person's own", async () => {
+    await opened([kind('reply', { inbox: open() })])
+
+    expect(screen.queryByTestId('kind-forced-reply')).toBeNull()
+  })
+
+  it('clears the last error when choosing again', async () => {
+    await opened([kind('reply', { inbox: open() })])
+    mockChoose.mockResolvedValueOnce({ data: undefined })
+    await fireEvent(screen.getByTestId('kind-reply-inbox'), 'valueChange', false)
+    expect(screen.getByTestId('notification-settings-error')).toBeTruthy()
+
+    mockChoose.mockReturnValue(new Promise(() => {}))
+    // Not awaited: fireEvent's act() would wait on the never-resolving promise.
+    fireEvent(screen.getByTestId('kind-reply-inbox'), 'valueChange', false)
+
+    await waitFor(() => expect(screen.queryByTestId('notification-settings-error')).toBeNull())
+  })
+
+  it('spaces each kind', async () => {
+    await opened([kind('reply', { inbox: open() })])
+
+    expect(screen.getByTestId('kind-reply').props.style).toEqual({ gap: 4 })
+  })
 })

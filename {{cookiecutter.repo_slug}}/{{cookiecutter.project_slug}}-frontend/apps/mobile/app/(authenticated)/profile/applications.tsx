@@ -61,7 +61,7 @@ export default function AuthorizedApplications() {
       )}
       {applications.map((application) => (
         <ListRow key={application.id} testID={`application-${application.id}`}>
-          <View style={styles.application}>
+          <View testID={`application-${application.id}-details`} style={styles.application}>
             <Text>{application.name}</Text>
             <Text testID={`application-${application.id}-scopes`}>
               {application.scopes.map((scope) => scopeLabel(scope, t, described)).join(' · ')}

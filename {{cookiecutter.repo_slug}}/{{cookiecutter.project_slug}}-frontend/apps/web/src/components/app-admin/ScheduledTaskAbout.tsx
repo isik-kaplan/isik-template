@@ -1,5 +1,7 @@
 'use client'
 
+import Link from 'next/link'
+
 import {
   Dialog,
   DialogContent,
@@ -14,10 +16,17 @@ import { useClientTranslation } from '@/i18n/client'
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
 
 /** A task's title in its row, opening what it does, the name beat and the logs know it by, and the error its last
- *  run ended in. A task with nothing more to say than its name shows just that. */
+ *  run ended in, with a link to its history. A task with nothing more to say than its name links there itself. */
 export function ScheduledTaskAbout({ task }: { task: ApiType<'ScheduledTask'> }) {
   const { t } = useClientTranslation(['auth'])
-  if (!task.title && !task.description && !task.last_error) return <span className="font-medium">{task.name}</span>
+  const page = `/scheduled-tasks/${encodeURIComponent(task.name)}`
+  if (!task.title && !task.description && !task.last_error) {
+    return (
+      <Link href={page} className="font-medium underline-offset-4 hover:underline">
+        {task.name}
+      </Link>
+    )
+  }
 
   return (
     <Dialog>
@@ -43,6 +52,9 @@ export function ScheduledTaskAbout({ task }: { task: ApiType<'ScheduledTask'> })
             </>
           )}
         </dl>
+        <Link href={page} className="text-sm text-primary underline underline-offset-4">
+          {t('auth:scheduledTasksHistoryLink')}
+        </Link>
       </DialogContent>
     </Dialog>
   )

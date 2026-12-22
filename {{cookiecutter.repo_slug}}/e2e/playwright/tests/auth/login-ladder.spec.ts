@@ -28,7 +28,8 @@ async function setLoginPolicy(browser: Browser, policy: string): Promise<Page> {
     SUPERUSER_PASSWORD,
     async () => {
       await rung.check()
-      await page.getByRole('button', { name: 'Save' }).click()
+      // The form holding the rung: the switches below have a Save of their own.
+      await page.locator('form', { has: rung }).getByRole('button', { name: 'Save' }).click()
     },
     saved
   )

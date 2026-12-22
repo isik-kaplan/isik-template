@@ -135,7 +135,7 @@ export default function Tokens() {
             onChangeText={setName}
           />
           <Text>{t('tokensScopesLabel')}</Text>
-          <View style={styles.choices}>
+          <View testID="token-scopes" style={styles.choices}>
             {scopes.map((scope) => (
               <TextButton
                 key={scope.name}
@@ -153,7 +153,7 @@ export default function Tokens() {
             ))}
           </View>
           <Text>{t('tokensExpiryLabel')}</Text>
-          <View style={styles.choices}>
+          <View testID="token-expiries" style={styles.choices}>
             {EXPIRIES.map((each) => (
               <TextButton
                 key={each}
@@ -179,7 +179,7 @@ export default function Tokens() {
       {loaded && tokens.length === 0 && <Text testID="tokens-empty">{t('tokensEmpty')}</Text>}
       {tokens.map((token) => (
         <ListRow key={token.id} testID={`token-${token.id}`}>
-          <View style={styles.token}>
+          <View testID={`token-${token.id}-details`} style={styles.token}>
             <Text>{token.name}</Text>
             <Text testID={`token-${token.id}-scopes`}>
               {token.scopes?.length

@@ -1,4 +1,5 @@
 from django.core.cache import cache
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, transaction
 from django.utils.translation import gettext_lazy as _
 from isik.django.apps.common.db import track_events
@@ -34,6 +35,21 @@ class SiteSettings(BaseModel):
         INVITATIONS = "invitations", _("Only the invited")
         CLOSED = "closed", _("Nobody")
 
+    class TwoFactorRequirement(models.TextChoices):
+        """Who must have a second factor, where MFA__REQUIRED is `site`."""
+
+        OFF = "off", _("Nobody")
+        SUPERUSERS = "superusers", _("Superusers")
+        STAFF = "staff", _("Staff and superusers")
+        EVERYONE = "everyone", _("Everyone")
+
+    class ProviderMode(models.TextChoices):
+        """Whether other apps sign people in here, where OAUTH_PROVIDER__MODE is `site`."""
+
+        OFF = "off", _("Off")
+        APPROVAL = "approval", _("Each app approved by a superuser")
+        AUTO = "auto", _("Every app at once")
+
     login_policy = models.CharField(
         max_length=16,
         choices=LoginPolicy.choices,
@@ -49,6 +65,49 @@ class SiteSettings(BaseModel):
         verbose_name=_("who may sign up"),
         help_text=_("By password or through a provider; the accounts already made are not touched."),
         db_comment="Who may make an account: anybody, only somebody an invitation lets in, or nobody.",
+    )
+    # Read only where the environment says `site` for them; otherwise it decides and these are not used.
+    mfa_required = models.CharField(
+        max_length=16,
+        choices=TwoFactorRequirement.choices,
+        default=TwoFactorRequirement.OFF,
+        verbose_name=_("who must have two-factor authentication"),
+        help_text=_("Until they set one up they reach nothing but its setup."),
+        db_comment="Who must have a second factor, where MFA__REQUIRED is site: off, superusers, staff or everyone.",
+    )
+    mfa_required_from = models.DateField(
+        null=True,
+        blank=True,
+        verbose_name=_("two-factor required from"),
+        help_text=_("Before it, the people it covers are reminded; from it, they must have one. Empty: at once."),
+        db_comment="The day the two-factor requirement starts, where MFA__REQUIRED is site; null for at once.",
+    )
+    mfa_pause_tokens = models.BooleanField(
+        default=False,
+        verbose_name=_("pause tokens without two-factor"),
+        help_text=_("The tokens of somebody who must have a second factor and has none stop working until they do."),
+        db_comment="Whether tokens of somebody missing a required second factor answer 403, under MFA__REQUIRED=site.",
+    )
+    self_deletion = models.BooleanField(
+        default=True,
+        verbose_name=_("people may delete their own account"),
+        help_text=_("Off, staff holding users:delete:user still delete accounts from the admin."),
+        db_comment="Whether people may delete their own account, where ACCOUNTS__SELF_DELETION is site.",
+    )
+    deletion_after_days = models.PositiveSmallIntegerField(
+        default=14,
+        validators=[MinValueValidator(1), MaxValueValidator(365)],
+        verbose_name=_("days to change their mind"),
+        help_text=_("Signing back in before then keeps the account."),
+        db_comment="Days before a requested deletion happens, where ACCOUNTS__SELF_DELETION is site.",
+    )
+    oauth_provider_mode = models.CharField(
+        max_length=16,
+        choices=ProviderMode.choices,
+        default=ProviderMode.OFF,
+        verbose_name=_("other apps signing people in"),
+        help_text=_("Off, no app signs anybody in here; the apps registered stay for when it comes back."),
+        db_comment="Whether other apps sign people in, where OAUTH_PROVIDER__MODE is site: off, approval or auto.",
     )
     singleton = models.BooleanField(
         verbose_name=_("singleton"),

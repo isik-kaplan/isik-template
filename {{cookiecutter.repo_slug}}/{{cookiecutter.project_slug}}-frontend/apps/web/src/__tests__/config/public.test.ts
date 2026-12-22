@@ -17,20 +17,20 @@ describe('CONFIG (public)', () => {
     vi.resetModules()
   })
 
-  it('leaves the OAuth provider as generated{% if cookiecutter.social_login != "excluded" %} and names no social provider{% endif %} when {% if cookiecutter.social_login != "excluded" %}neither is{% else %}it is not{% endif %} set', async () => {
+{%- if cookiecutter.social_login != "excluded" %}
+
+  it('names no social provider when none is set', async () => {
     vi.stubEnv('{{ cookiecutter.config_prefix }}__DOMAIN', 'example.test')
     vi.resetModules()
 
     const { CONFIG } = await import('@/config/public')
 
-    expect(CONFIG.OAUTH_PROVIDER.MODE).toBe('{{ "off" if cookiecutter.oauth_provider == "excluded" else cookiecutter.oauth_provider }}')
-{%- if cookiecutter.social_login != "excluded" %}
     expect(CONFIG.SOCIAL_LOGIN.PROVIDERS).toEqual([])
-{%- endif %}
 
     vi.unstubAllEnvs()
     vi.resetModules()
   })
+{%- endif %}
 {%- if cookiecutter.social_login != "excluded" %}
 
   it.each([
@@ -214,19 +214,6 @@ describe('CONFIG (public)', () => {
     vi.stubEnv('{{ cookiecutter.config_prefix }}__MFA__ENABLED', 'false')
     vi.resetModules()
     expect((await import('@/config/public')).CONFIG.MFA.ENABLED).toBe(false)
-
-    vi.unstubAllEnvs()
-    vi.resetModules()
-  })
-
-  it('reads the OAuth provider mode from its own variable', async () => {
-    vi.stubEnv('{{ cookiecutter.config_prefix }}__DOMAIN', 'example.test')
-    vi.stubEnv('{{ cookiecutter.config_prefix }}__OAUTH_PROVIDER__MODE', 'auto')
-    vi.resetModules()
-
-    const { CONFIG } = await import('@/config/public')
-
-    expect(CONFIG.OAUTH_PROVIDER.MODE).toBe('auto')
 
     vi.unstubAllEnvs()
     vi.resetModules()

@@ -15,7 +15,6 @@ vi.mock('@/config/public', () => ({
     ATTACHMENTS: { ENABLED: true },
 {%- endif %}
     LEGAL_DOCUMENTS: { ENABLED: true },
-    OAUTH_PROVIDER: { MODE: 'approval' },
     PERSONAL_ACCESS_TOKENS: { ENABLED: true },
 {%- if cookiecutter.invitations != "excluded" %}
     INVITATIONS: { ENABLED: true },

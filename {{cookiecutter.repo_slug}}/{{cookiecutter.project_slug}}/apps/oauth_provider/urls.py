@@ -1,12 +1,12 @@
 from functools import wraps
 
-from django.conf import settings
 from django.http import Http404
 from django.urls import URLPattern, path
 from oauth2_provider import urls as oauth2_provider_urls
 
 from apps.oauth_provider.views.authorization import AuthorizationView
 from apps.oauth_provider.views.device_authorization import DeviceAuthorizationView
+from apps.users.site_decides import oauth_provider_mode
 
 
 app_name = "oauth2_provider"
@@ -56,7 +56,7 @@ def served_while_on(view):
 
     @wraps(view)
     def serve(request, *args, **kwargs):
-        if settings.OAUTH_PROVIDER_MODE == "off":
+        if oauth_provider_mode() == "off":
             raise Http404
         return view(request, *args, **kwargs)
 

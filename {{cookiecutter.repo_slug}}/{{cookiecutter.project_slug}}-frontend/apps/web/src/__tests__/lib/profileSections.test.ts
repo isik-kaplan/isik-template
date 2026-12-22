@@ -3,7 +3,6 @@ import { profileSections } from '@/lib/profileSections'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const CONFIG = vi.hoisted(() => ({
-  OAUTH_PROVIDER: { MODE: 'off' },
   WEBHOOKS: { ENABLED: true },
   PERSONAL_ACCESS_TOKENS: { ENABLED: true },
   MFA: { ENABLED: true },
@@ -24,7 +23,6 @@ const hrefs = () => profileSections(ME).map(({ href }) => href)
 
 describe('profileSections', () => {
   beforeEach(() => {
-    CONFIG.OAUTH_PROVIDER.MODE = 'off'
     CONFIG.WEBHOOKS.ENABLED = true
     CONFIG.PERSONAL_ACCESS_TOKENS.ENABLED = true
     CONFIG.MFA.ENABLED = true
@@ -76,18 +74,20 @@ describe('profileSections', () => {
     expect(hrefs()).not.toContain('/profile/two-factor')
   })
 
-  it('has the applications only while this is an OAuth provider', () => {
+{%- if cookiecutter.oauth_provider != "excluded" %}
+
+  it('has the applications only while the server lets apps in', () => {
     expect(hrefs()).not.toContain('/profile/applications')
     expect(hrefs()).not.toContain('/applications')
 
-    CONFIG.OAUTH_PROVIDER.MODE = 'approval'
-    expect(profileSections(ME)).toEqual(
+    expect(profileSections({ ...(ME as object), applications_on: true } as never)).toEqual(
       expect.arrayContaining([
         { href: '/profile/applications', group: 'developer' },
         { href: '/applications', group: 'developer' },
       ])
     )
   })
+{%- endif %}
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
 
   it('leads to the tokens, first of what a developer uses, while they are on, and not while off', () => {

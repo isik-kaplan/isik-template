@@ -364,29 +364,43 @@ describe('an invitation, as whoever holds its link sees it', () => {
     { nil: undefined }
   )
 
-  test.prop([held])('says who sent it and on what terms, or that it is gone', async (invitation) => {
-    freshDom()
-    api.invitationByToken.mockResolvedValue({ data: invitation })
+  // A link nobody in particular sent, and one somebody did, whatever the draws.
+  const ANYBODY = {
+    kind: 'public',
+    email: null,
+    strict_to_email: false,
+    grants_is_staff: false,
+    grants_is_superuser: false,
+    expires_at: null,
+    invited_by: null,
+  } as const
+  const SAM = { ...ANYBODY, kind: 'personal', invited_by: 'Sam' } as const
+  test.prop([held], { examples: [[ANYBODY], [SAM]] })(
+    'says who sent it and on what terms, or that it is gone',
+    async (invitation) => {
+      freshDom()
+      api.invitationByToken.mockResolvedValue({ data: invitation })
 
-    await opened(() => InvitationPage({ params: Promise.resolve({ token: 'tok' }) }))
+      await opened(() => InvitationPage({ params: Promise.resolve({ token: 'tok' }) }))
 
-    if (!invitation) {
-      expect(screen.getByText('Invitation unavailable')).toBeTruthy()
-      return
+      if (!invitation) {
+        expect(screen.getByText('Invitation unavailable')).toBeTruthy()
+        return
+      }
+      expect(
+        screen.getByText(invitation.invited_by ? `${invitation.invited_by} invited you` : "You're invited")
+      ).toBeTruthy()
+      let rank = null
+      if (invitation.grants_is_superuser) rank = "You'll join as a superuser."
+      else if (invitation.grants_is_staff) rank = "You'll join as staff."
+      expect(screen.queryByText(/You'll join as/)?.textContent ?? null).toBe(rank)
+      expect(screen.queryByText(/the address it was sent to/) !== null).toBe(
+        invitation.strict_to_email && invitation.email !== null
+      )
+      expect(screen.queryByText(/works until/) !== null).toBe(invitation.expires_at !== null)
+      expect(screen.queryByRole('button', { name: 'Decline' }) !== null).toBe(invitation.kind === 'personal')
     }
-    expect(
-      screen.getByText(invitation.invited_by ? `${invitation.invited_by} invited you` : "You're invited")
-    ).toBeTruthy()
-    let rank = null
-    if (invitation.grants_is_superuser) rank = "You'll join as a superuser."
-    else if (invitation.grants_is_staff) rank = "You'll join as staff."
-    expect(screen.queryByText(/You'll join as/)?.textContent ?? null).toBe(rank)
-    expect(screen.queryByText(/the address it was sent to/) !== null).toBe(
-      invitation.strict_to_email && invitation.email !== null
-    )
-    expect(screen.queryByText(/works until/) !== null).toBe(invitation.expires_at !== null)
-    expect(screen.queryByRole('button', { name: 'Decline' }) !== null).toBe(invitation.kind === 'personal')
-  })
+  )
 
   test.prop(
     [fc.boolean(), fc.constantFrom('accept', 'decline'), fc.boolean()],

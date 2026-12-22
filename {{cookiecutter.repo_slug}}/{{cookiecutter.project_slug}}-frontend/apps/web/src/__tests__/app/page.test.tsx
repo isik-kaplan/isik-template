@@ -13,7 +13,6 @@ const CONFIG = vi.hoisted(() => ({
 {%- if cookiecutter.__attachments != "excluded" %}
   ATTACHMENTS: { ENABLED: true },
 {%- endif %}
-  OAUTH_PROVIDER: { MODE: 'approval' },
   WEBHOOKS: { ENABLED: true },
 }))
 vi.mock('@/config/public', () => ({ CONFIG }))
@@ -24,8 +23,12 @@ vi.mock('@/lib/signupOpen', () => ({ signupOpen: async () => signup.open }))
 
 const JANE = { user: { id: '1', username: 'jd', display: 'Jane Doe', email: 'jane@test.test' } }
 
-function asked(fields: { is_staff?: boolean; is_superuser?: boolean; permissions?: string[] } = {}) {
-  me.mockResolvedValue({ data: { is_staff: false, is_superuser: false, permissions: [], ...fields } })
+function asked(
+  fields: { is_staff?: boolean; is_superuser?: boolean; permissions?: string[]; applications_on?: boolean } = {}
+) {
+  me.mockResolvedValue({
+    data: { is_staff: false, is_superuser: false, permissions: [], applications_on: true, ...fields },
+  })
 }
 
 const links = () => screen.queryAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')])
@@ -33,7 +36,6 @@ const links = () => screen.queryAllByRole('link').map((link) => [link.textConten
 describe('HomePage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    CONFIG.OAUTH_PROVIDER.MODE = 'approval'
     CONFIG.WEBHOOKS.ENABLED = true
     signup.open = true
   })
@@ -56,19 +58,19 @@ describe('HomePage', () => {
 
     render(await HomePage())
 
-    expect(links()).toEqual([
-      ['Your profile', '/profile'],
-      ['Your apps', '/applications'],
-{%- if cookiecutter.webhooks == "users" %}
-      ['Webhooks', '/webhooks'],
+    const expected = [['Your profile', '/profile']]
+{%- if cookiecutter.oauth_provider != "excluded" %}
+    expected.push(['Your apps', '/applications'])
 {%- endif %}
-    ])
+{%- if cookiecutter.webhooks == "users" %}
+    expected.push(['Webhooks', '/webhooks'])
+{%- endif %}
+    expect(links()).toEqual(expected)
   })
 
   it('leaves the apps out while there are none here', async () => {
     getSession.mockResolvedValue(JANE)
-    asked({ is_superuser: true, is_staff: true })
-    CONFIG.OAUTH_PROVIDER.MODE = 'off'
+    asked({ is_superuser: true, is_staff: true, applications_on: false })
 
     render(await HomePage())
 
@@ -91,7 +93,9 @@ describe('HomePage', () => {
 
     expect(links()).toEqual([
       ['Your profile', '/profile'],
+{%- if cookiecutter.oauth_provider != "excluded" %}
       ['Your apps', '/applications'],
+{%- endif %}
       ['Admin', '/admin'],
     ])
   })
@@ -105,7 +109,9 @@ describe('HomePage', () => {
 
     expect(links()).toEqual([
       ['Your profile', '/profile'],
+{%- if cookiecutter.oauth_provider != "excluded" %}
       ['Your apps', '/applications'],
+{%- endif %}
       ['Admin', '/admin'],
 {%- if cookiecutter.webhooks != "excluded" %}
       ['Webhooks', '/webhooks'],
@@ -119,10 +125,7 @@ describe('HomePage', () => {
 
     render(await HomePage())
 
-    expect(links()).toEqual([
-      ['Your profile', '/profile'],
-      ['Your apps', '/applications'],
-    ])
+    expect(links()).toEqual([['Your profile', '/profile']])
   })
 
   it('offers login and signup links to an anonymous visitor', async () => {

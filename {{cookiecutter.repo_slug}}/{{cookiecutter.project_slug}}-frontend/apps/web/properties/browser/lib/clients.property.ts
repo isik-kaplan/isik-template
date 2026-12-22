@@ -18,7 +18,6 @@ const config = vi.hoisted(() => ({
   ATTACHMENTS: { ENABLED: true },
 {%- endif %}
   DOMAIN: 'test-project.test',
-  OAUTH_PROVIDER: { MODE: 'approval' },
   WEBHOOKS: { ENABLED: true },
 {%- if cookiecutter.social_login != "excluded" %}
   SOCIAL_LOGIN: { ENABLED: true, PROVIDERS: [], ICONS: [], ADMIN_ONLY: [] },
@@ -28,7 +27,8 @@ vi.mock('@/config/public', () => ({ CONFIG: config }))
 
 const t = ((key: string) => key) as unknown as Translate
 
-const mode = fc.constantFrom('off', 'approval', 'auto')
+// Whether the server lets apps in, as users/me answers.
+const appsOn = fc.boolean()
 
 function withLocation(href: string, pathname = '/here') {
   Object.defineProperty(window, 'location', {
@@ -86,12 +86,11 @@ describe('a client the browser talks to the backend through', () => {
 })
 
 describe('the command palette', () => {
-  test.prop([world, mode])('offers only the places this person may go', (w, provider) => {
-    config.OAUTH_PROVIDER.MODE = provider
-    const me = { ...w.me, permissions: w.me.permissions }
+  test.prop([world, appsOn])('offers only the places this person may go', (w, on) => {
+    const me = { ...w.me, permissions: w.me.permissions, applications_on: on }
     const hrefs = destinationsFor(me as never, t).map((destination) => destination.href)
     expect(hrefs.slice(0, 3)).toEqual(['/', '/profile', '/profile/notifications'])
-    expect(hrefs.includes('/applications')).toBe(applicationsAreOn())
+    expect(hrefs.includes('/applications')).toBe(applicationsAreOn(me as never))
     expect(hrefs.includes('/admin/people')).toBe(maySeePeople(me as never))
     expect(hrefs.includes('/admin/app-approvals')).toBe(mayReviewApplications(me as never))
     expect(hrefs.includes('/webhooks')).toBe(maySeeWebhooks(me as never))
@@ -99,14 +98,13 @@ describe('the command palette', () => {
   })
 
   // Every read answering: a failed one is the same as no collection, which each example asks for too.
-  test.prop([world.map((w) => ({ ...w, down: [] })), mode])(
+  test.prop([world.map((w) => ({ ...w, down: [] })), appsOn])(
     'searches only what this person may read, and leads every hit to its own page',
-    async (w, provider) => {
+    async (w, on) => {
       for (const answering of ['everything', 'no collections'] as const) {
-        config.OAUTH_PROVIDER.MODE = provider
         withLocation('http://test-project.test/')
         vi.stubGlobal('fetch', backend(w, 'staff', answering))
-        const me = w.me as never
+        const me = { ...w.me, applications_on: on } as never
         const resources = searchableResources(me, t)
         const keys = resources.map((resource) => resource.key)
 
@@ -115,7 +113,7 @@ describe('the command palette', () => {
         // Generated without the provider: nothing to search, whatever the switch says.
         expect(keys.filter((key) => key.startsWith('application'))).toEqual([])
 {%- else %}
-        expect(keys.includes('applications')).toBe(applicationsAreOn())
+        expect(keys.includes('applications')).toBe(applicationsAreOn(me))
         expect(keys.includes('applicationReviews')).toBe(mayReviewApplications(me))
 {%- endif %}
         expect(keys.includes('webhooks')).toBe(maySeeWebhooks(me))
@@ -146,8 +144,10 @@ describe('the command palette', () => {
   test.prop([world, fc.stringMatching(/^[a-z]{1,8}$/)])(
     'asks a resource whose grammar refuses what was typed nothing at all',
     (w, field) => {
-      config.OAUTH_PROVIDER.MODE = 'approval'
-      const resources = searchableResources({ ...w.me, is_staff: true, is_superuser: true } as never, t)
+      const resources = searchableResources(
+        { ...w.me, is_staff: true, is_superuser: true, applications_on: true } as never,
+        t
+      )
       for (const asked of askedOf(resources, `${field}zz:value`)) {
         expect(asked.query).toBeNull()
         expect(asked.problem?.field).toBe(`${field}zz`)

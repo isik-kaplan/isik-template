@@ -1,0 +1,247 @@
+'use client'
+
+import { useRouter } from 'next/navigation'
+
+import type React from 'react'
+import { useId, useState } from 'react'
+
+import { Button } from '@/components/base/button'
+import { Input } from '@/components/base/input'
+
+import { useClientTranslation } from '@/i18n/client'
+import { createApi } from '@/lib/apiClients'
+import { apiOrigin } from '@/lib/apiOrigin'
+import { useResumableAct } from '@/lib/pendingAct'
+import { useAPISubmit } from '@/lib/submit'
+
+import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
+
+import { useIdempotencyKey } from '@isikk/core/hooks'
+
+type Settings = ApiType<'SiteSettings'>
+type Requirement = ApiType<'SiteSettingsMfaRequired'>
+{%- if cookiecutter.oauth_provider != "excluded" %}
+type ProviderMode = ApiType<'SiteSettingsOauthProviderMode'>
+{%- endif %}
+type Switches = {
+  mfa_required: Requirement
+  mfa_required_from: string | null
+  mfa_pause_tokens: boolean
+  self_deletion: boolean
+  deletion_after_days: number
+{%- if cookiecutter.oauth_provider != "excluded" %}
+  oauth_provider_mode: ProviderMode
+{%- endif %}
+}
+
+const REQUIREMENTS: Requirement[] = ['off', 'superusers', 'staff', 'everyone']
+{%- if cookiecutter.oauth_provider != "excluded" %}
+const MODES: ProviderMode[] = ['off', 'approval', 'auto']
+{%- endif %}
+const SELECT = 'h-9 rounded-md border border-input bg-transparent px-3 text-sm disabled:opacity-50'
+
+/** What the environment hands to the admin by saying `site`. A field it fixes shows its value there, greyed out, and
+ * is never sent: the API refuses it. */
+export function SiteSwitchesForm({
+  settings,
+  etag,
+  mayChange,
+}: {
+  settings: Settings
+  // The read's ETag header: the version this form was opened on.
+  etag: string | null
+  mayChange: boolean
+}) {
+  const { t } = useClientTranslation(['auth'])
+  const router = useRouter()
+  const id = useId()
+  const { isSubmitting, submit } = useAPISubmit()
+  const saving = useIdempotencyKey()
+  const fixed = settings.fixed as Record<keyof Switches, string | number | boolean | null>
+  // The environment's value where it fixes one, else the site's own.
+  const shown = Object.fromEntries(
+    (Object.keys(fixed) as (keyof Switches)[]).map((name) => [name, fixed[name] ?? settings[name]])
+  ) as unknown as Switches
+  const [values, setValues] = useState<Switches>(shown)
+  const editable = (name: keyof Switches) => mayChange && fixed[name] === null
+  const changes = Object.fromEntries(
+    (Object.keys(values) as (keyof Switches)[])
+      .filter((name) => editable(name) && values[name] !== shown[name])
+      .map((name) => [name, values[name]])
+  )
+  const set = <Name extends keyof Switches>(name: Name, value: Switches[Name]) =>
+    setValues((before) => ({ ...before, [name]: value }))
+  // Spelled out because i18next-parser only finds a literal key.
+  const requirements: Record<Requirement, string> = {
+    off: t('auth:settingsMfaOff'),
+    superusers: t('auth:settingsMfaSuperusers'),
+    staff: t('auth:settingsMfaStaff'),
+    everyone: t('auth:settingsMfaEveryone'),
+  }
+{%- if cookiecutter.oauth_provider != "excluded" %}
+  const modes: Record<ProviderMode, string> = {
+    off: t('auth:settingsProviderOff'),
+    approval: t('auth:settingsProviderApproval'),
+    auto: t('auth:settingsProviderAuto'),
+  }
+{%- endif %}
+
+  const save = useResumableAct(
+    'site-switches:save',
+    ({
+      changes,
+      version,
+    }: {
+      changes: Partial<Switches> & { mail_the_people_signed_out: false }
+      version: string | null
+    }) =>
+      submit(
+        (headers) => createApi(apiOrigin()).updateSiteSettings(changes, { ...headers, ...saving.headerFor(changes) }),
+        {
+          success: t('auth:settingsSavedPlain'),
+          failure: t('auth:settingsSaveError'),
+          etag: version,
+          onStale: () => router.refresh(),
+          onSuccess: () => {
+            saving.used()
+            router.refresh()
+          },
+        }
+      )
+  )
+
+  async function handleSubmit(event: React.FormEvent) {
+    event.preventDefault()
+    await save({ changes: { ...changes, mail_the_people_signed_out: false }, version: etag })
+  }
+
+  const fixedNote = (name: keyof Switches) =>
+    fixed[name] !== null && <span className="text-xs text-muted-foreground">{t('auth:settingsFixed')}</span>
+
+  return (
+    <form method="post" onSubmit={handleSubmit}>
+      <fieldset className="flex flex-col gap-3 p-4 text-sm">
+        <legend className="float-left mb-3 w-full font-medium">{t('auth:settingsMfaLegend')}</legend>
+        <div className="clear-left flex flex-col gap-1">
+          {/* A rule of the project's own is no control, so its caption names it rather than labelling it. */}
+          {REQUIREMENTS.includes(values.mfa_required) ? (
+            <label htmlFor={`${id}-mfa`}>{t('auth:settingsMfaRequired')}</label>
+          ) : (
+            <span id={`${id}-mfa-caption`}>{t('auth:settingsMfaRequired')}</span>
+          )}
+          {REQUIREMENTS.includes(values.mfa_required) ? (
+            <select
+              id={`${id}-mfa`}
+              className={SELECT}
+              value={values.mfa_required}
+              disabled={!editable('mfa_required')}
+              onChange={(event) => set('mfa_required', event.target.value as Requirement)}
+            >
+              {REQUIREMENTS.map((choice) => (
+                <option key={choice} value={choice}>
+                  {requirements[choice]}
+                </option>
+              ))}
+            </select>
+          ) : (
+            // A rule of the project's own, named by its dotted path.
+            <code aria-labelledby={`${id}-mfa-caption`} className="font-mono text-xs">
+              {values.mfa_required}
+            </code>
+          )}
+          {fixedNote('mfa_required')}
+        </div>
+        <div className="flex flex-col gap-1">
+          <label htmlFor={`${id}-from`}>{t('auth:settingsMfaFrom')}</label>
+          <Input
+            id={`${id}-from`}
+            type="date"
+            className="w-fit"
+            value={values.mfa_required_from ?? ''}
+            disabled={!editable('mfa_required_from')}
+            onChange={(event) => set('mfa_required_from', event.target.value || null)}
+          />
+          <span className="text-muted-foreground">{t('auth:settingsMfaFromHint')}</span>
+          {fixedNote('mfa_required_from')}
+        </div>
+{%- if cookiecutter.personal_access_tokens != "excluded" or cookiecutter.oauth_provider != "excluded" %}
+        <label className="flex items-start gap-2">
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={values.mfa_pause_tokens}
+            disabled={!editable('mfa_pause_tokens')}
+            onChange={(event) => set('mfa_pause_tokens', event.target.checked)}
+          />
+          <span className="flex flex-col">
+            <span>{t('auth:settingsMfaPauseTokens')}</span>
+            <span className="text-muted-foreground">{t('auth:settingsMfaPauseTokensHint')}</span>
+            {fixedNote('mfa_pause_tokens')}
+          </span>
+        </label>
+{%- endif %}
+      </fieldset>
+      <fieldset className="flex flex-col gap-3 border-t border-border p-4 text-sm">
+        <legend className="float-left mb-3 w-full font-medium">{t('auth:settingsDeletionLegend')}</legend>
+        <label className="clear-left flex items-start gap-2">
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={values.self_deletion}
+            disabled={!editable('self_deletion')}
+            onChange={(event) => set('self_deletion', event.target.checked)}
+          />
+          <span className="flex flex-col">
+            <span>{t('auth:settingsSelfDeletion')}</span>
+            <span className="text-muted-foreground">{t('auth:settingsSelfDeletionHint')}</span>
+            {fixedNote('self_deletion')}
+          </span>
+        </label>
+        <div className="flex flex-col gap-1">
+          <label htmlFor={`${id}-days`}>{t('auth:settingsDeletionDays')}</label>
+          <Input
+            id={`${id}-days`}
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={365}
+            className="w-24"
+            value={values.deletion_after_days}
+            disabled={!editable('deletion_after_days')}
+            onChange={(event) => set('deletion_after_days', Number(event.target.value))}
+          />
+          {fixedNote('deletion_after_days')}
+        </div>
+      </fieldset>
+{%- if cookiecutter.oauth_provider != "excluded" %}
+      <fieldset className="flex flex-col gap-1 border-t border-border p-4 text-sm">
+        <legend className="float-left mb-3 w-full font-medium">{t('auth:settingsProviderLegend')}</legend>
+        <label htmlFor={`${id}-provider`} className="clear-left">
+          {t('auth:settingsProviderMode')}
+        </label>
+        <select
+          id={`${id}-provider`}
+          className={`${SELECT} w-fit`}
+          value={values.oauth_provider_mode}
+          disabled={!editable('oauth_provider_mode')}
+          onChange={(event) => set('oauth_provider_mode', event.target.value as ProviderMode)}
+        >
+          {MODES.map((choice) => (
+            <option key={choice} value={choice}>
+              {modes[choice]}
+            </option>
+          ))}
+        </select>
+        {fixedNote('oauth_provider_mode')}
+      </fieldset>
+{%- endif %}
+      {mayChange && (
+        <div className="flex justify-end border-t border-border px-4 py-3">
+          <Button type="submit" disabled={isSubmitting || Object.keys(changes).length === 0}>
+            {t('auth:settingsSave')}
+          </Button>
+        </div>
+      )}
+    </form>
+  )
+}

@@ -5,7 +5,7 @@ import { LegalVersionEditor } from '@/components/app-admin/LegalVersionEditor'
 import { apiOrigin } from '@/lib/apiOrigin'
 import { attachmentUrl } from '@/lib/attachmentUrls'
 
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -14,18 +14,8 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 const refresh = vi.fn()
 const push = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push }) }))
-// What each stand-in editor was asked to put in, by its label.
-const inserted: Record<string, unknown[]> = {}
 function fakeEditor(label: string) {
-  const chain = {
-    focus: () => chain,
-    insertContent: (content: unknown) => {
-      ;(inserted[label] ??= []).push(content)
-      return chain
-    },
-    run: () => true,
-  }
-  return { chain: () => chain, commands: { setContent: (doc: unknown) => (reloaded[label] = doc) } }
+  return { commands: { setContent: (doc: unknown) => (reloaded[label] = doc) } }
 }
 // What each stand-in editor was reloaded with after somebody else's change, by its label.
 const reloaded: Record<string, unknown> = {}
@@ -42,6 +32,7 @@ vi.mock('@/components/app/RichTextEditor', () => ({
     pickImage,
     actions,
     onReady,
+    variables,
   }: {
     label: string
     content: unknown
@@ -51,8 +42,14 @@ vi.mock('@/components/app/RichTextEditor', () => ({
     pickImage?: (search: string, page: number) => Promise<unknown>
     actions?: React.ReactNode
     onReady?: (editor: unknown) => void
+    variables?: { name: string }[]
   }) => (
     <div>
+      {variables && (
+        <p>
+          names in {label}: {variables.map((each) => each.name).join(', ')}
+        </p>
+      )}
       {onReady && <button onClick={() => onReady(fakeEditor(label))}>ready {label}</button>}
       <p data-testid={label}>{JSON.stringify(content)}</p>
       {editable && <button onClick={() => onChange({ type: 'doc', content: [] })}>change {label}</button>}
@@ -96,6 +93,12 @@ function editor(props: Partial<Props> = {}) {
   return render(
     <LegalVersionEditor version={VERSION} etag='"v1-1"' texts={TEXTS} languages={['en', 'tr']} mayManage {...props} />
   )
+}
+
+// What the server makes of '# Terms'.
+const READ = {
+  format: 'tiptap',
+  doc: { type: 'doc', content: [{ type: 'heading', attrs: { level: 1 }, content: [{ type: 'text', text: 'Terms' }] }] },
 }
 
 function answering(body: object = {}, status = 200) {
@@ -298,9 +301,10 @@ describe('LegalVersionEditor', () => {
     expect((await sent(fetchMock, 2)).ifMatch).toBe('"v1-3"')
   })
 
-  it('reads pasted Markdown into a text, once there is some', async () => {
-    const fetchMock = answering()
+  it('reads pasted Markdown into a text, once there is some, and shows what the server read', async () => {
+    const fetchMock = answering({ id: 't9', body: READ })
     editor()
+    await userEvent.click(screen.getByRole('button', { name: 'ready Text in en' }))
     await userEvent.click(screen.getAllByRole('button', { name: 'Import Markdown' })[0])
     const read = await screen.findByRole('button', { name: 'Read Markdown' })
     expect(read.hasAttribute('disabled')).toBe(true)
@@ -311,6 +315,35 @@ describe('LegalVersionEditor', () => {
     await userEvent.click(read)
 
     expect(JSON.parse((await sent(fetchMock)).body!)).toEqual({ markdown: '# Terms' })
+    // Read and saved: the dialog shuts on the text it filled.
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Import Markdown' })).toBeNull())
+    expect(reloaded['Text in en']).toEqual(READ.doc)
+    expect(screen.getByTestId('Text in en').textContent).toBe(JSON.stringify(READ.doc))
+  })
+
+  it('shows what was read even before the editor said it was ready', async () => {
+    answering({ id: 't9', body: READ })
+    editor()
+    await userEvent.click(screen.getAllByRole('button', { name: 'Import Markdown' })[0])
+    fireEvent.change(screen.getByLabelText('Or read Markdown into the en text'), { target: { value: '# Terms' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Read Markdown' }))
+
+    await waitFor(() => expect(screen.getByTestId('Text in en').textContent).toBe(JSON.stringify(READ.doc)))
+    expect(screen.queryByRole('dialog', { name: 'Import Markdown' })).toBeNull()
+  })
+
+  it('keeps the Markdown open when it could not be saved, to try again', async () => {
+    answering({ detail: 'No.' }, 400)
+    editor()
+    await userEvent.click(screen.getAllByRole('button', { name: 'Import Markdown' })[0])
+    fireEvent.change(screen.getByLabelText('Or read Markdown into the en text'), { target: { value: '# Terms' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Read Markdown' }))
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalled())
+    expect(screen.getByRole('dialog', { name: 'Import Markdown' })).toBeTruthy()
+    // Until they close it themselves.
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Import Markdown' })).toBeNull())
   })
 
   it('saves what changed, when it comes into force, as an instant, and whether people agree again', async () => {
@@ -606,34 +639,16 @@ describe('LegalVersionEditor', () => {
     expect(screen.queryByRole('button', { name: 'pick Text in en' })).toBeNull()
   })
 
-  it('shows what the text may name, and puts a variable in the text of the tab being written', async () => {
+  it('gives the text being written what it may name, and nothing to name to whoever may not write', () => {
     const variables = [
       { name: 'company', label: 'Company name', snapshot: true, value: 'Acme', source: null, frozen_at: null },
     ]
-    editor({ texts: [{ text: { ...EN, variables }, etag: '"t1-1"' }] as unknown as Props['texts'] })
-    // Before its editor is ready there is nowhere to put it, and nothing breaks.
-    await userEvent.click(screen.getByRole('button', { name: 'Insert' }))
-    await userEvent.click(screen.getByRole('button', { name: 'ready Text in en' }))
-    await userEvent.click(screen.getByRole('tab', { name: 'Türkçe' }))
-    await userEvent.click(screen.getByRole('button', { name: 'ready Text in tr' }))
-
-    expect(screen.getByRole('region', { name: 'Variables' }).textContent).toContain('Acme')
-    await userEvent.click(screen.getByRole('button', { name: 'Insert' }))
-
-    expect(inserted['Text in tr']).toEqual([{ type: 'variable', attrs: { name: 'company' } }])
-    expect(inserted['Text in en']).toBeUndefined()
-  })
-
-  it('names nothing while no saved text says what may be named, and offers no insert to whoever may not write', () => {
-    const { unmount } = editor()
-    expect(screen.queryByRole('region', { name: 'Variables' })).toBeNull()
+    const texts = [{ text: { ...EN, variables }, etag: '"t1-1"' }] as unknown as Props['texts']
+    const { unmount } = editor({ texts })
+    expect(screen.getByText('names in Text in en: company')).toBeTruthy()
     unmount()
 
-    const variables = [
-      { name: 'company', label: 'Company name', snapshot: true, value: 'Acme', source: null, frozen_at: null },
-    ]
-    editor({ mayManage: false, texts: [{ text: { ...EN, variables }, etag: '"t1-1"' }] as unknown as Props['texts'] })
-    expect(screen.getByRole('region', { name: 'Variables' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Insert' })).toBeNull()
+    editor({ mayManage: false, texts })
+    expect(screen.queryByText(/^names in Text in en/)).toBeNull()
   })
 })

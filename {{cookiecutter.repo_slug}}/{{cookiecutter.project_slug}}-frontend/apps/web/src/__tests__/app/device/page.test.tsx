@@ -3,8 +3,6 @@ import DevicePage from '@/app/device/page'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const CONFIG = vi.hoisted(() => ({ OAUTH_PROVIDER: { MODE: 'approval' } }))
-vi.mock('@/config/public', () => ({ CONFIG }))
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')
@@ -17,7 +15,8 @@ vi.mock('@/lib/getSession', () => ({
 }))
 const deviceAuthorization = vi.fn()
 const delegatableScopes = vi.fn()
-vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ deviceAuthorization, delegatableScopes }) }))
+const me = vi.fn()
+vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ me, deviceAuthorization, delegatableScopes }) }))
 vi.mock('@/components/app/SessionWatcher', () => ({ SessionWatcher: () => <p>watching the session</p> }))
 vi.mock('@/components/app-device/DeviceConsent', () => ({
   DeviceConsent: ({ userCode }: { userCode: string }) => <p>answer {userCode}</p>,
@@ -38,16 +37,17 @@ const field = () => screen.getByLabelText('Code') as HTMLInputElement
 describe('DevicePage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    CONFIG.OAUTH_PROVIDER.MODE = 'approval'
+    me.mockResolvedValue({ data: { applications_on: true } })
     deviceAuthorization.mockResolvedValue({ data: DEVICE })
     delegatableScopes.mockResolvedValue({ data: [{ name: 'users:manage:user', label: 'Manage people' }] })
   })
 
-  it('is not found while the backend signs nobody in to other applications', async () => {
-    CONFIG.OAUTH_PROVIDER.MODE = 'off'
+  it('is not found, once signed in, while the backend signs nobody in to other applications', async () => {
+    me.mockResolvedValue({ data: { applications_on: false } })
 
     await expect(page('BCDF-GHJK')).rejects.toThrow('NEXT_NOT_FOUND')
-    expect(requireSession).not.toHaveBeenCalled()
+    expect(requireSession).toHaveBeenCalledWith('/auth/login?next=%2Fdevice%3Fcode%3DBCDF-GHJK')
+    expect(deviceAuthorization).not.toHaveBeenCalled()
   })
 
   it('asks for the code when it came without one, sending whoever is signed out back here', async () => {

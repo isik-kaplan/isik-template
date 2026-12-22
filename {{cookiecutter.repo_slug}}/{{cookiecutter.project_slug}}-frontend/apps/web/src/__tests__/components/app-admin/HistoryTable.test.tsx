@@ -1,0 +1,41 @@
+import { HistoryTable } from '@/components/app-admin/HistoryTable'
+
+import { render, screen } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+
+const ACTIONS = { insert: 'Created', update: 'Changed' }
+
+describe('HistoryTable', () => {
+  it('names each action, the fields it changed and when, and shows an action it has no name for as it is', () => {
+    render(
+      <HistoryTable
+        title="History"
+        empty="Nothing yet."
+        actions={ACTIONS}
+        language="en-US"
+        events={[
+          {
+            event_id: 1,
+            action: 'update',
+            changes: { name: 'x', email: 'y' },
+            event_created_at: '2027-01-02T10:00:00Z',
+          },
+          // A retired action, with nothing recorded as changed.
+          { event_id: 2, action: 'retired', changes: null, event_created_at: '2027-01-01T10:00:00Z' },
+        ]}
+      />
+    )
+
+    const rows = screen
+      .getAllByRole('row')
+      .map((row) => [...row.querySelectorAll('td')].map((cell) => cell.textContent))
+    expect(rows[0].slice(0, 2)).toEqual(['Changed', 'name, email'])
+    expect(rows[1].slice(0, 2)).toEqual(['retired', ''])
+  })
+
+  it('says so when there is nothing', () => {
+    render(<HistoryTable title="History" empty="Nothing yet." actions={ACTIONS} language="en-US" events={[]} />)
+
+    expect(screen.getByText('Nothing yet.')).toBeTruthy()
+  })
+})

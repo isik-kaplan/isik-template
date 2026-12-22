@@ -150,6 +150,13 @@ describe('Api', () => {
       '/v0/feature-settings/release/',
     ],
     ['noticeKindPolicies', (api: Api) => api.noticeKindPolicies(), 'GET', '/v0/notifications/policies/'],
+    ['noticeKindPolicy', (api: Api) => api.noticeKindPolicy('k1'), 'GET', '/v0/notifications/policies/k1/'],
+    [
+      'noticeKindPolicyHistory',
+      (api: Api) => api.noticeKindPolicyHistory('k1'),
+      'GET',
+      '/v0/notifications/policies/k1/history/',
+    ],
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
     [
       'staffPersonalAccessTokens',
@@ -187,6 +194,8 @@ describe('Api', () => {
 {%- endif %}
 {%- if cookiecutter.impersonation != "excluded" %}
     ['everySupportSession', (api: Api) => api.everySupportSession(), 'GET', '/v0/support-sessions/'],
+    ['staffSupportSession', (api: Api) => api.staffSupportSession('s1'), 'GET', '/v0/support-sessions/s1/'],
+    ['supportSessionHistory', (api: Api) => api.supportSessionHistory('s1'), 'GET', '/v0/support-sessions/s1/history/'],
 {%- endif %}
     ['siteSettings', (api: Api) => api.siteSettings(), 'GET', '/v0/site-settings/'],
     [
@@ -243,6 +252,12 @@ describe('Api', () => {
       (api: Api) => api.scheduledTask('clear_expired_tokens'),
       'GET',
       '/v0/scheduled-tasks/clear_expired_tokens/',
+    ],
+    [
+      'scheduledTaskHistory',
+      (api: Api) => api.scheduledTaskHistory('clear_expired_tokens'),
+      'GET',
+      '/v0/scheduled-tasks/clear_expired_tokens/history/',
     ],
     [
       'rescheduleScheduledTask',

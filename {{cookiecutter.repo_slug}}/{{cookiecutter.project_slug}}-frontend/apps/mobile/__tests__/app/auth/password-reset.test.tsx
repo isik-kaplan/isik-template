@@ -42,7 +42,23 @@ describe('PasswordReset', () => {
     expect(screen.getByTestId('password-again-input').props.placeholder).toBe('New password again')
     expect(screen.getByTestId('password-again-input').props.secureTextEntry).toBe(true)
     expect(screen.getByTestId('password-reset-submit-label').props.children).toBe('Set new password')
-    expect(screen.getByTestId('login-link')).toBeTruthy()
+    expect(screen.getByTestId('password-input').props.value).toBe('')
+    expect(screen.getByTestId('password-again-input').props.value).toBe('')
+    expect(screen.getByText('Back to log in')).toBeTruthy()
+    expect(screen.queryByTestId('password-reset-error')).toBeNull()
+  })
+
+  it('takes a password of exactly 12 characters, clearing an earlier refusal', async () => {
+    mockResetPassword.mockReturnValue(new Promise(() => undefined))
+    await typed('short')
+    expect(screen.getByTestId('password-reset-error')).toBeTruthy()
+    await fireEvent.changeText(screen.getByTestId('password-input'), 'twelve-chars')
+    await fireEvent.changeText(screen.getByTestId('password-again-input'), 'twelve-chars')
+
+    // Not awaited: fireEvent's act() would wait on the pending reset.
+    fireEvent.press(screen.getByTestId('password-reset-submit'))
+
+    await waitFor(() => expect(mockResetPassword).toHaveBeenCalledWith('the-key', 'twelve-chars'))
     expect(screen.queryByTestId('password-reset-error')).toBeNull()
   })
 

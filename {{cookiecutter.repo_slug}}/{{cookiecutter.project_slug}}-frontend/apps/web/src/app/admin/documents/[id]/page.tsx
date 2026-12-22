@@ -62,7 +62,6 @@ export default async function DocumentVersionPage({ params }: { params: Promise<
         </Badge>
       }
     >
-      {/* Keyed on every version shown, so a refresh after a save opens on what was saved. */}
       <LegalVersionEditor
         // The version alone: a save of their own must not remount it over what they typed since.
         key={version.id}

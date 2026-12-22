@@ -3,8 +3,6 @@ import ApplicationReviewsPage from '@/app/admin/app-approvals/page'
 import { render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const CONFIG = vi.hoisted(() => ({ OAUTH_PROVIDER: { MODE: 'approval' } }))
-vi.mock('@/config/public', () => ({ CONFIG }))
 vi.mock('@/lib/getSession', () => ({ getLanguage: async () => 'en' }))
 vi.mock('next/navigation', () => ({
   notFound: () => {
@@ -53,8 +51,7 @@ const headers = () => screen.getAllByRole('columnheader').map((header) => header
 describe('ApplicationReviewsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    CONFIG.OAUTH_PROVIDER.MODE = 'approval'
-    me.mockResolvedValue({ data: { is_superuser: true } })
+    me.mockResolvedValue({ data: { is_superuser: true, applications_on: true } })
     oauthApplicationReviews.mockResolvedValue({
       data: { total_pages: 2, results: [{ id: 7, name: 'Acme', approval: 'pending', owner: 'bob' }] },
     })

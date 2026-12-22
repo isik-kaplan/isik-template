@@ -1,7 +1,7 @@
 import ProfileHistory from '@/app/(authenticated)/profile/history'
 import { look, themeOf } from '@/theme'
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 
 const LIGHT = themeOf('light')
 
@@ -46,6 +46,7 @@ describe('ProfileHistory', () => {
     mockHistory.mockReturnValue(new Promise(() => {}))
     const view = await opened()
     expect(screen.queryByTestId('profile-history-empty')).toBeNull()
+    expect(screen.queryByTestId('profile-history-more')).toBeNull()
     await view.unmount()
 
     mockHistory.mockResolvedValue(page([]))
@@ -59,6 +60,7 @@ describe('ProfileHistory', () => {
 
     await waitFor(() => expect(screen.getByTestId('history-action-1').props.children).toBe('Account created'))
     expect(screen.getByTestId('history-when-1').props.children).toBe('Jan 2, 2027, 12:30 PM')
+    expect(screen.queryByTestId('profile-history-empty')).toBeNull()
   })
 
   it('names the fields an update changed, labelled, leaving out bookkeeping', async () => {
@@ -102,7 +104,8 @@ describe('ProfileHistory', () => {
     mockHistory.mockResolvedValueOnce(page([event(8)], 2)).mockResolvedValueOnce(page([event(9)], 2))
     await opened()
 
-    await fireEvent.press(await screen.findByTestId('profile-history-more'))
+    expect(within(await screen.findByTestId('profile-history-more')).getByText('Show older')).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('profile-history-more'))
 
     await waitFor(() => expect(screen.getByTestId('history-9')).toBeTruthy())
     expect(mockHistory).toHaveBeenLastCalledWith('u1', { page: 2 })
@@ -138,5 +141,6 @@ describe('ProfileHistory', () => {
     expect(screen.getByTestId('profile-history').props.contentContainerStyle).toEqual(look.screen())
     expect(screen.getByTestId('profile-history-heading').props.style).toEqual(look.heading(LIGHT))
     expect(screen.getByTestId('history-11').props.style).toEqual(look.row(LIGHT))
+    expect(screen.getByTestId('history-details-11').props.style).toEqual({ flex: 1, gap: 2 })
   })
 })

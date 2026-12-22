@@ -1,8 +1,5 @@
 import { Button, Heading, ListRow, Screen, Text, TextButton } from '@/components'
 
-{% if cookiecutter.oauth_provider != "excluded" -%}
-import { applicationsAreOn } from '@/lib/authorizedApplications'
-{% endif -%}
 {% if cookiecutter.billing != "excluded" -%}
 import { billingIsOn } from '@/lib/billing'
 {% endif -%}
@@ -11,7 +8,7 @@ import { useTranslation } from '@/lib/i18n'
 import { personalAccessTokensAreOn } from '@/lib/personalAccessTokens'
 {% endif -%}
 import { useTotpSupported } from '@/lib/secondFactor'
-import { selfDeletionIsOn } from '@/lib/selfDeletion'
+import { useServerSwitches } from '@/lib/serverSwitches'
 {% if cookiecutter.social_login != "excluded" -%}
 import { passwordsSignIn, socialLoginIsOn } from '@/lib/socialProviders'
 {% endif -%}
@@ -66,16 +63,21 @@ export default function Profile() {
   const { t } = useTranslation()
   const { appearance, choose } = useAppearance()
   const totp = useTotpSupported()
+  const { selfDeletion{% if cookiecutter.oauth_provider != "excluded" %}, applicationsOn{% endif %} } = useServerSwitches()
 
   return (
     <Screen testID="profile-menu" back>
       <Heading testID="profile-heading">{t('profileMenuHeading')}</Heading>
-{%- if cookiecutter.social_login == "excluded" %}
+{%- if cookiecutter.social_login == "excluded" and cookiecutter.personal_access_tokens == "excluded" and cookiecutter.oauth_provider == "excluded" %}
+      {LINKS.filter(
+        (link) => (link.href !== '/profile/two-factor' || totp) && (link.href !== '/profile/delete' || selfDeletion)
+      ).map((link) => (
+{%- elif cookiecutter.social_login == "excluded" %}
       {LINKS.filter(
         (link) =>
-          (link.href !== '/profile/two-factor' || totp) && (link.href !== '/profile/delete' || selfDeletionIsOn()){% if cookiecutter.personal_access_tokens != "excluded" %} &&
+          (link.href !== '/profile/two-factor' || totp) && (link.href !== '/profile/delete' || selfDeletion){% if cookiecutter.personal_access_tokens != "excluded" %} &&
           (link.href !== '/profile/tokens' || personalAccessTokensAreOn()){% endif %}{% if cookiecutter.oauth_provider != "excluded" %} &&
-          (link.href !== '/profile/applications' || applicationsAreOn()){% endif %}
+          (link.href !== '/profile/applications' || applicationsOn){% endif %}
       ).map((link) => (
 {%- else %}
       {LINKS.filter(
@@ -83,9 +85,9 @@ export default function Profile() {
           (link.href !== '/profile/password' || passwordsSignIn()) &&
           (link.href !== '/profile/connections' || socialLoginIsOn()) &&
           (link.href !== '/profile/two-factor' || totp) &&
-          (link.href !== '/profile/delete' || selfDeletionIsOn()){% if cookiecutter.personal_access_tokens != "excluded" %} &&
+          (link.href !== '/profile/delete' || selfDeletion){% if cookiecutter.personal_access_tokens != "excluded" %} &&
           (link.href !== '/profile/tokens' || personalAccessTokensAreOn()){% endif %}{% if cookiecutter.oauth_provider != "excluded" %} &&
-          (link.href !== '/profile/applications' || applicationsAreOn()){% endif %}
+          (link.href !== '/profile/applications' || applicationsOn){% endif %}
       ).map((link) => (
 {%- endif %}
         <Button key={link.href} testID={link.testID} label={t(link.labelKey)} onPress={() => router.push(link.href)} />

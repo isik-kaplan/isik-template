@@ -1,4 +1,124 @@
 {
+  "src/app/.well-known/assetlinks.json/route.ts": [
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "d0819f35e6c4",
+      "reason": [
+        "equivalent mutant. Next reads `dynamic` at build to decide whether the route is rendered once or per request;",
+        "tests call the handler directly, and the deploy-time env it reads is checked by the build's own e2e."
+      ]
+    }
+  ],
+  "src/app/.well-known/apple-app-site-association/route.ts": [
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "d0819f35e6c4",
+      "reason": [
+        "equivalent mutant. Next reads `dynamic` at build to decide whether the route is rendered once or per request;",
+        "tests call the handler directly, and the deploy-time env it reads is checked by the build's own e2e."
+      ]
+    }
+  ],
+  "src/app/admin/notifications/[id]/page.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "2c53237c3778",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "2c53237c3778",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    }
+  ],
+  "src/app/admin/scheduled-tasks/[name]/page.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "2c53237c3778",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "2c53237c3778",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    }
+  ],
+{%- if cookiecutter.impersonation != "excluded" %}
+  "src/app/admin/support-sessions/[id]/page.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "2c53237c3778",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "2c53237c3778",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    }
+  ],
+{%- endif %}
+  "src/components/app-admin/SiteSwitchesForm.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "499cdf97f00d",
+      "reason": [
+        "equivalent mutant. The name only finds this act again after proving who is saving; no other act in a",
+        "test shares the page, so an empty name finds it just the same."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "75e2915bb3cc",
+      "reason": ["equivalent mutant. Only how the selects look: no class changes what they hold or send."]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "a77e3f34efec",
+      "reason": ["equivalent mutant. Only how the provider select looks: no class changes what it holds or sends."]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "bc2a1e4d149a",
+      "reason": [
+        "equivalent mutant. A date input drops a value that is no date, so text in place of the empty value shows",
+        "empty all the same."
+      ]
+    }
+  ],
 {%- if cookiecutter.invitations != "excluded" %}
   "src/app/admin/invitations/[id]/page.tsx": [
     {
@@ -1049,26 +1169,6 @@
     }
   ],
 {%- endif %}
-{%- if cookiecutter.legal_documents != "excluded" %}
-  "src/components/app-admin/VariablesPanel.tsx": [
-    {
-      "mutator": "ArrayDeclaration",
-      "fingerprint": "70ca2beee841",
-      "reason": [
-        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
-        "unprefixed lookup - none of them are."
-      ]
-    },
-    {
-      "mutator": "StringLiteral",
-      "fingerprint": "70ca2beee841",
-      "reason": [
-        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
-        "unprefixed lookup - none of them are."
-      ]
-    }
-  ],
-{%- endif %}
 {%- if cookiecutter.impersonation != "excluded" %}
   "src/components/app-auth/ImpersonationBanner.tsx": [
     {
@@ -1321,6 +1421,68 @@
         "equivalent mutant. The context's default only reaches a chip drawn outside RichTextEditor, which always",
         "provides it; and a string in the list has no name, so no variable is found by it either way."
       ]
+    },
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are. Said once for each of the suggestions and the shelf."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are. Said once for each of the suggestions and the shelf."
+      ]
+    },
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "70ca2beee841",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "70ca2beee841",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "6b1a4de40d04",
+      "reason": [
+        "equivalent mutant. The key only tells this plugin apart from others of its kind, and the editor holds no",
+        "other suggestion plugin, so an empty name is as unique."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "a49d92d3dab7",
+      "reason": [
+        "equivalent mutant. Only how each suggestion looks: which one is marked is read from aria-selected and",
+        "the bg-muted class, both tested."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "466852d8d223",
+      "reason": [
+        "equivalent mutant. Only how the kind's badge looks; the words in it say the kind, and those are tested."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "466852d8d223",
+      "reason": [
+        "equivalent mutant. Only how the kind's badge looks; the words in it say the kind, and those are tested."
+      ]
     }
   ],
 {%- endif %}
@@ -1367,22 +1529,6 @@
   ],
 {%- if cookiecutter.legal_documents != "excluded" %}
   "src/app/admin/documents/[id]/page.tsx": [
-    {
-      "mutator": "ArrayDeclaration",
-      "fingerprint": "2c8eddc749c2",
-      "reason": [
-        "equivalent mutant. The editor's key only tells React to remount it when a save changed a version tag; with",
-        "an empty or constant key it doesn't remount, which no test can observe without a real Next refresh."
-      ]
-    },
-    {
-      "mutator": "ArrowFunction",
-      "fingerprint": "2c8eddc749c2",
-      "reason": [
-        "equivalent mutant. The editor's key only tells React to remount it when a save changed a version tag; with",
-        "an empty or constant key it doesn't remount, which no test can observe without a real Next refresh."
-      ]
-    },
     {
       "mutator": "ArrayDeclaration",
       "fingerprint": "8abfebfaf906",
@@ -1447,7 +1593,7 @@
     },
     {
       "mutator": "ArrayDeclaration",
-      "fingerprint": "3a3f7458b1d0",
+      "fingerprint": "42a74892aea1",
       "reason": [
         "equivalent mutant. Tiptap sorts what it is given by each extension's type, and a string has none, so a string",
         "among the extensions is dropped and the editor is the same."
@@ -1530,6 +1676,14 @@
       ]
     },
     {
+      "mutator": "ArithmeticOperator",
+      "fingerprint": "ac5ae7124815",
+      "reason": [
+        "equivalent where the runner's zone is UTC, as in CI: the offset is 0, so adding, subtracting or",
+        "dividing it moves nothing. The example test checks the local time it shows against one worked out apart."
+      ]
+    },
+    {
       "mutator": "BooleanLiteral",
       "fingerprint": "0b78719af7fc",
       "reason": [
@@ -1539,7 +1693,7 @@
     },
     {
       "mutator": "StringLiteral",
-      "fingerprint": "cfe6ff355d01",
+      "fingerprint": "84cae61169fe",
       "reason": [
         "equivalent mutant. isRichText with an empty format accepts any format, and every saved body is a",
         "tiptap one; emptyRichText's document is the same whatever format it is tagged with."
@@ -3973,16 +4127,6 @@
       "reason": [
         "equivalent mutant. t's reference never changes across renders in this single-language app, so this",
         "memo never actually recomputes either way."
-      ]
-    }
-  ]{% endif %}{% if cookiecutter.webhooks == "users" %},
-  "src/lib/searchableResources.ts": [
-    {
-      "mutator": "ConditionalExpression",
-      "fingerprint": "d9e9243c0453",
-      "reason": [
-        "equivalent mutant while every person manages their own endpoints: mayManageWebhooks answers true for",
-        "anybody, so asking it changes nothing until webhooks are staff's alone."
       ]
     }
   ]{% endif %},

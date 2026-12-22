@@ -1,6 +1,6 @@
 {% set apps = cookiecutter.oauth_provider != "excluded" -%}
 {% set tokens = cookiecutter.personal_access_tokens != "excluded" -%}
-{% if apps or tokens -%}
+{% if tokens -%}
 from django.conf import settings
 {% endif -%}
 from isik.django.apps.notifications.kinds import Source
@@ -9,6 +9,9 @@ from isik.django.apps.notifications.kinds import Source
 from apps.notifications.kinds import {{ ", ".join(([] if not apps else ["APPLICATION_KINDS", "REVIEWER_KINDS"]) + ([] if not tokens else ["TOKEN_CREATED", "TOKEN_REVOKED"])) }}
 {% endif -%}
 from apps.notifications.models import NoticeKindPolicy
+{%- if apps %}
+from apps.users.site_decides import oauth_provider_mode
+{%- endif %}
 
 
 def visible_kinds(request):
@@ -21,7 +24,7 @@ def visible_kinds(request):
 {%- endif %}"""
     kinds = set(NoticeKindPolicy.objects.exclude(source=Source.RECORDED).values_list("name", flat=True))
 {%- if apps %}
-    if settings.OAUTH_PROVIDER_MODE == "off":
+    if oauth_provider_mode() == "off":
         kinds -= APPLICATION_KINDS
 {%- endif %}
 {%- if tokens %}

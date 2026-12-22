@@ -10,8 +10,6 @@ import { type LegalDocument, legalHref } from '@/lib/legalDocuments'
 import { inTheShell } from '@/lib/shellSurface'
 import { STORAGE_PAGE } from '@/lib/storageDisclosure'
 
-const WHATS_NEW_PAGE = '/docs/whats-new'
-
 /** A disclosure, not a consent banner: everything stored is strictly necessary or asked for. The documents come from
  *  the server, which reads whether they are on: a 404 renders this in the browser, before any config is there. */
 export function SiteFooter({% if cookiecutter.legal_documents != "excluded" %}{ documents }: { documents: readonly LegalDocument[] }{% endif %}) {
@@ -37,9 +35,6 @@ export function SiteFooter({% if cookiecutter.legal_documents != "excluded" %}{ 
         </nav>
       )}
 {%- endif %}
-      <Link href={WHATS_NEW_PAGE} className="underline-offset-4 hover:text-foreground hover:underline">
-        {t('legal:footerWhatsNew')}
-      </Link>
       <p>
         {t('legal:footerStorageNotice')}{' '}
         <Link href={STORAGE_PAGE} className="underline-offset-4 hover:text-foreground hover:underline">

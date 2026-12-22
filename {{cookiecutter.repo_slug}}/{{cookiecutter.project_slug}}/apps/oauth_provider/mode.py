@@ -1,7 +1,8 @@
 from django.core.exceptions import ImproperlyConfigured
 
 
-MODES = ("off", "approval", "auto")
+# site hands the mode to the admin's site settings (apps.users.site_decides).
+MODES = ("off", "approval", "auto", "site")
 
 
 def oauth_provider_mode(mode: str, signing_key: str) -> str:

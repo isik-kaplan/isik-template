@@ -4,9 +4,9 @@ import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
 
 type Me = ApiType<'User'>
 
-/** Whether there are applications here at all - the backend's OAUTH_PROVIDER__MODE. */
-export function applicationsAreOn(): boolean {
-  return CONFIG.OAUTH_PROVIDER.MODE !== 'off'
+/** Whether there are applications here at all - the backend's OAUTH_PROVIDER__MODE, as it answers for `me`. */
+export function applicationsAreOn({% if cookiecutter.oauth_provider == "excluded" %}_me{% else %}me{% endif %}: Me | undefined): boolean {
+  return {% if cookiecutter.oauth_provider == "excluded" %}false{% else %}me?.applications_on === true{% endif %}
 }
 
 {% if cookiecutter.personal_access_tokens != "excluded" %}/** Whether people may make personal access tokens - the backend's PERSONAL_ACCESS_TOKENS__ENABLED. */
@@ -79,7 +79,7 @@ export function mayDeletePerson(me: Me, person: ApiType<'ManagedUser'>): boolean
 
 /** Superusers, while there are applications - the backend's MayReviewApplications. */
 export function mayReviewApplications(me: Me): boolean {
-  return me.is_superuser && applicationsAreOn()
+  return me.is_superuser && applicationsAreOn(me)
 }
 
 /** Holders of `users:manage:site_settings` - the backend's MayManageSiteSettings, for a change. */

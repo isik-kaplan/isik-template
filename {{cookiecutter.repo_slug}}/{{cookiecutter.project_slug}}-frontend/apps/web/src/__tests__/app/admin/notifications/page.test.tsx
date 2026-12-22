@@ -21,12 +21,22 @@ describe('NotificationPoliciesPage', () => {
     noticeKindPolicies.mockResolvedValue({
       data: [
         {
+          id: 'k1',
           name: 'account_changed',
           label: 'Changes to your account',
           description: 'Password and email changes.',
           channels: { inbox: 'mandatory', email: 'default_on', webhook: 'default_off', push: 'never' },
+          source: 'trigger',
         },
-        { name: 'bare', label: 'bare', description: '', channels: {} },
+        { id: 'k2', name: 'bare', label: 'bare', description: '', channels: {}, source: 'application' },
+        {
+          id: 'k3',
+          name: 'mail_password_reset',
+          label: 'Password reset',
+          description: 'account/email/password_reset',
+          channels: { email: 'mandatory' },
+          source: 'recorded',
+        },
       ],
     })
   })
@@ -38,9 +48,17 @@ describe('NotificationPoliciesPage', () => {
     expect(screen.getByTestId('description').textContent).toBe(
       "Every kind of notification and who gets it on each channel. They're declared in code, so this is read only."
     )
-    expect(screen.getByRole('region', { name: 'Notifications' })).toBeTruthy()
-    expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual(['Kind', 'Channels'])
-    const rows = screen.getAllByRole('row').slice(1)
+    const panel = screen.getByRole('region', { name: 'Notifications' })
+    expect(
+      within(panel)
+        .getAllByRole('columnheader')
+        .map((header) => header.textContent)
+    ).toEqual(['Kind', 'Channels'])
+    const rows = within(panel).getAllByRole('row').slice(1)
+    expect(rows).toHaveLength(2)
+    expect(within(rows[0]).getByRole('link', { name: 'Changes to your account' }).getAttribute('href')).toBe(
+      '/notifications/k1'
+    )
     expect(
       within(rows[0])
         .getAllByRole('cell')
@@ -57,7 +75,21 @@ describe('NotificationPoliciesPage', () => {
     // A kind without a description gets no empty line for one.
     const bare = within(rows[1]).getAllByRole('cell')[0]
     expect(bare.textContent).toBe('barebare')
-    expect(bare.querySelectorAll('span')).toHaveLength(2)
+    expect(bare.querySelectorAll('span')).toHaveLength(1)
+  })
+
+  it('lists the sign-in mail apart, by its template, as only recorded', async () => {
+    render(await NotificationPoliciesPage())
+
+    const panel = screen.getByRole('region', { name: 'Sign-in mail' })
+    expect(within(panel).getByText(/sign-in system sends these itself/).tagName).toBe('P')
+    const [row] = within(panel).getAllByRole('row').slice(1)
+    expect(
+      within(row)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent)
+    ).toEqual(['Password resetaccount/email/password_reset', 'Recorded'])
+    expect(within(row).getByRole('link').getAttribute('href')).toBe('/notifications/k3')
   })
 
   it('says so when no kind is declared, or the backend answers nothing', async () => {
@@ -65,7 +97,8 @@ describe('NotificationPoliciesPage', () => {
 
     render(await NotificationPoliciesPage())
 
-    expect(screen.getByText('No kinds are declared.')).toBeTruthy()
+    // Both lists, the app's and the sign-in mail's, say so.
+    expect(screen.getAllByText('No kinds are declared.')).toHaveLength(2)
   })
 
   it('is not found for somebody not staff', async () => {

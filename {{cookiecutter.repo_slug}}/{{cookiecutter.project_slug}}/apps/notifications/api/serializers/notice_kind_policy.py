@@ -12,7 +12,7 @@ class NoticeKindPolicySerializer(serializers.ModelSerializer):
 
     class Meta:
         model = NoticeKindPolicy
-        fields = ["name", "label", "description", "channels", "source", "status"]
+        fields = ["id", "name", "label", "description", "channels", "source", "status"]
         read_only_fields = fields
 
     def _text(self, policy, part):

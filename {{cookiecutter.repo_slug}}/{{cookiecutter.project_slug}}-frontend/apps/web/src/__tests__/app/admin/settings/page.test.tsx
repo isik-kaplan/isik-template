@@ -27,6 +27,13 @@ vi.mock('@/components/app-admin/SiteSettingsForm', () => ({
     </p>
   ),
 }))
+vi.mock('@/components/app-admin/SiteSwitchesForm', () => ({
+  SiteSwitchesForm: ({ etag, mayChange }: { etag: string; mayChange: boolean }) => (
+    <p>
+      switches at {etag}, {mayChange ? 'changing' : 'reading'}
+    </p>
+  ),
+}))
 const me = vi.fn()
 const siteSettings = vi.fn()
 vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ me, siteSettings }) }))
@@ -50,6 +57,11 @@ describe('SiteSettingsPage', () => {
     // The settings sit in a panel named for what they decide.
     const panel = screen.getByRole('region', { name: 'Sign-in and sign-up' })
     expect(panel.textContent).toContain('staff at "2", staff, reading')
+    const switches = screen.getByRole('region', { name: 'Two-factor, deletion and apps' })
+    expect(switches.textContent).toContain(
+      'The server configuration decides these, or leaves them to you here. Those it decides are shown greyed out.' +
+        'switches at "2", reading'
+    )
   })
 
   it('offers them for a change, against the version read, to whoever holds the permission', async () => {
@@ -60,6 +72,7 @@ describe('SiteSettingsPage', () => {
     render(await SiteSettingsPage())
 
     expect(screen.getByText('staff at "2", staff, changing')).toBeTruthy()
+    expect(screen.getByText('switches at "2", changing')).toBeTruthy()
   })
 
   it.each([

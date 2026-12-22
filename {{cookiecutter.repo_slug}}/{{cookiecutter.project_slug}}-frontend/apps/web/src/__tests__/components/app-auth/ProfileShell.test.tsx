@@ -12,7 +12,6 @@ vi.mock('@/lib/getSession', () => ({
 }))
 vi.mock('@/config/public', () => ({
   CONFIG: {
-    OAUTH_PROVIDER: { MODE: 'approval' },
     WEBHOOKS: { ENABLED: true },
     PERSONAL_ACCESS_TOKENS: { ENABLED: true },
     MFA: { ENABLED: true },
@@ -45,7 +44,14 @@ describe('ProfileShell', () => {
     vi.clearAllMocks()
     pathname = '/profile/emails'
     me.mockResolvedValue({
-      data: { username: 'jane', first_name: 'Jane', last_name: 'Doe', is_staff: false, permissions: [] },
+      data: {
+        username: 'jane',
+        first_name: 'Jane',
+        last_name: 'Doe',
+        is_staff: false,
+        permissions: [],
+        applications_on: true,
+      },
     })
   })
 
@@ -61,7 +67,9 @@ describe('ProfileShell', () => {
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
     expect(items.find(({ href }) => href === '/profile/tokens')?.group).toBe('Developer')
 {%- endif %}
+{%- if cookiecutter.oauth_provider != "excluded" %}
     expect(items.find(({ href }) => href === '/applications')?.label).toBe('Your apps')
+{%- endif %}
     expect(props()).toMatchObject({
       segment: 'Your account',
       app: { href: '/', label: 'Back to home' },
@@ -110,8 +118,10 @@ describe('ProfileShell', () => {
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
       '/profile/tokens': 'Tokens',
 {%- endif %}
+{%- if cookiecutter.oauth_provider != "excluded" %}
       '/profile/applications': 'Connected apps',
       '/applications': 'Your apps',
+{%- endif %}
 {%- if cookiecutter.webhooks == "users" %}
       '/webhooks': 'Webhooks',
 {%- endif %}
@@ -136,7 +146,9 @@ describe('ProfileShell', () => {
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
     ['/profile/tokens', 'Tokens that let your scripts use the API as you.'],
 {%- endif %}
+{%- if cookiecutter.oauth_provider != "excluded" %}
     ['/profile/applications', "Apps you've let act for you."],
+{%- endif %}
   ])('says under the heading of %s what it is for', async (href, description) => {
     pathname = href
 

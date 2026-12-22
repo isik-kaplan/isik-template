@@ -1,7 +1,7 @@
 import Settings from '@/app/(authenticated)/profile/settings'
 import { look, themeOf } from '@/theme'
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 
 const LIGHT = themeOf('light')
 
@@ -272,5 +272,110 @@ describe('Settings', () => {
     expect(screen.getByTestId('settings-heading').props.style).toEqual(look.heading(LIGHT))
     expect(screen.getByTestId('features-heading').props.style).toEqual(look.heading(LIGHT))
     expect(screen.getByTestId('feature-pro').props.style).toEqual(look.row(LIGHT))
+  })
+
+  it('marks only the choice set', async () => {
+    const choices = [
+      { value: 'a', label: 'Alpha' },
+      { value: 'b', label: 'Beta' },
+    ]
+    await opened([setting('mode', { type: 'str', value: 'a', choices })])
+
+    expect(screen.getByTestId('setting-mode-b').props.accessibilityState.selected).toBe(false)
+  })
+
+  it('types a decimal as a number', async () => {
+    await opened([setting('ratio', { type: 'float', value: 0.5 })])
+
+    expect(screen.getByTestId('setting-ratio').props.keyboardType).toBe('numeric')
+  })
+
+  it('names a typed setting by its label', async () => {
+    await opened([setting('quota', { label: 'Quota' })])
+
+    expect(screen.getByTestId('setting-quota').props.accessibilityLabel).toBe('Quota')
+  })
+
+  it('labels the actions of a typed setting', async () => {
+    await opened([setting('cap', { type: 'int_or_null', value: null, null_label: 'No limit' })])
+
+    expect(within(screen.getByTestId('setting-cap-set')).getByText('Set a value')).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('setting-cap-set'))
+    await fireEvent.changeText(screen.getByTestId('setting-cap'), '3')
+    expect(within(screen.getByTestId('setting-cap-save')).getByText('Save')).toBeTruthy()
+    expect(within(screen.getByTestId('setting-cap-cancel')).getByText('Cancel')).toBeTruthy()
+    // Already None while the draft is open, so there is nothing to clear.
+    expect(screen.queryByTestId('setting-cap-clear')).toBeNull()
+  })
+
+  it('offers neither putting back nor clearing a value that may not be None', async () => {
+    await opened([setting('quota')])
+
+    expect(screen.queryByTestId('setting-quota-cancel')).toBeNull()
+    expect(screen.queryByTestId('setting-quota-clear')).toBeNull()
+  })
+
+  it('locks saving and clearing a typed setting while its change is being saved', async () => {
+    await opened([setting('cap', { type: 'int_or_null', value: 3, null_label: 'No limit' })])
+    mockChange.mockReturnValue(new Promise(() => {}))
+
+    await fireEvent.changeText(screen.getByTestId('setting-cap'), '4')
+    // Not awaited: fireEvent's act() would wait on the never-resolving promise.
+    fireEvent.press(screen.getByTestId('setting-cap-save'))
+
+    await waitFor(() => expect(screen.getByTestId('setting-cap-save').props.accessibilityState.disabled).toBe(true))
+    expect(screen.getByTestId('setting-cap-clear').props.accessibilityState.disabled).toBe(true)
+  })
+
+  it('unlocks a setting once a change is answered, and clears the last error when changing again', async () => {
+    await opened([setting('dark', { type: 'bool', value: false })])
+    mockChange.mockResolvedValueOnce(refused(503, undefined))
+
+    await fireEvent(screen.getByTestId('setting-dark'), 'valueChange', true)
+    expect(screen.getByTestId('setting-dark').props.disabled).toBe(false)
+    expect(screen.getByTestId('settings-error')).toBeTruthy()
+
+    mockChange.mockReturnValue(new Promise(() => {}))
+    // Not awaited: fireEvent's act() would wait on the never-resolving promise.
+    fireEvent(screen.getByTestId('setting-dark'), 'valueChange', true)
+    await waitFor(() => expect(screen.queryByTestId('settings-error')).toBeNull())
+  })
+
+  it('saves the next change against the version the last change returned', async () => {
+    await opened([setting('dark', { type: 'bool', value: false })])
+    mockChange.mockResolvedValue(saved(setting('dark', { type: 'bool', value: true })))
+
+    await fireEvent(screen.getByTestId('setting-dark'), 'valueChange', true)
+    await fireEvent(screen.getByTestId('setting-dark'), 'valueChange', false)
+
+    expect(mockChange.mock.calls[1][2]).toEqual({ 'If-Match': '"v2"' })
+  })
+
+  it('names the features', async () => {
+    await opened([])
+
+    expect(screen.getByTestId('features-heading').props.children).toBe('Your features')
+  })
+
+  it('spaces each setting and lays its controls out in a wrapping row', async () => {
+    await opened([
+      setting('quota'),
+      setting('mode', { type: 'str', value: 'a', choices: [{ value: 'a', label: 'A' }] }),
+      setting('limit', { value: null, null_label: 'No limit' }),
+    ])
+    // A choice, a value left at None and a field: each lays out its controls alike.
+    for (const name of ['mode', 'limit']) {
+      expect(screen.getByTestId(`setting-${name}-choices`).props.style).toEqual(
+        screen.getByTestId('setting-quota-choices').props.style
+      )
+    }
+
+    expect(screen.getByTestId('setting-quota-row').props.style).toEqual({ gap: 4 })
+    expect(screen.getByTestId('setting-quota-choices').props.style).toEqual({
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: 8,
+    })
   })
 })

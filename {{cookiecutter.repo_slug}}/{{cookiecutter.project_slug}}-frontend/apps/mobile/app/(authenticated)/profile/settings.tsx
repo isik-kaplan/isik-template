@@ -73,7 +73,7 @@ export default function Settings() {
     const id = `setting-${setting.name}`
     if (options) {
       return (
-        <View style={styles.choices}>
+        <View testID={`${id}-choices`} style={styles.choices}>
           {options.map((option) => (
             <TextButton
               key={option.label}
@@ -101,7 +101,7 @@ export default function Settings() {
     // Only a setting with a null_label can be None.
     if (setting.value === null && drafts[setting.name] === undefined) {
       return (
-        <View style={styles.choices}>
+        <View testID={`${id}-choices`} style={styles.choices}>
           <Text testID={`${id}-none`}>{nullLabel}</Text>
           {setting.may_change && (
             <TextButton
@@ -116,7 +116,7 @@ export default function Settings() {
     const draft = drafts[setting.name] ?? String(setting.value)
     const numeric = baseType(setting) === 'int' || baseType(setting) === 'float'
     return (
-      <View style={styles.choices}>
+      <View testID={`${id}-choices`} style={styles.choices}>
         <TextField
           testID={id}
           accessibilityLabel={setting.label ?? setting.name}

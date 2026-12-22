@@ -1,7 +1,7 @@
 import AuthorizedApplications from '@/app/(authenticated)/profile/applications'
 import { look, themeOf } from '@/theme'
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 
 const LIGHT = themeOf('light')
 
@@ -55,6 +55,9 @@ describe('AuthorizedApplications', () => {
     expect(screen.getByText('App 1')).toBeTruthy()
     expect(screen.getByTestId('application-1-scopes').props.children).toBe('Know who you are · Read people')
     expect(screen.getByTestId('application-1-since').props.children).toBe('Since Jan 2, 2027')
+    expect(screen.getByText('Each can act for you within the access you gave it, until you revoke it.')).toBeTruthy()
+    expect(within(screen.getByTestId('application-1-revoke')).getByText('Remove access')).toBeTruthy()
+    expect(screen.queryByTestId('authorized-applications-empty')).toBeNull()
   })
 
   it("takes an app's access away, keyed by which one, and drops it from the list", async () => {
@@ -79,6 +82,10 @@ describe('AuthorizedApplications', () => {
     await fireEvent.press(screen.getByTestId('application-1-revoke'))
     expect(screen.getByTestId('authorized-applications-error').props.children).toBe('Could not remove its access.')
     expect(screen.getByTestId('application-1')).toBeTruthy()
+
+    mockRevoke.mockResolvedValueOnce({ response: new Response(null, { status: 204 }) })
+    await fireEvent.press(screen.getByTestId('application-1-revoke'))
+    expect(screen.queryByTestId('authorized-applications-error')).toBeNull()
   })
 
   it('holds the button while the access is being taken away', async () => {
@@ -118,5 +125,6 @@ describe('AuthorizedApplications', () => {
     expect(screen.getByTestId('authorized-applications').props.contentContainerStyle).toEqual(look.screen())
     expect(screen.getByTestId('authorized-applications-heading').props.style).toEqual(look.heading(LIGHT))
     expect(screen.getByTestId('application-1').props.style).toEqual(look.row(LIGHT))
+    expect(screen.getByTestId('application-1-details').props.style).toEqual({ flex: 1, gap: 2 })
   })
 })

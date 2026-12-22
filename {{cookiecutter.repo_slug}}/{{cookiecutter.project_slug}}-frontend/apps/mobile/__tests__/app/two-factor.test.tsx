@@ -251,6 +251,23 @@ describe('TwoFactor', () => {
       expect(mockReplace).not.toHaveBeenCalled()
     })
 
+    it('holds both buttons while a passkey is out, and clears an earlier refusal', async () => {
+      mockGetPasskey.mockRejectedValueOnce(new Error('no'))
+      await render(<TwoFactor />)
+      await waitFor(() => expect(screen.getByTestId('two-factor-passkey')).toBeTruthy())
+      await fireEvent.changeText(screen.getByTestId('two-factor-code-input'), '123456')
+      await fireEvent.press(screen.getByTestId('two-factor-passkey'))
+      expect(screen.getByTestId('two-factor-error')).toBeTruthy()
+      mockChallengeOptions.mockReturnValue(new Promise(() => undefined))
+
+      // Not awaited: fireEvent's act() would wait on the pending options.
+      fireEvent.press(screen.getByTestId('two-factor-passkey'))
+
+      await waitFor(() => expect(screen.queryByTestId('two-factor-error')).toBeNull())
+      expect(screen.getByTestId('two-factor-passkey').props.accessibilityState.disabled).toBe(true)
+      expect(screen.getByTestId('two-factor-submit').props.accessibilityState.disabled).toBe(true)
+    })
+
     it.each([['session'], ['options'], ['sheet'], ['answer'], ['failure']])(
       'heeds nothing it hears after the screen has gone: the %s',
       async (late) => {

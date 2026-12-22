@@ -52,7 +52,8 @@ test('an application is approved, signs somebody in, acts for them, and is shut 
     () => superuser.getByRole('button', { name: 'Approve' }).click(),
     superuser.getByText('Approved', { exact: true })
   )
-  await superuser.goto('/admin/people')
+  // Searched for, as a long-lived database can push a new person off the first page.
+  await superuser.goto(`/admin/people?search=${username}`)
   await superuser.getByRole('link', { name: username, exact: true }).click()
   await act(
     superuser,

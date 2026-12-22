@@ -2,7 +2,9 @@ import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
 
 import {
   isStaff,
+{%- if cookiecutter.oauth_provider != "excluded" %}
   mayReviewApplications,
+{%- endif %}
 {%- if cookiecutter.__attachments != "excluded" %}
   maySeeAttachments,
 {%- endif %}
@@ -69,7 +71,9 @@ export function adminSections(me: Me): AdminSection[] {
     maySeeSupportSessions(me) && { href: '/support-sessions', labelKey: 'auth:adminSupportSessions', group: 'people' },
 {%- endif %}
     maySeeFeatures(me) && { href: '/features', labelKey: 'auth:adminFeatures', group: 'access' },
+{%- if cookiecutter.oauth_provider != "excluded" %}
     mayReviewApplications(me) && { href: '/app-approvals', labelKey: 'auth:adminApplications', group: 'access' },
+{%- endif %}
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
     maySeeEveryToken(me) && { href: '/tokens', labelKey: 'auth:adminTokens', group: 'access' },
 {%- endif %}

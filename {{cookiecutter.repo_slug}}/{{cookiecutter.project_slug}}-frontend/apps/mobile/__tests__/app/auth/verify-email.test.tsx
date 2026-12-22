@@ -30,7 +30,7 @@ describe('VerifyEmail', () => {
 
     expect(screen.getByTestId('verify-email-heading').props.children).toBe('Confirm your email address')
     expect(screen.getByTestId('verify-email-submit-label').props.children).toBe('Confirm email address')
-    expect(screen.getByTestId('login-link')).toBeTruthy()
+    expect(screen.getByText('Back to log in')).toBeTruthy()
     expect(screen.queryByTestId('verify-email-error')).toBeNull()
     expect(mockVerifyEmail).not.toHaveBeenCalled()
   })

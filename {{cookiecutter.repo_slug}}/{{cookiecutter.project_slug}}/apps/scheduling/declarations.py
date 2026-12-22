@@ -56,7 +56,8 @@ def declare_switched_tasks():
         )
 {%- endif %}
 
-    if settings.MFA_ENABLED and settings.MFA_REQUIRED_FROM:
+    # Under site, the admin may set a day at any time; with none, the task finds nobody to remind.
+    if settings.MFA_ENABLED and (settings.MFA_REQUIRED_FROM or settings.MFA_REQUIRED == "site"):
         # Daily: a reminder goes out on the day it's due, whichever hour that is.
         scheduled_task(
             "remind_of_second_factor",

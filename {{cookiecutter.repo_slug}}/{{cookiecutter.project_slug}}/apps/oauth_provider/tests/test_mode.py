@@ -18,7 +18,7 @@ def test_the_oauth_provider_refuses_to_start_in_a_mode_it_does_not_have(mode):
     with pytest.raises(ImproperlyConfigured) as error:
         oauth_provider_mode(mode, "a key")
 
-    assert str(error.value) == f"OAUTH_PROVIDER__MODE is {mode!r}, not one of off, approval, auto"
+    assert str(error.value) == f"OAUTH_PROVIDER__MODE is {mode!r}, not one of off, approval, auto, site"
 
 
 @pytest.mark.parametrize("mode", ["approval", "auto"])

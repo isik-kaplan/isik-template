@@ -2,7 +2,7 @@ import type { Translate } from '@/i18n/config'
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
 
-import { applicationsAreOn, mayReviewApplications, maySeePeople{% if cookiecutter.webhooks != "excluded" %}, maySeeWebhooks{% endif %} } from './access'
+import { {% if cookiecutter.oauth_provider != "excluded" %}applicationsAreOn, mayReviewApplications, {% endif %}maySeePeople{% if cookiecutter.webhooks != "excluded" %}, maySeeWebhooks{% endif %} } from './access'
 import { createApi } from './apiClients'
 import { apiOrigin } from './apiOrigin'
 import { personLabel } from './names'
@@ -37,11 +37,15 @@ export function destinationsFor(me: Me | undefined, t: Translate): Destination[]
     { href: '/', label: t('auth:paletteHome') },
     { href: '/profile', label: t('auth:homeProfileLink') },
     { href: '/profile/notifications', label: t('auth:profileNotificationsTab') },
-    ...(applicationsAreOn() ? [{ href: '/applications', label: t('auth:homeApplicationsLink') }] : []),
+{%- if cookiecutter.oauth_provider != "excluded" %}
+    ...(applicationsAreOn(me) ? [{ href: '/applications', label: t('auth:homeApplicationsLink') }] : []),
+{%- endif %}
     ...(me && maySeePeople(me) ? [{ href: '/admin/people', label: t('auth:homePeopleLink') }] : []),
+{%- if cookiecutter.oauth_provider != "excluded" %}
     ...(me && mayReviewApplications(me)
       ? [{ href: '/admin/app-approvals', label: t('auth:homeApplicationReviewsLink') }]
       : []),
+{%- endif %}
 {%- if cookiecutter.webhooks != "excluded" %}
     ...(me && maySeeWebhooks(me) ? [{ href: '/webhooks', label: t('auth:homeWebhooksLink') }] : []),
 {%- endif %}
@@ -71,7 +75,7 @@ export function searchableResources(me: Me, t: Translate): SearchableResource[] 
     })
   }
 {%- if cookiecutter.oauth_provider != "excluded" %}
-  if (applicationsAreOn()) {
+  if (applicationsAreOn(me)) {
     resources.push({
       key: 'applications',
       label: t('auth:homeApplicationsLink'),

@@ -67,7 +67,7 @@ export default function ProfileSessions() {
         const isPending = pending?.includes(session.id) ?? false
         return (
           <ListRow key={session.id} testID={`session-row-${session.id}`}>
-            <View style={styles.session}>
+            <View testID={`session-details-${session.id}`} style={styles.session}>
               <Text testID={`session-label-${session.id}`}>
                 {formatUserAgent(session.user_agent).name ?? t('profileSessionsUnknownDevice')}
                 {session.is_current ? t('profileSessionsThisDeviceSuffix') : ''}

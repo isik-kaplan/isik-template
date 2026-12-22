@@ -54,6 +54,11 @@ describe('LibrariesPage', () => {
       "Where attachments sit, and each one's rules. Libraries are declared in code, so this is read only."
     )
     expect(screen.getByRole('region', { name: 'Libraries' })).toBeTruthy()
+    expect(
+      within(screen.getByRole('region', { name: 'Libraries' }))
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href'))
+    ).toEqual(['/attachments?library=legal', '/attachments?library=open'])
     expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
       'Library',
       'Takes',

@@ -1,6 +1,6 @@
 import ProfilePasskeys from '@/app/(authenticated)/profile/passkeys'
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 
 const mockAuthenticators = jest.fn()
 const mockCreationOptions = jest.fn()
@@ -115,6 +115,17 @@ describe('ProfilePasskeys', () => {
     expect(screen.queryByTestId('profile-passkeys-codes')).toBeNull()
   })
 
+  it('forgets an earlier failure once they try again', async () => {
+    mockAddWebauthn.mockResolvedValueOnce({ error: { status: 400, errors: [{ message: 'Taken.' }] } })
+    await render(<ProfilePasskeys />)
+    await fireEvent.press(screen.getByTestId('profile-passkeys-add'))
+    await waitFor(() => expect(screen.getByTestId('profile-passkeys-error')).toBeTruthy())
+    // The second attempt is dismissed, so only the clearing can take the first one's error away.
+    mockCreatePasskey.mockResolvedValueOnce(null)
+    await fireEvent.press(screen.getByTestId('profile-passkeys-add'))
+    await waitFor(() => expect(screen.queryByTestId('profile-passkeys-error')).toBeNull())
+  })
+
   it('adds nothing when they dismiss the sheet, and says nothing', async () => {
     mockCreatePasskey.mockResolvedValue(null)
     await render(<ProfilePasskeys />)
@@ -181,6 +192,7 @@ describe('ProfilePasskeys', () => {
   it.each([
     ["allauth's words", { error: { status: 400, errors: [{ message: 'Last factor.' }] } }, 'Last factor.'],
     ['its own words', { error: { status: 400, errors: [] } }, 'Could not remove the passkey.'],
+    ["its own words without any of allauth's", { error: { status: 500 } }, 'Could not remove the passkey.'],
     [
       'how long to wait',
       { response: new Response(null, { status: 429 }) },
@@ -250,5 +262,61 @@ describe('ProfilePasskeys', () => {
     expect(mockAuthenticators).toHaveBeenCalledTimes(calls)
     if (late === 'options') expect(mockCreatePasskey).not.toHaveBeenCalled()
     if (late === 'sheet') expect(mockAddWebauthn).not.toHaveBeenCalled()
+  })
+
+  it('explains passkeys and labels its buttons and the codes', async () => {
+    mockAddWebauthn.mockResolvedValue({
+      data: { status: 200, data: PASSKEY, meta: { recovery_codes_generated: true } },
+    })
+    mockRecoveryCodes.mockResolvedValueOnce({ data: { data: { unused_codes: ['aaaa1111'] } } })
+    await render(<ProfilePasskeys />)
+    await waitFor(() => expect(screen.getByTestId('passkey-7-remove')).toBeTruthy())
+
+    expect(screen.getByTestId('profile-passkeys-hint').props.children).toBe(
+      'A passkey on this phone signs you in a second time with your face, fingerprint or screen lock.'
+    )
+    expect(within(screen.getByTestId('passkey-7-remove')).getByText('Remove')).toBeTruthy()
+    expect(within(screen.getByTestId('profile-passkeys-add')).getByText('Add a passkey')).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('profile-passkeys-add'))
+    await waitFor(() =>
+      expect(screen.getByTestId('profile-passkeys-codes-label').props.children).toBe(
+        'Recovery codes. Keep them somewhere safe: each one signs you in once if you lose your phone.'
+      )
+    )
+  })
+
+  it('asks for a passkey that only proves a second time where the config names no MFA', async () => {
+    mockConfig.mockResolvedValue({ data: { data: { account: {} } } })
+    mockAddWebauthn.mockResolvedValue({
+      data: { status: 200, data: PASSKEY, meta: { recovery_codes_generated: false } },
+    })
+    await render(<ProfilePasskeys />)
+    await fireEvent.press(screen.getByTestId('profile-passkeys-add'))
+
+    expect(mockCreationOptions).toHaveBeenCalledWith(false)
+    expect(screen.queryByTestId('profile-passkeys-error')).toBeNull()
+  })
+
+  it('says it could not add one when the adding is refused without words', async () => {
+    mockAddWebauthn.mockResolvedValue({ error: { status: 400, errors: [] } })
+    await render(<ProfilePasskeys />)
+    await fireEvent.press(screen.getByTestId('profile-passkeys-add'))
+
+    expect(screen.getByTestId('profile-passkeys-error').props.children).toBe('Could not add the passkey.')
+  })
+
+  it('holds every button while a removal is out, and clears the last error', async () => {
+    mockRemoveWebauthn.mockResolvedValueOnce({ error: { status: 400, errors: [] } })
+    await render(<ProfilePasskeys />)
+    await waitFor(() => expect(screen.getByTestId('passkey-7-remove')).toBeTruthy())
+    await fireEvent.press(screen.getByTestId('passkey-7-remove'))
+    expect(screen.getByTestId('profile-passkeys-error')).toBeTruthy()
+    expect(screen.getByTestId('passkey-7-remove').props.accessibilityState.disabled).toBe(false)
+
+    mockRemoveWebauthn.mockReturnValue(new Promise(() => {}))
+    // Not awaited: fireEvent's act() would wait on the never-resolving removal.
+    fireEvent.press(screen.getByTestId('passkey-7-remove'))
+    await waitFor(() => expect(screen.getByTestId('profile-passkeys-add').props.accessibilityState.disabled).toBe(true))
+    expect(screen.queryByTestId('profile-passkeys-error')).toBeNull()
   })
 })

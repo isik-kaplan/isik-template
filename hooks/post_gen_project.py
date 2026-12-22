@@ -334,7 +334,6 @@ def remove_legal_documents() -> None:
         "components/app-legal/LegalTabsList",
         "components/app-admin/LegalVersionEditor",
         "components/app-admin/NewDraftButton",
-        "components/app-admin/VariablesPanel",
     ):
         os.remove(f"{web}/{module}.tsx")
         os.remove(f"{web}/__tests__/{module}.test.tsx")
@@ -507,9 +506,7 @@ def main() -> None:
             mobile = f"{PROJECT_SLUG}-frontend/apps/mobile"
             for module in (
                 "app/(authenticated)/profile/applications.tsx",
-                "lib/authorizedApplications.ts",
                 "__tests__/app/(authenticated)/profile/applications.test.tsx",
-                "__tests__/lib/authorizedApplications.test.ts",
                 "properties/app/signedIn/applications.property.tsx",
             ):
                 os.remove(f"{mobile}/{module}")

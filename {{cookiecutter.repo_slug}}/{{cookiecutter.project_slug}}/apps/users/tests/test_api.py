@@ -3,6 +3,7 @@ from django.conf import settings
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
+from apps.users.models.site_settings import SiteSettings
 from apps.users.models.user import User
 from conftest import versioned
 
@@ -97,12 +98,35 @@ def test_me_returns_the_logged_in_user(client):
         "is_superuser",
         "permissions",
         "second_factor",
+        "self_deletion",
+{%- if cookiecutter.oauth_provider != "excluded" %}
+        "applications_on",
+{%- endif %}
 {%- if cookiecutter.impersonation != "excluded" %}
         "impersonated_by",
 {%- endif %}
         "created_at",
         "updated_at",
     }
+
+
+@pytest.mark.django_db
+def test_me_says_what_the_site_has_on_for_them_now(client, settings):
+    client.force_login(User.objects.create_user(username="alice", email="alice@example.test"))
+    settings.ACCOUNT_SELF_DELETION = "site"
+{%- if cookiecutter.oauth_provider != "excluded" %}
+    settings.OAUTH_PROVIDER_MODE = "site"
+    SiteSettings.objects.create(self_deletion=False, oauth_provider_mode="approval")
+{%- else %}
+    SiteSettings.objects.create(self_deletion=False)
+{%- endif %}
+
+    me = client.get("/v0/users/me/").json()
+
+    assert me["self_deletion"] is False
+{%- if cookiecutter.oauth_provider != "excluded" %}
+    assert me["applications_on"] is True
+{%- endif %}
 
 
 @pytest.mark.django_db

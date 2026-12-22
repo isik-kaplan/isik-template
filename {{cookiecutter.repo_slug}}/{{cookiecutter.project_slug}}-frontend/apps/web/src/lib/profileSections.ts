@@ -1,5 +1,5 @@
 import { phoneRequirement } from '@/config/phone'
-import { applicationsAreOn{% if cookiecutter.webhooks != "excluded" %}, maySeeWebhooks{% endif %}, mfaIsOn{% if cookiecutter.personal_access_tokens != "excluded" %}, personalAccessTokensAreOn{% endif %} } from '@/lib/access'
+import { {% if cookiecutter.oauth_provider != "excluded" %}applicationsAreOn, {% endif %}{% if cookiecutter.webhooks != "excluded" %}maySeeWebhooks, {% endif %}mfaIsOn{% if cookiecutter.personal_access_tokens != "excluded" %}, personalAccessTokensAreOn{% endif %} } from '@/lib/access'
 {%- if cookiecutter.social_login != "excluded" %}
 import { passwordsSignIn } from '@/lib/passwords'
 import { socialLoginIsUsable } from '@/lib/socialProviders'
@@ -31,7 +31,7 @@ export type ProfileSection = {
  *  rights), in the order its navigation lists them: phone only while accounts have
  *  numbers, password only while one signs in, two-factor only while MFA is on, tokens and applications only while
  *  they are switched on. */
-export function profileSections({% if cookiecutter.webhooks == "excluded" %}_me{% else %}me{% endif %}: ApiType<'User'> | undefined): ProfileSection[] {
+export function profileSections(me: ApiType<'User'> | undefined): ProfileSection[] {
   const sections: (ProfileSection | false)[] = [
     { href: '/profile/details', group: 'account' },
     { href: '/profile/emails', group: 'account' },
@@ -51,8 +51,10 @@ export function profileSections({% if cookiecutter.webhooks == "excluded" %}_me{
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
     personalAccessTokensAreOn() && { href: '/profile/tokens', group: 'developer' },
 {%- endif %}
-    applicationsAreOn() && { href: '/profile/applications', group: 'developer' },
-    applicationsAreOn() && { href: '/applications', group: 'developer' },
+{%- if cookiecutter.oauth_provider != "excluded" %}
+    applicationsAreOn(me) && { href: '/profile/applications', group: 'developer' },
+    applicationsAreOn(me) && { href: '/applications', group: 'developer' },
+{%- endif %}
 {%- if cookiecutter.webhooks != "excluded" %}
     me !== undefined && maySeeWebhooks(me) && { href: '/webhooks', group: 'developer' },
 {%- endif %}

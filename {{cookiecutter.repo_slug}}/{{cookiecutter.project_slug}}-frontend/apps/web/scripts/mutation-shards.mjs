@@ -257,6 +257,10 @@ export const SHARDS = {
     'src/app/admin/features/[name]/page.tsx',
     'src/app/admin/features/page.tsx',
     'src/app/admin/notifications/page.tsx',
+    'src/app/admin/notifications/[id]/page.tsx',
+    'src/app/admin/scheduled-tasks/[name]/page.tsx',
+    'src/components/app-admin/HistoryTable.tsx',
+    'src/components/app-admin/NoticeChannels.tsx',
     'src/components/app-admin/GrantFeatureDialog.tsx',
     'src/components/app-admin/PersonFeatures.tsx',
     'src/components/app-admin/PersonSettings.tsx',
@@ -270,6 +274,7 @@ export const SHARDS = {
 {%- endif %}
 {%- if cookiecutter.impersonation != "excluded" %}
     'src/app/admin/support-sessions/page.tsx',
+    'src/app/admin/support-sessions/[id]/page.tsx',
     'src/components/app-admin/ImpersonateButton.tsx',
 {%- endif %}
 {%- if cookiecutter.invitations != "excluded" %}
@@ -299,6 +304,7 @@ export const SHARDS = {
     'src/components/app-admin/ScheduledTaskActions.tsx',
     'src/components/app-admin/ScheduledTasksBulkActions.tsx',
     'src/components/app-admin/SiteSettingsForm.tsx',
+    'src/components/app-admin/SiteSwitchesForm.tsx',
     'src/components/app-people/ManageUserForm.tsx',
     'src/lib/adminSections.ts',
     'src/lib/bulkAct.ts',
@@ -341,7 +347,6 @@ export const SHARDS = {
     'src/components/app-legal/StorageDisclosure.tsx',
 {%- if cookiecutter.legal_documents != "excluded" %}
     'src/components/app-admin/LegalVersionEditor.tsx',
-    'src/components/app-admin/VariablesPanel.tsx',
 {%- endif %}
 {%- if cookiecutter.__attachments != "excluded" %}
     'src/app/admin/attachments/[id]/page.tsx',

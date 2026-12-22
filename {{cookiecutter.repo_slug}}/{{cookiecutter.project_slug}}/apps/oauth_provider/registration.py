@@ -1,10 +1,10 @@
-from django.conf import settings
+from apps.users.site_decides import oauth_provider_mode
 
 
 def may_register_applications(user):
     """No grant needed: an application reaches nobody until approved and consented to."""
-    return settings.OAUTH_PROVIDER_MODE != "off" and user.is_authenticated
+    return oauth_provider_mode() != "off" and user.is_authenticated
 
 
 def approved_on_registration():
-    return settings.OAUTH_PROVIDER_MODE == "auto"
+    return oauth_provider_mode() == "auto"

@@ -36,6 +36,16 @@ class DocumentText(bases.AbstractDocumentText):
                 source="version.effective_at",
                 snapshot=True,
             ),
+            Variable(
+                "document_link",
+                label=_("Document link"),
+                # Where anybody reads it on the website, whichever version is in force.
+                value=lambda text: (
+                    f"{settings.FRONTEND_ORIGIN}/docs/{text.version.document.kind}/{text.version.document.key}"
+                ),
+                source="version.document.key",
+                snapshot=True,
+            ),
         ],
         snapshot_when=lambda text: text.version.status == Status.PUBLISHED,
     )

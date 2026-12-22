@@ -75,19 +75,6 @@ describe('the switches a build sets', () => {
   })
 {%- endif %}
 
-  it('offers deleting the account unless the build switches it off', () => {
-    fc.assert(
-      fc.property(SETTINGS, (value) => {
-        const isOn = withSwitch(
-          'EXPO_PUBLIC_SELF_DELETION',
-          value,
-          // eslint-disable-next-line @typescript-eslint/no-require-imports
-          () => (require('@/lib/selfDeletion') as typeof import('@/lib/selfDeletion')).selfDeletionIsOn()
-        )
-        expect(isOn).toBe(on(value, true))
-      })
-    )
-  })
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
 
   it('offers tokens only while they are on', () => {
@@ -99,21 +86,6 @@ describe('the switches a build sets', () => {
           return tokens.personalAccessTokensAreOn()
         })
         expect(isOn).toBe(on(value, {{ "true" if cookiecutter.personal_access_tokens == "on" else "false" }}))
-      })
-    )
-  })
-{%- endif %}
-{%- if cookiecutter.oauth_provider != "excluded" %}
-
-  it('lists the apps let in in every provider mode but off', () => {
-    fc.assert(
-      fc.property(fc.constantFrom(undefined, 'off', 'approval', 'auto'), (mode) => {
-        const isOn = withSwitch('EXPO_PUBLIC_OAUTH_PROVIDER_MODE', mode, () => {
-          // eslint-disable-next-line @typescript-eslint/no-require-imports
-          const apps = require('@/lib/authorizedApplications') as typeof import('@/lib/authorizedApplications')
-          return apps.applicationsAreOn()
-        })
-        expect(isOn).toBe((mode ?? '{{ cookiecutter.oauth_provider }}') !== 'off')
       })
     )
   })

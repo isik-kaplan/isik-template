@@ -21,6 +21,9 @@ describe('ScheduledTaskAbout', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Clear expired tokens' })
     expect(dialog.textContent).toContain('Deletes expired tokens.')
     expect(screen.getByText('Runs as').nextElementSibling?.textContent).toBe('users.tasks.clear_expired_tokens')
+    expect(screen.getByRole('link', { name: 'Its page and history' }).getAttribute('href')).toBe(
+      '/scheduled-tasks/users.tasks.clear_expired_tokens'
+    )
   })
 
   it('opens on the name for a task with a description but no title', async () => {
@@ -29,11 +32,13 @@ describe('ScheduledTaskAbout', () => {
     expect((await screen.findByRole('dialog')).textContent).toContain('Deletes expired tokens.')
   })
 
-  it('opens nothing for a task that says nothing more than its name', () => {
+  it('opens nothing for a task that says nothing more than its name, which links to its page', () => {
     render(<ScheduledTaskAbout task={task(null, null)} />)
 
     expect(screen.queryByRole('button')).toBeNull()
-    expect(screen.getByText('users.tasks.clear_expired_tokens').className).toBe('font-medium')
+    const link = screen.getByRole('link', { name: 'users.tasks.clear_expired_tokens' })
+    expect(link.getAttribute('href')).toBe('/scheduled-tasks/users.tasks.clear_expired_tokens')
+    expect(link.className).toContain('font-medium')
   })
 
   it('leaves out the description for a titled task without one', async () => {

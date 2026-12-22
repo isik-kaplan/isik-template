@@ -48,7 +48,7 @@ export default function ProfileHistory() {
         const changed = changedFields(event.changes as Record<string, unknown> | null, fields)
         return (
           <ListRow key={event.event_id} testID={`history-${event.event_id}`}>
-            <View style={styles.event}>
+            <View testID={`history-details-${event.event_id}`} style={styles.event}>
               <Text testID={`history-action-${event.event_id}`}>{actions[event.action] ?? event.action}</Text>
               <Text testID={`history-when-${event.event_id}`}>{when.format(new Date(event.event_created_at))}</Text>
               {event.action === 'update' && changed.length > 0 && (

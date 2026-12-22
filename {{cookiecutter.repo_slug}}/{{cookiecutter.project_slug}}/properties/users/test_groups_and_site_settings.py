@@ -1,5 +1,7 @@
-"""Groups grant what they give, and the settings ladder signs out exactly whom it shuts out."""
+"""Groups grant what they give, the settings ladder signs out exactly whom it shuts out, and each switch the
+environment hands to the site settings is read from them."""
 
+import datetime
 import time
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -8,18 +10,24 @@ import pytest
 from allauth.usersessions.models import UserSession
 from django.contrib.auth.models import Permission as PermissionRow
 from django.contrib.sessions.backends.db import SessionStore
+from django.core.cache import cache
+from django.core.exceptions import ImproperlyConfigured
 from django.db import transaction
+from django.test import override_settings
 from hypothesis import given
 from hypothesis import strategies as st
 from rest_framework.exceptions import PermissionDenied
 
 from apps.common.links import api_path
+from apps.users import site_decides as decides
 from apps.users.api.serializers.group import GroupSerializer
+from apps.users.deletion import SELF_DELETION, self_deletion
 from apps.users.login_policy import admits
 from apps.users.models.group import Group
 from apps.users.models.site_settings import SiteSettings
 from apps.users.models.user import User
 from apps.users.permissions import VOCABULARY, Permission
+from apps.users.second_factor_requirement import mfa_settings_are_valid
 from conftest import give_authentication_records, versioned
 
 
@@ -168,3 +176,108 @@ def test_who_may_sign_up_is_kept_as_asked_unless_nobody_could_be_let_in_that_way
         assert response.status_code == (400 if refused else 200)
         assert SiteSettings.current().signup_policy == (was if refused else asked)
         transaction.set_rollback(True)
+
+
+SITE = st.booleans()
+RULES = st.sampled_from(list(SiteSettings.TwoFactorRequirement))
+MODES = st.sampled_from(list(SiteSettings.ProviderMode))
+
+
+@pytest.mark.django_db
+@given(
+    mfa_site=SITE,
+    deletion_site=SITE,
+    mode_site=SITE,
+    rule=RULES,
+    start=st.one_of(st.none(), st.dates(datetime.date(2026, 1, 1), datetime.date(2030, 1, 1))),
+    pause=st.booleans(),
+    deletes=st.booleans(),
+    days=st.integers(1, 365),
+    mode=MODES,
+)
+def test_each_switch_reads_the_site_settings_when_the_environment_leaves_it_to_them(
+    mfa_site, deletion_site, mode_site, rule, start, pause, deletes, days, mode
+):
+    environment = {
+        "MFA_REQUIRED": "site" if mfa_site else "staff",
+        "MFA_REQUIRED_FROM": "2027-01-15",
+        "MFA_PAUSE_TOKENS": True,
+        "ACCOUNT_SELF_DELETION": "site" if deletion_site else False,
+        "ACCOUNT_DELETION_AFTER_DAYS": 30,
+        "OAUTH_PROVIDER_MODE": "site" if mode_site else "off",
+    }
+    try:
+        with transaction.atomic(), override_settings(**environment):
+            SiteSettings.objects.create(
+                mfa_required=rule,
+                mfa_required_from=start,
+                mfa_pause_tokens=pause,
+                self_deletion=deletes,
+                deletion_after_days=days,
+                oauth_provider_mode=mode,
+            )
+            read = (
+                decides.mfa_required(),
+                decides.mfa_required_from(),
+                decides.mfa_pause_tokens(),
+                decides.self_deletion(),
+                decides.deletion_after(),
+                decides.oauth_provider_mode(),
+            )
+            expected = (
+                rule if mfa_site else "staff",
+                start if mfa_site else datetime.date(2027, 1, 15),
+                pause if mfa_site else True,
+                deletes if deletion_site else False,
+                datetime.timedelta(days=days if deletion_site else 30),
+                mode if mode_site else "off",
+            )
+            assert read == expected
+            # Every field the environment fixes is named, with its value; the rest are the site's.
+            assert [name for name, value in decides.fixed().items() if value is None] == [
+                *(["mfa_required", "mfa_required_from", "mfa_pause_tokens"] if mfa_site else []),
+                *(["self_deletion", "deletion_after_days"] if deletion_site else []),
+                *(["oauth_provider_mode"] if mode_site else []),
+            ]
+            # The site's choices are all valid, so the startup check has nothing to look at.
+            if mfa_site:
+                assert mfa_settings_are_valid(None) == []
+            transaction.set_rollback(True)
+    finally:
+        # The cache would otherwise keep the rolled-back row for the next example.
+        cache.delete(SiteSettings.CACHE_KEY)
+
+
+@given(value=st.one_of(st.sampled_from(sorted(SELF_DELETION)), st.text(max_size=8)))
+def test_self_deletion_is_on_off_or_the_site_s_and_nothing_else_starts(value):
+    known = value.strip().lower() in SELF_DELETION
+    try:
+        assert self_deletion(value) == SELF_DELETION[value.strip().lower()]
+    except ImproperlyConfigured:
+        assert not known
+    else:
+        assert known
+
+
+@given(site=st.booleans(), field=st.sampled_from(["mfa_pause_tokens", "self_deletion", "deletion_after_days"]))
+def test_a_field_the_environment_fixes_is_refused_and_one_left_to_the_site_is_kept(client, proved, site, field):
+    # Never what a new row holds already, so a refused one is seen not to have been kept.
+    default = SiteSettings._meta.get_field(field).default
+    value = default + 1 if field == "deletion_after_days" else not default
+    environment = (
+        {"MFA_REQUIRED": "site" if site else "off"}
+        if field == "mfa_pause_tokens"
+        else {"ACCOUNT_SELF_DELETION": "site" if site else True}
+    )
+    try:
+        with transaction.atomic(), override_settings(**environment):
+            settings = SiteSettings.objects.create()
+            body = {field: value, "mail_the_people_signed_out": False}
+            response = client.patch(URL, body, content_type="application/json", headers=versioned(settings))
+
+            assert (response.status_code, getattr(SiteSettings.current(), field) == value) == (
+                (200, True) if site else (400, False)
+            )
+            transaction.set_rollback(True)
+    finally:
+        cache.delete(SiteSettings.CACHE_KEY)

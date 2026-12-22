@@ -3,8 +3,6 @@ import ProfileApplicationsPage from '@/app/profile/(tabs)/applications/page'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const CONFIG = vi.hoisted(() => ({ OAUTH_PROVIDER: { MODE: 'approval' } }))
-vi.mock('@/config/public', () => ({ CONFIG }))
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')
@@ -13,7 +11,8 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/lib/getSession', () => ({ getLanguage: async () => 'en' }))
 const authorizedApplications = vi.fn()
 const delegatableScopes = vi.fn()
-vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ authorizedApplications, delegatableScopes }) }))
+const me = vi.fn()
+vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ me, authorizedApplications, delegatableScopes }) }))
 vi.mock('@/components/app-auth/AuthorizedApplicationsList', () => ({
   AuthorizedApplicationsList: ({
     initialApplications,
@@ -32,13 +31,13 @@ vi.mock('@/components/app-auth/AuthorizedApplicationsList', () => ({
 
 describe('ProfileApplicationsPage', () => {
   beforeEach(() => {
-    CONFIG.OAUTH_PROVIDER.MODE = 'approval'
+    me.mockResolvedValue({ data: { applications_on: true } })
     authorizedApplications.mockResolvedValue({ data: [{ name: 'Acme' }] })
     delegatableScopes.mockResolvedValue({ data: [{ name: 'users:manage:user', label: 'Manage people' }] })
   })
 
   it('is not found while the backend is not an OAuth provider', async () => {
-    CONFIG.OAUTH_PROVIDER.MODE = 'off'
+    me.mockResolvedValue({ data: { applications_on: false } })
 
     await expect(ProfileApplicationsPage()).rejects.toThrow('NEXT_NOT_FOUND')
     expect(authorizedApplications).not.toHaveBeenCalled()

@@ -317,10 +317,6 @@ project's per-key override, never a saved column, so both give the same scheme."
 reason = """Drops *args from super().initial(request, *args, **kwargs). A router hands a view its URL
 captures, the format suffix among them, as keyword arguments only, so args is always empty and the call
 is the same without it."""
-
-["apps.notifications.api.viewsets.staff_webhook_endpoint.xǁStaffWebhookEndpointViewSetǁget_queryset__mutmut__7be8ebbde87b"]
-reason = """select_related(None) instead of select_related("owner"). Each endpoint's owner then arrives in
-one more query apiece rather than with the page; the owner shown is the same."""
 {%- endif %}
 {%- if cookiecutter.impersonation != "excluded" %}
 
@@ -394,3 +390,15 @@ reason = """secrets.token_urlsafe(None) instead of token_urlsafe(32). None asks 
 entropy, which is 32 bytes, so the token is drawn exactly as before."""
 verified_by = "apps/common/tests/test_library_assumptions.py::test_a_url_safe_token_defaults_to_32_bytes"
 {%- endif %}
+
+["apps.users.adapters.account.xǁAccountAdapterǁpre_login__mutmut__98d4fb6b7961"]
+reason = """respond_user_inactive(None, user) instead of (request, user). allauth's answer is a redirect to its
+inactive page by name, which reads neither argument."""
+
+["apps.users.adapters.account.xǁAccountAdapterǁpre_login__mutmut__d82e53910200"]
+reason = """respond_user_inactive(request, None) instead of (request, user). allauth's answer is a redirect to its
+inactive page by name, which reads neither argument."""
+
+["apps.features.api.viewsets.feature_changes.xǁFeatureChangesViewSetǁchange__mutmut__2430f52c63e8"]
+reason = """save(update_fields=None) instead of update_fields=["offered"]. The row was read under
+select_for_update in the same transaction, so every other column is written back as it already is."""

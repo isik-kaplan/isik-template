@@ -1371,7 +1371,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Every notification kind and its channel policies, for staff. Read only: the kinds are declared in code. */
+        /**
+         * @description Every notification kind and its channel policies, for staff, and what changed on each. Read only: the kinds are
+         *     declared in code.
+         */
         get: operations["notifications_policies_list"];
         put?: never;
         post?: never;
@@ -1388,8 +1391,49 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Every notification kind and its channel policies, for staff. Read only: the kinds are declared in code. */
+        /**
+         * @description Every notification kind and its channel policies, for staff, and what changed on each. Read only: the kinds are
+         *     declared in code.
+         */
         get: operations["notifications_policies_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/notifications/policies/{id}/history/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description One object's history, paginated, newest first - see HistoryMixin's own docstring for query params. */
+        get: operations["notifications_policies_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/notifications/policies/history/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description History across every instance of the model (or scoped to `self.get_queryset()` - see
+         *     `history_list_scoped_to_queryset`), paginated, newest first, restricted by
+         *     `history_list_permission_classes` - see HistoryMixin's own docstring for query params.
+         */
+        get: operations["notifications_policies_history_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1712,7 +1756,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Staff see the tasks; holders of `scheduling:manage:scheduled_task` act as each declaration allows. */
+        /**
+         * @description Staff see the tasks and every pause and resume; holders of `scheduling:manage:scheduled_task` act as each
+         *     declaration allows.
+         */
         get: operations["scheduled_tasks_list"];
         put?: never;
         post?: never;
@@ -1738,6 +1785,23 @@ export interface paths {
         head?: never;
         /** @description Reschedules the task - `every` or `crontab` - and switches its restart mode - `on_restart`. */
         patch: operations["scheduled_tasks_partial_update"];
+        trace?: never;
+    };
+    "/v0/scheduled-tasks/{name}/history/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description One object's history, paginated, newest first - see HistoryMixin's own docstring for query params. */
+        get: operations["scheduled-tasks_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v0/scheduled-tasks/{name}/pause/": {
@@ -1819,6 +1883,27 @@ export interface paths {
         put?: never;
         /** @description Sends the task now, as beat sends it. */
         post: operations["scheduled_tasks_run_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/scheduled-tasks/history/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description History across every instance of the model (or scoped to `self.get_queryset()` - see
+         *     `history_list_scoped_to_queryset`), paginated, newest first, restricted by
+         *     `history_list_permission_classes` - see HistoryMixin's own docstring for query params.
+         */
+        get: operations["scheduled-tasks_history_list"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2092,7 +2177,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Every time support signed in as somebody, newest first, for staff to review. Read only. */
+        /**
+         * @description Every time support signed in as somebody, newest first, for staff to review, with what changed on each. Read
+         *     only.
+         */
         get: operations["support_sessions_list"];
         put?: never;
         post?: never;
@@ -2109,8 +2197,49 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Every time support signed in as somebody, newest first, for staff to review. Read only. */
+        /**
+         * @description Every time support signed in as somebody, newest first, for staff to review, with what changed on each. Read
+         *     only.
+         */
         get: operations["support_sessions_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/support-sessions/{id}/history/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description One object's history, paginated, newest first - see HistoryMixin's own docstring for query params. */
+        get: operations["support-sessions_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/support-sessions/history/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description History across every instance of the model (or scoped to `self.get_queryset()` - see
+         *     `history_list_scoped_to_queryset`), paginated, newest first, restricted by
+         *     `history_list_permission_classes` - see HistoryMixin's own docstring for query params.
+         */
+        get: operations["support-sessions_history_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3458,6 +3587,18 @@ export interface components {
             /** @description Why it was forced, while forced. */
             reason: string | null;
         };
+        /** @description What the environment fixes, by field: its value there, or null where the admin decides. */
+        FixedSettings: {
+            mfa_required: string | null;
+            /** @description YYYY-MM-DD, or empty for at once. */
+            mfa_required_from: string | null;
+            mfa_pause_tokens: boolean | null;
+            self_deletion: boolean | null;
+            deletion_after_days: number | null;
+{%- if not (cookiecutter.oauth_provider == "excluded") %}
+            oauth_provider_mode: string | null;
+{%- endif %}
+        };
         /** @description A setting holding a float value, or None. */
         FloatOrNullSetting: {
             /** @description The setting's name - the key it's changed by. */
@@ -3916,6 +4057,11 @@ export interface components {
         };
         /** @description A notification kind as declared in code: who gets it on each channel, and what writes it. */
         NoticeKindPolicy: {
+            /**
+             * Format: uuid
+             * @description The row's identifier, assigned when it's created.
+             */
+            readonly id: string;
             /** @description The kind's name, as its declaration gives it. */
             readonly name: string;
             readonly label: string;
@@ -3926,6 +4072,27 @@ export interface components {
             readonly source: components["schemas"]["NoticeKindPolicySource"];
             /** @description Whether the kind still writes notices. A retired kind writes no more. */
             readonly status: components["schemas"]["NoticeKindPolicyStatus"];
+        };
+        NoticeKindPolicyHistory: {
+            readonly event_id: number;
+            /** Format: date-time */
+            readonly event_created_at: string;
+            readonly action: string;
+            readonly changes: unknown;
+            /**
+             * Format: uuid
+             * @description The row's identifier, assigned when it's created.
+             */
+            readonly id: string;
+            /** @description The kind's name, as its declaration gives it. */
+            readonly name: string;
+            /** @description Each channel the kind is declared on, and who gets it there: everyone its audience names, opted-out aside, only the opted-in, or no one. */
+            readonly channels: unknown;
+            /** @description What writes the kind's notices: a trigger, the application, or record_email(). */
+            readonly source: components["schemas"]["NoticeKindPolicySource"];
+            /** @description Whether the kind still writes notices. A retired kind writes no more. */
+            readonly status: components["schemas"]["NoticeKindPolicyStatus"];
+            readonly actor_id: string | null;
         };
         /** @enum {string} */
         NoticeKindPolicySource: "trigger" | "application" | "recorded";
@@ -4257,6 +4424,24 @@ export interface components {
             total_pages: number;
             results: components["schemas"]["ScheduledTask"][];
         };
+        PaginatedScheduledTaskStateHistoryList: {
+            /**
+             * @description Total number of items available.
+             * @example 1102
+             */
+            count: number;
+            /**
+             * @description Number of results to return per page.
+             * @example 100
+             */
+            page_size: number;
+            /**
+             * @description Total number of pages.
+             * @example 17
+             */
+            total_pages: number;
+            results: components["schemas"]["ScheduledTaskStateHistory"][];
+        };
 {%- if not (cookiecutter.personal_access_tokens == "excluded") %}
         PaginatedStaffPersonalAccessTokenList: {
             /**
@@ -4373,6 +4558,26 @@ export interface components {
             total_pages: number;
             results: components["schemas"]["Subscription"][];
         };
+{%- if not (cookiecutter.impersonation == "excluded") %}
+        PaginatedSupportSessionHistoryList: {
+            /**
+             * @description Total number of items available.
+             * @example 1102
+             */
+            count: number;
+            /**
+             * @description Number of results to return per page.
+             * @example 100
+             */
+            page_size: number;
+            /**
+             * @description Total number of pages.
+             * @example 17
+             */
+            total_pages: number;
+            results: components["schemas"]["SupportSessionHistory"][];
+        };
+{%- endif %}
         PaginatedUserHistoryList: {
             /**
              * @description Total number of items available.
@@ -4629,7 +4834,10 @@ export interface components {
         };
 {%- endif %}
         PatchedSettingValueRequest: components["schemas"]["PatchedBoolSettingValueRequest"] | components["schemas"]["PatchedIntSettingValueRequest"] | components["schemas"]["PatchedDecimalSettingValueRequest"] | components["schemas"]["PatchedFloatSettingValueRequest"] | components["schemas"]["PatchedDurationSettingValueRequest"] | components["schemas"]["PatchedTextSettingValueRequest"] | components["schemas"]["PatchedChoiceSettingValueRequest"] | components["schemas"]["PatchedBoolOrNullSettingValueRequest"] | components["schemas"]["PatchedIntOrNullSettingValueRequest"] | components["schemas"]["PatchedDecimalOrNullSettingValueRequest"] | components["schemas"]["PatchedFloatOrNullSettingValueRequest"] | components["schemas"]["PatchedDurationOrNullSettingValueRequest"] | components["schemas"]["PatchedTextOrNullSettingValueRequest"] | components["schemas"]["PatchedChoiceOrNullSettingValueRequest"];
-        /** @description The site-wide settings: who may sign in at all, and who may sign up. */
+        /**
+         * @description The site-wide settings: who may sign in and sign up, and whatever else the environment hands to the admin by
+         *     saying `site`.
+         */
         PatchedSiteSettingsRequest: {
             /**
              * Who may sign in
@@ -4642,6 +4850,39 @@ export interface components {
              */
             signup_policy?: components["schemas"]["SiteSettingsSignupPolicy"];
             /**
+             * Who must have two-factor authentication
+             * @description Until they set one up they reach nothing but its setup.
+             */
+            mfa_required?: components["schemas"]["SiteSettingsMfaRequired"];
+            /**
+             * Two-factor required from
+             * Format: date
+             * @description Before it, the people it covers are reminded; from it, they must have one. Empty: at once.
+             */
+            mfa_required_from?: string | null;
+            /**
+             * Pause tokens without two-factor
+             * @description The tokens of somebody who must have a second factor and has none stop working until they do.
+             */
+            mfa_pause_tokens?: boolean;
+            /**
+             * People may delete their own account
+             * @description Off, staff holding users:delete:user still delete accounts from the admin.
+             */
+            self_deletion?: boolean;
+            /**
+             * Days to change their mind
+             * @description Signing back in before then keeps the account.
+             */
+            deletion_after_days?: number;
+            /**
+{%- if not (cookiecutter.oauth_provider == "excluded") %}
+             * Other apps signing people in
+             * @description Off, no app signs anybody in here; the apps registered stay for when it comes back.
+             */
+            oauth_provider_mode?: components["schemas"]["SiteSettingsOauthProviderMode"];
+            /**
+{%- endif %}
              * @description Whether to email the people a raised ladder signs out; leave it off during a breach.
              * @default false
              */
@@ -5082,6 +5323,27 @@ export interface components {
             code: string;
             current: components["schemas"]["ScheduledTask"];
         };
+        ScheduledTaskStateHistory: {
+            readonly event_id: number;
+            /** Format: date-time */
+            readonly event_created_at: string;
+            readonly action: string;
+            readonly changes: unknown;
+            /** @description The scheduled task's declared name. */
+            readonly name: string;
+            /** @description Whether the task is paused. */
+            readonly paused: boolean;
+            /** @description How often staff have it run - none for the declaration's schedule. */
+            readonly every: string | null;
+            /** @description The crontab staff have it run at - none for the declaration's schedule. */
+            readonly crontab: string | null;
+            /**
+             * Format: date-time
+             * @description When staff last ran it by hand.
+             */
+            readonly run_by_hand_at: string | null;
+            readonly actor_id: string | null;
+        };
         /** @enum {string} */
         ScheduledTaskStateLastOutcome: "succeeded" | "failed" | "retried" | "ignored" | "rejected";
         /** @enum {string} */
@@ -5125,7 +5387,10 @@ export interface components {
             /** @description Always null: read the settings again. */
             current: unknown;
         };
-        /** @description The site-wide settings: who may sign in at all, and who may sign up. */
+        /**
+         * @description The site-wide settings: who may sign in and sign up, and whatever else the environment hands to the admin by
+         *     saying `site`.
+         */
         SiteSettings: {
             /**
              * Who may sign in
@@ -5137,6 +5402,40 @@ export interface components {
              * @description By password or through a provider; the accounts already made are not touched.
              */
             signup_policy?: components["schemas"]["SiteSettingsSignupPolicy"];
+            /**
+             * Who must have two-factor authentication
+             * @description Until they set one up they reach nothing but its setup.
+             */
+            mfa_required?: components["schemas"]["SiteSettingsMfaRequired"];
+            /**
+             * Two-factor required from
+             * Format: date
+             * @description Before it, the people it covers are reminded; from it, they must have one. Empty: at once.
+             */
+            mfa_required_from?: string | null;
+            /**
+             * Pause tokens without two-factor
+             * @description The tokens of somebody who must have a second factor and has none stop working until they do.
+             */
+            mfa_pause_tokens?: boolean;
+            /**
+             * People may delete their own account
+             * @description Off, staff holding users:delete:user still delete accounts from the admin.
+             */
+            self_deletion?: boolean;
+            /**
+             * Days to change their mind
+             * @description Signing back in before then keeps the account.
+             */
+            deletion_after_days?: number;
+{%- if not (cookiecutter.oauth_provider == "excluded") %}
+            /**
+             * Other apps signing people in
+             * @description Off, no app signs anybody in here; the apps registered stay for when it comes back.
+             */
+            oauth_provider_mode?: components["schemas"]["SiteSettingsOauthProviderMode"];
+{%- endif %}
+            readonly fixed: components["schemas"]["FixedSettings"];
             /** @description How many sessions this change ended; null outside the answer to a change. */
             readonly signed_out: number | null;
             /**
@@ -5152,6 +5451,12 @@ export interface components {
         };
         /** @enum {string} */
         SiteSettingsLoginPolicy: "everyone" | "staff" | "superusers";
+        /** @enum {string} */
+        SiteSettingsMfaRequired: "off" | "superusers" | "staff" | "everyone";
+{%- if not (cookiecutter.oauth_provider == "excluded") %}
+        /** @enum {string} */
+        SiteSettingsOauthProviderMode: "off" | "approval" | "auto";
+{%- endif %}
         /** @description A 412's body: the object as it is now, in `current`. */
         SiteSettingsPreconditionFailed: {
             detail: string;
@@ -5455,6 +5760,41 @@ export interface components {
              */
             readonly ended_at: string | null;
         };
+        SupportSessionHistory: {
+            readonly event_id: number;
+            /** Format: date-time */
+            readonly event_created_at: string;
+            readonly action: string;
+            readonly changes: unknown;
+            /**
+             * Format: uuid
+             * @description Identifies this record. A UUIDv7, so ids sort roughly by when they were created.
+             */
+            readonly id: string;
+            /**
+             * Format: uuid
+             * @description The person support signed in as.
+             */
+            readonly user: string;
+            /**
+             * Format: uuid
+             * @description Who from support signed in, while their account exists.
+             */
+            readonly impersonator: string | null;
+            /** @description What the person from support was called then, kept after their account goes. */
+            readonly impersonator_label: string;
+            /**
+             * Format: date-time
+             * @description When the row was created, by the database's clock. Never changes.
+             */
+            readonly created_at: string;
+            /**
+             * Format: date-time
+             * @description When support stopped or signed out; empty while it goes on.
+             */
+            readonly ended_at: string | null;
+            readonly actor_id: string | null;
+        };
 {%- endif %}
         /** @description A setting holding a text value, or None. */
         TextOrNullSetting: {
@@ -5544,6 +5884,12 @@ export interface components {
             readonly permissions: string[];
             /** @description Whether they must have a second factor, from when, and whether they have one. */
             readonly second_factor: components["schemas"]["SecondFactor"];
+            /** @description Whether they may ask for their own account to be deleted here (ACCOUNTS__SELF_DELETION). */
+            readonly self_deletion: boolean;
+{%- if not (cookiecutter.oauth_provider == "excluded") %}
+            /** @description Whether other apps sign people in here (OAUTH_PROVIDER__MODE isn't off). */
+            readonly applications_on: boolean;
+{%- endif %}
 {%- if not (cookiecutter.impersonation == "excluded") %}
             /** @description Who from support is signed in as them right now, or null - what the web app's banner names. */
             readonly impersonated_by: components["schemas"]["Impersonator"] | null;
@@ -9312,6 +9658,58 @@ export interface operations {
             };
         };
     };
+    notifications_policies_history: {
+        parameters: {
+            query?: {
+                action?: "delete" | "insert" | "update";
+                actor?: string;
+                created_after?: string;
+                created_before?: string;
+                object_id?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticeKindPolicyHistory"][];
+                };
+            };
+        };
+    };
+    notifications_policies_history_list: {
+        parameters: {
+            query?: {
+                action?: "delete" | "insert" | "update";
+                actor?: string;
+                created_after?: string;
+                created_before?: string;
+                object_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticeKindPolicyHistory"][];
+                };
+            };
+        };
+    };
     notifications_subscriptions_list: {
         parameters: {
             query?: {
@@ -10422,6 +10820,37 @@ export interface operations {
             };
         };
     };
+    "scheduled-tasks_history": {
+        parameters: {
+            query?: {
+                action?: "delete" | "insert" | "update";
+                actor?: string;
+                created_after?: string;
+                created_before?: string;
+                object_id?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedScheduledTaskStateHistoryList"];
+                };
+            };
+        };
+    };
     scheduled_tasks_pause_create: {
         parameters: {
             query?: never;
@@ -10618,6 +11047,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
+    "scheduled-tasks_history_list": {
+        parameters: {
+            query?: {
+                action?: "delete" | "insert" | "update";
+                actor?: string;
+                created_after?: string;
+                created_before?: string;
+                object_id?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedScheduledTaskStateHistoryList"];
                 };
             };
         };
@@ -11326,6 +11784,66 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    "support-sessions_history": {
+        parameters: {
+            query?: {
+                action?: "delete" | "insert" | "update";
+                actor?: string;
+                created_after?: string;
+                created_before?: string;
+                object_id?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedSupportSessionHistoryList"];
+                };
+            };
+        };
+    };
+    "support-sessions_history_list": {
+        parameters: {
+            query?: {
+                action?: "delete" | "insert" | "update";
+                actor?: string;
+                created_after?: string;
+                created_before?: string;
+                object_id?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedSupportSessionHistoryList"];
+                };
             };
         };
     };

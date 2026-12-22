@@ -75,7 +75,11 @@ export default async function SupportSessionsPage({ searchParams }: { searchPara
                   </Link>
                 </TableCell>
                 <TableCell>{session.impersonator_label}</TableCell>
-                <TableCell>{when.format(new Date(session.created_at))}</TableCell>
+                <TableCell>
+                  <Link href={`/support-sessions/${session.id}`} className="hover:underline">
+                    {when.format(new Date(session.created_at))}
+                  </Link>
+                </TableCell>
                 <TableCell>
                   {session.ended_at ? when.format(new Date(session.ended_at)) : t('auth:adminSupportSessionsOngoing')}
                 </TableCell>

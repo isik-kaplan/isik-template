@@ -13,7 +13,7 @@ import { freshDom } from '../../support/dom'
 import { NOT_FOUND, calls, navigation, toast } from '../../support/requests'
 {%- endif %}
 import { test } from '@fast-check/vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import fc from 'fast-check'
 import { describe, expect, vi } from 'vitest'
@@ -158,6 +158,8 @@ describe("a legal document's version", () => {
             target: { value: typed },
           })
           fireEvent.click(screen.getByRole('button', { name: 'Read Markdown' }))
+          // Shut by hand if the save left it open.
+          fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
         }
         if (act === 'save version') fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[1])
         if (act === 'publish') {
@@ -295,7 +297,7 @@ describe("a legal document's editor", () => {
 
 describe("a legal document's variables", () => {
   test.prop([fc.boolean(), fc.boolean()])(
-    'are listed beside the text, and put into the open text by whoever may write it',
+    'are offered above the text, and put into it, only to whoever may write it',
     async (mayManage, frozen) => {
       freshDom()
       answering(200)
@@ -339,10 +341,10 @@ describe("a legal document's variables", () => {
         />
       )
 
-      const panel = screen.getByRole('region', { name: 'Variables' })
-      expect(panel.textContent).toContain('Company name')
-      const insert = screen.queryByRole('button', { name: 'Insert' })
-      expect(insert !== null).toBe(mayManage)
+      const shelf = screen.queryByRole('group', { name: 'Variables' })
+      expect(shelf !== null).toBe(mayManage)
+      if (!shelf) return
+      const insert = within(shelf).getByRole('button', { name: 'Company name' })
       if (!insert) return
       const surface = await vi.waitFor(() => {
         const found = screen.getByRole('textbox', { name: `Text in ${languages[0]}` })
@@ -351,6 +353,9 @@ describe("a legal document's variables", () => {
       })
       await userEvent.click(insert)
       await vi.waitFor(() => expect(surface.textContent).toContain('Acme Inc.'))
+      // Past the pinned few, every variable is a click away.
+      await userEvent.click(within(shelf).getByRole('button', { name: 'All variables' }))
+      expect(await screen.findByRole('dialog')).toBeTruthy()
     }
   )
 })
@@ -487,10 +492,9 @@ describe('a project with no legal documents', () => {
         </>
       )
 
-      // What is stored is said whatever the documents: only What's new and the storage line are left.
+      // What is stored is said whatever the documents: only the storage line is left.
       expect(container.querySelector('nav')).toBeNull()
       expect(Array.from(container.querySelectorAll('a')).map((link) => link.getAttribute('href'))).toEqual([
-        '/docs/whats-new',
         '/docs/storage',
       ])
       await expect(LegalIndexPage()).rejects.toThrow(NOT_FOUND)

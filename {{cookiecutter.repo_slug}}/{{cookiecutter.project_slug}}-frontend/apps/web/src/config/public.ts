@@ -37,8 +37,6 @@ export const { CONFIG, PublicConfigScript } = publicConfig(
 {%- endif %}
     // The backend's MFA__ENABLED: off, nobody is asked for a second factor or shown a way to set one up.
     MFA: { ENABLED: boolean({ missingDefault: true }) },
-    // The backend's OAUTH_PROVIDER__MODE: off, approval or auto.
-    OAUTH_PROVIDER: { MODE: string({ missingDefault: '{{ "off" if cookiecutter.oauth_provider == "excluded" else cookiecutter.oauth_provider }}' }) },
 {%- if cookiecutter.__attachments != "excluded" %}
     // The backend's ATTACHMENTS__ENABLED: off, the admin's Attachments and Libraries and every way to them are gone.
     ATTACHMENTS: { ENABLED: boolean({ missingDefault: {{ "true" if cookiecutter.__attachments == "on" else "false" }} }) },

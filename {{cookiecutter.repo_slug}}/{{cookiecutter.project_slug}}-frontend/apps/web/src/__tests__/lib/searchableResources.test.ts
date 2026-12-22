@@ -3,13 +3,15 @@ import { askedOf, destinationsFor, searchableResources } from '@/lib/searchableR
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const CONFIG = vi.hoisted(() => ({ OAUTH_PROVIDER: { MODE: 'approval' }, WEBHOOKS: { ENABLED: true } }))
+const CONFIG = vi.hoisted(() => ({ WEBHOOKS: { ENABLED: true } }))
 vi.mock('@/config/public', () => ({ CONFIG }))
 
 type Me = Parameters<typeof searchableResources>[0]
 
-function me(fields: { is_staff?: boolean; is_superuser?: boolean; permissions?: string[] } = {}) {
-  return { is_staff: false, is_superuser: false, permissions: [], ...fields } as unknown as Me
+function me(
+  fields: { is_staff?: boolean; is_superuser?: boolean; permissions?: string[]; applications_on?: boolean } = {}
+) {
+  return { is_staff: false, is_superuser: false, permissions: [], applications_on: true, ...fields } as unknown as Me
 }
 
 const t = echoKeys
@@ -51,7 +53,6 @@ describe('searchableResources', () => {
   const originalFetch = globalThis.fetch
 
   beforeEach(() => {
-    CONFIG.OAUTH_PROVIDER.MODE = 'approval'
     fetchMock = vi.fn(async (request: Request) => jsonResponse({ results: ROWS[new URL(request.url).pathname] }))
     globalThis.fetch = fetchMock as never
   })
@@ -69,12 +70,14 @@ describe('searchableResources', () => {
       'notifications',
       ...forStaff,
     ])
-    CONFIG.OAUTH_PROVIDER.MODE = 'off'
-    expect(keys(searchableResources(me({ permissions: ['users:manage:user'] }), t))).toEqual([
+    expect(keys(searchableResources(me({ permissions: ['users:manage:user'], applications_on: false }), t))).toEqual([
       'users',
       'notifications',
       ...forAnybody,
     ])
+    CONFIG.WEBHOOKS.ENABLED = false
+    expect(keys(searchableResources(me({ is_staff: true }), t))).toEqual(['users', ...forApps, 'notifications'])
+    CONFIG.WEBHOOKS.ENABLED = true
   })
 
   it('heads each group with what it is', () => {
@@ -130,10 +133,6 @@ describe('searchableResources', () => {
 })
 
 describe('destinationsFor', () => {
-  beforeEach(() => {
-    CONFIG.OAUTH_PROVIDER.MODE = 'approval'
-  })
-
   const hrefs = (person?: Me) => destinationsFor(person, t).map((each) => each.href)
 
   it('offers home, the profile and the inbox to anybody, before knowing who they are', () => {
@@ -141,7 +140,6 @@ describe('destinationsFor', () => {
       { href: '/', label: 'auth:paletteHome' },
       { href: '/profile', label: 'auth:homeProfileLink' },
       { href: '/profile/notifications', label: 'auth:profileNotificationsTab' },
-      { href: '/applications', label: 'auth:homeApplicationsLink' },
     ])
   })
 
@@ -150,26 +148,36 @@ describe('destinationsFor', () => {
       '/',
       '/profile',
       '/profile/notifications',
-      '/applications',
+      ...forApps.map(() => '/applications'),
       '/admin/people',
-      '/admin/app-approvals',
+      ...forReviewers.map(() => '/admin/app-approvals'),
       ...forStaff.map(() => '/webhooks'),
     ])
-    CONFIG.OAUTH_PROVIDER.MODE = 'off'
-    expect(hrefs(me())).toEqual(['/', '/profile', '/profile/notifications', ...forAnybody.map(() => '/webhooks')])
+    expect(hrefs(me({ applications_on: false }))).toEqual([
+      '/',
+      '/profile',
+      '/profile/notifications',
+      ...forAnybody.map(() => '/webhooks'),
+    ])
     CONFIG.WEBHOOKS.ENABLED = false
-    expect(hrefs(me({ is_staff: true }))).toEqual(['/', '/profile', '/profile/notifications', '/admin/people'])
+    expect(hrefs(me({ is_staff: true, applications_on: false }))).toEqual([
+      '/',
+      '/profile',
+      '/profile/notifications',
+      '/admin/people',
+    ])
     CONFIG.WEBHOOKS.ENABLED = true
   })
 
   it('names each as the home page does', () => {
     expect(
       destinationsFor(me({ is_staff: true, is_superuser: true }), t)
-        .slice(4)
+        .slice(3)
         .map((each) => each.label)
     ).toEqual([
+      ...forApps.map(() => 'auth:homeApplicationsLink'),
       'auth:homePeopleLink',
-      'auth:homeApplicationReviewsLink',
+      ...forReviewers.map(() => 'auth:homeApplicationReviewsLink'),
       ...forStaff.map(() => 'auth:homeWebhooksLink'),
     ])
   })

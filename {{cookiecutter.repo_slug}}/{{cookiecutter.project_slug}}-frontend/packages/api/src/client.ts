@@ -109,6 +109,14 @@ export class Api {
     return this.client.GET('/v0/support-sessions/', { params: { query } })
   }
 
+  async staffSupportSession(id: string) {
+    return this.client.GET('/v0/support-sessions/{id}/', { params: { path: { id } } })
+  }
+
+  async supportSessionHistory(id: string) {
+    return this.client.GET('/v0/support-sessions/{id}/history/', { params: { path: { id } } })
+  }
+
 {% endif %}  async users(query?: ApiQuery<'/v0/users/'>) {
     return this.client.GET('/v0/users/', { params: { query } })
   }
@@ -278,6 +286,14 @@ export class Api {
     return this.client.GET('/v0/notifications/policies/')
   }
 
+  async noticeKindPolicy(id: string) {
+    return this.client.GET('/v0/notifications/policies/{id}/', { params: { path: { id } } })
+  }
+
+  async noticeKindPolicyHistory(id: string) {
+    return this.client.GET('/v0/notifications/policies/{id}/history/', { params: { path: { id } } })
+  }
+
   async siteSettings() {
     return this.client.GET('/v0/site-settings/')
   }
@@ -387,6 +403,10 @@ export class Api {
 
   async scheduledTask(name: string) {
     return this.client.GET('/v0/scheduled-tasks/{name}/', { params: { path: { name } } })
+  }
+
+  async scheduledTaskHistory(name: string) {
+    return this.client.GET('/v0/scheduled-tasks/{name}/history/', { params: { path: { name } } })
   }
 
   async rescheduleScheduledTask(

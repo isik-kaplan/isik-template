@@ -23,7 +23,6 @@ describe('SiteFooter', () => {
       'This site uses only the cookies and storage it needs to sign you in and remember your choices. Cookies'
     )
     expect(screen.getByRole('link', { name: 'Cookies and Storage' }).getAttribute('href')).toBe('/docs/storage')
-    expect(screen.getByRole('link', { name: "What's new" }).getAttribute('href')).toBe('/docs/whats-new')
   })
 {%- else %}
   it('links every legal document from a labelled navigation list', () => {
@@ -44,7 +43,6 @@ describe('SiteFooter', () => {
       'This site uses only the cookies and storage it needs to sign you in and remember your choices. Cookies'
     )
     expect(screen.getByRole('link', { name: 'Cookies and Storage' }).getAttribute('href')).toBe('/docs/storage')
-    expect(screen.getByRole('link', { name: "What's new" }).getAttribute('href')).toBe('/docs/whats-new')
   })
 {%- endif %}
 
@@ -68,12 +66,13 @@ describe('SiteFooter', () => {
   })
 {%- if cookiecutter.legal_documents != "excluded" %}
 
-  it("keeps the cookie line and What's new, with no documents, none chosen or switched off", () => {
+  it('keeps the cookie line with no documents, none chosen or switched off', () => {
     render(<SiteFooter documents={[]} />)
 
     expect(screen.queryByRole('navigation')).toBeNull()
+    // What's new has its own place in the profile; the footer is the legal line alone.
+    expect(screen.getAllByRole('link')).toHaveLength(1)
     expect(screen.getByRole('link', { name: 'Cookies and Storage' }).getAttribute('href')).toBe('/docs/storage')
-    expect(screen.getByRole('link', { name: "What's new" }).getAttribute('href')).toBe('/docs/whats-new')
   })
 
 {%- endif %}

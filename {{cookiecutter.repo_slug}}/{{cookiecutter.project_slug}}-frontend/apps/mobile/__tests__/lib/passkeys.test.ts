@@ -48,7 +48,7 @@ describe('passkeys', () => {
   ])('%s answers null when they dismiss the sheet, and throws anything else', async (_, call, platform) => {
     platform.mockRejectedValueOnce(CANCELLED)
     expect(await call(OPTIONS)).toBeNull()
-    for (const failure of [{ error: 'NotSupported', message: 'no' }, new Error('broken'), null]) {
+    for (const failure of [{ error: 'NotSupported', message: 'no' }, new Error('broken'), null, 'broken']) {
       platform.mockRejectedValueOnce(failure)
       await expect(call(OPTIONS)).rejects.toBe(failure)
     }

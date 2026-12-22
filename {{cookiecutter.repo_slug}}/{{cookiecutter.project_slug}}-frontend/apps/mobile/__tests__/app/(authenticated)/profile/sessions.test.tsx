@@ -129,11 +129,12 @@ describe('ProfileSessions', () => {
     expect(screen.queryByTestId('revoke-other-sessions')).toBeNull()
   })
 
-  it('styles the screen and heading', async () => {
-    mockSessions.mockResolvedValue({ data: { data: [] } })
+  it('styles the screen, the heading and each session', async () => {
+    mockSessions.mockResolvedValue({ data: { data: twoSessions } })
     await render(<ProfileSessions />)
     expect(screen.getByTestId('profile-sessions').props.contentContainerStyle).toEqual(look.screen())
     expect(screen.getByTestId('profile-sessions-heading').props.style).toEqual(look.heading(LIGHT))
+    await waitFor(() => expect(screen.getByTestId('session-details-1').props.style).toEqual({ flex: 1, gap: 2 }))
   })
 
   it('names each device from its browser, or as unknown without one, with its address and since when', async () => {
@@ -180,6 +181,12 @@ describe('ProfileSessions', () => {
     await waitFor(() => expect(screen.getByTestId('session-support-2').props.children).toBe('Support session by Ada'))
     expect(screen.queryByTestId('session-support-1')).toBeNull()
     expect(screen.getByTestId('support-sessions-heading').props.children).toBe('Support sessions')
+    expect(
+      screen.getByText(
+        'Each time somebody from support signed in as you. Everything they changed is in your account history under their name.'
+      )
+    ).toBeTruthy()
+    expect(screen.getByTestId('support-session-s1')).toBeTruthy()
     // In the phone's own time zone, as the screen shows it.
     const when = (iso: string) =>
       new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso))

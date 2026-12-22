@@ -21,7 +21,7 @@ from apps.oauth_provider import device_codes
 from apps.oauth_provider.mode import oauth_provider_mode
 {%- endif %}
 from apps.users.app_links import android_origins
-from apps.users.deletion import deletion_backend
+from apps.users.deletion import deletion_backend, self_deletion
 from apps.users.names import NameRequirement
 {%- if cookiecutter.phone != "excluded" %}
 from apps.users.phone_switch import phone_settings
@@ -68,7 +68,9 @@ SOCIAL_LOGIN_ONLY = social_login_only(
 {%- endif %}
 # erase or anonymize. For a backend of your own, set ISIK's DELETION_BACKEND below to its class instead.
 ACCOUNT_DELETION = config.ACCOUNTS.DELETION
-ACCOUNT_SELF_DELETION = config.ACCOUNTS.SELF_DELETION
+# true, false, or site: the admin's site settings decide, with the days below (apps.users.site_decides).
+ACCOUNT_SELF_DELETION = self_deletion(config.ACCOUNTS.SELF_DELETION)
+ACCOUNT_DELETION_AFTER_DAYS = config.ACCOUNTS.DELETION_AFTER_DAYS
 
 INSTALLED_APPS = [
     "django_hosts",
@@ -322,7 +324,8 @@ USERSESSIONS_TRACK_ACTIVITY = False
 # Off, allauth mounts no setup route, and the adapter says nobody has a factor, so no sign-in asks for one.
 MFA_ENABLED = config.MFA.ENABLED
 MFA_SUPPORTED_TYPES = ["totp", "recovery_codes", "webauthn"] if MFA_ENABLED else []
-# Checked at startup by apps.users.second_factor_requirement's system check.
+# Checked at startup by apps.users.second_factor_requirement's system check. site hands it, the date and the token
+# pause to the admin's site settings (apps.users.site_decides).
 MFA_REQUIRED = config.MFA.REQUIRED
 MFA_REQUIRED_FROM = config.MFA.REQUIRED_FROM
 MFA_PAUSE_TOKENS = config.MFA.PAUSE_TOKENS

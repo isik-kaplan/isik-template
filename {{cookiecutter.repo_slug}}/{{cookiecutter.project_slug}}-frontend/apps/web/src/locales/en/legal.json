@@ -25,7 +25,6 @@
 {%- endraw %}{% endif %}{% raw %}
   "footerStorageNotice": "This site uses only the cookies and storage it needs to sign you in and remember your choices.",
   "footerStorageLink": "Cookies and Storage",
-  "footerWhatsNew": "What's new",
   "whatsNewHeading": "What's new",
   "whatsNewLead": "What each release brings.",
   "whatsNewEmpty": "Nothing to show yet.",

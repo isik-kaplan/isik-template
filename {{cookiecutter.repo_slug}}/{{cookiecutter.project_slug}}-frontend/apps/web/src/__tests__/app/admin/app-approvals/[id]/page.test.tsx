@@ -3,8 +3,6 @@ import ApplicationReviewPage from '@/app/admin/app-approvals/[id]/page'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const CONFIG = vi.hoisted(() => ({ OAUTH_PROVIDER: { MODE: 'approval' } }))
-vi.mock('@/config/public', () => ({ CONFIG }))
 vi.mock('@/lib/getSession', () => ({ getLanguage: async () => 'en' }))
 vi.mock('next/navigation', () => ({
   notFound: () => {
@@ -41,8 +39,7 @@ const page = (id = '7') => ApplicationReviewPage({ params: Promise.resolve({ id 
 describe('ApplicationReviewPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    CONFIG.OAUTH_PROVIDER.MODE = 'approval'
-    me.mockResolvedValue({ data: { is_superuser: true } })
+    me.mockResolvedValue({ data: { is_superuser: true, applications_on: true } })
     oauthApplicationReview.mockResolvedValue({ data: ACME })
     delegatableScopes.mockResolvedValue({
       data: [
@@ -94,7 +91,7 @@ describe('ApplicationReviewPage', () => {
 
   it.each([
     ['nobody asking', { data: undefined }, { data: ACME }],
-    ['nothing there', { data: { is_superuser: true } }, { data: undefined }],
+    ['nothing there', { data: { is_superuser: true, applications_on: true } }, { data: undefined }],
     ['somebody not a superuser', { data: { is_superuser: false } }, { data: ACME }],
   ])('is not found for %s', async (_case, asking, read) => {
     me.mockResolvedValue(asking)

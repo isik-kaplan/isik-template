@@ -13,7 +13,7 @@ from django.utils import timezone
 from apps.common.db import model_db_name
 from apps.common.links import api_path, auth_path
 from apps.invitations import sql
-from apps.invitations.lookup import SESSION_KEY, find
+from apps.invitations.lookup import SESSION_KEY, carried_by, find
 from apps.invitations.models import DirectInvitation, PublicInvitation, PublicInvitationRedemption
 from apps.invitations.receivers import spend_the_invitation_carried
 from apps.invitations.services import accept_direct_invitation, addresses_of, is_open
@@ -466,3 +466,8 @@ def test_anybody_may_edit_a_link_that_names_nobody(client, maker):
     )
 
     assert answer.status_code == 200
+
+
+def test_a_request_with_no_session_and_no_token_carries_nothing():
+    # An app's request before it signs in has no session at all.
+    assert carried_by(SimpleNamespace(headers={})) is None

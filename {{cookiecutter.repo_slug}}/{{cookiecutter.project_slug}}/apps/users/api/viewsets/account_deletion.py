@@ -1,6 +1,6 @@
 from django.conf import settings
 from drf_spectacular.utils import extend_schema
-from isik.django.apps.accounts import conf, deletion
+from isik.django.apps.accounts import deletion
 {%- if cookiecutter.billing != "excluded" %}
 from isik.django.apps.billing.operations import has_renewing_subscription
 {%- endif %}
@@ -17,6 +17,7 @@ from apps.users.api.permissions.self_deletion_on import SelfDeletionOn
 from apps.users.api.serializers.account_deletion import AccountDeletionSerializer
 from apps.users.api.serializers.deletion_scheduled import DeletionScheduledSerializer
 from apps.users.models.user import User
+from apps.users.site_decides import deletion_after, self_deletion
 
 
 class AccountDeletionViewSet(ProvesWhoTheyAre, IdempotencyMixin, PreconditionMixin, viewsets.GenericViewSet):
@@ -42,11 +43,11 @@ class AccountDeletionViewSet(ProvesWhoTheyAre, IdempotencyMixin, PreconditionMix
     @action(detail=False, methods=["get"])
     def deletion(self, request):
         """What deleting the account would do, how long there is to change one's mind, and whether one may ask."""
-        after_days = conf.setting("DELETION_AFTER").days
+        after_days = deletion_after().days
         described = {
             "deletion_mode": settings.ACCOUNT_DELETION,
             "after_days": after_days,
-            "self_deletion": settings.ACCOUNT_SELF_DELETION,
+            "self_deletion": self_deletion(),
             # Whatever BILLING__ENABLED says now: the store charges on until they cancel there.
             "store_subscription_renews": {% if cookiecutter.billing != "excluded" %}has_renewing_subscription(request.user){% else %}False{% endif %},
         }

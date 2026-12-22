@@ -48,6 +48,20 @@ describe('ProveWithSecondFactor', () => {
     expect(screen.queryByTestId('prove-passkey')).toBeNull()
   })
 
+  it('offers nothing while it has not heard what they have', async () => {
+    mockAuthenticators.mockReturnValue(new Promise(() => undefined))
+    await render(<ProveWithSecondFactor />)
+    expect(screen.queryByTestId('prove-second-factor-input')).toBeNull()
+    expect(screen.queryByTestId('prove-passkey')).toBeNull()
+  })
+
+  it('takes a code from an app without recovery codes', async () => {
+    mockAuthenticators.mockResolvedValue({ data: { data: [{ type: 'totp' }] } })
+    await render(<ProveWithSecondFactor />)
+    await waitFor(() => expect(screen.getByTestId('prove-second-factor-input').props.placeholder).toBe('Code'))
+    expect(screen.getByText('Confirm')).toBeTruthy()
+  })
+
   it('takes a recovery code without an app, as a first passkey makes them', async () => {
     mockAuthenticators.mockResolvedValue({ data: { data: [{ type: 'recovery_codes' }] } })
     await render(<ProveWithSecondFactor />)
@@ -165,6 +179,8 @@ describe('ProveWithSecondFactor', () => {
       'Or enter a code from your authenticator app, or a recovery code.'
     )
     expect(screen.getByTestId('prove-second-factor-submit').props.accessibilityState.disabled).toBe(true)
+    await fireEvent.changeText(screen.getByTestId('prove-second-factor-input'), '   ')
+    expect(screen.getByTestId('prove-second-factor-submit').props.accessibilityState.disabled).toBe(true)
     await fireEvent.changeText(screen.getByTestId('prove-second-factor-input'), ' 123456 ')
     await fireEvent.press(screen.getByTestId('prove-second-factor-submit'))
     expect(mockReauthenticateWithCode).toHaveBeenCalledWith('123456')
@@ -183,6 +199,7 @@ describe('ProveWithSecondFactor', () => {
       { error: undefined, response: new Response(null, { status: 429, headers: { 'Retry-After': '9' } }) },
       'Too many requests. Try again in 9 seconds.',
     ],
+    ['its own words without a body', { error: undefined, response: new Response() }, 'That code is not right.'],
   ])('says why it could not, in %s, and lets them try again', async (_, answer, said) => {
     mockReauthenticateWithCode.mockResolvedValue({ data: undefined, ...answer })
     await render(<ProveWithSecondFactor />)
@@ -192,6 +209,38 @@ describe('ProveWithSecondFactor', () => {
     expect(screen.getByTestId('prove-second-factor-error').props.children).toBe(said)
     expect(screen.getByTestId('prove-second-factor-submit').props.accessibilityState.disabled).toBe(false)
     expect(mockBack).not.toHaveBeenCalled()
+  })
+
+  it('holds the code while it is checked, and clears an earlier refusal', async () => {
+    mockReauthenticateWithCode.mockResolvedValueOnce({ error: { status: 400, errors: [] }, response: new Response() })
+    mockReauthenticateWithCode.mockReturnValueOnce(new Promise(() => undefined))
+    await render(<ProveWithSecondFactor />)
+    await waitFor(() => expect(screen.getByTestId('prove-second-factor-input')).toBeTruthy())
+    await fireEvent.changeText(screen.getByTestId('prove-second-factor-input'), '123456')
+    await fireEvent.press(screen.getByTestId('prove-second-factor-submit'))
+    expect(screen.getByTestId('prove-second-factor-error')).toBeTruthy()
+
+    // Not awaited: fireEvent's act() would wait on the pending answer.
+    fireEvent.press(screen.getByTestId('prove-second-factor-submit'))
+
+    await waitFor(() => expect(screen.queryByTestId('prove-second-factor-error')).toBeNull())
+    expect(screen.getByTestId('prove-second-factor-submit').props.accessibilityState.disabled).toBe(true)
+  })
+
+  it('holds the passkey while it is out, and clears an earlier refusal', async () => {
+    mockAuthenticators.mockResolvedValue(PASSKEY_ONLY)
+    mockGetPasskey.mockRejectedValueOnce(new Error('no'))
+    await render(<ProveWithSecondFactor />)
+    await waitFor(() => expect(screen.getByTestId('prove-passkey')).toBeTruthy())
+    await fireEvent.press(screen.getByTestId('prove-passkey'))
+    expect(screen.getByTestId('prove-second-factor-error')).toBeTruthy()
+    mockReauthOptions.mockReturnValue(new Promise(() => undefined))
+
+    // Not awaited: fireEvent's act() would wait on the pending options.
+    fireEvent.press(screen.getByTestId('prove-passkey'))
+
+    await waitFor(() => expect(screen.queryByTestId('prove-second-factor-error')).toBeNull())
+    expect(screen.getByTestId('prove-passkey').props.accessibilityState.disabled).toBe(true)
   })
 
   it('heeds nothing it hears after it has gone', async () => {

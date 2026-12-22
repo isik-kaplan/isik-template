@@ -299,9 +299,6 @@ services:
     environment:
 {%- set server_sentry_dsn = cookiecutter.config_prefix + '_SERVER__SENTRY__DSN' %}
       {{ cookiecutter.config_prefix }}__DOMAIN: {{ '${' + cookiecutter.config_prefix + '__DOMAIN}' }}
-{%- if cookiecutter.oauth_provider != "excluded" %}
-      {{ cookiecutter.config_prefix }}__OAUTH_PROVIDER__MODE: {{ '${' + cookiecutter.config_prefix + '__OAUTH_PROVIDER__MODE:-' }}{{ cookiecutter.oauth_provider }}{{ '}' }}
-{%- endif %}
 {%- if cookiecutter.phone != "excluded" %}
       {{ cookiecutter.config_prefix }}__ACCOUNTS__PHONE__ENABLED: {{ '${' + cookiecutter.config_prefix + '__ACCOUNTS__PHONE__ENABLED:-' }}{{ "true" if cookiecutter.phone_enabled == "on" else "false" }}{{ '}' }}
 {%- endif %}

@@ -288,7 +288,6 @@ Everything a build reads, inlined when it is built; a store build refuses to sta
 | `EXPO_PUBLIC_AUTH_ORIGIN` | Its auth origin; the web app's is this without `auth.` | Required |
 | `EXPO_PUBLIC_SENTRY_DSN` | Where errors are reported | Nothing is sent |
 | `EXPO_PUBLIC_SENTRY_TRACES_SAMPLE_RATE` | `{{ cookiecutter.config_prefix }}__SENTRY__TRACES_SAMPLE_RATE` | 0 |
-| `EXPO_PUBLIC_SELF_DELETION` | `{{ cookiecutter.config_prefix }}__ACCOUNTS__SELF_DELETION` | true |
 | `EXPO_PUBLIC_NAME_REQUIREMENT` | `{{ cookiecutter.config_prefix }}__ACCOUNTS__NAME_REQUIREMENT` | {{ cookiecutter.name_requirement }} |
 {%- if cookiecutter.phone != "excluded" %}
 | `EXPO_PUBLIC_PHONE_ENABLED` | `{{ cookiecutter.config_prefix }}__ACCOUNTS__PHONE__ENABLED` | {{ "true" if cookiecutter.phone_enabled == "on" else "false" }} |
@@ -298,9 +297,6 @@ Everything a build reads, inlined when it is built; a store build refuses to sta
 {%- endif %}
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
 | `EXPO_PUBLIC_PERSONAL_ACCESS_TOKENS_ENABLED` | `{{ cookiecutter.config_prefix }}__PERSONAL_ACCESS_TOKENS__ENABLED` | {{ "true" if cookiecutter.personal_access_tokens == "on" else "false" }} |
-{%- endif %}
-{%- if cookiecutter.oauth_provider != "excluded" %}
-| `EXPO_PUBLIC_OAUTH_PROVIDER_MODE` | `{{ cookiecutter.config_prefix }}__OAUTH_PROVIDER__MODE` | {{ cookiecutter.oauth_provider }} |
 {%- endif %}
 {%- if cookiecutter.social_login != "excluded" %}
 | `EXPO_PUBLIC_SOCIAL_LOGIN_ENABLED` | `{{ cookiecutter.config_prefix }}__SOCIAL_LOGIN__ENABLED` | {{ "true" if cookiecutter.social_login == "on" else "false" }} |
@@ -399,7 +395,12 @@ Profile > Delete account in the app. It asks for a fresh proof first. Asking sig
 revokes their personal access tokens and every application's tokens at once; the account itself is deleted
 `{{ cookiecutter.config_prefix }}__ACCOUNTS__DELETION_AFTER_DAYS` (14) days later, and signing back in before then cancels
 it. Both are told by mail. `{{ cookiecutter.config_prefix }}__ACCOUNTS__SELF_DELETION=false` takes that away: the web and
-the app hide it (a native build reads `EXPO_PUBLIC_SELF_DELETION`) and the API refuses it with a 403.
+the app hide it and the API refuses it with a 403. Set to `site`, it and the days are staff's to change in the
+admin's Settings, with no restart.
+
+Three switches work that way: `MFA__REQUIRED` (with `MFA__REQUIRED_FROM` and `MFA__PAUSE_TOKENS`),
+`ACCOUNTS__SELF_DELETION` (with `ACCOUNTS__DELETION_AFTER_DAYS`){% if cookiecutter.oauth_provider != "excluded" %} and `OAUTH_PROVIDER__MODE`{% endif %}. Any other value fixes
+them, and the admin shows that value greyed out, as set in the server configuration.
 
 Staff holding `users:delete:user` (superusers hold it) delete somebody else's account from the admin's person
 page, after a fresh proof. That is immediate, with no grace period: nobody is there to change their mind by

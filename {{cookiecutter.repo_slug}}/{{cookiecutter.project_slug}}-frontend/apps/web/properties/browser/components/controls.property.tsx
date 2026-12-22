@@ -44,7 +44,6 @@ import { describe, expect, vi } from 'vitest'
 
 const config = vi.hoisted(() => ({
   DOMAIN: 'test-project.test',
-  OAUTH_PROVIDER: { MODE: 'approval' },
   WEBHOOKS: { ENABLED: true },
   PERSONAL_ACCESS_TOKENS: { ENABLED: true },
   MFA: { ENABLED: true },
@@ -125,24 +124,23 @@ describe('edit mode', () => {
 describe("the profile's sections", () => {
   test.prop([
     fc.constantFrom(...(['none', 'optional', 'required'] as const)),
-    fc.constantFrom('off', 'approval', 'auto'),
+    fc.boolean(),
     fc.boolean(),
     fc.boolean(),
     fc.boolean(),
   ])(
     'list phone, two-factor, tokens and the applications only where they exist, each group together and in order',
-    (phone, mode, staff, tokens, mfa) => {
+    (phone, appsOn, staff, tokens, mfa) => {
       project.phone = phone
-      config.OAUTH_PROVIDER.MODE = mode
       config.PERSONAL_ACCESS_TOKENS.ENABLED = tokens
       config.MFA.ENABLED = mfa
-      const me = { is_staff: staff, is_superuser: false, permissions: [] } as never
+      const me = { is_staff: staff, is_superuser: false, permissions: [], applications_on: appsOn } as never
       const sections = profileSections(me)
       const hrefs = sections.map(({ href }) => href)
 
       expect(hrefs.includes('/profile/phone')).toBe(phone !== 'none')
-      expect(hrefs.includes('/profile/applications')).toBe(mode !== 'off')
-      expect(hrefs.includes('/applications')).toBe(mode !== 'off')
+      expect(hrefs.includes('/profile/applications')).toBe({% if cookiecutter.oauth_provider == "excluded" %}false{% else %}appsOn{% endif %})
+      expect(hrefs.includes('/applications')).toBe({% if cookiecutter.oauth_provider == "excluded" %}false{% else %}appsOn{% endif %})
       expect(hrefs.includes('/profile/tokens')).toBe({% if cookiecutter.personal_access_tokens == "excluded" %}false{% else %}tokens{% endif %})
       expect(hrefs.includes('/profile/two-factor')).toBe(mfa)
       // What every account has, whatever was drawn.
@@ -161,7 +159,7 @@ vi.mock('@/lib/passwords', () => ({ passwordsSignIn: () => passwords.signIn }))
 describe("the profile's sections", () => {
   test.prop([
     fc.constantFrom(...(['none', 'optional', 'required'] as const)),
-    fc.constantFrom('off', 'approval', 'auto'),
+    fc.boolean(),
     fc.boolean(),
     fc.boolean(),
     fc.boolean(),
@@ -170,15 +168,14 @@ describe("the profile's sections", () => {
     fc.boolean(),
   ])(
     'list phone, password, two-factor, linked accounts, tokens and the applications only where they exist, each group together and in order',
-    (phone, mode, signsIn, staff, tokens, social, providers, mfa) => {
+    (phone, appsOn, signsIn, staff, tokens, social, providers, mfa) => {
       project.phone = phone
-      config.OAUTH_PROVIDER.MODE = mode
       config.PERSONAL_ACCESS_TOKENS.ENABLED = tokens
       config.MFA.ENABLED = mfa
       config.SOCIAL_LOGIN.ENABLED = social
       config.SOCIAL_LOGIN.PROVIDERS = providers ? ['github'] : []
       passwords.signIn = signsIn
-      const me = { is_staff: staff, is_superuser: false, permissions: [] } as never
+      const me = { is_staff: staff, is_superuser: false, permissions: [], applications_on: appsOn } as never
       const sections = profileSections(me)
       const hrefs = sections.map(({ href }) => href)
 
@@ -186,8 +183,8 @@ describe("the profile's sections", () => {
       expect(hrefs.includes('/profile/password')).toBe(signsIn)
       // Nothing to link without a provider configured, so no section.
       expect(hrefs.includes('/profile/connections')).toBe(social && providers)
-      expect(hrefs.includes('/profile/applications')).toBe(mode !== 'off')
-      expect(hrefs.includes('/applications')).toBe(mode !== 'off')
+      expect(hrefs.includes('/profile/applications')).toBe({% if cookiecutter.oauth_provider == "excluded" %}false{% else %}appsOn{% endif %})
+      expect(hrefs.includes('/applications')).toBe({% if cookiecutter.oauth_provider == "excluded" %}false{% else %}appsOn{% endif %})
       expect(hrefs.includes('/profile/tokens')).toBe({% if cookiecutter.personal_access_tokens == "excluded" %}false{% else %}tokens{% endif %})
       expect(hrefs.includes('/profile/two-factor')).toBe(mfa)
       // What every account has, whatever was drawn.

@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { AdminPage } from '@/components/app-admin/AdminPage'
@@ -61,7 +62,13 @@ export default async function LibrariesPage() {
                   {library.add_permission ?? t('auth:librariesAnybody')}
                 </TableCell>
                 <TableCell>
-                  {t('auth:librariesHolds', { count: library.files, size: fileSize(library.size, i18n.language) })}
+                  {/* Its files, newest first: the attachments list narrowed to it. */}
+                  <Link
+                    href={`/attachments?library=${encodeURIComponent(library.key)}`}
+                    className="underline-offset-4 hover:underline"
+                  >
+                    {t('auth:librariesHolds', { count: library.files, size: fileSize(library.size, i18n.language) })}
+                  </Link>
                 </TableCell>
               </TableRow>
             ))}

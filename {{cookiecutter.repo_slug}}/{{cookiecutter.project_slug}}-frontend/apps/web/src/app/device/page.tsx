@@ -21,13 +21,13 @@ function first(value: string | string[] | undefined): string | undefined {
 
 /** Where a device sends somebody to enter its code and answer it, signed in so it is for their account. */
 export default async function DevicePage({ searchParams }: { searchParams: Promise<{ code?: string | string[] }> }) {
-  if (!applicationsAreOn()) notFound()
   const code = first((await searchParams).code)?.trim() ?? ''
   const here = code ? `/device?code=${encodeURIComponent(code)}` : '/device'
   await requireSession(`/auth/login?next=${encodeURIComponent(here)}`)
   const { t } = await sUseTranslation(['auth'])
 
   const api = await serverApi()
+  if (!applicationsAreOn((await api.me()).data)) notFound()
   const device = code ? (await api.deviceAuthorization(code)).data : undefined
 
   if (device) {

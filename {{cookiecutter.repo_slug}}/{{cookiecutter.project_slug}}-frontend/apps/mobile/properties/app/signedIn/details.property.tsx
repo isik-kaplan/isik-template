@@ -15,6 +15,10 @@ jest.mock('@/lib/i18n', () => ({
   SUPPORTED_LANGUAGES: ['en', 'tr'],
   setLanguage: (language: string) => mockSetLanguage(language),
 }))
+// What the server switches on, all of it, so each of its pages is among the links.
+jest.mock('@/lib/serverSwitches', () => ({
+  useServerSwitches: () => ({ selfDeletion: true{% if cookiecutter.oauth_provider != "excluded" %}, applicationsOn: true{% endif %} }),
+}))
 
 const name = fc.oneof(fc.constant(''), fc.stringMatching(/^[A-Z][a-z]{1,9}$/))
 const account = fc.record(
@@ -192,11 +196,9 @@ describe('the profile menu', () => {
   // Every switchable page on, whatever the build's defaults, so each is among the links.
   beforeAll(() => {
     process.env.EXPO_PUBLIC_PERSONAL_ACCESS_TOKENS_ENABLED = 'true'
-    process.env.EXPO_PUBLIC_OAUTH_PROVIDER_MODE = 'auto'
   })
   afterAll(() => {
     delete process.env.EXPO_PUBLIC_PERSONAL_ACCESS_TOKENS_ENABLED
-    delete process.env.EXPO_PUBLIC_OAUTH_PROVIDER_MODE
   })
 {%- if cookiecutter.billing != "excluded" %}
   // Billing on, whatever the build's default, so membership is among the links.

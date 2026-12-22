@@ -3,6 +3,7 @@ import { GroupForm } from '@/components/app-admin/GroupForm'
 import { ScheduleEditor } from '@/components/app-admin/ScheduleEditor'
 import { ScheduledTaskActions } from '@/components/app-admin/ScheduledTaskActions'
 import { SiteSettingsForm } from '@/components/app-admin/SiteSettingsForm'
+import { SiteSwitchesForm } from '@/components/app-admin/SiteSwitchesForm'
 import { DashboardShell } from '@/components/app/DashboardShell'
 
 import type { Translate } from '@/i18n/config'
@@ -511,6 +512,116 @@ describe("somebody's account", () => {
       expect(mayDeletePerson(me as never, person as never)).toBe(
         (superuser || holds) && !themselves && (!ofASuperuser || superuser)
       )
+    }
+  )
+})
+
+describe('the switches the environment may hand to the site', () => {
+  // Each field left to the site (null) or fixed by the server configuration to a value of its own.
+  const fixed = fc.record({
+    // A rung, or a rule of the project's own named by its path.
+    mfa_required: fc.option(fc.constantFrom('everyone', 'apps.users.rules.admins'), { nil: null }),
+    mfa_required_from: fc.constant(null),
+    mfa_pause_tokens: fc.option(fc.boolean(), { nil: null }),
+    self_deletion: fc.option(fc.boolean(), { nil: null }),
+    deletion_after_days: fc.option(fc.constant(30), { nil: null }),
+{%- if cookiecutter.oauth_provider != "excluded" %}
+    oauth_provider_mode: fc.option(fc.constant('auto'), { nil: null }),
+{%- endif %}
+  })
+  // A day, or the field cleared: from at once.
+  // Everything left to the site, so every control is changed whatever the draws.
+  const allOpen = {
+    mfa_required: null,
+    mfa_required_from: null,
+    mfa_pause_tokens: null,
+    self_deletion: null,
+    deletion_after_days: null,
+{%- if cookiecutter.oauth_provider != "excluded" %}
+    oauth_provider_mode: null,
+{%- endif %}
+  }
+  // Saved, or found changed by somebody else meanwhile, which brings theirs.
+  test.prop([fixed, fc.boolean(), fc.constantFrom('2027-03-04', ''), fc.constantFrom(200, 412)], {
+    examples: [
+      [allOpen, true, '2027-03-04', 200],
+      [allOpen, true, '', 412],
+    ],
+  })(
+    'open only what the server left to the site, and send only what was changed of that',
+    async (env, mayChange, from, status) => {
+      freshDom()
+      const sent = answering(status, status === 412 ? { detail: 'stale', current: {} } : {})
+      const settings = {
+        mfa_required: 'off',
+        mfa_required_from: '2026-01-01',
+        mfa_pause_tokens: false,
+        self_deletion: false,
+        deletion_after_days: 14,
+{%- if cookiecutter.oauth_provider != "excluded" %}
+        oauth_provider_mode: 'off',
+{%- endif %}
+        fixed: env,
+      }
+      render(<SiteSwitchesForm settings={settings as never} etag='"2"' mayChange={mayChange} />)
+      const open = (name: keyof typeof env) => mayChange && env[name] === null
+      const control = (label: string) => screen.getByLabelText(new RegExp(`^${label}`)) as HTMLInputElement
+      // Every control's new value, by the field it changes, and how a person gives it.
+      const changes: [keyof typeof env, string, unknown, (each: HTMLInputElement) => void][] = [
+        ['mfa_required', 'Who must have it', 'staff', (each) => fireEvent.change(each, { target: { value: 'staff' } })],
+        [
+          'mfa_required_from',
+          'Required from',
+          from || null,
+          (each) => fireEvent.change(each, { target: { value: from } }),
+        ],
+{%- if cookiecutter.personal_access_tokens != "excluded" or cookiecutter.oauth_provider != "excluded" %}
+        ['mfa_pause_tokens', 'Pause tokens of people without it', true, (each) => fireEvent.click(each)],
+{%- endif %}
+        ['self_deletion', 'People may delete their own account', true, (each) => fireEvent.click(each)],
+        [
+          'deletion_after_days',
+          'Days to change their mind',
+          7,
+          (each) => fireEvent.change(each, { target: { value: '7' } }),
+        ],
+{%- if cookiecutter.oauth_provider != "excluded" %}
+        [
+          'oauth_provider_mode',
+          'Other apps signing people in with this site',
+          'approval',
+          (each) => fireEvent.change(each, { target: { value: 'approval' } }),
+        ],
+{%- endif %}
+      ]
+      for (const [name, label, , give] of changes) {
+        // The project's own rule is named, not offered.
+        if (name === 'mfa_required' && env.mfa_required === 'apps.users.rules.admins') {
+          expect(screen.getByText('apps.users.rules.admins').tagName).toBe('CODE')
+          continue
+        }
+        const each = control(label)
+        expect(each.disabled).toBe(!open(name))
+        if (open(name)) give(each)
+      }
+      expect(screen.queryAllByText('Set in the server configuration.').length > 0).toBe(
+        Object.values(env).some((value) => value !== null)
+      )
+      const expected = Object.fromEntries(
+        changes.filter(([name]) => open(name)).map(([name, , value]) => [name, value])
+      )
+      // Nobody who may not change them is offered a save.
+      if (!mayChange) {
+        expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
+        return
+      }
+      const save = screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement
+      expect(save.disabled).toBe(Object.keys(expected).length === 0)
+      if (save.disabled) return
+      fireEvent.click(save)
+      await vi.waitFor(() => expect(sent).toHaveBeenCalled())
+      expect(await (calls(sent)[0][0] as Request).json()).toEqual({ ...expected, mail_the_people_signed_out: false })
+      if (status === 412) await vi.waitFor(() => expect(navigation.refresh).toHaveBeenCalled())
     }
   )
 })

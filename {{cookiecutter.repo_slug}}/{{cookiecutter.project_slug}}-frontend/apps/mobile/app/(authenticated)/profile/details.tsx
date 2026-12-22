@@ -142,7 +142,7 @@ export default function ProfileDetails() {
           {me && SUPPORTED_LANGUAGES.length > 1 && (
             <ListRow testID="profile-details-language-row">
               <Text>{t('profileDetailsLanguageLabel')}</Text>
-              <View style={styles.choices}>
+              <View testID="profile-details-languages" style={styles.choices}>
                 {SUPPORTED_LANGUAGES.map((language) => (
                   <TextButton
                     key={language}

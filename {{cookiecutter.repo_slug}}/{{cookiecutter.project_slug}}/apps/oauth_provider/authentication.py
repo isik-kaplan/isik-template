@@ -1,6 +1,5 @@
 """Only for the actions a view names in `token_actions`, so a new endpoint is closed by default."""
 
-from django.conf import settings
 from django.utils.translation import gettext_lazy as _
 from oauth2_provider.contrib.rest_framework import OAuth2Authentication
 from rest_framework.authentication import get_authorization_header
@@ -8,12 +7,13 @@ from rest_framework.exceptions import PermissionDenied
 
 from apps.common.api.token_actions import takes_a_token
 from apps.users.permissions import VOCABULARY
+from apps.users.site_decides import oauth_provider_mode
 from apps.users.token_pause import refuse_a_paused_token
 
 
 class ApplicationTokenAuthentication(OAuth2Authentication):
     def authenticate(self, request):
-        if settings.OAUTH_PROVIDER_MODE == "off":
+        if oauth_provider_mode() == "off":
             return None
         # Otherwise every request without one goes through oauthlib.
         if not get_authorization_header(request).lower().startswith(b"bearer "):
