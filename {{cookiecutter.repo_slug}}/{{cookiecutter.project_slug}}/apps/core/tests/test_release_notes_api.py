@@ -15,6 +15,7 @@ GERMAN = "## [Unreleased]\n\n## [0.2.0] - 2026-12-21\n- Ein schnellerer Start.\n
 def files(settings, tmp_path):
     settings.BASE_DIR = tmp_path
     settings.LANGUAGES = [("en", "English"), ("de", "German"), ("fr", "French")]
+    settings.OFFERED_LANGUAGES = ["en", "de", "fr"]
     (tmp_path / "RELEASE_NOTES").mkdir()
     (tmp_path / "RELEASE_NOTES" / "en.md").write_text(ENGLISH)
     (tmp_path / "RELEASE_NOTES" / "de.md").write_text(GERMAN)

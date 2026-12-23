@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
 import { useEffect, useState } from 'react'
@@ -43,7 +42,8 @@ export function NotificationBell() {
   }, [pathname])
 
   return (
-    <Link
+    // A plain link, as the profile's: on admin.<domain> Next would prefetch it across hosts, which CORS refuses.
+    <a
       href="/profile/notifications"
       className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), 'relative')}
       aria-label={unread > 0 ? t('auth:notificationBellUnread', { count: unread }) : t('auth:notificationBellLabel')}
@@ -57,6 +57,6 @@ export function NotificationBell() {
           {unread > MOST_SHOWN ? `${MOST_SHOWN}+` : unread}
         </span>
       )}
-    </Link>
+    </a>
   )
 }

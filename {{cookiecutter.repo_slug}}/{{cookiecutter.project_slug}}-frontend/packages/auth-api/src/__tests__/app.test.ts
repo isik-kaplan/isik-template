@@ -212,6 +212,14 @@ describe('AppAuthApi', () => {
       '/v0/app/auth/provider/token',
       { provider: 'apple', process: 'connect', token: { id_token: 'y' } },
     ],
+    ['providerReauthenticationNonce', [], 'POST', '/v0/app/auth/provider/reauthenticate/nonce', undefined],
+    [
+      'reauthenticateWithProviderToken',
+      ['apple', { id_token: 'z' }],
+      'POST',
+      '/v0/app/auth/provider/reauthenticate/token',
+      { provider: 'apple', process: 'login', token: { id_token: 'z' } },
+    ],
 {%- endif %}
   ] as const)('%s() reaches the app tree', async (method, args, verb, path, body) => {
     const baseFetch = vi.fn<typeof fetch>(async () => jsonResponse({ status: 200, data: {}, meta: {} }))

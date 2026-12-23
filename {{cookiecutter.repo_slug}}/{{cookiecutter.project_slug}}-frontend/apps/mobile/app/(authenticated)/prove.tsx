@@ -107,7 +107,16 @@ export default function Prove() {
 {%- else -%}
 import { useEffect, useState } from 'react'
 
-import { Button, ErrorText, Heading, ProveWithSecondFactor, Screen, Text, TextField } from '@/components'
+import {
+  Button,
+  ErrorText,
+  Heading,
+  ProveWithApple,
+  ProveWithSecondFactor,
+  Screen,
+  Text,
+  TextField,
+} from '@/components'
 
 import { useTranslation } from '@/lib/i18n'
 import { getAuthApi } from '@/lib/session'
@@ -121,8 +130,8 @@ import { router } from 'expo-router'
 
 type Account = { email: string; hasPassword: boolean }
 
-/** A passwordless account is offered setting one by email: a provider round trip needs a browser. With
- * SOCIAL_LOGIN__ONLY nobody has a password, and a code by email proves it instead. */
+/** A passwordless account is offered setting one by email. With SOCIAL_LOGIN__ONLY nobody has a password, and a
+ * code by email proves it instead. Apple's own sheet proves it too, where Apple is linked. */
 export default function Prove() {
   const { t } = useTranslation()
   const [account, setAccount] = useState<Account | null>(null)
@@ -225,6 +234,7 @@ export default function Prove() {
           />
         )}
         {error && <ErrorText testID="prove-error">{error}</ErrorText>}
+        <ProveWithApple />
         <ProveWithSecondFactor />
       </Screen>
     )
@@ -248,6 +258,7 @@ export default function Prove() {
             />
           </>
         )}
+        <ProveWithApple />
         <ProveWithSecondFactor />
       </Screen>
     )
@@ -271,6 +282,7 @@ export default function Prove() {
         onPress={prove}
         label={submitting ? t('proveSubmitting') : t('proveSubmit')}
       />
+      <ProveWithApple />
       <ProveWithSecondFactor />
     </Screen>
   )

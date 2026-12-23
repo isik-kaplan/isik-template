@@ -10,6 +10,7 @@ export { PasskeySignIn } from './PasskeySignIn'
 export { ProveWithSecondFactor } from './ProveWithSecondFactor'
 export { Screen } from './Screen'
 {% if cookiecutter.social_login != "excluded" -%}
+export { ProveWithApple } from './ProveWithApple'
 export { SocialLoginButtons } from './SocialLoginButtons'
 {% endif -%}
 export { Text } from './Text'

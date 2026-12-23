@@ -339,6 +339,8 @@
   "proveSubmit": "Confirm",
   "proveSubmitting": "Confirming…",
   "proveError": "That password is not right.",
+  "proveWithApple": "Confirm with Apple",
+  "proveWithAppleError": "Apple could not confirm it's you. Try again.",
   "proveCodeSend": "Send a code to {{email}}",
   "proveCodeSent": "We sent a code to {{email}}. Enter it below.",
   "proveCodePlaceholder": "Code",

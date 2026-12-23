@@ -1,15 +1,30 @@
 from django.conf import settings
 from django.utils import translation
+from django.utils.translation.trans_real import parse_accept_lang_header
 from isik.django.apps.common.middleware import Middleware
+
+from apps.users.site_decides import offered_languages
+
+
+def negotiated(request, offered):
+    """The browser's first preference that is offered (`es-mx` finds `es`), else the default."""
+    for accepted, _quality in parse_accept_lang_header(request.headers.get("Accept-Language", "")):
+        try:
+            language = translation.get_supported_language_variant(accepted)
+        except LookupError:
+            continue
+        if language in offered:
+            return language
+    return settings.LANGUAGE_CODE
 
 
 class UserLanguageMiddleware(Middleware):
-    """The user's saved language, else the browser's; LocaleMiddleware cannot prefer a stored value."""
+    """The user's saved language, else the browser's, of those offered: LocaleMiddleware can't prefer a stored one."""
 
     def __call__(self, request):
-        supported = dict(settings.LANGUAGES)
+        offered = offered_languages()
         user_language = getattr(request.user, "language", None)
-        language = user_language if user_language in supported else translation.get_language_from_request(request)
+        language = user_language if user_language in offered else negotiated(request, offered)
         translation.activate(language)
         request.LANGUAGE_CODE = language
         try:

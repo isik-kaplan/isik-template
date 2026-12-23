@@ -2,6 +2,7 @@
 import { useAppearanceChoice } from '@/lib/appearance'
 import '@/lib/crypto'
 import '@/lib/i18n'
+import { useOfferedLanguages } from '@/lib/offeredLanguages'
 import '@/lib/sentry'
 import { ThemeProvider, useTheme } from '@/theme'
 
@@ -22,6 +23,7 @@ function Themed() {
 }
 
 function RootLayout() {
+  useOfferedLanguages()
   return (
     <ThemeProvider {...useAppearanceChoice()}>
       <Themed />

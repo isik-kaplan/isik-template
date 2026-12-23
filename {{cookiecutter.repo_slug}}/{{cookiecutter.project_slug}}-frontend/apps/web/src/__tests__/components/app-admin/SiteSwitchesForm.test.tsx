@@ -20,6 +20,8 @@ const OPEN = {
 {%- if cookiecutter.oauth_provider != "excluded" %}
   oauth_provider_mode: null,
 {%- endif %}
+  app_session_days: null,
+  offered_languages: null,
 }
 const SETTINGS = {
   mfa_required: 'off',
@@ -30,10 +32,14 @@ const SETTINGS = {
 {%- if cookiecutter.oauth_provider != "excluded" %}
   oauth_provider_mode: 'off',
 {%- endif %}
+  app_session_days: 90,
+  // None chosen yet: every language shipped is offered.
+  offered_languages: null,
+  languages: ['en', 'de', 'tr'],
   fixed: OPEN,
 } as unknown as Settings
 const ETAG = '"3"'
-const GROUPS = ['Two-factor authentication', 'Deleting accounts'{% if cookiecutter.oauth_provider != "excluded" %}, 'Signing in to other apps'{% endif %}]
+const GROUPS = ['Two-factor authentication', 'Deleting accounts'{% if cookiecutter.oauth_provider != "excluded" %}, 'Signing in to other apps'{% endif %}, 'Mobile app', 'Languages']
 const FIXED = 'Set in the server configuration.'
 
 // A checkbox's label holds its hint too, so it is found by how it starts.
@@ -85,6 +91,8 @@ describe('SiteSwitchesForm', () => {
       'Their tokens stop working until they set one up.',
 {%- endif %}
       "Staff who may delete accounts still can, from a person's page.",
+      'Using the app renews it. 0 keeps it signed in until they sign out.',
+      'The languages people may see and pick. The default is always offered: everything falls back to it.',
     ])
       expect(screen.getByText(hint)).toBeTruthy()
   })
@@ -133,6 +141,46 @@ describe('SiteSwitchesForm', () => {
     })
     expect(toast.success).toHaveBeenCalledWith('Saved.')
     expect(refresh).toHaveBeenCalled()
+  })
+
+  it('offers every shipped language until some are picked, the default always, and sends them in catalog order', async () => {
+    const sent = answering(200, SETTINGS)
+    render(<SiteSwitchesForm settings={SETTINGS} etag={ETAG} mayChange />)
+
+    expect(['English', 'Deutsch', 'Türkçe'].map((name) => control(name).checked)).toEqual([true, true, true])
+    expect(control('English').disabled).toBe(true)
+    await userEvent.click(control('Deutsch'))
+    await userEvent.click(control('Türkçe'))
+    await userEvent.click(control('Türkçe'))
+    await userEvent.clear(control('Days the app stays signed in unused'))
+    await userEvent.type(control('Days the app stays signed in unused'), '0')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await (await sent()).json()).toEqual({
+      app_session_days: 0,
+      offered_languages: ['en', 'tr'],
+      mail_the_people_signed_out: false,
+    })
+  })
+
+  it('counts a language ticked off and on again as no change', async () => {
+    const picked = { ...SETTINGS, offered_languages: ['en', 'tr'] } as Settings
+    render(<SiteSwitchesForm settings={picked} etag={ETAG} mayChange />)
+
+    expect(control('Deutsch').checked).toBe(false)
+    await userEvent.click(control('Türkçe'))
+    await userEvent.click(control('Türkçe'))
+
+    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('shows the languages and days the server configuration fixes, greyed out', () => {
+    const fixed = { ...OPEN, app_session_days: 0, offered_languages: ['en'] }
+    const settings = { ...SETTINGS, fixed } as Settings
+    render(<SiteSwitchesForm settings={settings} etag={ETAG} mayChange />)
+
+    expect([control('Days the app stays signed in unused').value, control('Türkçe').checked]).toEqual(['0', false])
+    expect([control('Days the app stays signed in unused').disabled, control('Türkçe').disabled]).toEqual([true, true])
   })
 
   it('clears a day back to at once', async () => {

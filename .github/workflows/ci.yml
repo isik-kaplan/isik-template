@@ -117,6 +117,7 @@ jobs:
           - pairwise-12
           - pairwise-13
           - pairwise-14
+          - pairwise-15
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v3

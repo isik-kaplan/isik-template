@@ -338,7 +338,7 @@ def test_a_raised_attachments_answer_says_what_it_became_and_why():
     )
 
 
-@pytest.mark.parametrize("app_id", ["com.example.app", "app.vendoq.sbs.dendera", "io.x2.y3"])
+@pytest.mark.parametrize("app_id", ["com.example.app", "com.example.group.app", "io.x2.y3"])
 def test_accepts_an_app_id_both_stores_take(app_id):
     validate_app_id(app_id)
 

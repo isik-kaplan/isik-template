@@ -500,6 +500,13 @@ describe('Api', () => {
   })
 {%- endif %}
 
+  it('asks which languages are offered', async () => {
+    const baseFetch = vi.fn<typeof fetch>(async () => new Response('{}', { status: 200 }))
+    await new Api('https://api.example.test', { baseFetch }).languages()
+    const [request] = baseFetch.mock.calls[0] as [Request]
+    expect([request.method, request.url]).toEqual(['GET', 'https://api.example.test/v0/languages/'])
+  })
+
   it('asks what deleting the account does, and asks for it at the same address', async () => {
     const baseFetch = vi.fn<typeof fetch>(async () => new Response('{}', { status: 200 }))
     const api = new Api('https://api.example.test', { baseFetch })

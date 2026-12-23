@@ -65,6 +65,23 @@ HttpResponse.headers is case-insensitive on write and on read, so every spelling
 and no test can observe which one was written."""
 verified_by = "apps/common/tests/test_library_assumptions.py::test_a_response_header_is_case_insensitive"
 
+["apps.common.middleware.language.x_negotiated__mutmut__83b64ee66e41"]
+reason = """Reads the request header as "ACCEPT-LANGUAGE" instead of "Accept-Language". Django's
+HttpRequest.headers is case-insensitive, so every spelling finds the same header and no test can observe
+which one was asked for."""
+verified_by = "apps/common/tests/test_library_assumptions.py::test_a_request_header_is_found_by_any_spelling"
+
+["apps.common.middleware.language.x_negotiated__mutmut__c2669a8a5acc"]
+reason = """Reads the request header as "accept-language" instead of "Accept-Language". Django's
+HttpRequest.headers is case-insensitive, so every spelling finds the same header and no test can observe
+which one was asked for."""
+verified_by = "apps/common/tests/test_library_assumptions.py::test_a_request_header_is_found_by_any_spelling"
+
+["apps.common.middleware.language.x_negotiated__mutmut__1e42aaa3c272"]
+reason = """Reads a missing Accept-Language as "XXXX" instead of empty. That parses to one tag no
+deployment ships, which is skipped like any unsupported one, so the default is chosen either way: the
+same answer an empty header gives."""
+
 ["apps.common.middleware.language.xǁUserLanguageMiddlewareǁ__call____mutmut__2d568dee1fcb"]
 reason = """Spells the header "CONTENT-LANGUAGE" instead of "Content-Language". Django's
 HttpResponse.headers is case-insensitive on write and on read, so every spelling sets the same header
@@ -410,3 +427,8 @@ which hand back the environment's own value whenever it isn't site, and site ret
 ["apps.users.second_factor_requirement.x_mfa_settings_are_valid__mutmut__6024654a7216"]
 reason = """required_from(None) instead of required_from(settings.MFA_REQUIRED_FROM). None reads the same environment
 value, parsed the same way, since MFA__REQUIRED is not site on this line."""
+
+["apps.users.app_sessions.xǁAppSessionTokenStrategyǁlookup_session__mutmut__6d600d6d4c39"]
+reason = """Takes a session with no renewal mark as renewed at 1 instead of 0 seconds after the epoch.
+Either is decades ago, past half of any lifetime the setting allows (at most 3650 days), so such a
+session is renewed at once either way."""

@@ -161,12 +161,20 @@ CONFIG = config(
             # false, nobody deletes their own account; staff holding users:delete:user still can. site, the admin's
             # site settings decide it and the days above. The clients ask the API.
             "SELF_DELETION": string(missing_default="true"),
+            # Days the mobile app stays signed in unused, renewed as it is used; 0 keeps it until they sign out. site,
+            # the admin's site settings decide. A browser's session keeps Django's two weeks.
+            "APP_SESSION_DAYS": string(missing_default={{ cookiecutter.app_session_days|tojson }}),
             # What a signup asks somebody to be called: one of apps/users/names.py's NameRequirement.
             "NAME_REQUIREMENT": string(missing_default={{ cookiecutter.name_requirement|tojson }}),
 {%- if cookiecutter.phone != "excluded" %}
             # Off, accounts are as with no phone at all: nobody is asked for, shown or texted a number.
             "PHONE": {"ENABLED": boolean(missing_default={{ "True" if cookiecutter.phone_enabled == "on" else "False" }})},
 {%- endif %}
+        },
+        "LANGUAGES": {
+            # Empty: every language this build ships. Else the codes people may see and pick, the default among them;
+            # site, the admin's site settings pick them. The catalogs stay whole either way.
+            "OFFERED": string(missing_default=""),
         },
         "SENTRY": {
             "DSN": string(missing_default=None),

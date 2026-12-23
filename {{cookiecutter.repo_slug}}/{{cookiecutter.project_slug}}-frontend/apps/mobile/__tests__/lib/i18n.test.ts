@@ -110,4 +110,58 @@ describe('i18n', () => {
       expect(i18n.language).toBe('en')
     })
   })
+
+  describe('offerLanguages', () => {
+    it('narrows what is shown and chosen to the shipped languages offered', () => {
+      const { offerLanguages, offeredLanguages, setLanguage, default: i18n } = loadWithLocales([{ languageCode: 'en' }])
+
+      offerLanguages(['en', 'xx'])
+      setLanguage('tr')
+
+      expect([offeredLanguages(), i18n.language]).toEqual([['en'], 'en'])
+    })
+
+    it('offers every shipped language when none offered ships', () => {
+      const { offerLanguages, offeredLanguages, SUPPORTED_LANGUAGES } = loadWithLocales([{ languageCode: 'en' }])
+
+      offerLanguages(['xx'])
+
+      expect(offeredLanguages()).toEqual(SUPPORTED_LANGUAGES)
+    })
+
+    it("moves off a language no longer offered, to the device's", async () => {
+      const { SUPPORTED_LANGUAGES } = loadWithLocales([{ languageCode: 'en' }])
+      const other = SUPPORTED_LANGUAGES.find((code: string) => code !== 'en')
+      if (!other) return
+      const { offerLanguages, default: i18n } = loadWithLocales([{ languageCode: other }, { languageCode: 'en' }])
+
+      offerLanguages(['en'])
+      await new Promise((resolve) => setTimeout(resolve, 0))
+
+      expect(i18n.language).toBe('en')
+    })
+
+    // From one it does not speak, so a project with English alone tries both too.
+    it.each([
+      ['chosen', ({ setLanguage }: typeof import('@/lib/i18n')) => setLanguage('en')],
+      ['offered', ({ offerLanguages }: typeof import('@/lib/i18n')) => offerLanguages(['en'])],
+    ])('comes back to a language it speaks once one is %s', async (_, act) => {
+      const loaded = loadWithLocales([{ languageCode: 'en' }])
+      await loaded.default.changeLanguage('xx')
+
+      act(loaded)
+      await new Promise((resolve) => setTimeout(resolve, 0))
+
+      expect(loaded.default.language).toBe('en')
+    })
+
+    it('stays on a language still offered', () => {
+      const { offerLanguages, default: i18n } = loadWithLocales([{ languageCode: 'en' }])
+      const changeLanguageSpy = jest.spyOn(i18n, 'changeLanguage')
+
+      offerLanguages(['en'])
+
+      expect(changeLanguageSpy).not.toHaveBeenCalled()
+    })
+  })
 })

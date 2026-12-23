@@ -16,6 +16,8 @@ const mockSetLanguage = jest.fn()
 jest.mock('@/lib/i18n', () => ({
   ...jest.requireActual('@/lib/i18n'),
   SUPPORTED_LANGUAGES: ['en', 'tr'],
+  // The offered ones are the shipped ones here: what each test leaves in the list above.
+  offeredLanguages: () => jest.requireMock('@/lib/i18n').SUPPORTED_LANGUAGES,
   setLanguage: (language: string) => mockSetLanguage(language),
 }))
 

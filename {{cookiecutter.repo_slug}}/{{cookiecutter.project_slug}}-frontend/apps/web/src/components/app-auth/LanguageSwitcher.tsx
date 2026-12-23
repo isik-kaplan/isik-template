@@ -5,9 +5,8 @@ import { useRouter } from 'next/navigation'
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/base/select'
 
 import { i18next } from '@/i18n/client'
-import { languages } from '@/i18n/config'
 import type { Language } from '@/i18n/config'
-import { useLanguage } from '@/lib/LanguageContext'
+import { useLanguage, useOfferedLanguages } from '@/lib/LanguageContext'
 import { createApi } from '@/lib/apiClients'
 import { apiOrigin } from '@/lib/apiOrigin'
 
@@ -22,6 +21,7 @@ function displayName(code: Language): string {
 export function LanguageSwitcher() {
   const router = useRouter()
   const language = useLanguage()
+  const languages = useOfferedLanguages()
   // Not crypto.randomUUID(), which a page served over plain http, as in dev, does not have.
   const switching = useIdempotencyKey()
 

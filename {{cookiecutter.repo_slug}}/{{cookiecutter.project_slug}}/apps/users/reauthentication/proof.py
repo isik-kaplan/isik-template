@@ -38,6 +38,8 @@ PROVING_KEY = "proving_who_they_are"
 ASKED_AT_KEY = "asked_at"
 
 PROVIDER_FLOW = "provider_reauthenticate"
+# The phone's own Apple or Google sheet, which hands the app a token rather than coming back to a page.
+PROVIDER_TOKEN_FLOW = "provider_token_reauthenticate"
 {%- endif %}
 SET_PASSWORD_BY_EMAIL_FLOW = "set_password_by_email"
 {%- if cookiecutter.social_login != "excluded" %}
@@ -61,6 +63,12 @@ def can_prove_with(provider):
     """Declared able to, in apps/users/social_login.py: a provider that can't report `auth_time` could return
     a silent sign-in from days ago."""
     return bool((provider.app.settings or {}).get("fresh_sign_in"))
+
+
+def can_prove_on_the_phone_with(provider):
+    """Apple's sheet asks for Face ID or the password every time, and its token carries our nonce and says when.
+    The free Google Sign-In library puts no nonce in its token, so a Google token could be an old one."""
+    return provider.id == "apple"
 
 
 def authenticated_at_provider(sociallogin):
@@ -141,14 +149,18 @@ def ways_to_prove(request):
     user = request.user
     flows = get_reauthentication_flows(user)
 {%- if cookiecutter.social_login != "excluded" %}
-    providers = []
+    in_the_browser, on_the_phone = [], []
     # Off, no provider app is installed for an account linked earlier to answer for it.
     for account in SocialAccount.objects.filter(user=user) if settings.SOCIAL_LOGIN_ENABLED else []:
         provider = account.get_provider()
         if can_prove_with(provider):
-            providers.append({"id": account.provider, "name": provider.name})
-    if providers:
-        flows.append({"id": PROVIDER_FLOW, "providers": providers})
+            in_the_browser.append({"id": account.provider, "name": provider.name})
+        if can_prove_on_the_phone_with(provider):
+            on_the_phone.append({"id": account.provider, "name": provider.name})
+    if in_the_browser:
+        flows.append({"id": PROVIDER_FLOW, "providers": in_the_browser})
+    if on_the_phone:
+        flows.append({"id": PROVIDER_TOKEN_FLOW, "providers": on_the_phone})
     if not (settings.SOCIAL_LOGIN_ONLY or user.has_usable_password()):
 {%- else %}
     if not user.has_usable_password():

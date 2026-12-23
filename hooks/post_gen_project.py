@@ -189,8 +189,10 @@ def regenerate_mobile_i18n() -> None:
         + _const_array("SUPPORTED_LANGUAGES", LANGUAGES)
         + "\n"
         + "type Language = (typeof SUPPORTED_LANGUAGES)[number]\n\n"
+        + "// What the server offers of what ships: every one until it answers.\n"
+        + "let offered: readonly Language[] = SUPPORTED_LANGUAGES\n\n"
         + "function isSupported(code: string): code is Language {\n"
-        + "  return (SUPPORTED_LANGUAGES as readonly string[]).includes(code)\n"
+        + "  return (offered as readonly string[]).includes(code)\n"
         + "}\n\n"
         + "// The device's own language, restricted to what this app actually ships - overridden once\n"
         + "// a signed-in user's own saved preference loads (see useAuthenticated.ts).\n"
@@ -212,6 +214,16 @@ def regenerate_mobile_i18n() -> None:
         + "})\n\n"
         + "export function setLanguage(language: string): void {\n"
         + "  if (isSupported(language) && language !== i18next.language) void i18next.changeLanguage(language)\n"
+        + "}\n\n"
+        + "/** Narrows the languages shown to those the server offers; one no longer offered gives way to the"
+        + " device's. */\n"
+        + "export function offerLanguages(codes: readonly string[]): void {\n"
+        + "  const shipped = SUPPORTED_LANGUAGES.filter((code) => codes.includes(code))\n"
+        + "  offered = shipped.length ? shipped : SUPPORTED_LANGUAGES\n"
+        + "  if (!isSupported(i18next.language)) void i18next.changeLanguage(deviceLanguage())\n"
+        + "}\n\n"
+        + "export function offeredLanguages(): readonly Language[] {\n"
+        + "  return offered\n"
         + "}\n\n"
         + "export { useTranslation }\n"
         + "export default i18next\n"
@@ -616,18 +628,27 @@ def main() -> None:
             "adapters/social_account",
             "backends/superusers_only_without_passwords",
             "reauthentication/forms/prove_with_provider",
+            "reauthentication/forms/provider_token",
             "reauthentication/views/manage_providers",
             "reauthentication/views/prove_with_provider",
+            "reauthentication/views/ask_to_prove_with_provider_token",
+            "reauthentication/views/prove_with_provider_token",
             "reauthentication/views/provider_token",
             "reauthentication/views/redirect_to_provider",
             "tests/test_social_login",
             "tests/test_social_login_only",
             "tests/test_social_login_switch",
             "tests/test_reauthentication_provider",
+            "tests/test_reauthentication_provider_token",
         ):
             os.remove(f"{users}/{module}.py")
         # test_reauthentication_proof covers with_query, which only the provider redirect uses.
-        for module in ("test_proving_with_a_provider", "test_social_login_only", "test_reauthentication_proof"):
+        for module in (
+            "test_proving_with_a_provider",
+            "test_proving_with_apple",
+            "test_social_login_only",
+            "test_reauthentication_proof",
+        ):
             os.remove(f"{PROJECT_SLUG}/properties/users/{module}.py")
         shutil.rmtree(f"{PROJECT_SLUG}/templates/socialaccount")
         web = f"{PROJECT_SLUG}-frontend/apps/web"
@@ -663,16 +684,19 @@ def main() -> None:
                 "lib/socialProviders.ts",
                 "lib/nativeSignIn.ts",
                 "components/SocialLoginButtons.tsx",
+                "components/ProveWithApple.tsx",
                 "app/complete-signup.tsx",
                 "app/(authenticated)/profile/connections.tsx",
                 "__tests__/lib/socialProviders.test.ts",
                 "__tests__/lib/nativeSignIn.test.ts",
                 "__tests__/components/SocialLoginButtons.test.tsx",
+                "__tests__/components/ProveWithApple.test.tsx",
                 "__tests__/app/complete-signup.test.tsx",
                 "__tests__/app/(authenticated)/profile/connections.test.tsx",
                 "properties/app/auth/complete-signup.property.tsx",
                 "properties/app/auth/social-login.property.tsx",
                 "properties/app/signedIn/connections.property.tsx",
+                "properties/app/signedIn/proveWithApple.property.tsx",
             ):
                 os.remove(f"{mobile}/{module}")
         for spec in ("auth/social-login", "profile/connections", "profile/reauthentication-social"):

@@ -111,6 +111,7 @@ AXES = [
         "excluded drops apps/attachments and the rich-text editor; legal documents raise it to what they need",
     ),
     Axis("mfa_required", ("off", "superusers", "staff", "everyone"), "default", why="MFA__REQUIRED's default"),
+    Axis("app_session_days", ("90", "30", "365", "0", "site"), "default", why="ACCOUNTS__APP_SESSION_DAYS's default"),
     Axis("storage", ("garage", "s3", "disk"), "services", why="STORAGE__BACKEND's default and compose's profiles"),
     Axis("cache", ("redis", "database"), "services", why="CACHE__BACKEND's default and compose's profiles"),
     Axis("tls_termination", ("external", "self"), "services", why="whether nginx and certbot terminate TLS"),

@@ -16,10 +16,12 @@ export async function signInWithGoogle(): Promise<ProviderToken | null> {
   return { provider: 'google', token: { id_token: response.data.idToken, client_id: webClientId } }
 }
 
-export async function signInWithApple(): Promise<ProviderToken | null> {
+/** `nonce`, when proving it is them again: the server's, which Apple signs into the token. */
+export async function signInWithApple(nonce?: string): Promise<ProviderToken | null> {
   try {
     const credential = await AppleAuthentication.signInAsync({
       requestedScopes: [AppleAuthentication.AppleAuthenticationScope.EMAIL],
+      ...(nonce ? { nonce } : {}),
     })
     return { provider: 'apple', token: { id_token: credential.identityToken } }
   } catch (error) {

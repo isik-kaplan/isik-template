@@ -26,7 +26,12 @@ SCRATCH=$(mktemp -d)
 trap 'rm -rf "$SCRATCH"' EXIT
 
 backend python manage.py openapi_document api > "$SCRATCH/api.json"
+{%- if cookiecutter.social_login != "excluded" %}
+# Provider-only sign-in turns passkey login off; the client serves a project either way, so it is checked with it on.
+backend env {{ cookiecutter.config_prefix }}__SOCIAL_LOGIN__ONLY=false python manage.py openapi_document auth > "$SCRATCH/auth.json"
+{%- else %}
 backend python manage.py openapi_document auth > "$SCRATCH/auth.json"
+{%- endif %}
 "$GENERATE" "$SCRATCH/api.json" --output "$SCRATCH/api.ts" > /dev/null
 
 if [ "${1:-}" = "--write" ]; then

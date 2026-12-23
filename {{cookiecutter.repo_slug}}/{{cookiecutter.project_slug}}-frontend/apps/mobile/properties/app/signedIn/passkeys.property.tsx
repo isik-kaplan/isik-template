@@ -303,7 +303,9 @@ describe('the passkeys screen', () => {
           expect(calls.length).toBe(asked)
           if (late === 'options') expect(sheet).not.toHaveBeenCalled()
         }
-      )
+      ),
+      // Every moment it can leave at, whatever the draws.
+      { examples: [['list'], ['options'], ['sheet'], ['failed sheet'], ['adding'], ['codes'], ['removing']] }
     )
   })
 })

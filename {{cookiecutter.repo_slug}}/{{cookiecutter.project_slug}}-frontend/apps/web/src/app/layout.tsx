@@ -20,7 +20,7 @@ import { PublicConfigScript } from '@/config/public'
 import { LanguageProvider } from '@/lib/LanguageContext'
 import { SessionProvider } from '@/lib/SessionContext'
 import { mfaIsOn } from '@/lib/access'
-import { getLanguage, getSession } from '@/lib/getSession'
+import { getSession, getSessionState } from '@/lib/getSession'
 import { isAdminHost{% if cookiecutter.impersonation != "excluded" %}, siblingOrigin{% endif %} } from '@/lib/hosts'
 {%- if cookiecutter.impersonation != "excluded" %}
 import { impersonation } from '@/lib/impersonation'
@@ -50,7 +50,7 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession()
-  const language = await getLanguage()
+  const { language, offeredLanguages } = await getSessionState()
   // The admin wears its own look (globals.css), and its shell fills the screen, so no footer under it.
   const requestHeaders = await headers()
   const admin = isAdminHost(requestHeaders.get('host'))
@@ -76,7 +76,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <PublicConfigScript />
         <ThemeProvider attribute="data-theme" defaultTheme="system" enableSystem>
           <SessionProvider session={session}>
-            <LanguageProvider language={language}>
+            <LanguageProvider language={language} offered={offeredLanguages}>
               <TooltipProvider>
                 <div className="flex flex-1 flex-col">{children}</div>
                 {!admin && <SiteFooter{% if cookiecutter.legal_documents != "excluded" %} documents={await legalDocuments()}{% endif %} />}

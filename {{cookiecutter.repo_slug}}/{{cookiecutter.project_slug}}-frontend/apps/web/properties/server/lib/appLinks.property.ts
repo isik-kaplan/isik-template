@@ -13,7 +13,8 @@ const fingerprint = fc.stringMatching(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/)
 const padding = fc.constantFrom('', ' ', '  ')
 
 describe("the mobile app's link proofs", () => {
-  test.prop([fc.option(fc.stringMatching(/^[A-Z0-9]{10}$/), { nil: '' })])(
+  // Both answers, whatever the draws.
+  test.prop([fc.option(fc.stringMatching(/^[A-Z0-9]{10}$/), { nil: '' })], { examples: [[''], ['ABCDE12345']] })(
     "Apple's names the app by its team for the emailed links, and is served only once the team is set",
     async (team) => {
       links.APPLE_TEAM_ID = team
@@ -37,7 +38,7 @@ describe("the mobile app's link proofs", () => {
     }
   )
 
-  test.prop([fc.array(fc.tuple(fc.option(fingerprint, { nil: '' }), padding), { maxLength: 4 })])(
+  test.prop([fc.array(fc.tuple(fc.option(fingerprint, { nil: '' }), padding), { maxLength: 4 })], { examples: [[[]]] })(
     "Android's names every certificate given, however spaced or left empty, and is served once there is one",
     async (entries) => {
       links.ANDROID_CERT_SHA256 = entries.map(([each, space]) => `${space}${each}${space}`).join(',')

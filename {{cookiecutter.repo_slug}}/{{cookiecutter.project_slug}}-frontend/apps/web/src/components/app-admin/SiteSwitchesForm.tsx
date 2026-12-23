@@ -32,12 +32,16 @@ type Switches = {
 {%- if cookiecutter.oauth_provider != "excluded" %}
   oauth_provider_mode: ProviderMode
 {%- endif %}
+  app_session_days: number
+  offered_languages: string[]
 }
 
 const REQUIREMENTS: Requirement[] = ['off', 'superusers', 'staff', 'everyone']
 {%- if cookiecutter.oauth_provider != "excluded" %}
 const MODES: ProviderMode[] = ['off', 'approval', 'auto']
 {%- endif %}
+// The language everything falls back to: always offered.
+const DEFAULT_LANGUAGE = 'en'
 const SELECT = 'h-9 rounded-md border border-input bg-transparent px-3 text-sm disabled:opacity-50'
 
 /** What the environment hands to the admin by saying `site`. A field it fixes shows its value there, greyed out, and
@@ -57,16 +61,20 @@ export function SiteSwitchesForm({
   const id = useId()
   const { isSubmitting, submit } = useAPISubmit()
   const saving = useIdempotencyKey()
-  const fixed = settings.fixed as Record<keyof Switches, string | number | boolean | null>
-  // The environment's value where it fixes one, else the site's own.
+  const fixed = settings.fixed as Record<keyof Switches, string | number | boolean | string[] | null>
+  // The environment's value where it fixes one, else the site's own; no languages chosen yet is every one.
   const shown = Object.fromEntries(
-    (Object.keys(fixed) as (keyof Switches)[]).map((name) => [name, fixed[name] ?? settings[name]])
+    (Object.keys(fixed) as (keyof Switches)[]).map((name) => [
+      name,
+      fixed[name] ?? settings[name] ?? settings.languages,
+    ])
   ) as unknown as Switches
   const [values, setValues] = useState<Switches>(shown)
   const editable = (name: keyof Switches) => mayChange && fixed[name] === null
   const changes = Object.fromEntries(
     (Object.keys(values) as (keyof Switches)[])
-      .filter((name) => editable(name) && values[name] !== shown[name])
+      // By value: a language ticked off and on again is a new list, but no change.
+      .filter((name) => editable(name) && JSON.stringify(values[name]) !== JSON.stringify(shown[name]))
       .map((name) => [name, values[name]])
   )
   const set = <Name extends keyof Switches>(name: Name, value: Switches[Name]) =>
@@ -114,6 +122,13 @@ export function SiteSwitchesForm({
     event.preventDefault()
     await save({ changes: { ...changes, mail_the_people_signed_out: false }, version: etag })
   }
+
+  const toggleLanguage = (code: string, on: boolean) =>
+    set(
+      'offered_languages',
+      settings.languages.filter((each) => (each === code ? on : values.offered_languages.includes(each)))
+    )
+  const languageName = (code: string) => String(new Intl.DisplayNames([code], { type: 'language' }).of(code))
 
   const fixedNote = (name: keyof Switches) =>
     fixed[name] !== null && <span className="text-xs text-muted-foreground">{t('auth:settingsFixed')}</span>
@@ -235,6 +250,41 @@ export function SiteSwitchesForm({
         {fixedNote('oauth_provider_mode')}
       </fieldset>
 {%- endif %}
+      <fieldset className="flex flex-col gap-1 border-t border-border p-4 text-sm">
+        <legend className="float-left mb-3 w-full font-medium">{t('auth:settingsAppSessionLegend')}</legend>
+        <label htmlFor={`${id}-app-days`} className="clear-left">
+          {t('auth:settingsAppSessionDays')}
+        </label>
+        <Input
+          id={`${id}-app-days`}
+          type="number"
+          inputMode="numeric"
+          min={0}
+          max={3650}
+          className="w-24"
+          value={values.app_session_days}
+          disabled={!editable('app_session_days')}
+          onChange={(event) => set('app_session_days', Number(event.target.value))}
+        />
+        <span className="text-muted-foreground">{t('auth:settingsAppSessionDaysHint')}</span>
+        {fixedNote('app_session_days')}
+      </fieldset>
+      <fieldset className="flex flex-col gap-2 border-t border-border p-4 text-sm">
+        <legend className="float-left mb-1 w-full font-medium">{t('auth:settingsLanguagesLegend')}</legend>
+        <span className="clear-left text-muted-foreground">{t('auth:settingsLanguagesHint')}</span>
+        {settings.languages.map((code) => (
+          <label key={code} className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={values.offered_languages.includes(code)}
+              disabled={code === DEFAULT_LANGUAGE || !editable('offered_languages')}
+              onChange={(event) => toggleLanguage(code, event.target.checked)}
+            />
+            <span>{languageName(code)}</span>
+          </label>
+        ))}
+        {fixedNote('offered_languages')}
+      </fieldset>
       {mayChange && (
         <div className="flex justify-end border-t border-border px-4 py-3">
           <Button type="submit" disabled={isSubmitting || Object.keys(changes).length === 0}>

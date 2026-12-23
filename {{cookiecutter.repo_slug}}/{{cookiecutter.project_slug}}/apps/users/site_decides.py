@@ -43,6 +43,20 @@ def deletion_after():
     return datetime.timedelta(days=settings.ACCOUNT_DELETION_AFTER_DAYS)
 
 
+def app_session_days():
+    """ACCOUNTS__APP_SESSION_DAYS: days the mobile app stays signed in unused, 0 for until they sign out."""
+    return _site().app_session_days if settings.ACCOUNT_APP_SESSION_DAYS == SITE else settings.ACCOUNT_APP_SESSION_DAYS
+
+
+def offered_languages():
+    """LANGUAGES__OFFERED: the codes people may see and pick, in the catalog's order. Under site, none chosen yet is
+    every one, and a code this build no longer ships drops out."""
+    if settings.OFFERED_LANGUAGES != SITE:
+        return settings.OFFERED_LANGUAGES
+    chosen = _site().offered_languages
+    return [code for code, _ in settings.LANGUAGES if chosen is None or code in chosen]
+
+
 def oauth_provider_mode():
     """OAUTH_PROVIDER__MODE: off, approval or auto."""
     return _site().oauth_provider_mode if settings.OAUTH_PROVIDER_MODE == SITE else settings.OAUTH_PROVIDER_MODE
@@ -59,4 +73,6 @@ def fixed():
         "self_deletion": settings.ACCOUNT_SELF_DELETION if deletion else None,
         "deletion_after_days": settings.ACCOUNT_DELETION_AFTER_DAYS if deletion else None,
         "oauth_provider_mode": settings.OAUTH_PROVIDER_MODE if settings.OAUTH_PROVIDER_MODE != SITE else None,
+        "app_session_days": None if settings.ACCOUNT_APP_SESSION_DAYS == SITE else settings.ACCOUNT_APP_SESSION_DAYS,
+        "offered_languages": None if settings.OFFERED_LANGUAGES == SITE else settings.OFFERED_LANGUAGES,
     }

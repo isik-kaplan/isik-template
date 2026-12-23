@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Button, ErrorText, Heading, ListRow, NameFields, Screen, Text, TextButton } from '@/components'
 
 import { getApi } from '@/lib/api'
-import { SUPPORTED_LANGUAGES, setLanguage, useTranslation } from '@/lib/i18n'
+import { SUPPORTED_LANGUAGES, offeredLanguages, setLanguage, useTranslation } from '@/lib/i18n'
 import { type NameField, editableNames, offeredNames } from '@/lib/names'
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
@@ -139,11 +139,11 @@ export default function ProfileDetails() {
             />
           )}
           {/* Nothing to choose between with one language. */}
-          {me && SUPPORTED_LANGUAGES.length > 1 && (
+          {me && offeredLanguages().length > 1 && (
             <ListRow testID="profile-details-language-row">
               <Text>{t('profileDetailsLanguageLabel')}</Text>
               <View testID="profile-details-languages" style={styles.choices}>
-                {SUPPORTED_LANGUAGES.map((language) => (
+                {offeredLanguages().map((language) => (
                   <TextButton
                     key={language}
                     testID={`language-${language}`}

@@ -308,6 +308,34 @@
     }
   ],
 {%- endif %}
+{%- if cookiecutter.social_login != "excluded" %}
+  "components/ProveWithApple.tsx": [
+    {
+      "mutator": "OptionalChaining",
+      "fingerprint": "cccbbfcde48d",
+      "reason": [
+        "equivalent mutant. With nothing to look through this throws inside the promise, whose catch leaves",
+        "Apple unoffered: what finding nothing does."
+      ]
+    },
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "fe46519c184b",
+      "reason": [
+        "equivalent mutant. A constant list never changes between renders, whatever is in it, so the effect",
+        "runs once either way."
+      ]
+    },
+    {
+      "mutator": "OptionalChaining",
+      "fingerprint": "cbc758bcce9b",
+      "reason": [
+        "equivalent mutant. A refusal naming no error throws here instead, and the catch below shows the same",
+        "fallback message."
+      ]
+    }
+  ],
+{%- endif %}
   "components/ProveWithSecondFactor.tsx": [
     {
       "mutator": "ConditionalExpression",
@@ -383,6 +411,16 @@
     }
   ],
 {%- if cookiecutter.invitations != "excluded" %}
+  "lib/offeredLanguages.ts": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "fe46519c184b",
+      "reason": [
+        "equivalent mutant. A constant list never changes between renders, whatever is in it, so the effect",
+        "runs once either way."
+      ]
+    }
+  ],
   "lib/session.ts": [
     {
       "mutator": "OptionalChaining",

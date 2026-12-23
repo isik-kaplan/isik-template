@@ -52,12 +52,12 @@ def test_the_app_id_defaults_to_the_reversed_domain_in_a_form_both_stores_take(c
 
 
 def test_an_app_id_answer_names_the_app_everywhere(cookies):
-    result = cookies.bake(extra_context={**load_context("default"), "app_id": "app.vendoq.sbs.dendera"})
+    result = cookies.bake(extra_context={**load_context("default"), "app_id": "com.example.group.app"})
     assert result.exit_code == 0
     named = [
         path.relative_to(result.project_path).as_posix()
         for path in result.project_path.rglob("*")
-        if path.is_file() and "app.vendoq.sbs.dendera" in path.read_text(errors="ignore")
+        if path.is_file() and "com.example.group.app" in path.read_text(errors="ignore")
     ]
     assert any(path.endswith("app.config.ts") for path in named)
     assert any(path.endswith("config.py") for path in named)
@@ -584,6 +584,26 @@ def test_each_mfa_preset_bakes_into_the_default_it_names(cookies, required):
 
     assert f'"REQUIRED": string(missing_default="{required}")' in config
     assert f"#{prefix}__MFA__REQUIRED={required}\n" in env_example
+
+
+APP_SESSION_DAYS = json.loads(Path(__file__).parent.parent.joinpath("cookiecutter.json").read_text())[
+    "app_session_days"
+]
+
+
+@pytest.mark.parametrize("days", APP_SESSION_DAYS)
+def test_each_app_session_lifetime_bakes_into_the_default_it_names(cookies, days):
+    """How long the app stays signed in is ACCOUNTS__APP_SESSION_DAYS's default; the backend's tests cover each."""
+    result = cookies.bake(extra_context={**load_context("default"), "app_session_days": days})
+    assert result.exit_code == 0
+
+    slug = result.context["project_slug"]
+    prefix = result.context["config_prefix"]
+    config = (result.project_path / slug / slug / "config.py").read_text()
+    env_example = (result.project_path / ".env.example").read_text()
+
+    assert f'"APP_SESSION_DAYS": string(missing_default="{days}")' in config
+    assert f"#{prefix}__ACCOUNTS__APP_SESSION_DAYS={days}\n" in env_example
 
 
 def test_an_unknown_name_requirement_is_refused(cookies):

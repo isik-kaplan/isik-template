@@ -943,6 +943,23 @@ export interface paths {
         trace?: never;
     };
 {%- endif %}
+    "/v0/languages/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The languages people may see and pick, for anybody: the clients' pickers and their language detection. */
+        get: operations["languages_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 {%- if not (cookiecutter.webhooks == "excluded") %}
     "/v0/notifications/deliveries/": {
         parameters: {
@@ -3598,6 +3615,9 @@ export interface components {
 {%- if not (cookiecutter.oauth_provider == "excluded") %}
             oauth_provider_mode: string | null;
 {%- endif %}
+            /** @description 0 for until they sign out. */
+            app_session_days: number | null;
+            offered_languages: string[] | null;
         };
         /** @description A setting holding a float value, or None. */
         FloatOrNullSetting: {
@@ -3953,6 +3973,12 @@ export interface components {
             readonly token: string;
         };
 {%- endif %}
+        Languages: {
+            /** @description The codes people may see and pick, in the catalog's order. */
+            offered: string[];
+            /** @description What everything falls back to; always among the offered. */
+            default: string;
+        };
 {%- if not (cookiecutter.__attachments == "excluded" or (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded")) %}
         /** @description A declared legal document, titled in the request's language. */
         LegalDocument: {
@@ -4883,6 +4909,13 @@ export interface components {
             oauth_provider_mode?: components["schemas"]["SiteSettingsOauthProviderMode"];
             /**
 {%- endif %}
+             * Days the app stays signed in unused
+             * @description Using the app renews it. 0 keeps it signed in until they sign out.
+             */
+            app_session_days?: number;
+            /** @description Codes people may see and pick, the default among them; null offers every one. */
+            offered_languages?: string[] | null;
+            /**
              * @description Whether to email the people a raised ladder signs out; leave it off during a breach.
              * @default false
              */
@@ -5435,6 +5468,14 @@ export interface components {
              */
             oauth_provider_mode?: components["schemas"]["SiteSettingsOauthProviderMode"];
 {%- endif %}
+            /**
+             * Days the app stays signed in unused
+             * @description Using the app renews it. 0 keeps it signed in until they sign out.
+             */
+            app_session_days?: number;
+            /** @description Codes people may see and pick, the default among them; null offers every one. */
+            offered_languages?: string[] | null;
+            readonly languages: string[];
             readonly fixed: components["schemas"]["FixedSettings"];
             /** @description How many sessions this change ended; null outside the answer to a change. */
             readonly signed_out: number | null;
@@ -8776,6 +8817,25 @@ export interface operations {
         };
     };
 {%- endif %}
+    languages_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Languages"];
+                };
+            };
+        };
+    };
 {%- if not (cookiecutter.webhooks == "excluded") %}
     notifications_deliveries_list: {
         parameters: {

@@ -3157,7 +3157,7 @@
     },
     {
       "mutator": "ConditionalExpression",
-      "fingerprint": "cde2ded1e550",
+      "fingerprint": "8d87b9bb0ce7",
       "reason": [
         "equivalent mutant whenever no configured language is itself hyphenated (e.g. \"en\", \"tr\"):",
         "tag.split('-')[0] equals tag when tag has no dash, so the base-subtag check below already returns",

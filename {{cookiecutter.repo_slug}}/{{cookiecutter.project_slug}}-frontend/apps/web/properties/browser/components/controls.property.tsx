@@ -408,9 +408,12 @@ describe('a drawer', () => {
 describe('the language switcher', () => {
   test('is not there with only one language to speak', () => {
     freshDom()
-    spoken.only = ['en']
-    const { container } = render(<LanguageSwitcher />)
-    spoken.only = null
+    const offered = ['en'] as never
+    const { container } = render(
+      <LanguageProvider language="en" offered={offered}>
+        <LanguageSwitcher />
+      </LanguageProvider>
+    )
     expect(container.innerHTML).toBe('')
   })
 
@@ -433,7 +436,7 @@ describe('the language switcher', () => {
     )
     vi.stubGlobal('fetch', sent)
     render(
-      <LanguageProvider language={current as never}>
+      <LanguageProvider language={current as never} offered={spoken.only as never}>
         <LanguageSwitcher />
       </LanguageProvider>
     )

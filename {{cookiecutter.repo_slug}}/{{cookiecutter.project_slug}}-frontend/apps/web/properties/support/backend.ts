@@ -244,6 +244,11 @@ const group = fc.record(
   { requiredKeys: ['id', 'name', 'created_at', 'updated_at'] }
 )
 
+// The default, and any of the rest shipped, in the catalog's order.
+const offeredLanguages = fc
+  .subarray(languages.filter((code) => code !== 'en'))
+  .map((rest) => languages.filter((code) => code === 'en' || rest.includes(code)))
+
 const siteSettings = fc.record(
   {
     login_policy: fc.constantFrom('everyone', 'staff', 'superusers'),
@@ -257,6 +262,10 @@ const siteSettings = fc.record(
 {%- if cookiecutter.oauth_provider != "excluded" %}
     oauth_provider_mode: fc.constantFrom('off', 'approval', 'auto'),
 {%- endif %}
+    app_session_days: fc.integer({ min: 0, max: 3650 }),
+    // None picked, or some with the default among them.
+    offered_languages: fc.option(offeredLanguages, { nil: null }),
+    languages: fc.constant([...languages]),
     // What the server configuration fixes, each left to the site or not.
     fixed: fc.record({
       mfa_required: fc.option(fc.constantFrom('off', 'staff'), { nil: null }),
@@ -267,6 +276,8 @@ const siteSettings = fc.record(
 {%- if cookiecutter.oauth_provider != "excluded" %}
       oauth_provider_mode: fc.option(fc.constantFrom('off', 'auto'), { nil: null }),
 {%- endif %}
+      app_session_days: fc.option(fc.integer({ min: 0, max: 3650 }), { nil: null }),
+      offered_languages: fc.option(offeredLanguages, { nil: null }),
     }),
     created_at: when,
     updated_at: when,
@@ -282,6 +293,9 @@ const siteSettings = fc.record(
 {%- if cookiecutter.oauth_provider != "excluded" %}
       'oauth_provider_mode',
 {%- endif %}
+      'app_session_days',
+      'offered_languages',
+      'languages',
       'fixed',
       'created_at',
       'updated_at',
@@ -877,6 +891,7 @@ function routesFor(w: World, visitor: Visitor, holding: boolean): [RegExp, () =>
     [/^\/v0\/groups\/$/, () => page(w.groups, holding)],
     [/^\/v0\/site-settings\/$/, () => w.siteSettings],
     [/^\/v0\/release-notes\/$/, () => list(w.releaseNotes)],
+    [/^\/v0\/languages\/$/, () => ({ offered: w.siteSettings.offered_languages ?? [...languages], default: 'en' })],
     // The titled one or the untitled one, as the world holds groups or not.
     [/^\/v0\/scheduled-tasks\/[^/]+\/$/, () => w.scheduledTasks[w.groups.length ? 0 : 1]],
     [/^\/v0\/scheduled-tasks\/$/, () => page(w.scheduledTasks, holding)],

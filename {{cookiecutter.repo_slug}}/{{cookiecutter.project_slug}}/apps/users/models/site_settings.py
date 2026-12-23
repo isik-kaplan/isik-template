@@ -109,6 +109,20 @@ class SiteSettings(BaseModel):
         help_text=_("Off, no app signs anybody in here; the apps registered stay for when it comes back."),
         db_comment="Whether other apps sign people in, where OAUTH_PROVIDER__MODE is site: off, approval or auto.",
     )
+    app_session_days = models.PositiveIntegerField(
+        default=90,
+        validators=[MaxValueValidator(3650)],
+        verbose_name=_("days the app stays signed in unused"),
+        help_text=_("Using the app renews it. 0 keeps it signed in until they sign out."),
+        db_comment="Days the app stays signed in unused (0: until sign-out), where ACCOUNTS__APP_SESSION_DAYS is site.",
+    )
+    offered_languages = models.JSONField(
+        null=True,
+        blank=True,
+        verbose_name=_("languages offered"),
+        help_text=_("The languages people may see and pick; empty offers every one this build has."),
+        db_comment="Language codes people may see and pick, null for all, where LANGUAGES__OFFERED is site.",
+    )
     singleton = models.BooleanField(
         verbose_name=_("singleton"),
         default=True,

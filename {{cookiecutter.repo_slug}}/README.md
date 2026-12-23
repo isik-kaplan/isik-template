@@ -350,6 +350,14 @@ frontend `locales/<lang>/*.json` files before shipping that language. A signed-i
 preference (`User.language`, editable from the profile page) picks between whatever `LANGUAGES`
 ends up configured with; a visitor with no preference gets their browser's own language instead.
 {% endif %}
+Every catalog ships, but people see and pick only the offered ones: `{{ cookiecutter.config_prefix }}__LANGUAGES__OFFERED`
+lists them (`en,tr`; empty offers all, and the default is always among them), or `site` leaves the choice to staff
+in the admin's Settings. A saved choice no longer offered gives way to the browser's or the phone's own language.
+
+The mobile app stays signed in `{{ cookiecutter.config_prefix }}__ACCOUNTS__APP_SESSION_DAYS` ({{ cookiecutter.app_session_days }}) days without being
+used; using it renews that. `0` keeps it signed in until they sign out, and `site` makes it staff's to change.
+Browser sessions keep Django's own two weeks.
+
 ## Sensitive actions and locking sign-in down
 
 Acts that change who can get into an account (adding, removing or promoting an email, setting a first
@@ -360,7 +368,9 @@ password types it; somebody who signed up through an OpenID Connect issuer, or G
 age claims on (`OAUTH__<ID>__FRESH_SIGN_IN`), signs in there again (it has to report a fresh
 `auth_time`); anybody without a password can also set one from an emailed
 link. With `{{ cookiecutter.config_prefix }}__SOCIAL_LOGIN__ONLY` (sign-in through providers only, see SETUP.md) nobody has a
-password here, so a code emailed to a verified address takes the password's place and no link sets one. `apps/users/tests/test_reauthentication_gate.py` fails until every routed write is classified
+password here, so a code emailed to a verified address takes the password's place and no link sets one. In the app,
+somebody with Apple linked can also confirm through Apple's own sheet: its token carries a nonce the server issued
+and a fresh `auth_time`. Google's free sign-in library puts no nonce in its token, so Google is not offered there. `apps/users/tests/test_reauthentication_gate.py` fails until every routed write is classified
 as gated or not an act.
 
 For an incident, **Site settings** in the admin holds a "who may sign in" ladder (everyone, staff,
@@ -398,8 +408,9 @@ it. Both are told by mail. `{{ cookiecutter.config_prefix }}__ACCOUNTS__SELF_DEL
 the app hide it and the API refuses it with a 403. Set to `site`, it and the days are staff's to change in the
 admin's Settings, with no restart.
 
-Three switches work that way: `MFA__REQUIRED` (with `MFA__REQUIRED_FROM` and `MFA__PAUSE_TOKENS`),
-`ACCOUNTS__SELF_DELETION` (with `ACCOUNTS__DELETION_AFTER_DAYS`){% if cookiecutter.oauth_provider != "excluded" %} and `OAUTH_PROVIDER__MODE`{% endif %}. Any other value fixes
+These work that way: `MFA__REQUIRED` (with `MFA__REQUIRED_FROM` and `MFA__PAUSE_TOKENS`),
+`ACCOUNTS__SELF_DELETION` (with `ACCOUNTS__DELETION_AFTER_DAYS`), `ACCOUNTS__APP_SESSION_DAYS`,
+`LANGUAGES__OFFERED`{% if cookiecutter.oauth_provider != "excluded" %} and `OAUTH_PROVIDER__MODE`{% endif %}. Any other value fixes
 them, and the admin shows that value greyed out, as set in the server configuration.
 
 Staff holding `users:delete:user` (superusers hold it) delete somebody else's account from the admin's person

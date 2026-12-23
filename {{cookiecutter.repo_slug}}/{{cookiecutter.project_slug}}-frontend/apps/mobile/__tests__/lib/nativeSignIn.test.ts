@@ -70,6 +70,12 @@ describe('signInWithApple', () => {
     expect(AppleAuthentication.signInAsync).toHaveBeenCalledWith({ requestedScopes: ['EMAIL'] })
   })
 
+  it("signs the server's nonce into the token when given one", async () => {
+    ;(AppleAuthentication.signInAsync as jest.Mock).mockResolvedValue({ identityToken: 't' })
+    await signInWithApple('the-nonce')
+    expect(AppleAuthentication.signInAsync).toHaveBeenCalledWith({ requestedScopes: ['EMAIL'], nonce: 'the-nonce' })
+  })
+
   it('returns the identity token on success', async () => {
     ;(AppleAuthentication.signInAsync as jest.Mock).mockResolvedValue({ identityToken: 'the-identity-token' })
     const result = await signInWithApple()

@@ -12,3 +12,5 @@ class FixedSettingsSerializer(serializers.Serializer):
 {%- if cookiecutter.oauth_provider != "excluded" %}
     oauth_provider_mode = serializers.CharField(allow_null=True)
 {%- endif %}
+    app_session_days = serializers.IntegerField(allow_null=True, help_text="0 for until they sign out.")
+    offered_languages = serializers.ListField(child=serializers.CharField(), allow_null=True)

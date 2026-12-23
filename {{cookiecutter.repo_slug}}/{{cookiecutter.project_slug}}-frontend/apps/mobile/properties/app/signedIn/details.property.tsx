@@ -13,6 +13,7 @@ const mockSetLanguage = jest.fn()
 jest.mock('@/lib/i18n', () => ({
   ...jest.requireActual('@/lib/i18n'),
   SUPPORTED_LANGUAGES: ['en', 'tr'],
+  offeredLanguages: () => ['en', 'tr'],
   setLanguage: (language: string) => mockSetLanguage(language),
 }))
 // What the server switches on, all of it, so each of its pages is among the links.

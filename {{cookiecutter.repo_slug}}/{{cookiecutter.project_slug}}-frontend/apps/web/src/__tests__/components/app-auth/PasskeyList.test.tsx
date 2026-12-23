@@ -305,7 +305,7 @@ describe('PasskeyList', () => {
     Object.defineProperty(window, 'isSecureContext', { value: true, configurable: true })
     render(<PasskeyList passkeys={[]} />)
 
-    const badge = screen.getByText('Off')
+    const badge = screen.getByText('OFF')
     expect(badge.getAttribute('data-variant')).toBe('outline')
     expect(badge.className).toContain('border-border')
     expect(screen.queryByText('No passkeys yet.')).toBeNull()

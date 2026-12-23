@@ -64,6 +64,11 @@ export class Api {
     return this.client.GET('/v0/release-notes/', { params: { query: { language } } })
   }
 
+  /** The languages people may see and pick, and the one everything falls back to, for anybody. */
+  async languages() {
+    return this.client.GET('/v0/languages/')
+  }
+
   async me() {
     return this.client.GET('/v0/users/me/')
   }

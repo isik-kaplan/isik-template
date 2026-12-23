@@ -369,6 +369,7 @@ def give_authentication_records(session, user, records):
 def a_second_language(settings, db):
     """The project as if it also shipped Turkish, with the language CHECK lifted."""
     settings.LANGUAGES = [("en", "English"), ("tr", "Turkish")]
+    settings.OFFERED_LANGUAGES = ["en", "tr"]
     with lifted_constraint(User, "users_user_language_choices"):
         yield
 

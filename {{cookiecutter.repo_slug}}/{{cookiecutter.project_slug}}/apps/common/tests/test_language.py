@@ -8,6 +8,7 @@ from apps.common.language import saved_language
 @pytest.fixture
 def two_languages(settings):
     settings.LANGUAGES = [("en", "English"), ("tr", "Turkish")]
+    settings.OFFERED_LANGUAGES = ["en", "tr"]
 
 
 def test_a_shipped_choice_is_returned(two_languages):
@@ -29,3 +30,8 @@ def test_no_choice_is_none(two_languages):
 def test_someone_with_no_language_at_all_is_none(two_languages):
     """No user (a send with no recipient account) and AnonymousUser both lack the attribute."""
     assert saved_language(None) is None
+
+
+def test_a_choice_no_longer_offered_is_none(two_languages, settings):
+    settings.OFFERED_LANGUAGES = ["en"]
+    assert saved_language(SimpleNamespace(language="tr")) is None

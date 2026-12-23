@@ -1,3 +1,4 @@
+from django.utils.translation import gettext_lazy as _
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 from rest_framework.exceptions import ErrorDetail
@@ -13,7 +14,7 @@ from apps.users.impersonation import impersonator_pk
 from apps.users.models.user import User
 from apps.users.names import NAMES, NameRequirement{% if cookiecutter.impersonation != "excluded" %}, label{% endif %}
 from apps.users.second_factor_requirement import requirement
-from apps.users.site_decides import {% if cookiecutter.oauth_provider != "excluded" %}oauth_provider_mode, {% endif %}self_deletion
+from apps.users.site_decides import {% if cookiecutter.oauth_provider != "excluded" %}oauth_provider_mode, {% endif %}offered_languages, self_deletion
 
 
 class UserSerializer(BaseModelSerializer):
@@ -80,6 +81,12 @@ class UserSerializer(BaseModelSerializer):
                 {name: [ErrorDetail(message, code=code)] for name, (message, code) in refused.items()}
             )
         return super().validate(attrs)
+
+    def validate_language(self, language):
+        # The catalog may hold more than is offered; blank still means following the browser.
+        if language and language not in offered_languages():
+            raise serializers.ValidationError(_("That language is not offered here."), code="invalid_choice")
+        return language
 
     @extend_schema_field(serializers.ListField(child=serializers.CharField()))
     def get_permissions(self, user):

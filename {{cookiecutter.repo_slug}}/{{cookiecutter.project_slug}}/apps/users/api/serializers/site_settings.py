@@ -1,3 +1,4 @@
+from django.conf import settings as django_settings
 from django.db import transaction
 from django.utils.translation import gettext_lazy as _
 from drf_spectacular.utils import extend_schema_field
@@ -27,6 +28,13 @@ class SiteSettingsSerializer(BaseModelSerializer):
         help_text="How many sessions this change ended; null outside the answer to a change.",
     )
 
+    offered_languages = serializers.ListField(
+        child=serializers.CharField(),
+        allow_null=True,
+        required=False,
+        help_text="Codes people may see and pick, the default among them; null offers every one.",
+    )
+    languages = serializers.SerializerMethodField()
     fixed = serializers.SerializerMethodField()
 
     class Meta:
@@ -42,12 +50,20 @@ class SiteSettingsSerializer(BaseModelSerializer):
 {%- if cookiecutter.oauth_provider != "excluded" %}
             "oauth_provider_mode",
 {%- endif %}
+            "app_session_days",
+            "offered_languages",
+            "languages",
             "fixed",
             "mail_the_people_signed_out",
             "signed_out",
             "created_at",
             "updated_at",
         ]
+
+    @extend_schema_field(serializers.ListField(child=serializers.CharField()))
+    def get_languages(self, settings):
+        """Every language this build ships, the ones to offer chosen from."""
+        return [code for code, _ in django_settings.LANGUAGES]
 
     @extend_schema_field(FixedSettingsSerializer)
     def get_fixed(self, settings):
@@ -66,6 +82,19 @@ class SiteSettingsSerializer(BaseModelSerializer):
         if refused:
             raise serializers.ValidationError(refused)
         return attrs
+
+    def validate_offered_languages(self, codes):
+        if codes is None:
+            return None
+        catalog = [code for code, _ in django_settings.LANGUAGES]
+        unknown = [code for code in codes if code not in catalog]
+        if unknown:
+            raise serializers.ValidationError(
+                _("This build has no catalog for %(codes)s.") % {"codes": ", ".join(unknown)}
+            )
+        if django_settings.LANGUAGE_CODE not in codes:
+            raise serializers.ValidationError(_("The default language is always offered: everything falls back to it."))
+        return [code for code in catalog if code in codes]
 
     def validate_login_policy(self, policy):
         if policy == SiteSettings.LoginPolicy.SUPERUSERS and not self.context["request"].user.is_superuser:

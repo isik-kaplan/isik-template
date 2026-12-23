@@ -1,9 +1,11 @@
 import RootLayout from '@/app/_layout'
+import { useOfferedLanguages } from '@/lib/offeredLanguages'
 import { palettes } from '@/theme'
 
 import { render, screen, waitFor } from '@testing-library/react-native'
 import * as SecureStore from 'expo-secure-store'
 
+jest.mock('@/lib/offeredLanguages', () => ({ useOfferedLanguages: jest.fn() }))
 jest.mock('expo-secure-store', () => ({ getItemAsync: jest.fn(), setItemAsync: jest.fn() }))
 jest.mock('expo-router', () => {
   const { Text } = jest.requireActual('react-native')
@@ -33,4 +35,11 @@ describe('RootLayout', () => {
       )
     }
   )
+
+  it('asks the server which languages to offer', async () => {
+    jest.mocked(useOfferedLanguages).mockClear()
+    ;(SecureStore.getItemAsync as jest.Mock).mockResolvedValue('light')
+    await render(<RootLayout />)
+    await waitFor(() => expect(useOfferedLanguages).toHaveBeenCalled())
+  })
 })

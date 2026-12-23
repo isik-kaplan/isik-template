@@ -528,6 +528,8 @@ describe('the switches the environment may hand to the site', () => {
 {%- if cookiecutter.oauth_provider != "excluded" %}
     oauth_provider_mode: fc.option(fc.constant('auto'), { nil: null }),
 {%- endif %}
+    app_session_days: fc.option(fc.constant(0), { nil: null }),
+    offered_languages: fc.option(fc.constant(['en']), { nil: null }),
   })
   // A day, or the field cleared: from at once.
   // Everything left to the site, so every control is changed whatever the draws.
@@ -540,6 +542,8 @@ describe('the switches the environment may hand to the site', () => {
 {%- if cookiecutter.oauth_provider != "excluded" %}
     oauth_provider_mode: null,
 {%- endif %}
+    app_session_days: null,
+    offered_languages: null,
   }
   // Saved, or found changed by somebody else meanwhile, which brings theirs.
   test.prop([fixed, fc.boolean(), fc.constantFrom('2027-03-04', ''), fc.constantFrom(200, 412)], {
@@ -561,6 +565,9 @@ describe('the switches the environment may hand to the site', () => {
 {%- if cookiecutter.oauth_provider != "excluded" %}
         oauth_provider_mode: 'off',
 {%- endif %}
+        app_session_days: 90,
+        offered_languages: null,
+        languages: ['en', 'tr'],
         fixed: env,
       }
       render(<SiteSwitchesForm settings={settings as never} etag='"2"' mayChange={mayChange} />)
@@ -593,6 +600,14 @@ describe('the switches the environment may hand to the site', () => {
           (each) => fireEvent.change(each, { target: { value: 'approval' } }),
         ],
 {%- endif %}
+        [
+          'app_session_days',
+          'Days the app stays signed in unused',
+          30,
+          (each) => fireEvent.change(each, { target: { value: '30' } }),
+        ],
+        // Every language offered until some are picked: leaving Turkish out offers English alone.
+        ['offered_languages', 'Türkçe', ['en'], (each) => fireEvent.click(each)],
       ]
       for (const [name, label, , give] of changes) {
         // The project's own rule is named, not offered.

@@ -10,6 +10,7 @@ import { sentryOptions } from '@/lib/sentry'
 import { UNREACHABLE_STATUS, answered } from '@/lib/session'
 import { tooManyRequestsMessage } from '@/lib/tooManyRequests'
 
+import { json, serve } from '../support/signedIn/server'
 import fc from 'fast-check'
 import type { TFunction } from 'i18next'
 
@@ -193,10 +194,49 @@ describe('the language', () => {
       )
     )
     // Back to a language it speaks from one it does not, as after a signed-in user's choice was dropped.
-    const { default: i18n, setLanguage } = loadWith([])
+    const { default: i18n, offerLanguages, setLanguage } = loadWith([])
     void i18n.changeLanguage('xx')
     setLanguage(SUPPORTED_LANGUAGES[0])
     expect(i18n.language).toBe(SUPPORTED_LANGUAGES[0])
+    void i18n.changeLanguage('xx')
+    offerLanguages(SUPPORTED_LANGUAGES)
+    expect(i18n.language).toBe(SUPPORTED_LANGUAGES[0])
+    jest.dontMock('expo-localization')
+  })
+
+  it("narrows to what the server offers of what it ships, moving off one no longer offered to the device's", async () => {
+    const { SUPPORTED_LANGUAGES } = loadWith([])
+    const shipped = SUPPORTED_LANGUAGES as readonly string[]
+    const code = fc.constantFrom(...shipped, 'xx')
+    await fc.assert(
+      fc.asyncProperty(
+        fc.uniqueArray(code, { maxLength: 3 }),
+        fc.array(
+          code.map((languageCode) => ({ languageCode })),
+          { maxLength: 2 }
+        ),
+        code,
+        fc.boolean(),
+        async (offered, locales, chosen, reached) => {
+          const { default: i18n, setLanguage, offeredLanguages } = loadWith(locales)
+          // eslint-disable-next-line @typescript-eslint/no-require-imports
+          const { askOfferedLanguages } = require('@/lib/offeredLanguages') as typeof import('@/lib/offeredLanguages')
+          setLanguage(chosen)
+          const before = i18n.language
+          serve(() => (reached ? json(200, { offered, default: 'en' }) : Promise.reject(new TypeError('offline'))))
+
+          await askOfferedLanguages()
+          await new Promise((resolve) => setTimeout(resolve, 0))
+
+          const kept = shipped.filter((each) => reached && offered.includes(each))
+          const now = kept.length ? kept : shipped
+          expect(offeredLanguages()).toEqual(now)
+          const device = locales.find(({ languageCode }) => languageCode && now.includes(languageCode))
+          expect(i18n.language).toBe(now.includes(before) ? before : (device?.languageCode ?? 'en'))
+        }
+      ),
+      { examples: [[['en'], [{ languageCode: shipped.at(-1)! }], shipped.at(-1)!, true]] }
+    )
     jest.dontMock('expo-localization')
   })
 })

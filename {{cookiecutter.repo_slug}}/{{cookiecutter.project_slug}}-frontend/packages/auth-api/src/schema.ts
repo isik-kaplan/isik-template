@@ -706,5 +706,20 @@ export interface paths {
       }
     }
   }
+  // Proving it is you again with the phone's own Apple or Google sheet: a nonce first, for the token to carry.
+  '/v0/app/auth/provider/reauthenticate/nonce': {
+    post: { responses: { 200: { content: { 'application/json': { status: number; data: { nonce: string } } } } } }
+  }
+  '/v0/app/auth/provider/reauthenticate/token': {
+    post: {
+      requestBody: {
+        content: { 'application/json': { provider: string; process: 'login'; token: Record<string, unknown> } }
+      }
+      responses: {
+        200: { content: { 'application/json': AppSessionOk } }
+        400: { content: { 'application/json': ValidationErr } }
+      }
+    }
+  }
 {%- endif %}
 }

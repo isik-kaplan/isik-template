@@ -14,6 +14,7 @@ from isik.django.apps.notifications.channels import Channel
 {% if cookiecutter.billing != "excluded" %}from apps.billing.pairs import pairs
 {% endif %}from apps.common.caches import configured_caches
 from apps.common.logging.scrub import scrub_event
+from apps.common.offered_languages import offered_languages
 from apps.common.storages import configured_storage
 from apps.notifications.push import push_credentials
 {%- if cookiecutter.oauth_provider != "excluded" %}
@@ -26,6 +27,7 @@ from apps.users.names import NameRequirement
 {%- if cookiecutter.phone != "excluded" %}
 from apps.users.phone_switch import phone_settings
 {%- endif %}
+from apps.users.session_lifetime import app_session_days
 {%- if cookiecutter.social_login != "excluded" %}
 from apps.users.social_login import (
     provider_of,
@@ -71,6 +73,8 @@ ACCOUNT_DELETION = config.ACCOUNTS.DELETION
 # true, false, or site: the admin's site settings decide, with the days below (apps.users.site_decides).
 ACCOUNT_SELF_DELETION = self_deletion(config.ACCOUNTS.SELF_DELETION)
 ACCOUNT_DELETION_AFTER_DAYS = config.ACCOUNTS.DELETION_AFTER_DAYS
+# Days, 0 for until they sign out, or site (apps.users.app_sessions).
+ACCOUNT_APP_SESSION_DAYS = app_session_days(config.ACCOUNTS.APP_SESSION_DAYS)
 
 INSTALLED_APPS = [
     "django_hosts",
@@ -341,6 +345,7 @@ HEADLESS_ONLY = True
 HEADLESS_SERVE_SPECIFICATION = True
 # Adds "language" to the session/user payload.
 HEADLESS_ADAPTER = "apps.users.headless.HeadlessAdapter"
+HEADLESS_TOKEN_STRATEGY = "apps.users.app_sessions.AppSessionTokenStrategy"
 
 FRONTEND_SCHEME = "http" if DEBUG else "https"
 
@@ -444,6 +449,8 @@ LANGUAGES = [
 {%- endfor %}
     ]
 ]
+# The ones people may see and pick, or site (apps.users.site_decides); the rest stay in the catalogs.
+OFFERED_LANGUAGES = offered_languages(config.LANGUAGES.OFFERED, [code for code, _ in LANGUAGES], LANGUAGE_CODE)
 LOCALE_PATHS = [BASE_DIR / "locale"]
 TIME_ZONE = "UTC"
 USE_I18N = True

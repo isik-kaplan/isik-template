@@ -95,6 +95,7 @@ def _languages_a_mail_renders_in(user):
 @pytest.mark.django_db
 def test_send_mail_renders_in_the_recipients_own_language(settings):
     settings.LANGUAGES = [("en", "English"), ("tr", "Turkish")]
+    settings.OFFERED_LANGUAGES = ["en", "tr"]
 
     with translation.override("en"):
         assert _languages_a_mail_renders_in(SimpleNamespace(pk=None, language="tr")) == {"tr"}
@@ -105,6 +106,7 @@ def test_send_mail_renders_in_the_recipients_own_language(settings):
 def test_send_mail_to_someone_with_no_choice_keeps_the_active_language(settings):
     """Somebody signing up chose nothing yet, and the request they are making is in their browser's."""
     settings.LANGUAGES = [("en", "English"), ("tr", "Turkish")]
+    settings.OFFERED_LANGUAGES = ["en", "tr"]
 
     with translation.override("tr"):
         assert _languages_a_mail_renders_in(SimpleNamespace(pk=None, language="")) == {"tr"}

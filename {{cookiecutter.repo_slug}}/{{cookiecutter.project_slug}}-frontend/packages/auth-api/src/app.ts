@@ -276,5 +276,16 @@ export class AppAuthApi {
   async connectWithProviderToken(provider: string, token: Record<string, unknown>) {
     return this.client.POST('/v0/app/auth/provider/token', { body: { provider, process: 'connect', token } })
   }
+
+  /** The nonce the next provider token must carry to prove it is them: the provider_token_reauthenticate flow. */
+  async providerReauthenticationNonce() {
+    return this.client.POST('/v0/app/auth/provider/reauthenticate/nonce')
+  }
+
+  async reauthenticateWithProviderToken(provider: string, token: Record<string, unknown>) {
+    return this.client.POST('/v0/app/auth/provider/reauthenticate/token', {
+      body: { provider, process: 'login', token },
+    })
+  }
 {%- endif %}
 }

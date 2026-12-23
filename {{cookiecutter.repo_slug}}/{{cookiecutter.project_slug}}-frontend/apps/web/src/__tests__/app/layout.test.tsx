@@ -8,6 +8,7 @@ const getSession = vi.fn()
 vi.mock('@/lib/getSession', () => ({
   getSession: (...args: unknown[]) => getSession(...args),
   getLanguage: async () => 'en',
+  getSessionState: async () => ({ language: 'en', offeredLanguages: ['en'] }),
 }))
 vi.mock('@/app/monkeypatches', () => ({ default: () => <div data-testid="monkeypatches" /> }))
 const CONFIG = vi.hoisted(() => ({

@@ -7,8 +7,11 @@ import { initReactI18next, useTranslation } from 'react-i18next'
 export const SUPPORTED_LANGUAGES = ['en'] as const
 type Language = (typeof SUPPORTED_LANGUAGES)[number]
 
+// What the server offers of what ships: every one until it answers.
+let offered: readonly Language[] = SUPPORTED_LANGUAGES
+
 function isSupported(code: string): code is Language {
-  return (SUPPORTED_LANGUAGES as readonly string[]).includes(code)
+  return (offered as readonly string[]).includes(code)
 }
 
 // Overridden once a signed-in user's saved preference loads.
@@ -30,6 +33,17 @@ i18next.use(initReactI18next).init({
 
 export function setLanguage(language: string): void {
   if (isSupported(language) && language !== i18next.language) void i18next.changeLanguage(language)
+}
+
+/** Narrows the languages shown to those the server offers; one no longer offered gives way to the device's. */
+export function offerLanguages(codes: readonly string[]): void {
+  const shipped = SUPPORTED_LANGUAGES.filter((code) => codes.includes(code))
+  offered = shipped.length ? shipped : SUPPORTED_LANGUAGES
+  if (!isSupported(i18next.language)) void i18next.changeLanguage(deviceLanguage())
+}
+
+export function offeredLanguages(): readonly Language[] {
+  return offered
 }
 
 export { useTranslation }
