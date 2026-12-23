@@ -707,7 +707,8 @@ ISIK = {
             "KINDS_VISIBLE": "apps.notifications.visible_kinds.visible_kinds",
         },
         "ACCOUNTS": {
-            "DELETION_AFTER": timedelta(days=config.ACCOUNTS.DELETION_AFTER_DAYS),
+            # Asked at each request: under `site`, staff may have changed it since the start.
+            "DELETION_AFTER": "apps.users.site_decides.deletion_after",
             "DELETION_BACKEND": deletion_backend(ACCOUNT_DELETION),
             # Which of a person's rows go and which stay, model by model.
             "ERASURES": "apps.users.erasures",

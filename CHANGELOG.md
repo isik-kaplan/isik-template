@@ -10,6 +10,15 @@ lands.
 
 ## [Unreleased]
 
+### Changed
+
+- isik 0.78.0.
+
+### Fixed
+
+- An account is deleted after the days staff set in Settings. The page showed their number, but the deletion kept to
+  `ACCOUNTS__DELETION_AFTER_DAYS`.
+
 ## [0.1.0] - 2026-12-23
 
 The first versioned release: everything the README describes, with what is new since the last unversioned commit

@@ -19,6 +19,7 @@ from apps.notifications.models import Notice
 from apps.tokens.models import PersonalAccessToken
 {%- endif %}
 from apps.users.deletion import DELETION_BACKENDS, deletion_backend
+from apps.users.models.site_settings import SiteSettings
 from apps.users.models.user import User
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
 from apps.users.personal_access_tokens import make_token
@@ -63,12 +64,23 @@ def _due(user):
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize(("decided_by", "days"), [("site", 3), (True, 30)])
+def test_the_account_goes_after_the_days_whoever_decides_them_says(signed_in, settings, decided_by, days):
+    settings.ACCOUNT_SELF_DELETION, settings.ACCOUNT_DELETION_AFTER_DAYS = decided_by, 30
+    SiteSettings.objects.create(deletion_after_days=3)
+
+    deletes_at = request_deletion(signed_in)
+
+    assert round((deletes_at - timezone.now()) / timedelta(days=1)) == days
+
+
+@pytest.mark.django_db
 def test_the_page_is_told_what_deleting_does_and_how_long_there_is_to_change_their_mind(client, signed_in):
     body = client.get(DELETION).json()
 
     assert body == {
         "deletion_mode": settings.ACCOUNT_DELETION,
-        "after_days": ACCOUNTS["DELETION_AFTER"].days,
+        "after_days": settings.ACCOUNT_DELETION_AFTER_DAYS,
         "self_deletion": True,
         "store_subscription_renews": False,
     }
@@ -112,7 +124,7 @@ def test_asking_schedules_it_and_signs_them_out_everywhere(client, proven, audit
 
     assert response.status_code == 202
     proven.refresh_from_db()
-    assert proven.deletes_at - before >= ACCOUNTS["DELETION_AFTER"]
+    assert proven.deletes_at - before >= timedelta(days=settings.ACCOUNT_DELETION_AFTER_DAYS)
     assert response.json()["deletes_at"] == proven.deletes_at.isoformat().replace("+00:00", "Z")
     # The very session that asked is over too.
     assert client.get(DELETION).status_code in (401, 403)
