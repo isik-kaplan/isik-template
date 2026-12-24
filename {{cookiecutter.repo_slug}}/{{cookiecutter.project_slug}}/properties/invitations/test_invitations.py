@@ -6,6 +6,7 @@ from datetime import timedelta
 from types import SimpleNamespace
 {%- endif %}
 
+import pgtrigger
 import pytest
 from django.contrib.auth.models import Permission as PermissionRow
 from django.contrib.contenttypes.models import ContentType
@@ -164,6 +165,7 @@ def _signup(client, email, handle):
 )
 @example(open_=False, kind="personal", strict=True, same_address=True, demoted=False, lapsed=False, switched_off=False)
 @example(open_=False, kind="link", strict=True, same_address=True, demoted=False, lapsed=False, switched_off=False)
+@example(open_=False, kind="link", strict=True, same_address=True, demoted=False, lapsed=True, switched_off=False)
 @example(open_=True, kind="personal", strict=True, same_address=False, demoted=False, lapsed=False, switched_off=False)
 @example(
     open_=False, kind="personal", strict=True, same_address=True, demoted="demoted", lapsed=False, switched_off=False
@@ -200,7 +202,9 @@ def test_signing_up_through_an_invitation_lets_in_whom_it_names_with_what_it_car
                 token_hash=token_hash, token=token, issued_by=boss, label="l", expires_at=expiry
             )
             if lapsed:
-                PublicInvitation.objects.filter(pk=link.pk).update(expires_at=timezone.now() - timedelta(seconds=1))
+                # The database lets no expiry be moved into the past; time gets there by itself.
+                with pgtrigger.ignore("invitations.PublicInvitation:refuse_an_expiry_in_the_past"):
+                    PublicInvitation.objects.filter(pk=link.pk).update(expires_at=timezone.now() - timedelta(seconds=1))
         if demoted == "demoted":
             User.objects.filter(pk=boss.pk).update(is_superuser=False, is_staff=False)
         elif demoted == "gone":

@@ -53,7 +53,8 @@ def social_app(entry: str, environ, prefix: str) -> dict:
         # Apple's Team ID; its secret is the Key ID, and the key itself is __CERTIFICATE_KEY below.
         "key": environ.get(f"{variables}__KEY", ""),
     }
-    fresh = environ.get(f"{variables}__FRESH_SIGN_IN")
+    # Left blank it is unset, as any other setting is.
+    fresh = environ.get(f"{variables}__FRESH_SIGN_IN") or None
     if fresh is not None:
         if fresh.lower() not in ("true", "false"):
             raise ImproperlyConfigured(f"{variables}__FRESH_SIGN_IN is true or false, not {fresh!r}")

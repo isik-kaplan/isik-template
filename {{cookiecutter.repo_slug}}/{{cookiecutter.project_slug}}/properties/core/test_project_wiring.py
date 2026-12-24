@@ -41,8 +41,11 @@ ISSUERS = st.from_regex(r"[a-z][a-z0-9_-]{0,11}", fullmatch=True)
     # Anything but true or false, in any case, refuses to start.
     fresh=st.none() | st.sampled_from(["true", "false", "True", "FALSE", "yes", ""]),
 )
-@example(issuer="a", client_id="a", secret="b", key="c", certificate_key="d", name=None, server_url=None, fresh=None)
-@example(issuer="a", client_id="a", secret="b", key="c", certificate_key=None, name=None, server_url=None, fresh=None)
+@example("a", "a", "b", "c", "d", None, None, None)
+@example("a", "a", "b", "c", None, None, None, None)
+@example("a", None, None, None, None, None, None, "yes")
+@example("a", None, None, None, None, None, None, "true")
+@example("a", None, None, None, None, None, None, "")
 def test_a_providers_app_is_read_from_its_own_environment_keys(
     provider, issuer, client_id, secret, key, certificate_key, name, server_url, fresh
 ):
@@ -60,6 +63,8 @@ def test_a_providers_app_is_read_from_its_own_environment_keys(
     environ = {f"{own}__{key}": value for key, value in drawn.items() if value is not None}
     # Another provider's keys beside them, which this one must not read.
     environ |= {f"{PREFIX}__OTHER__CLIENT_ID": "not-mine", f"{PREFIX}__OTHER__FRESH_SIGN_IN": "maybe"}
+    # Blank is unset.
+    fresh = fresh or None
     declared = None if fresh is None else fresh.lower() == "true"
     if (fresh is not None and fresh.lower() not in ("true", "false")) or (declared and provider not in FRESH_SIGN_IN):
         with pytest.raises(ImproperlyConfigured):

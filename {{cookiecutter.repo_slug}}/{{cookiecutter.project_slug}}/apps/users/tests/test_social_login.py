@@ -141,6 +141,9 @@ def test_an_issuer_without_a_name_of_its_own_is_called_as_its_button_is():
         # Google, only once its console sends session age claims.
         ("google", "GOOGLE", None, False),
         ("google", "GOOGLE", "TRUE", True),
+        # Left blank, as a hosting panel passes it, it is unset.
+        ("openid_connect:corp", "CORP", "", True),
+        ("google", "GOOGLE", "", False),
     ],
 )
 def test_whether_a_sign_in_at_a_provider_proves_it_is_them_is_declared_per_provider(entry, variable, value, fresh):

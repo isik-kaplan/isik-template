@@ -71,8 +71,8 @@ lands.
 ### Fixed
 
 - In the mobile app, a screen longer than the phone began under its clock and camera, with Back out of reach there.
-- A variable set to nothing counts as unset. Hosting panels pass every variable compose names, and a blank
-  `OAUTH_PROVIDER__MODE`, say, kept the backend from starting.
+- A variable set to nothing counts as unset, a provider's `__FRESH_SIGN_IN` included. Hosting panels pass every variable
+  compose names, and a blank `OAUTH_PROVIDER__MODE`, say, kept the backend from starting.
 - **Security:** support signed in as somebody is refused by that session's key too, not only by its cookie.
 - Deleting an account in the mobile app was always refused, however often its person proved who they are: the check read
   the browser's session. The same goes for every act in the app that asks for a proof.

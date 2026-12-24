@@ -12,10 +12,13 @@ if [ "$platform" = android ]; then
   (cd android && ./gradlew assembleRelease --no-daemon >&2)
   echo "$PWD/android/app/build/outputs/apk/release/app-release.apk"
 else
-  (cd ios && pod install >&2)
-  # A download that fails has CocoaPods quietly build React Native from source, and that app can't start.
-  [ -d ios/Pods/React-Core-prebuilt ] || (cd ios && pod install >&2)
-  [ -d ios/Pods/React-Core-prebuilt ] || { echo "React Native's prebuilt core didn't download; try again." >&2; exit 1; }
+  # Its downloads get refused now and then. One of React Native's own failing isn't even an error: it is built from
+  # source instead, and that app can't start.
+  for pause in 30 90 0; do
+    (cd ios && pod install >&2) && [ -d ios/Pods/React-Core-prebuilt ] && break
+    [ "$pause" -gt 0 ] || { echo "pod install failed three times; try again later." >&2; exit 1; }
+    sleep "$pause"
+  done
   scheme=$(basename ios/*.xcworkspace .xcworkspace)
   (cd ios && xcodebuild -workspace "$scheme.xcworkspace" -scheme "$scheme" -configuration Release \
     -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build >&2)
