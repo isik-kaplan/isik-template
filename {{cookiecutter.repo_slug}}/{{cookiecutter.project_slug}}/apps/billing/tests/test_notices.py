@@ -5,6 +5,7 @@ import json
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from django.apps import apps
 from django.core import mail
 from isik.django.apps.features import declarations
 from isik.django.apps.features.bases import GrantStatus
@@ -16,6 +17,7 @@ from apps.billing import handling, notices
 from apps.billing.models import InboundEvent, Subscription
 from apps.common.links import api_path
 from apps.features.models import Feature, FeatureGrant
+from apps.notifications import kinds
 from apps.notifications.models import InboxItem, Notice
 from conftest import deliver_waiting_notices
 
@@ -92,6 +94,23 @@ def _said():
     deliver_waiting_notices()
     (item,) = InboxItem.objects.filter(kind__name="subscription_changed")
     return rendered(text_of(item.kind.name).message, item.payload["data"], item.variant)
+
+
+def test_the_app_takes_the_stores_events_once_it_starts(monkeypatch):
+    imported = []
+    monkeypatch.setattr("apps.billing.apps.import_module", imported.append)
+
+    apps.get_app_config("billing").ready()
+
+    assert imported == ["apps.billing.handling"]
+
+
+def test_a_kinds_words_are_its_own_templates_on_one_line(monkeypatch):
+    asked = []
+    monkeypatch.setattr(kinds, "text_template", lambda *given: asked.append(given) or " Two\n\n  lines. ")
+
+    assert kinds.in_a_template("some_kind")({"a": 1}, "ended") == "Two lines."
+    assert asked == [("notifications/some_kind/message.txt", {"data": {"a": 1}, "variant": "ended"})]
 
 
 @pytest.mark.django_db

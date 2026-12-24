@@ -26,6 +26,11 @@ def test_staff_may_pause_run_and_reschedule_the_projects_housekeeping(every_swit
         )
 
 
+def test_no_deploy_undoes_what_staff_changed_of_the_projects_own(every_switch_on):
+    for name, task in declared_tasks().items():
+        assert name.startswith("isik.") or task.on_restart == Source.DATABASE, name
+
+
 def test_isiks_own_tasks_keep_the_pace_isik_gives_them():
     """Delivery, recovery and deletion run on time only at isik's pace: staff may pause them, never slow them."""
     for name, task in declared_tasks().items():

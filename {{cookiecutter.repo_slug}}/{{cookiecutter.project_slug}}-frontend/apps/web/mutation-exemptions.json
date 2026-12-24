@@ -473,10 +473,10 @@
       ]
     }
   ],
-  "src/app/admin/features/page.tsx": [
+  "src/app/admin/features/everyone/page.tsx": [
     {
       "mutator": "ArrayDeclaration",
-      "fingerprint": "2c53237c3778",
+      "fingerprint": "8abfebfaf906",
       "reason": [
         "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
         "unprefixed lookup - none of them are."
@@ -484,7 +484,25 @@
     },
     {
       "mutator": "StringLiteral",
-      "fingerprint": "2c53237c3778",
+      "fingerprint": "8abfebfaf906",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    }
+  ],
+  "src/app/admin/features/page.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "8abfebfaf906",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "8abfebfaf906",
       "reason": [
         "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
         "unprefixed lookup - none of them are."
@@ -2464,6 +2482,24 @@
     }
   ],
 {%- if cookiecutter.billing != "excluded" %}
+  "src/app/admin/store-events/[id]/page.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "2c53237c3778",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "2c53237c3778",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    }
+  ],
   "src/app/admin/store-events/page.tsx": [
     {
       "mutator": "ArrayDeclaration",
@@ -3069,14 +3105,6 @@
       ]
     },
     {
-      "mutator": "ArrayDeclaration",
-      "fingerprint": "d61a124f16af",
-      "reason": [
-        "equivalent mutant. t's reference never changes across renders in this single-language app and the shortest",
-        "password is read once per page load, so this memo never recomputes either way."
-      ]
-    },
-    {
       "mutator": "StringLiteral",
       "fingerprint": "75d9d064893b",
       "reason": [
@@ -3359,14 +3387,6 @@
       "reason": [
         "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
         "unprefixed lookup - none of them are."
-      ]
-    },
-    {
-      "mutator": "ArrayDeclaration",
-      "fingerprint": "d61a124f16af",
-      "reason": [
-        "equivalent mutant. t's reference never changes across renders in this single-language app and the shortest",
-        "password is read once per page load, so this memo never recomputes either way."
       ]
     }
   ],

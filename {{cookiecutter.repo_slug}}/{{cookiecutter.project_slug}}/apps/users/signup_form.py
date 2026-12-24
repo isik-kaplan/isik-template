@@ -47,7 +47,7 @@ class SignupNames(forms.Form):
 
     def _judge_age(self, cleaned_data):
         # Taken out whatever comes of it, so nothing after this ever holds one.
-        birth_date, time_zone = cleaned_data.pop("birth_date", ""), cleaned_data.pop("time_zone", "")
+        birth_date, time_zone = cleaned_data.pop("birth_date", None), cleaned_data.pop("time_zone", None)
         limit = minimum_age()
         if not limit:
             return

@@ -58,6 +58,9 @@ describe('StoreEventPage', () => {
     render(await page())
 
     expect(storeEvent).toHaveBeenCalledWith('s1')
+    // A long line breaks and a long payload scrolls, instead of widening the page.
+    for (const block of document.querySelectorAll('pre'))
+      expect(block.className.split(' ')).toEqual(expect.arrayContaining(['overflow-auto', 'whitespace-pre-wrap']))
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('RENEWAL')
     expect(screen.getByRole('link', { name: 'Back to store events' }).getAttribute('href')).toBe('/store-events')
     expect(screen.getByText('Failed')).toBeTruthy()

@@ -59,11 +59,11 @@ describe('FeatureChangesForm', () => {
 
     expect((screen.getByLabelText('seats') as HTMLInputElement).value).toBe('10')
     expect((screen.getByLabelText('formats') as HTMLInputElement).value).toBe('pdf, csv')
-    expect(box('Changes the priority').checked).toBe(false)
-    expect(screen.getByText('Left as it is: false for whoever holds nothing else.')).toBeTruthy()
+    expect(box('priority: Use a different value').checked).toBe(false)
+    expect(screen.getByText('Same as everyone: false')).toBeTruthy()
     expect(save().disabled).toBe(true)
     // Only the column left unset says what it would be, and a number is typed on a number pad.
-    expect(screen.getAllByText(/^Left as it is/)).toHaveLength(1)
+    expect(screen.getAllByText(/^Same as everyone/)).toHaveLength(1)
     expect(screen.getByLabelText('seats').getAttribute('inputmode')).toBe('decimal')
     expect(screen.getByLabelText('formats').getAttribute('inputmode')).toBeNull()
     expect(screen.queryByText('No effects are declared, so holding it changes no values.')).toBeNull()
@@ -120,10 +120,10 @@ describe('FeatureChangesForm', () => {
 
     await userEvent.click(box('Offered'))
     await userEvent.clear(screen.getByLabelText('seats'))
-    await userEvent.click(box('Changes the seats'))
-    await userEvent.click(box('Changes the priority'))
+    await userEvent.click(box('seats: Use a different value'))
+    await userEvent.click(box('priority: Use a different value'))
     await userEvent.click(box('priority: on'))
-    await userEvent.click(box('Changes the formats'))
+    await userEvent.click(box('formats: Use a different value'))
     await userEvent.clear(screen.getByLabelText('formats'))
     await userEvent.type(screen.getByLabelText('formats'), 'pdf, , csv')
     await userEvent.click(save())
@@ -133,9 +133,7 @@ describe('FeatureChangesForm', () => {
       offered: true,
       effects: { 'billing.seats': { seats: null, priority: true, formats: ['pdf', 'csv'] } },
     })
-    await vi.waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith('Saved. Everybody holding it has the new values now.')
-    )
+    await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith('Saved. The new values apply now.'))
     expect(refresh).toHaveBeenCalled()
   })
 
@@ -143,7 +141,7 @@ describe('FeatureChangesForm', () => {
     const sent = answering(400)
     render(<FeatureChangesForm changes={changes()} mayChange />)
 
-    await userEvent.click(box('Changes the seats'))
+    await userEvent.click(box('seats: Use a different value'))
     await userEvent.type(screen.getByLabelText('seats'), '0')
     await userEvent.click(save())
 
@@ -152,14 +150,14 @@ describe('FeatureChangesForm', () => {
     await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('Could not save these values.'))
   })
 
-  it('shows the baseline against the code, with nothing to offer, and an add-on as what it adds', () => {
+  it('shows what everyone gets against its default, with nothing to offer, and an add-on as what it adds', () => {
     const { unmount } = render(<FeatureChangesForm changes={changes({ feature: null, offered: null })} mayChange />)
     expect(screen.queryByRole('checkbox', { name: 'Offered' })).toBeNull()
-    expect(screen.getByText("The code's 3.")).toBeTruthy()
+    expect(screen.getByText('Default: 3')).toBeTruthy()
     unmount()
 
     render(<FeatureChangesForm changes={changes({ adds: true })} mayChange />)
-    expect(box('Adds to the seats')).toBeTruthy()
+    expect(box("seats: Add to everyone's value")).toBeTruthy()
   })
 
   it('says when no effect is declared, and is only read without the permission', () => {

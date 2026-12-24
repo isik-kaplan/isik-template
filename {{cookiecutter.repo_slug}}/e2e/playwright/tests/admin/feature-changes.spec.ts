@@ -11,8 +11,8 @@ test('staff set what a feature gives and offer it, and anybody then reads what i
   const page = await signInToAdmin(browser)
   await page.goto(`${ADMIN}/features/webhooks`)
   const panel = page.getByRole('region', { name: 'What this feature changes' })
-  const saved = page.getByText('Saved. Everybody holding it has the new values now.')
-  const sets = panel.getByRole('checkbox', { name: 'Changes the webhook endpoints' })
+  const saved = page.getByText('Saved. The new values apply now.')
+  const sets = panel.getByRole('checkbox', { name: 'webhook endpoints: Use a different value' })
   await expect(sets).not.toBeChecked()
   // Signed out, a feature nobody offers isn't there.
   expect((await request.get(SUMMARY)).status()).toBe(404)
@@ -34,4 +34,19 @@ test('staff set what a feature gives and offer it, and anybody then reads what i
   await act(page, SUPERUSER_PASSWORD, () => panel.getByRole('button', { name: 'Save' }).click(), saved)
   await expect(sets).not.toBeChecked()
   expect((await request.get(SUMMARY)).status()).toBe(404)
+})
+
+test('the list opens what everyone gets without a feature, and each feature', async ({ browser }) => {
+  const page = await signInToAdmin(browser)
+  await page.goto(`${ADMIN}/features`)
+  await page.getByRole('link', { name: 'Everyone' }).click()
+
+  await expect(page).toHaveURL(`${ADMIN}/features/everyone`)
+  const panel = page.getByRole('region', { name: 'What everyone gets' })
+  await expect(panel.getByRole('checkbox', { name: 'webhook endpoints: Use a different value' })).toBeVisible()
+
+  await page.getByRole('link', { name: 'Back to features' }).click()
+  const features = page.getByRole('region', { name: 'All features' })
+  await features.getByRole('link', { name: 'Webhooks' }).click()
+  await expect(page).toHaveURL(`${ADMIN}/features/webhooks`)
 })

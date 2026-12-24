@@ -82,7 +82,7 @@ def test_today_is_the_earliest_day(client, headless, staff, bob, settings):
     refused = _ask(client, headless, today - timedelta(days=1))
 
     assert refused.status_code == 400
-    assert "Pick today or a later day." in str(refused.json())
+    assert refused.json()["day"] == [{"message": "Pick today or a later day.", "code": "past"}]
     assert _ask(client, headless, today).status_code == 200
 
 

@@ -39,6 +39,20 @@ def a_record(**payload):
 
 
 class TestTheVocabulary:
+    def test_an_event_is_neither_audited_nor_counted_unless_it_says_so(self, monkeypatch):
+        for name in ("test.plain", "test.whole"):
+            # Undeclared again after the test.
+            monkeypatch.setitem(DECLARED, name, None)
+            del DECLARED[name]
+
+        assert declare("test.plain", logging.INFO) == Event(
+            "test.plain", logging.INFO, (), audited=False, counted=False
+        )
+        assert declare("test.whole", logging.ERROR, ["what"], audited=True, counted=True) == Event(
+            "test.whole", logging.ERROR, ("what",), audited=True, counted=True
+        )
+        assert {name for name in DECLARED if name.startswith("test.")} == {"test.plain", "test.whole"}
+
     def test_an_event_declared_twice_is_refused(self):
         """The name is what a line is searched by, so it must mean one thing."""
         with pytest.raises(ValueError, match="declared twice"):

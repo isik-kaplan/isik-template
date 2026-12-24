@@ -109,7 +109,7 @@ class ReportLimits(AbstractFeatureEffect):
 ```
 
 `ReportLimits.for_holder(user)["kept"]` answers for a person. Staff set the values on the feature's page in the admin,
-with no release, and a change reaches everybody who holds the feature at once. They can also mark a feature **offered**,
+and the baseline's on the **Everyone** page, with no release, and a change reaches everybody it is for at once. They can also mark a feature **offered**,
 which lets anybody read what it gives at `/v0/feature-summaries/<name>/`, for a pricing page.
 
 ## For clients

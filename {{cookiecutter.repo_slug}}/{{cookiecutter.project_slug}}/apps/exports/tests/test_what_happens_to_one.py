@@ -3,6 +3,7 @@
 from datetime import timedelta
 
 import pytest
+from django.apps import apps
 from django.conf import settings as django_settings
 from django.core import mail
 from django.core.files.base import ContentFile
@@ -82,7 +83,8 @@ def test_when_theirs_failed_they_are_told_to_ask_again(alice, unwritable):
     export.refresh_from_db()
     assert (export.status, export.error) == ("failed", "OSError: no room")
     deliver_waiting_notices()
-    assert Notice.objects.get(kind__name="data_export").snapshot == {"user": str(alice.pk), "page": PAGE}
+    notice = Notice.objects.get(kind__name="data_export")
+    assert (notice.variant, notice.snapshot) == ("failed", {"user": str(alice.pk), "page": PAGE})
     (sent,) = mail.outbox
     assert sent.subject == "A copy of your data couldn't be made"
     said = " ".join(sent.body.split())
@@ -177,3 +179,12 @@ def test_they_go_with_the_account_files_included(settings, alice, bob, mode):
 
 def test_it_says_who_it_is_of_and_how_it_stands(alice):
     assert str(DataExport(user=alice, status="ready")) == f"{alice.pk} ready"
+
+
+def test_the_app_listens_for_what_becomes_of_one_once_it_starts(monkeypatch):
+    imported = []
+    monkeypatch.setattr("apps.exports.apps.import_module", imported.append)
+
+    apps.get_app_config("exports").ready()
+
+    assert imported == ["apps.exports.notices"]

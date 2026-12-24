@@ -329,6 +329,20 @@ describe('CompleteSignupForm, with an age set', () => {
     expect(sent).not.toHaveBeenCalled()
   })
 
+  it('says nothing of a birth date when only something else is wrong', async () => {
+    answering([{ code: 'username_taken', param: 'username', message: 'Taken.' }])
+    const user = userEvent.setup()
+    render(<CompleteSignupForm email="jane@example.com" minimumAge={13} />)
+
+    await fill(user)
+    await born(user)
+    await user.click(screen.getByRole('button', { name: 'Finish signing up' }))
+
+    expect(await screen.findByText('Taken.')).toBeTruthy()
+    expect(screen.getByRole('group', { name: 'Date of birth' })).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
   it('sends it with the time zone, and leaves for the page that says so when too young', async () => {
     answering([{ code: 'too_young', param: 'birth_date', message: 'No.' }])
     const user = userEvent.setup()
@@ -353,6 +367,10 @@ describe('CompleteSignupForm, with an age set', () => {
 
     expect((await screen.findByRole('alert')).textContent).toBe('Enter your date of birth, please.')
     expect(Object.keys(sent.mock.calls[0][0])).not.toContain('birth_date')
+    // From now on the form itself wants one.
+    await user.click(screen.getByRole('button', { name: 'Finish signing up' }))
+    expect((await screen.findByText('Enter your date of birth.')).getAttribute('role')).toBe('alert')
+    expect(sent).toHaveBeenCalledTimes(1)
     await born(user)
     await user.click(screen.getByRole('button', { name: 'Finish signing up' }))
     await vi.waitFor(() => expect(sent.mock.calls[1]?.[0]).toMatchObject({ birth_date: '2020-07-03' }))

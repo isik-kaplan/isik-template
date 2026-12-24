@@ -2,6 +2,9 @@
 
 import json
 from datetime import timedelta
+{%- if cookiecutter.__attachments != "excluded" %}
+from types import SimpleNamespace
+{%- endif %}
 
 import pytest
 from allauth.mfa.models import Authenticator
@@ -12,7 +15,7 @@ from allauth.usersessions.models import UserSession
 from django.contrib.auth.models import Permission as PermissionRow
 {%- if cookiecutter.profile_photo != "excluded" or cookiecutter.__attachments != "excluded" %}
 from django.core.files.base import ContentFile
-from django.core.files.storage import default_storage
+from django.core.files.storage import {% if cookiecutter.__attachments != "excluded" %}InMemoryStorage, {% endif %}default_storage
 {%- endif %}
 from django.core.serializers.json import DjangoJSONEncoder
 from django.utils import timezone
@@ -39,6 +42,9 @@ from apps.billing.models import Subscription
 {% if cookiecutter.legal_documents != "excluded" -%}
 from apps.documents.models import Acceptance
 from apps.documents.tests.conftest import published
+{% endif -%}
+{% if cookiecutter.__attachments != "excluded" -%}
+from apps.exports.exported import attachment_file
 {% endif -%}
 from apps.exports.tests.conftest import read
 {%- if cookiecutter.impersonation != "excluded" %}
@@ -396,6 +402,15 @@ def test_their_photo_with_its_file(alice):
     assert b"a picture" in everything
 {%- endif %}
 {%- if cookiecutter.__attachments != "excluded" %}
+
+
+def test_an_uploads_file_is_read_from_where_that_one_is_kept():
+    kept = InMemoryStorage()
+    upload = SimpleNamespace(file_storage=kept, path="attachments/a.png")
+
+    (file,) = attachment_file(upload)
+
+    assert (file.instance, file.storage, file.name) == (upload, kept, "attachments/a.png")
 
 
 @pytest.mark.django_db

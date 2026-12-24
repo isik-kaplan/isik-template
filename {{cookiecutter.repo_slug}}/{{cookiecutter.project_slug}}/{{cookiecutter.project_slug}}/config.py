@@ -32,6 +32,10 @@ CONFIG = config(
             "HOST": string(),
             "PORT": string(),
         },
+        "WORKER": {
+            # Tasks at once, each in a process of its own; 0 is one per CPU core.
+            "CONCURRENCY": integer(missing_default=2),
+        },
         "CACHE": {
             # redis or database: where rate limits count.
             "BACKEND": string(missing_default={{ cookiecutter.cache|tojson }}),

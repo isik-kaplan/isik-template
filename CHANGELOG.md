@@ -51,6 +51,11 @@ lands.
 
 ### Changed
 
+- The Celery worker runs two tasks at once instead of one per CPU core, set by `WORKER__CONCURRENCY`. On a server with 8
+  cores that saves about 680 MB.
+- The admin's Features page is only the list. What people get without any feature is its **Everyone** row, with a page
+  of its own, and a feature's grants are on that feature's page alone.
+- What a feature changes is worded plainly: "Default: 1" and "Use a different value".
 - Two-factor, password reset and account deletion keep what they do in a hook (`lib/use*.ts`, web and mobile) and how
   they look in the component, so a project can restyle one completely and still take its fixes.
 - The password minimum is `MinimumLengthValidator`'s alone: the forms read it from allauth's `/config`, as
@@ -87,6 +92,7 @@ lands.
 
 ### Upgrading
 
+- If your tasks need more than two processes, set `WORKER__CONCURRENCY`. `docs/background-jobs.md` says when.
 - The backend needs sentry-sdk 3.1 or later. Start it with `start_sentry(...)` from `apps/common/logging/scrub.py` in
   place of `sentry_sdk.init(...)`; it takes the same options.
 - Every account counts as last used on the day the upgrade's migration runs, so nobody is warned at once.

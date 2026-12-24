@@ -279,6 +279,7 @@ export const SHARDS = {
     'src/lib/navGroups.ts',
     'src/components/app-admin/ScheduledTaskAbout.tsx',
     'src/app/admin/features/[name]/page.tsx',
+    'src/app/admin/features/everyone/page.tsx',
     'src/app/admin/features/page.tsx',
     'src/app/admin/notifications/page.tsx',
     'src/app/admin/notifications/[id]/page.tsx',

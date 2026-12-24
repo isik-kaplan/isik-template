@@ -6,11 +6,11 @@ from allauth.mfa.models import Authenticator
 from django.test import Client
 {%- endif %}
 from rest_framework.exceptions import PermissionDenied
-{%- if cookiecutter.personal_access_tokens != "excluded" %}
 
+{% if cookiecutter.personal_access_tokens != "excluded" -%}
 from apps.common.links import api_path
 from apps.users.personal_access_tokens import make_token
-{%- endif %}
+{% endif -%}
 from apps.users.token_pause import refuse_a_paused_token
 
 

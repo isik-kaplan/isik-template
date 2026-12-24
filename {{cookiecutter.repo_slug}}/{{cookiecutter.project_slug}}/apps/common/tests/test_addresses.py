@@ -4,6 +4,7 @@ import json
 import logging
 import sys
 from itertools import product
+from types import SimpleNamespace
 
 import pytest
 from django.urls import get_resolver, resolve
@@ -20,6 +21,7 @@ from apps.common.logging.addresses import (
     shape,
     shown_address,
     shown_path,
+    walk,
 )
 from apps.common.logging.events import PAYLOAD
 from apps.common.logging.formatters import ConsoleFormatter, JSONFormatter
@@ -158,6 +160,22 @@ class TestAPath:
 )
 def test_a_route_reads_the_same_however_it_was_written(route, shown):
     assert shape(route) == shown
+
+
+def test_a_route_is_walked_to_through_those_it_is_in():
+    """Called here, since a server walks its routes once, when it starts."""
+
+    def under(pattern, *routes):
+        return SimpleNamespace(pattern=pattern, url_patterns=[*routes])
+
+    login, users, one = (SimpleNamespace(pattern=pattern) for pattern in ("login/", "users/", "<pk>/"))
+
+    assert list(walk(under("", login, under("v0/", users, under("users/", one)), login))) == [
+        "login/",
+        "v0/users/",
+        "v0/users/<pk>/",
+        "login/",
+    ]
 
 
 class TestAWholeAddress:

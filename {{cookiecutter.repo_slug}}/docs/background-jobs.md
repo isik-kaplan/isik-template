@@ -12,6 +12,22 @@ history rows name whoever caused it.
 Nothing reloads code on its own, the worker included: after changing the backend, run
 `docker compose restart backend worker scheduler`, or a task or webhook handled before that runs the old code.
 
+## How many run at once
+
+The worker runs two tasks at once, each in a process of its own, set by `{{ cookiecutter.config_prefix }}__WORKER__CONCURRENCY`.
+Left to itself Celery starts one per CPU core, and each holds about 115 MB while idle: 1 GB on a server with 8 cores.
+
+Raise it when tasks wait for their turn:
+
+- Mails, notices or webhooks go out late while the server's CPU is idle.
+- `docker compose exec broker rabbitmqctl list_queues name messages_ready` keeps showing tasks waiting.
+- Slow tasks fill every process, so quick ones wait behind them.{% if cookiecutter.data_export != "excluded" %} Preparing somebody's data may take minutes, and
+  two at once hold up everything else.{% endif %}
+
+Allow 125 MB for each process you add, and more if your own tasks load a lot. Tasks that mostly wait, for a mail
+server or somebody's webhook, can go above the number of cores. Tasks that compute gain nothing beyond it. Restart
+the worker after changing it: `docker compose up -d worker`.
+
 ## Adding a task
 
 ```python

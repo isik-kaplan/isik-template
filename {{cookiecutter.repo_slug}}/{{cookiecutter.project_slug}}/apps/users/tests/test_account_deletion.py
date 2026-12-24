@@ -18,6 +18,7 @@ from apps.notifications.models import Notice
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
 from apps.tokens.models import PersonalAccessToken
 {%- endif %}
+from apps.users.account_deletion import delete_for_inactivity, delete_too_young
 from apps.users.deletion import DELETION_BACKENDS, deletion_backend
 from apps.users.models.site_settings import SiteSettings
 from apps.users.models.user import User
@@ -248,3 +249,16 @@ def test_a_deletion_backend_is_named_or_startup_fails():
     assert deletion_backend("anonymize") == "apps.users.deletion_backends.AnonymizeAndTell"
     with pytest.raises(ImproperlyConfigured, match="^ACCOUNTS__DELETION is 'shred'; it is one of erase, anonymize$"):
         deletion_backend("shred")
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("delete", [delete_for_inactivity, delete_too_young])
+def test_no_token_outlives_the_account_whoever_deletes_it(alice, monkeypatch, delete):
+    """An anonymized account keeps its row, and with it whatever still points there."""
+    ended = []
+    monkeypatch.setattr("apps.users.account_deletion.revoke_every_token", ended.append)
+    alice.last_used_on = timezone.localdate()
+
+    delete(alice)
+
+    assert ended == [alice]

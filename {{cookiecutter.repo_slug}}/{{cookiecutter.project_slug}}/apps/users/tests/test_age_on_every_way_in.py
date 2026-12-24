@@ -73,6 +73,24 @@ def test_a_signup_old_enough_keeps_the_day_and_the_age_and_no_birth_date(headles
 
 @pytest.mark.django_db
 @pytest.mark.parametrize(
+    ("given", "judged"),
+    [
+        ({"birth_date": "2000-01-02", "time_zone": "Asia/Tokyo"}, ("2000-01-02", 13, "Asia/Tokyo")),
+        # No form field takes a null character, so neither reaches the judging.
+        ({"birth_date": "2000\0", "time_zone": "Asia\0"}, (None, 13, None)),
+    ],
+)
+def test_the_date_is_judged_by_the_day_it_is_where_they_are(headless, monkeypatch, given, judged):
+    seen = []
+    monkeypatch.setattr("apps.users.signup_form.refusal", lambda *asked: seen.append(asked))
+
+    headless.call("POST", "account:signup", _signup(**given))
+
+    assert seen == [judged]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
     ("given", "message", "code"),
     [
         ({}, "Enter your date of birth.", "required"),

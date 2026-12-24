@@ -19,10 +19,12 @@ from django.test import override_settings
 from hypothesis import {% if cookiecutter.phone != "excluded" %}example, {% endif %}given
 from hypothesis import strategies as st
 
+{% if features_switch or cookiecutter.legal_documents != "excluded" -%}
 from apps.common.links import api_path
-{%- if cookiecutter.phone != "excluded" %}
+{% endif -%}
+{% if cookiecutter.phone != "excluded" -%}
 from apps.users.management.commands import setup
-{%- endif %}
+{% endif -%}
 from apps.users.models.user import User
 {%- if cookiecutter.phone != "excluded" %}
 from apps.users.phone_check import nobody_is_locked_out_by_requiring_a_number

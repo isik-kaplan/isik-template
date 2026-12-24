@@ -55,8 +55,8 @@ function draftOf(changes: Changes): Draft {
   )
 }
 
-/** What a feature changes in each effect, and whether it is offered - or, for no feature, what holding nothing
- * gives. A column it leaves unset inherits the baseline. Without `mayChange` it is shown, not offered. */
+/** What a feature changes in each effect, and whether it is offered - or, for no feature, what everyone
+ * gets. A column it leaves unset inherits the baseline. Without `mayChange` it is shown, not offered. */
 export function FeatureChangesForm({ changes, mayChange }: { changes: Changes; mayChange: boolean }) {
   const { t } = useClientTranslation(['auth'])
   const router = useRouter()
@@ -134,17 +134,19 @@ export function FeatureChangesForm({ changes, mayChange }: { changes: Changes; m
             {effect.columns.map((column) => {
               const value = draft[effect.key][column.name]
               const inherited = shownOf(column, column.baseline)
+              const differs = t(changes.adds ? 'auth:featureChangesAdds' : 'auth:featureChangesSets')
               return (
                 <div key={column.name} className="flex flex-col gap-2 text-sm">
                   <span className="font-medium capitalize">{column.label}</span>
                   <label className="flex items-center gap-2">
                     <input
                       type="checkbox"
+                      aria-label={`${column.label}: ${differs}`}
                       checked={value !== undefined}
                       disabled={!mayChange}
                       onChange={(event) => put(effect.key, column.name, event.target.checked ? inherited : undefined)}
                     />
-                    {t(changes.adds ? 'auth:featureChangesAdds' : 'auth:featureChangesSets', { name: column.label })}
+                    {differs}
                   </label>
                   {value === undefined && (
                     <span className="text-muted-foreground">

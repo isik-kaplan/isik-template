@@ -84,7 +84,9 @@ function expected(d: Drawn) {
 function edit(name: Name, d: Drawn) {
   const { from, edit: to } = d[name]
   const label = COLUMNS.find((each) => each.name === name)!.label
-  const setBox = screen.getByRole('checkbox', { name: `${d.adds ? 'Adds to' : 'Changes'} the ${label}` })
+  const setBox = screen.getByRole('checkbox', {
+    name: `${label}: ${d.adds ? "Add to everyone's value" : 'Use a different value'}`,
+  })
   if (to === 'keep') return
   if (to === 'clear') {
     if (from !== undefined) fireEvent.click(setBox)

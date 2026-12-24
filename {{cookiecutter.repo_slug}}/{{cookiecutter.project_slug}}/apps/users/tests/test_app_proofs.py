@@ -12,7 +12,7 @@ from apps.common.links import api_path, auth_path
 from apps.users.impersonation import IMPERSONATOR_SESSION_KEY
 {%- endif %}
 from apps.users.models.user import User
-from apps.users.reauthentication.proof import SPENT_AT_SESSION_KEY, spend_the_proof
+from apps.users.reauthentication.proof import {% if cookiecutter.data_export != "excluded" %}SPENT_AT_SESSION_KEY, {% endif %}spend_the_proof
 from apps.users.sign_in_session import session_of
 from apps.users.tests.conftest import PASSWORD
 

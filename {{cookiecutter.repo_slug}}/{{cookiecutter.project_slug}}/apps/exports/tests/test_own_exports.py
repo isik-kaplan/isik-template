@@ -167,6 +167,23 @@ def test_too_soon_after_the_last_it_says_when(client, signed_in):
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize("status", [ExportStatus.QUEUED, ExportStatus.READY])
+def test_somebody_elses_holds_nobody_back(client, signed_in, bob, status):
+    an_export(bob, status)
+
+    assert client.get(OWN).json()["next_at"] is None
+    asking.refuse_if_not_now(signed_in, by_staff=False)
+
+
+@pytest.mark.django_db
+def test_only_the_last_failure_is_shown(client, signed_in):
+    an_export(signed_in, ExportStatus.FAILED, asked=2 * DAY)
+    last = an_export(signed_in, ExportStatus.FAILED, asked=DAY)
+
+    assert client.get(OWN).json()["exports"] == [told_of(last)]
+
+
+@pytest.mark.django_db
 def test_once_the_days_are_over_another_may_be_asked_for(client, signed_in, headless):
     an_export(signed_in, asked=DAY)
     headless.prove()

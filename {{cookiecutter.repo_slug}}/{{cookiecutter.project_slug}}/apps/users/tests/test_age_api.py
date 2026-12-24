@@ -269,21 +269,25 @@ def test_every_other_deletion_still_says_so(alice):
 
 @pytest.mark.django_db
 @pytest.mark.parametrize(
-    ("given", "error"),
+    ("given", "error", "code"),
     [
-        ({}, "Enter your date of birth."),
-        ({"birth_date": ""}, "Enter your date of birth."),
-        ({"birth_date": None}, "Enter your date of birth."),
-        ({"birth_date": "2014-02-30"}, "That isn't a date of birth. Check the day, the month and the year."),
+        ({}, "Enter your date of birth.", "required"),
+        ({"birth_date": ""}, "Enter your date of birth.", "blank"),
+        ({"birth_date": None}, "Enter your date of birth.", "null"),
+        (
+            {"birth_date": "2014-02-30"},
+            "That isn't a date of birth. Check the day, the month and the year.",
+            "not_a_birth_date",
+        ),
     ],
 )
-def test_no_answer_and_no_birth_date_are_asked_for_again(client, signed_in, thirteen, given, error):
+def test_no_answer_and_no_birth_date_are_asked_for_again(client, signed_in, thirteen, given, error, code):
     _asked(signed_in)
 
     response = client.post(ANSWER, given, content_type="application/json")
 
     assert response.status_code == 400
-    assert error in str(response.json())
+    assert response.json()["birth_date"] == [{"message": error, "code": code}]
     assert User.objects.get(pk=signed_in.pk).age_checked_on is None
 
 

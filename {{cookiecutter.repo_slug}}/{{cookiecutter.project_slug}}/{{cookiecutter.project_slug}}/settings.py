@@ -820,6 +820,7 @@ SPECTACULAR_SETTINGS = {
 # RabbitMQ's guest user is loopback-only, so real credentials are needed even locally.
 CELERY_BROKER_URL = f"amqp://{config.BROKER.USER}:{config.BROKER.PASSWORD}@{config.BROKER.HOST}:{config.BROKER.PORT}//"
 CELERY_RESULT_BACKEND = "django-db"
+CELERY_WORKER_CONCURRENCY = config.WORKER.CONCURRENCY
 # isik's: the declarations in apps/scheduling are beat's schedule, and staff pause or run them from the admin.
 CELERY_BEAT_SCHEDULER = "isik.django.apps.scheduling.scheduler:Scheduler"
 # How soon what staff change reaches beat, which reads their rows again this often.

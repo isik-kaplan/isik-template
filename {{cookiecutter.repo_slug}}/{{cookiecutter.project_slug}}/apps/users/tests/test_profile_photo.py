@@ -12,7 +12,9 @@ from django.core.files.base import ContentFile
 from django.core.files.storage import Storage, default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
+{% if cookiecutter.personal_access_tokens != "excluded" -%}
 from django.test import Client
+{% endif -%}
 from django.test.client import BOUNDARY, MULTIPART_CONTENT, encode_multipart
 from isik.django.apps.accounts.deletion import delete_account
 from PIL import Image

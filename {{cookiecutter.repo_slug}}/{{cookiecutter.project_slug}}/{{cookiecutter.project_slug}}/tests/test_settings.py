@@ -89,6 +89,18 @@ def test_the_name_defaults_to_the_one_the_project_was_made_with():
     assert config.NAME == {{ cookiecutter.project_name|tojson }}
 
 
+@pytest.mark.parametrize(("given", "processes"), [(None, 2), ("5", 5)])
+def test_the_worker_runs_two_tasks_at_once_unless_told_otherwise(given, processes):
+    """A fresh interpreter, since the worker reads its settings once, at start."""
+    name = "{{ cookiecutter.config_prefix }}__WORKER__CONCURRENCY"
+    env = {key: value for key, value in os.environ.items() if key != name} | ({name: given} if given else {})
+    script = "from {{ cookiecutter.project_slug }}.celery import app; print(app.conf.worker_concurrency)"
+
+    result = subprocess.run([sys.executable, "-c", script], env=env, capture_output=True, text=True, check=True)
+
+    assert result.stdout.splitlines()[-1] == str(processes)
+
+
 def _variables(settings, *path):
     for name, value in settings.items():
         if isinstance(value, dict):

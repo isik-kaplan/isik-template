@@ -510,3 +510,20 @@ purchase, which the next line asks for."""
 reason = """Looks for an earlier reminder among every kind instead of this one. Only this kind's snapshot has
 the subscription and its end together, which the filter asks for."""
 {%- endif %}
+{%- if cookiecutter.data_export != "excluded" %}
+{%- if cookiecutter.impersonation != "excluded" %}
+
+["apps.exports.exported.x_own_sessions__mutmut__70e604c44b1b"]
+reason = """Leaves out every support session instead of those of this person alone. The sessions they are taken from are
+this person's either way."""
+{%- endif %}
+
+["apps.exports.asking.x_next_at__mutmut__d5f2e066b695"]
+reason = """">=" instead of ">". They differ only when asked in the very microsecond the wait ends."""
+
+["apps.exports.api.viewsets.data_export.xǁDataExportViewSetǁdownload__mutmut__10b68532f808"]
+reason = """The header named "cache-control" instead of "Cache-Control". Its name is read in any case."""
+
+["apps.exports.api.viewsets.data_export.xǁDataExportViewSetǁdownload__mutmut__8d06cbbad9f9"]
+reason = """The header named "CACHE-CONTROL" instead of "Cache-Control". Its name is read in any case."""
+{%- endif %}
