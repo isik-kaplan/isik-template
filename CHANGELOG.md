@@ -10,11 +10,6 @@ lands.
 
 ## [Unreleased]
 
-### Fixed
-
-- The web app's property tests no longer fail on a slow machine with `Timeout calling "onTaskUpdate"` while every test
-  passes: the one that opens every page now lets the test runner in between its runs.
-
 ## [0.3.0] - 2026-12-24
 
 ### Added
@@ -38,6 +33,8 @@ lands.
 
 ### Fixed
 
+- The web app's property tests no longer fail on a slow machine with `Timeout calling "onTaskUpdate"` while every test
+  passes: the one that opens every page now lets the test runner in between its runs.
 - The property tests of the web and mobile apps try the rare cases every run. About one run in twenty drew none of some
   and failed on its coverage.
 - `python -m scripts.toolbox.hunt` stops when the tests fail on the unchanged code. It left out the `richtext` folder, so

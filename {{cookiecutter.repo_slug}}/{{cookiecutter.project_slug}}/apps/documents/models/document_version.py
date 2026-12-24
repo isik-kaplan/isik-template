@@ -26,7 +26,9 @@ class DocumentVersion(bases.AbstractDocumentVersion):
     @property
     def page(self):
         """Where anybody reads this very version on the website, whichever is in force."""
-        return f"{settings.FRONTEND_ORIGIN}/docs/{self.document.kind}/{self.document.key}/{quote(self.label, safe='')}"
+        # The v is the web app's: app/docs/legal/[doc]/[version] serves v3, or latest, and nothing else.
+        document = f"{settings.FRONTEND_ORIGIN}/docs/{self.document.kind}/{self.document.key}"
+        return f"{document}/v{quote(self.label, safe='')}"
 
     def publish(self):
         """Everybody is mailed about it from then on, a batch at a time (apps.documents.tasks)."""

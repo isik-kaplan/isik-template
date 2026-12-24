@@ -54,7 +54,7 @@ def test_an_account_that_never_agreed_is_asked_with_everything_the_screen_shows(
             "language": "en",
             "effective_at": effective_at.isoformat().replace("+00:00", "Z"),
             "changes": [{"label": "1", "note": "The fees."}],
-            "page": f"{project.FRONTEND_ORIGIN}/docs/legal/terms-of-service/1",
+            "page": f"{project.FRONTEND_ORIGIN}/docs/legal/terms-of-service/v1",
         }
     ]
 

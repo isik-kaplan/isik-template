@@ -18,15 +18,21 @@ test('a new version that needs agreeing to is asked about on every page, and the
   await expect(page.getByText(`Signed in as ${username}.`)).toBeVisible()
 
   const heading = page.getByRole('heading', { level: 1, name: 'Before you go on' })
+  const text = `Agree ${Date.now()}`
   const note = `Refunds take a day. ${Date.now()}`
   try {
-    await publishDocument(browser, slug, `Agree ${Date.now()}`, note)
+    await publishDocument(browser, slug, text, note)
 
     await page.goto('/profile/emails')
     await expect(heading).toBeFocused()
     const section = page.getByRole('region', { name: title })
     await expect(section.getByText(note)).toBeVisible()
-    await expect(section.getByRole('link')).toHaveAttribute('href', new RegExp(`${pathOf(slug)}/`))
+    const link = section.getByRole('link')
+    await expect(link).toHaveAttribute('href', new RegExp(`${pathOf(slug)}/v`))
+
+    // The link, which the mail about the version has too, opens that version's text.
+    await page.goto((await link.getAttribute('href'))!)
+    await expect(page.getByRole('article')).toContainText(text)
 
     // The documents, and the page people leave from, open without agreeing.
     await page.goto(pathOf(slug))

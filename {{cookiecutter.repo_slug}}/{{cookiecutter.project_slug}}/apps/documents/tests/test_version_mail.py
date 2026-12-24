@@ -26,7 +26,7 @@ from conftest import declare_switched_tasks, deliver_waiting_notices, versioned
 
 pytestmark = pytest.mark.django_db
 
-PAGE = f"{project.FRONTEND_ORIGIN}/docs/legal/terms-of-service/1"
+PAGE = f"{project.FRONTEND_ORIGIN}/docs/legal/terms-of-service/v1"
 
 
 def _person(name, **fields):
@@ -289,14 +289,14 @@ def test_a_draft_is_mailed_to_nobody_and_publishing_from_the_admin_is(client, wr
     _run()
 
     assert [sent.to for sent in mail.outbox] == [[writer.email]]
-    assert f"{project.FRONTEND_ORIGIN}/docs/legal/terms-of-service/2" in mail.outbox[0].body
+    assert f"{project.FRONTEND_ORIGIN}/docs/legal/terms-of-service/v2" in mail.outbox[0].body
 
 
 def test_a_label_is_quoted_in_its_page():
     version = published()
     version.label = "2/a b"
 
-    assert version.page == f"{project.FRONTEND_ORIGIN}/docs/legal/terms-of-service/2%2Fa%20b"
+    assert version.page == f"{project.FRONTEND_ORIGIN}/docs/legal/terms-of-service/v2%2Fa%20b"
 
 
 def test_it_is_not_among_the_notifications_people_choose(client, signed_in):
