@@ -12,6 +12,9 @@ import { useServerSwitches } from '@/lib/serverSwitches'
 {% if cookiecutter.social_login != "excluded" -%}
 import { passwordsSignIn, socialLoginIsOn } from '@/lib/socialProviders'
 {% endif -%}
+{% if cookiecutter.data_export != "excluded" -%}
+import { useDataExportOffered } from '@/lib/useDataExport'
+{% endif -%}
 import { APPEARANCES, spacing, useAppearance } from '@/theme'
 
 import { router } from 'expo-router'
@@ -50,6 +53,9 @@ const LINKS = [
   },
 {%- endif %}
   { testID: 'profile-whats-new-link', labelKey: 'whatsNewTitle', href: '/profile/whats-new' as const },
+{%- if cookiecutter.data_export != "excluded" %}
+  { testID: 'profile-data-export-link', labelKey: 'profileDataExportLinkLabel', href: '/profile/data-export' as const },
+{%- endif %}
   { testID: 'profile-delete-link', labelKey: 'profileDeleteLinkLabel', href: '/profile/delete' as const },
 ] as const
 
@@ -64,18 +70,23 @@ export default function Profile() {
   const { appearance, choose } = useAppearance()
   const totp = useTotpSupported()
   const { selfDeletion{% if cookiecutter.oauth_provider != "excluded" %}, applicationsOn{% endif %} } = useServerSwitches()
+{%- if cookiecutter.data_export != "excluded" %}
+  const dataExportOffered = useDataExportOffered()
+{%- endif %}
 
   return (
     <Screen testID="profile-menu" back>
       <Heading testID="profile-heading">{t('profileMenuHeading')}</Heading>
 {%- if cookiecutter.social_login == "excluded" and cookiecutter.personal_access_tokens == "excluded" and cookiecutter.oauth_provider == "excluded" %}
       {LINKS.filter(
-        (link) => (link.href !== '/profile/two-factor' || totp) && (link.href !== '/profile/delete' || selfDeletion)
+        (link) => (link.href !== '/profile/two-factor' || totp) && (link.href !== '/profile/delete' || selfDeletion){% if cookiecutter.data_export != "excluded" %} &&
+          (link.href !== '/profile/data-export' || dataExportOffered){% endif %}
       ).map((link) => (
 {%- elif cookiecutter.social_login == "excluded" %}
       {LINKS.filter(
         (link) =>
-          (link.href !== '/profile/two-factor' || totp) && (link.href !== '/profile/delete' || selfDeletion){% if cookiecutter.personal_access_tokens != "excluded" %} &&
+          (link.href !== '/profile/two-factor' || totp) && (link.href !== '/profile/delete' || selfDeletion){% if cookiecutter.data_export != "excluded" %} &&
+          (link.href !== '/profile/data-export' || dataExportOffered){% endif %}{% if cookiecutter.personal_access_tokens != "excluded" %} &&
           (link.href !== '/profile/tokens' || personalAccessTokensAreOn()){% endif %}{% if cookiecutter.oauth_provider != "excluded" %} &&
           (link.href !== '/profile/applications' || applicationsOn){% endif %}
       ).map((link) => (
@@ -85,7 +96,8 @@ export default function Profile() {
           (link.href !== '/profile/password' || passwordsSignIn()) &&
           (link.href !== '/profile/connections' || socialLoginIsOn()) &&
           (link.href !== '/profile/two-factor' || totp) &&
-          (link.href !== '/profile/delete' || selfDeletion){% if cookiecutter.personal_access_tokens != "excluded" %} &&
+          (link.href !== '/profile/delete' || selfDeletion){% if cookiecutter.data_export != "excluded" %} &&
+          (link.href !== '/profile/data-export' || dataExportOffered){% endif %}{% if cookiecutter.personal_access_tokens != "excluded" %} &&
           (link.href !== '/profile/tokens' || personalAccessTokensAreOn()){% endif %}{% if cookiecutter.oauth_provider != "excluded" %} &&
           (link.href !== '/profile/applications' || applicationsOn){% endif %}
       ).map((link) => (

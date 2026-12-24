@@ -10,6 +10,10 @@ jest.mock('@/lib/secondFactor', () => ({ useTotpSupported: () => mockTotpSupport
 const ON = { selfDeletion: true{% if cookiecutter.oauth_provider != "excluded" %}, applicationsOn: true{% endif %} }
 const mockSwitches = jest.fn(() => ON)
 jest.mock('@/lib/serverSwitches', () => ({ useServerSwitches: () => mockSwitches() }))
+{%- if cookiecutter.data_export != "excluded" %}
+const mockDataExport = jest.fn(() => true)
+jest.mock('@/lib/useDataExport', () => ({ useDataExportOffered: () => mockDataExport() }))
+{%- endif %}
 
 describe('Profile', () => {
   beforeEach(() => jest.clearAllMocks())
@@ -32,6 +36,9 @@ describe('Profile', () => {
     ['profile-two-factor-link', '/profile/two-factor', 'Two-factor authentication'],
     ['profile-sessions-link', '/profile/sessions', 'Active sessions'],
     ['profile-whats-new-link', '/profile/whats-new', "What's new"],
+{%- if cookiecutter.data_export != "excluded" %}
+    ['profile-data-export-link', '/profile/data-export', 'Download my data'],
+{%- endif %}
     ['profile-delete-link', '/profile/delete', 'Delete account'],
   ])('shows the right label for %s and navigates to %s', async (testID, href, label) => {
     await render(<Profile />)
@@ -64,6 +71,20 @@ describe('Profile without self-deletion', () => {
     expect(screen.getByTestId('profile-sessions-link')).toBeTruthy()
   })
 })
+{%- if cookiecutter.data_export != "excluded" %}
+
+describe('Profile without a copy of their data to show', () => {
+  beforeEach(() => mockDataExport.mockReturnValue(false))
+  afterEach(() => mockDataExport.mockReturnValue(true))
+
+  it('leads to none', async () => {
+    await render(<Profile />)
+
+    expect(screen.queryByTestId('profile-data-export-link')).toBeNull()
+    expect(screen.getByTestId('profile-delete-link')).toBeTruthy()
+  })
+})
+{%- endif %}
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
 
 describe('Profile with personal access tokens', () => {

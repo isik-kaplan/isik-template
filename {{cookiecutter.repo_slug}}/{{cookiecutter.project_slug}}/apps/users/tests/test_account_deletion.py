@@ -244,7 +244,7 @@ def test_only_an_account_whose_time_has_come_is_deleted(erasing, alice):
 
 
 def test_a_deletion_backend_is_named_or_startup_fails():
-    assert deletion_backend("erase") == "isik.django.apps.accounts.backends.Erase"
-    assert deletion_backend("anonymize") == "isik.django.apps.accounts.backends.Anonymize"
+    assert deletion_backend("erase") == "apps.users.deletion_backends.EraseAndTell"
+    assert deletion_backend("anonymize") == "apps.users.deletion_backends.AnonymizeAndTell"
     with pytest.raises(ImproperlyConfigured, match="^ACCOUNTS__DELETION is 'shred'; it is one of erase, anonymize$"):
         deletion_backend("shred")

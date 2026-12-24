@@ -1,0 +1,9 @@
+{% raw -%}
+{% extends "account/email/base/base.html" %}
+{% load i18n %}
+
+{% block content %}
+        <mj-text>{% blocktrans with date=data.date %}Your {{ site_name }} account has not been used for a long time. It will be deleted on {{ date }}.{% endblocktrans %}</mj-text>
+        <mj-text>{% blocktrans %}Want to keep it? Sign in or use the app before then, and your account stays as it is.{% endblocktrans %}</mj-text>
+{% endblock content %}
+{%- endraw %}

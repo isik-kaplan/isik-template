@@ -1,4 +1,4 @@
-import { LINKED_PATHS, withAppLinks } from '@/app.config'
+import { LINKED_PATHS, storeAgeEntitlements, withAppLinks } from '@/app.config'
 
 const PLATFORMS = { ios: { bundleIdentifier: 'app.id' }, android: { package: 'app.id' } }
 const ORIGIN = 'https://auth.example.test'
@@ -44,5 +44,13 @@ describe('withAppLinks', () => {
     const { ios } = withAppLinks(PLATFORMS, { authOrigin: 'https://auth.example.test:8443', appleTeamId: 'T' })
 
     expect(ios.associatedDomains).toEqual(['applinks:example.test', 'webcredentials:example.test'])
+  })
+})
+
+describe('storeAgeEntitlements', () => {
+  it('claims the capability only for a build that may ask the store', () => {
+    expect(storeAgeEntitlements('off')).toEqual({})
+    const claimed = { entitlements: { 'com.apple.developer.declared-age-range': true } }
+    expect([storeAgeEntitlements('on'), storeAgeEntitlements('site')]).toEqual([claimed, claimed])
   })
 })

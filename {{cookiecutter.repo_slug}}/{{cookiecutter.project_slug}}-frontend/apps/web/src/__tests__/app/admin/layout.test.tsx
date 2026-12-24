@@ -28,9 +28,15 @@ vi.mock('@/config/public', () => ({
 {%- endif %}
     IMPERSONATION: { ENABLED: true },
     WEBHOOKS: { ENABLED: true },
+    BILLING: { ENABLED: true },
   },
 }))
 vi.mock('@/lib/sessionChannel', () => ({ LOGIN_PATH: '/auth/login', onSessionCleared: () => () => {} }))
+{%- if cookiecutter.profile_photo != "excluded" %}
+vi.mock('@/lib/photoUrl', () => ({
+  photoUrl: async (photo?: string) => photo && `http://api.example.test${photo}`,
+}))
+{%- endif %}
 const me = vi.fn()
 vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ me }) }))
 const DashboardShell = vi.fn(({ children }: { children: React.ReactNode }) => <main>{children}</main>)
@@ -47,7 +53,18 @@ describe('AdminLayout', () => {
 
   it('requires a session, then lists the parts of the admin and the way back to the app', async () => {
     me.mockResolvedValue({
+{%- if cookiecutter.profile_photo != "excluded" %}
+      data: {
+        is_staff: true,
+        is_superuser: true,
+        permissions: [],
+        username: 'jane',
+        applications_on: true,
+        photo: '/photo?v=1',
+      },
+{%- else %}
       data: { is_staff: true, is_superuser: true, permissions: [], username: 'jane', applications_on: true },
+{%- endif %}
     })
 
     render(await AdminLayout({ children: <p>content</p> }))
@@ -83,6 +100,9 @@ describe('AdminLayout', () => {
 {%- if cookiecutter.webhooks != "excluded" %}
       ['/webhooks', 'Webhooks', 'Webhook', 'System'],
 {%- endif %}
+{%- if cookiecutter.billing != "excluded" %}
+      ['/store-events', 'Store events', 'Receipt', 'System'],
+{%- endif %}
     ])
     // Settings sit apart, in the sidebar's footer.
     expect(nav([props.settings as never])).toEqual([['/settings', 'Site settings', 'Settings', 'System']])
@@ -92,6 +112,9 @@ describe('AdminLayout', () => {
       brandName: '{{ cookiecutter.project_name }}',
       segment: 'Admin',
       userName: 'jane',
+{%- if cookiecutter.profile_photo != "excluded" %}
+      photo: 'http://api.example.test/photo?v=1',
+{%- endif %}
       labels: { navigation: 'Admin', toggleSidebar: 'Toggle the sidebar', account: 'Your account' },
       sidebarOpen: true,
     })

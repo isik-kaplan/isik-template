@@ -1,5 +1,6 @@
 import type { Translate } from '@/i18n/config'
 import disclosure from '@/legal/storage.json'
+import type { Analytics } from '@/lib/analytics'
 
 /** The disclosure's page, a tab beside the legal documents. */
 export const STORAGE_PAGE = '/docs/storage'
@@ -8,6 +9,8 @@ export function storageKindLabels(t: Translate) {
   return {
     cookie: t('legal:storageKindCookie'),
     localStorage: t('legal:storageKindLocalStorage'),
+    sessionStorage: t('legal:storageKindSessionStorage'),
+    serviceWorker: t('legal:storageKindServiceWorker'),
   }
 }
 
@@ -15,7 +18,37 @@ export function storagePurposeLabels(t: Translate) {
   return {
     session: t('legal:storagePurposeSession'),
     csrf: t('legal:storagePurposeCsrf'),
+{%- if cookiecutter.impersonation != "excluded" %}
+    impersonation: t('legal:storagePurposeImpersonation'),
+{%- endif %}
+    sidebar: t('legal:storagePurposeSidebar'),
     theme: t('legal:storagePurposeTheme'),
+    pendingAct: t('legal:storagePurposePendingAct'),
+    tooYoung: t('legal:storagePurposeTooYoung'),
+    push: t('legal:storagePurposePush'),
+    analyticsChoice: t('legal:storagePurposeAnalyticsChoice'),
+    gaVisitor: t('legal:storagePurposeGaVisitor'),
+    gaVisit: t('legal:storagePurposeGaVisit'),
+  }
+}
+
+export function storageSetByLabels(t: Translate) {
+  return { site: t('legal:storageSetBySite'), google: t('legal:storageSetByGoogle') }
+}
+
+export function storageLastsLabels(t: Translate) {
+  return {
+    session: t('legal:storageLastsSession'),
+    year: t('legal:storageLastsYear'),
+{%- if cookiecutter.impersonation != "excluded" %}
+    browser: t('legal:storageLastsBrowser'),
+{%- endif %}
+    week: t('legal:storageLastsWeek'),
+    day: t('legal:storageLastsDay'),
+    tab: t('legal:storageLastsTab'),
+    cleared: t('legal:storageLastsCleared'),
+    askedAgain: t('legal:storageLastsAskedAgain'),
+    sixMonths: t('legal:storageLastsSixMonths'),
   }
 }
 
@@ -23,7 +56,45 @@ export type StorageItem = {
   name: string
   kind: keyof ReturnType<typeof storageKindLabels>
   purpose: keyof ReturnType<typeof storagePurposeLabels>
+  setBy: keyof ReturnType<typeof storageSetByLabels>
+  lasts: keyof ReturnType<typeof storageLastsLabels>
+  /** What has to be on for it to be set at all; always listed without. */
+  onlyWith?: 'google' | 'minimumAge'{% if cookiecutter.impersonation != "excluded" %} | 'impersonation'{% endif %}
 }
 
-/** Every cookie and storage key the site sets; the e2e suite fails on one missing here. */
+/** Every cookie and storage key the site can set; the e2e suite fails on one the page leaves out. */
 export const STORAGE_ITEMS = disclosure.items as readonly StorageItem[]
+
+/** What is on, as the server reads it: the page discloses that and no more. */
+export type Disclosed = { analytics: Analytics | null; sentry: boolean; minimumAge?: boolean{% if cookiecutter.impersonation != "excluded" %}; impersonation: boolean{% endif %} }
+
+export function storageItems({% if cookiecutter.impersonation != "excluded" %}{
+  analytics,
+  minimumAge = false,
+  impersonation,
+}{% else %}{ analytics, minimumAge = false }{% endif %}: Omit<Disclosed, 'sentry'>): StorageItem[] {
+  const google = analytics?.tool === 'google' ? analytics.site : ''
+{%- if cookiecutter.impersonation != "excluded" %}
+  const on = { google: google !== '', minimumAge, impersonation }
+{%- else %}
+  const on = { google: google !== '', minimumAge }
+{%- endif %}
+  return STORAGE_ITEMS.filter(({ onlyWith }) => !onlyWith || on[onlyWith]).map((item) => ({
+    ...item,
+    // Google names it after the measurement ID, less its G-.
+    name: item.name.replace('<id>', google.replace('G-', '')),
+  }))
+}
+
+/** The other companies' services a visit reaches, each with what it is sent. */
+export function storageServices(t: Translate, { analytics, sentry }: Pick<Disclosed, 'analytics' | 'sentry'>) {
+  const tools = {
+    plausible: { name: 'Plausible', sent: t('legal:serviceSentPlausible') },
+    umami: { name: 'Umami', sent: t('legal:serviceSentUmami') },
+    google: { name: 'Google Analytics', sent: t('legal:serviceSentGoogle') },
+  }
+  return [
+    ...(sentry ? [{ name: 'Sentry', sent: t('legal:serviceSentSentry') }] : []),
+    ...(analytics ? [tools[analytics.tool]] : []),
+  ]
+}

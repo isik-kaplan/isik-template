@@ -12,6 +12,7 @@
   "PATCH /v0/oauth-applications/{id}/": ["redirect_uris", "requested_scopes"],
   "PATCH /v0/site-settings/": null,
   "PATCH /v0/users/{id}/": null,
+  "POST /v0/age-asking/": null,
   "POST /v0/feature-changes/change/": null,
   "POST /v0/feature-grants/": null,
   "POST /v0/feature-settings/force/": null,
@@ -30,8 +31,10 @@
   "POST /v0/personal-access-tokens/": null,
   "POST /v0/staff-personal-access-tokens/revoke/": null,
   "POST /v0/users/delete-accounts/": null,
+  "POST /v0/users/me/data-export/": null,
   "POST /v0/users/me/deletion/": null,
   "POST /v0/users/reset-second-factors/": null,
   "POST /v0/users/set-active/": null,
+  "POST /v0/users/{id}/data-export/": null,
   "PUT /v0/notifications/endpoints/{id}/": null
 }

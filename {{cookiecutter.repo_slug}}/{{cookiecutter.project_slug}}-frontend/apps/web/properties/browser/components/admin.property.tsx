@@ -360,6 +360,9 @@ describe('the admin shell', () => {
         app={APP}
         profileHref={`${APP.href}/profile`}
         userName="jane"
+{%- if cookiecutter.profile_photo != "excluded" %}
+        photo={narrow ? undefined : 'http://api.test/photo'}
+{%- endif %}
         labels={LABELS}
         sidebarOpen
       >
@@ -530,6 +533,19 @@ describe('the switches the environment may hand to the site', () => {
 {%- endif %}
     app_session_days: fc.option(fc.constant(0), { nil: null }),
     offered_languages: fc.option(fc.constant(['en']), { nil: null }),
+{%- if cookiecutter.profile_photo != "excluded" %}
+    profile_photo: fc.option(fc.constant(true), { nil: null }),
+{%- endif %}
+    delete_inactive: fc.option(fc.constant(false), { nil: null }),
+    inactive_after_days: fc.option(fc.constant(730), { nil: null }),
+    inactive_warning_days: fc.option(fc.constant(30), { nil: null }),
+    minimum_age: fc.option(fc.constant(0), { nil: null }),
+    store_age_check: fc.option(fc.constant(false), { nil: null }),
+{%- if cookiecutter.data_export != "excluded" %}
+    data_export: fc.option(fc.constant(true), { nil: null }),
+    data_export_every_days: fc.option(fc.constant(1), { nil: null }),
+    data_export_keep_days: fc.option(fc.constant(7), { nil: null }),
+{%- endif %}
   })
   // A day, or the field cleared: from at once.
   // Everything left to the site, so every control is changed whatever the draws.
@@ -544,6 +560,19 @@ describe('the switches the environment may hand to the site', () => {
 {%- endif %}
     app_session_days: null,
     offered_languages: null,
+{%- if cookiecutter.profile_photo != "excluded" %}
+    profile_photo: null,
+{%- endif %}
+    delete_inactive: null,
+    inactive_after_days: null,
+    inactive_warning_days: null,
+    minimum_age: null,
+    store_age_check: null,
+{%- if cookiecutter.data_export != "excluded" %}
+    data_export: null,
+    data_export_every_days: null,
+    data_export_keep_days: null,
+{%- endif %}
   }
   // Saved, or found changed by somebody else meanwhile, which brings theirs.
   test.prop([fixed, fc.boolean(), fc.constantFrom('2027-03-04', ''), fc.constantFrom(200, 412)], {
@@ -568,6 +597,19 @@ describe('the switches the environment may hand to the site', () => {
         app_session_days: 90,
         offered_languages: null,
         languages: ['en', 'tr'],
+{%- if cookiecutter.profile_photo != "excluded" %}
+        profile_photo: true,
+{%- endif %}
+        delete_inactive: false,
+        inactive_after_days: 730,
+        inactive_warning_days: 30,
+        minimum_age: 0,
+        store_age_check: false,
+{%- if cookiecutter.data_export != "excluded" %}
+        data_export: true,
+        data_export_every_days: 1,
+        data_export_keep_days: 7,
+{%- endif %}
         fixed: env,
       }
       render(<SiteSwitchesForm settings={settings as never} etag='"2"' mayChange={mayChange} />)
@@ -608,6 +650,44 @@ describe('the switches the environment may hand to the site', () => {
         ],
         // Every language offered until some are picked: leaving Turkish out offers English alone.
         ['offered_languages', 'Türkçe', ['en'], (each) => fireEvent.click(each)],
+{%- if cookiecutter.profile_photo != "excluded" %}
+        ['profile_photo', 'People may have a profile photo', false, (each) => fireEvent.click(each)],
+{%- endif %}
+        ['delete_inactive', 'Delete accounts nobody uses', true, (each) => fireEvent.click(each)],
+        [
+          'inactive_after_days',
+          'Days unused before an account is deleted',
+          400,
+          (each) => fireEvent.change(each, { target: { value: '400' } }),
+        ],
+        [
+          'inactive_warning_days',
+          'Days of warning before it',
+          14,
+          (each) => fireEvent.change(each, { target: { value: '14' } }),
+        ],
+        [
+          'minimum_age',
+          'Youngest age for an account',
+          16,
+          (each) => fireEvent.change(each, { target: { value: '16' } }),
+        ],
+        ['store_age_check', 'Ask the app stores for the age group', true, (each) => fireEvent.click(each)],
+{%- if cookiecutter.data_export != "excluded" %}
+        ['data_export', 'People may download their data', false, (each) => fireEvent.click(each)],
+        [
+          'data_export_every_days',
+          'Days between two exports',
+          3,
+          (each) => fireEvent.change(each, { target: { value: '3' } }),
+        ],
+        [
+          'data_export_keep_days',
+          'Days an export can be downloaded',
+          9,
+          (each) => fireEvent.change(each, { target: { value: '9' } }),
+        ],
+{%- endif %}
       ]
       for (const [name, label, , give] of changes) {
         // The project's own rule is named, not offered.

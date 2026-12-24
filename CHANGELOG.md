@@ -10,14 +10,88 @@ lands.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-24
+
+### Added
+
+- People can download their own data, on by default (`DATA_EXPORT__ENABLED`: on, off or site; the bake can leave it
+  out): a zip with a page to read, a JSON file for each kind of data and the files they uploaded, asked for on the web
+  or in the app and kept a week. Staff holding `users:export:user` can have one prepared for somebody, and never see
+  what is in it. `apps/exports/exported.py` says what is in it, field by field; `check` refuses a model about people it
+  doesn't name.
+- A minimum age, off by default (`ACCOUNTS__MINIMUM_AGE`: a number, 0 or site): every way of signing up asks for a birth
+  date, judged by the server and never kept. Somebody too young gets no account and leaves nothing behind. People who
+  already have an account are asked only from a day staff choose.
+- A store age check in the mobile app, off by default (`ACCOUNTS__STORE_AGE_CHECK`, `ACCOUNTS__STORE_AGE_REGIONS`): it
+  asks the App Store or Google Play for an age group where a law requires it. Only "too young" ever leaves the phone.
+  Take a lawyer's advice on the age and the countries before switching either on.
+- People are told when a subscription payment fails, their subscription ends or a purchase is refunded, and the day
+  before a free trial becomes a paid plan, with the steps of the store they bought it in. The wording is in
+  `templates/billing/`, `templates/notifications/subscription_changed/` and `templates/notifications/trial_ending/`.
+- Accounts nobody uses can be deleted, off by default (`ACCOUNTS__INACTIVE__DELETE`: on, off or site): after two years
+  without any use, by browser, app or token, and a warning by mail 30 days before. Using the account keeps it, a warning
+  that was not delivered deletes nobody, and staff and people with a paid subscription running are left alone.
+- Profile photos, on by default (`ACCOUNTS__PROFILE_PHOTO`: on, off or site; the bake can leave them out): set on the
+  web and in the app, redrawn by the server so nothing hidden in the file stays, and loadable only by whoever may see
+  the account. Staff managing accounts can remove one. The app asks iOS for the photo library.
+- Sign in with Apple on Android: sign in, sign up and link through Apple's page in the browser. Register
+  `https://auth.<domain>/v0/app/auth/provider/apple/answer` as a return URL of your Services ID.
+- `docs/`: a page for each part of the project, with `docs/settings.md` generated from the settings themselves, and
+  `scripts/template_upgrade.py` with `.template-answers.json` for taking a newer release of this template.
+- `NeedsFeature` in the mobile app: wraps what a feature unlocks and shows a plain paywall, or a project's own, to
+  whoever does not hold it. Somebody offline is told so, never asked to pay again.
+- Web analytics, off by default: Plausible, Umami or Google Analytics (`ANALYTICS__TOOL`, `ANALYTICS__SITE`,
+  `ANALYTICS__HOST`). Google asks for consent first. No key, query or id in an address is sent, and neither the admin
+  nor support signed in as somebody is counted.
+- Somebody whose account is deleted is told by mail once it is done, by the hourly sweep or by staff, one person or
+  many: at the address and in the language the account had. It says so if a store subscription goes on charging.
+- Store events in the admin, where billing is on: what the stores sent about purchases, about whom, and whether each was
+  handled, is waiting or failed, with its error and its payload, secrets left out. Seeing them takes
+  `billing:view:store_event`; retrying one that failed takes `billing:retry:store_event`, and is audited.
+
 ### Changed
 
-- isik 0.78.0.
+- Two-factor, password reset and account deletion keep what they do in a hook (`lib/use*.ts`, web and mobile) and how
+  they look in the component, so a project can restyle one completely and still take its fixes.
+- The password minimum is `MinimumLengthValidator`'s alone: the forms read it from allauth's `/config`, as
+  `account.password_min_length`, and leave the answer to the server until they know it.
+- Confirming with Apple takes only a token issued to the app itself. `OAUTH__APPLE__CLIENT_ID` must list the Services ID
+  first and the bundle id after it; with one id alone, "Confirm with Apple" is not offered.
+- The Cookies and Storage page says who sets each item and for how long, and which services are sent something.
+- isik 0.79.0. Deleting an account also deletes the record of the notices sent to it.
+- What's new is at `/whats-new`; `/docs/whats-new` redirects there.
+- A store event that keeps failing is given up on after 50 tries, about a day, instead of being tried forever.
+- The storage e2e test also fails on an undisclosed cookie set on another company's domain.
 
 ### Fixed
 
+- In the mobile app, a screen longer than the phone began under its clock and camera, with Back out of reach there.
+- A variable set to nothing counts as unset. Hosting panels pass every variable compose names, and a blank
+  `OAUTH_PROVIDER__MODE`, say, kept the backend from starting.
+- **Security:** support signed in as somebody is refused by that session's key too, not only by its cookie.
+- Deleting an account in the mobile app was always refused, however often its person proved who they are: the check read
+  the browser's session. The same goes for every act in the app that asks for a proof.
+- An incomplete answer posted to the OAuth consent endpoint ends on the error page instead of a server error.
+- **Security:** tokens, codes and searches in an address no longer reach Sentry or the backend's logs: a path is written
+  as its route (`/v0/invitation-tokens/{token}/`), and queries are dropped, in errors, traces, breadcrumbs, messages and
+  the worker's lines. Sentry gets no local variables or task arguments.
+- A project with `SENTRY__DSN` set starts with sentry-sdk 3, which refuses an option it was given.
+- **Security:** error reports from the website and the mobile app no longer carry keys, codes or queries from addresses:
+  password reset, email verification and invitation links, and the requests made with them.
+- The admin said a join link works while signups are closed; it works while only the invited may sign up.
+- The Cookies and Storage page left out the sidebar's cookie, support's cookie, the act kept while proving who you are,
+  and the push worker.
 - An account is deleted after the days staff set in Settings. The page showed their number, but the deletion kept to
   `ACCOUNTS__DELETION_AFTER_DAYS`.
+- A mail server refusing an account mail no longer puts the address in the logs.
+
+### Upgrading
+
+- The backend needs sentry-sdk 3.1 or later. Start it with `start_sentry(...)` from `apps/common/logging/scrub.py` in
+  place of `sentry_sdk.init(...)`; it takes the same options.
+- Every account counts as last used on the day the upgrade's migration runs, so nobody is warned at once.
+- Run `migrate`.
+- With Sign in with Apple in the app, check that `OAUTH__APPLE__CLIENT_ID` holds both ids, the Services ID first.
 
 ## [0.1.0] - 2026-12-23
 

@@ -15,13 +15,22 @@ const CONFIG = vi.hoisted(() => ({
   DOMAIN: 'example.test',
   LEGAL_DOCUMENTS: { ENABLED: true },
   MFA: { ENABLED: true },
+  ANALYTICS: { TOOL: 'none', SITE: '', HOST: '' },
 }))
 vi.mock('@/config/public', () => ({
   PublicConfigScript: () => <div data-testid="public-config-script" />,
   CONFIG,
 }))
+vi.mock('@/components/app-legal/SiteAnalytics', () => ({
+  SiteAnalytics: ({ analytics }: { analytics: { tool: string; site: string } | null }) => (
+    <p data-testid="analytics">{analytics ? `${analytics.tool} for ${analytics.site}` : 'nothing'}</p>
+  ),
+}))
 vi.mock('@/components/app-auth/SecondFactorBanner', () => ({
   SecondFactorBanner: () => <p data-testid="second-factor-banner" />,
+}))
+vi.mock('@/components/app-auth/AgeBanner', () => ({
+  AgeBanner: ({ due }: { due: string }) => <p data-testid="age-banner">{due}</p>,
 }))
 const host = vi.fn(() => 'example.test')
 const page = vi.hoisted(() => ({ current: '/' as string | null }))
@@ -131,6 +140,35 @@ describe('RootLayout', () => {
     CONFIG.MFA.ENABLED = true
   })
 
+  it('asks whoever owes a birth date for it, before any second factor', async () => {
+    getSession.mockResolvedValue({ user: { id: '1', email: 'j@test.test', age_due: '2027-01-15' } })
+
+    render(await RootLayout({ children: <p>content</p> }))
+
+    expect(screen.getByTestId('age-banner').textContent).toBe('2027-01-15')
+    expect(screen.queryByTestId('second-factor-banner')).toBeNull()
+  })
+
+  it('asks nobody else', async () => {
+    getSession.mockResolvedValue({ user: { id: '1', email: 'j@test.test' } })
+
+    render(await RootLayout({ children: <p>content</p> }))
+
+    expect(screen.queryByTestId('age-banner')).toBeNull()
+  })
+{%- if cookiecutter.impersonation != "excluded" %}
+
+  it('asks support signed in as somebody nothing for them', async () => {
+    getSession.mockResolvedValue({ user: { id: '1', email: 'j@test.test', age_due: 'now' } })
+    impersonating.current = { name: 'Jane', by: 'Sam' }
+
+    render(await RootLayout({ children: <p>content</p> }))
+
+    impersonating.current = null
+    expect(screen.queryByTestId('age-banner')).toBeNull()
+  })
+{%- endif %}
+
   it('reminds nobody signed out of a second factor', async () => {
     getSession.mockResolvedValue(null)
 
@@ -138,6 +176,54 @@ describe('RootLayout', () => {
 
     expect(screen.queryByTestId('second-factor-banner')).toBeNull()
   })
+
+  it('counts views on the app with what is on, and says in the footer that it asks', async () => {
+    getSession.mockResolvedValue(null)
+    const { unmount } = render(await RootLayout({ children: <p>content</p> }))
+    expect(screen.getByTestId('analytics').textContent).toBe('nothing')
+    expect(screen.getByRole('contentinfo').textContent).toContain('uses only the cookies and storage it needs')
+    unmount()
+
+    Object.assign(CONFIG.ANALYTICS, { TOOL: 'google', SITE: 'G-1' })
+    const google = render(await RootLayout({ children: <p>content</p> }))
+    expect(screen.getByTestId('analytics').textContent).toBe('google for G-1')
+    expect(screen.getByRole('contentinfo').textContent).toContain('to count visits only if you agree')
+    // Above the page, so a keyboard reaches the question first.
+    const following = screen.getByTestId('analytics').compareDocumentPosition(screen.getByText('content'))
+    expect(following & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    google.unmount()
+
+    CONFIG.ANALYTICS.TOOL = 'plausible'
+    render(await RootLayout({ children: <p>content</p> }))
+    expect(screen.getByTestId('analytics').textContent).toBe('plausible for G-1')
+    expect(screen.getByRole('contentinfo').textContent).toContain('uses only the cookies and storage it needs')
+    Object.assign(CONFIG.ANALYTICS, { TOOL: 'none', SITE: '' })
+  })
+
+  it('counts nobody on the admin', async () => {
+    getSession.mockResolvedValue(null)
+    Object.assign(CONFIG.ANALYTICS, { TOOL: 'plausible', SITE: 'example.test' })
+    host.mockReturnValueOnce('admin.example.test')
+
+    render(await RootLayout({ children: <p>content</p> }))
+
+    expect(screen.getByTestId('analytics').textContent).toBe('nothing')
+    Object.assign(CONFIG.ANALYTICS, { TOOL: 'none', SITE: '' })
+  })
+{%- if cookiecutter.impersonation != "excluded" %}
+
+  it('counts nobody while support is signed in as somebody', async () => {
+    getSession.mockResolvedValue(null)
+    Object.assign(CONFIG.ANALYTICS, { TOOL: 'plausible', SITE: 'example.test' })
+    impersonating.current = { name: 'Bob', by: 'Alice' }
+
+    render(await RootLayout({ children: <p>content</p> }))
+
+    expect(screen.getByTestId('analytics').textContent).toBe('nothing')
+    impersonating.current = null
+    Object.assign(CONFIG.ANALYTICS, { TOOL: 'none', SITE: '' })
+  })
+{%- endif %}
 
   it('sets the page title and description from this project', () => {
     expect(metadata.title).toBe('{{ cookiecutter.project_name }}')

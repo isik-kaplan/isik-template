@@ -18,5 +18,7 @@
   "invitations": "excluded",
   "legal_documents": "excluded",
   "attachments": "excluded",
-  "billing": "excluded"
+  "billing": "excluded",
+  "profile_photo": "excluded",
+  "data_export": "excluded"
 }

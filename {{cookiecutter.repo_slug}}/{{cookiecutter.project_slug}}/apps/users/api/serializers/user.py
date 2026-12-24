@@ -13,8 +13,11 @@ from apps.users.impersonation import impersonator_pk
 {%- endif %}
 from apps.users.models.user import User
 from apps.users.names import NAMES, NameRequirement{% if cookiecutter.impersonation != "excluded" %}, label{% endif %}
+{%- if cookiecutter.profile_photo != "excluded" %}
+from apps.users.profile_photo import photo_path
+{%- endif %}
 from apps.users.second_factor_requirement import requirement
-from apps.users.site_decides import {% if cookiecutter.oauth_provider != "excluded" %}oauth_provider_mode, {% endif %}offered_languages, self_deletion
+from apps.users.site_decides import {% if cookiecutter.oauth_provider != "excluded" %}oauth_provider_mode, {% endif %}offered_languages, {% if cookiecutter.profile_photo != "excluded" %}profile_photo, {% endif %}self_deletion
 
 
 class UserSerializer(BaseModelSerializer):
@@ -29,6 +32,14 @@ class UserSerializer(BaseModelSerializer):
     self_deletion = serializers.SerializerMethodField(
         help_text="Whether they may ask for their own account to be deleted here (ACCOUNTS__SELF_DELETION)."
     )
+{%- if cookiecutter.profile_photo != "excluded" %}
+    photo = serializers.SerializerMethodField(
+        help_text="Their photo's path on the API's own origin, or null: they have none, or photos are off."
+    )
+    photos_on = serializers.SerializerMethodField(
+        help_text="Whether people may have a photo here (ACCOUNTS__PROFILE_PHOTO)."
+    )
+{%- endif %}
 {%- if cookiecutter.oauth_provider != "excluded" %}
     applications_on = serializers.SerializerMethodField(
         help_text="Whether other apps sign people in here (OAUTH_PROVIDER__MODE isn't off)."
@@ -48,12 +59,18 @@ class UserSerializer(BaseModelSerializer):
             "email",
             "first_name",
             "last_name",
+{%- if cookiecutter.profile_photo != "excluded" %}
+            "photo",
+{%- endif %}
             "language",
             "is_staff",
             "is_superuser",
             "permissions",
             "second_factor",
             "self_deletion",
+{%- if cookiecutter.profile_photo != "excluded" %}
+            "photos_on",
+{%- endif %}
 {%- if cookiecutter.oauth_provider != "excluded" %}
             "applications_on",
 {%- endif %}
@@ -99,6 +116,14 @@ class UserSerializer(BaseModelSerializer):
     # Asked of the server rather than the clients' builds, so a change in the site settings reaches them at once.
     def get_self_deletion(self, user) -> bool:
         return self_deletion()
+{%- if cookiecutter.profile_photo != "excluded" %}
+
+    def get_photo(self, user) -> str | None:
+        return photo_path(user)
+
+    def get_photos_on(self, user) -> bool:
+        return profile_photo()
+{%- endif %}
 {%- if cookiecutter.oauth_provider != "excluded" %}
 
     def get_applications_on(self, user) -> bool:

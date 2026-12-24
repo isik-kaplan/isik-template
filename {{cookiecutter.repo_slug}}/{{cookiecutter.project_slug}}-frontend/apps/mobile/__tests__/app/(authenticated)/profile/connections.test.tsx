@@ -2,7 +2,6 @@ import ProfileConnections from '@/app/(authenticated)/profile/connections'
 import { look, themeOf } from '@/theme'
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
-import { Platform } from 'react-native'
 
 const LIGHT = themeOf('light')
 
@@ -21,7 +20,7 @@ const mockGoogle = jest.fn()
 const mockApple = jest.fn()
 jest.mock('@/lib/nativeSignIn', () => ({
   signInWithGoogle: () => mockGoogle(),
-  signInWithApple: () => mockApple(),
+  signInWithApple: (...args: unknown[]) => mockApple(...args),
 }))
 const mockGoogleOn = jest.fn()
 const mockAppleOn = jest.fn()
@@ -104,22 +103,11 @@ describe('ProfileConnections', () => {
   describe('connecting another account', () => {
     beforeEach(() => mockProviders.mockResolvedValue({ data: { data: [] } }))
 
-    it('offers each provider this build has, and Apple on iOS alone', async () => {
-      const view = await render(<ProfileConnections />)
+    it('offers each provider this build has', async () => {
+      await render(<ProfileConnections />)
       expect(screen.getByTestId('connect-google')).toBeTruthy()
       expect(screen.getByText('Connect Google')).toBeTruthy()
       expect(screen.getByText('Connect Apple')).toBeTruthy()
-      await view.unmount()
-
-      const os = Platform.OS
-      Platform.OS = 'android'
-      try {
-        await render(<ProfileConnections />)
-        expect(screen.getByTestId('connect-google')).toBeTruthy()
-        expect(screen.queryByTestId('connect-apple')).toBeNull()
-      } finally {
-        Platform.OS = os
-      }
     })
 
     it('offers none the build has not', async () => {
@@ -141,6 +129,8 @@ describe('ProfileConnections', () => {
 
       await fireEvent.press(screen.getByTestId(button))
 
+      // Given nothing: a press's event is no nonce.
+      expect(picker).toHaveBeenCalledWith()
       expect(mockConnect).toHaveBeenCalledWith(token.provider, token.token)
       await waitFor(() => expect(screen.getByTestId('connection-label-1')).toBeTruthy())
       expect(screen.queryByTestId('profile-connections-error')).toBeNull()

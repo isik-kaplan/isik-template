@@ -11,7 +11,13 @@ import { QUERY_GRAMMAR } from '@/lib/queryGrammar.generated'
 import { redirectUrisFrom } from '@/lib/redirectUris'
 {%- endif %}
 import { resolveLanguage } from '@/lib/resolveLanguage'
-import { STORAGE_ITEMS, storageKindLabels, storagePurposeLabels } from '@/lib/storageDisclosure'
+import {
+  STORAGE_ITEMS,
+  storageKindLabels,
+  storageLastsLabels,
+  storagePurposeLabels,
+  storageSetByLabels,
+} from '@/lib/storageDisclosure'
 import { cn, getInitials } from '@/lib/utils'
 
 import { test } from '@fast-check/vitest'
@@ -254,13 +260,17 @@ describe('the account history', () => {
 })
 
 describe('the storage disclosure', () => {
-  test('labels every item it lists, by kind and by purpose', () => {
+  test('labels every item it lists, by kind, purpose, setter and time', () => {
     const kinds = storageKindLabels(t)
     const purposes = storagePurposeLabels(t)
+    const setters = storageSetByLabels(t)
+    const times = storageLastsLabels(t)
     expect(STORAGE_ITEMS.length).toBeGreaterThan(0)
     for (const item of STORAGE_ITEMS) {
       expect(kinds[item.kind]).toMatch(/^legal:storageKind/)
       expect(purposes[item.purpose]).toMatch(/^legal:storagePurpose/)
+      expect(setters[item.setBy]).toMatch(/^legal:storageSetBy/)
+      expect(times[item.lasts]).toMatch(/^legal:storageLasts/)
     }
   })
 })

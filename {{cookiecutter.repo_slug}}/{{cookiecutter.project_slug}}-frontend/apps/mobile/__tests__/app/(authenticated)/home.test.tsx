@@ -61,6 +61,26 @@ describe('Home', () => {
     consoleError.mockRestore()
   })
 
+  it('says from when a birth date is needed, and leads to giving it', async () => {
+    mockSession.mockResolvedValue({ data: { data: { user: { email: 'j@test.test', age_due: '2027-01-15' } } } })
+    await render(<Home />)
+    await waitFor(() =>
+      expect(screen.getByTestId('home-age-notice').props.children).toBe(
+        "From January 15, 2027 you'll need to give your date of birth to use your account."
+      )
+    )
+    expect(screen.getByText('Give it now')).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('home-age-link'))
+    expect(mockPush).toHaveBeenCalledWith('/age')
+  })
+
+  it.each([undefined, 'now'])('says nothing of it with %s owed: the question itself is up by then', async (age_due) => {
+    mockSession.mockResolvedValue({ data: { data: { user: { email: 'jane@test.test', age_due } } } })
+    await render(<Home />)
+    await waitFor(() => expect(screen.getByText("You're logged in as jane@test.test")).toBeTruthy())
+    expect(screen.queryByTestId('home-age-notice')).toBeNull()
+  })
+
   it('styles the container', async () => {
     mockSession.mockResolvedValue({ data: undefined })
     await render(<Home />)

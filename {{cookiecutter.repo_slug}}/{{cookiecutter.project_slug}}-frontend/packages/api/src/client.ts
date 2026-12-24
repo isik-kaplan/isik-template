@@ -40,7 +40,12 @@ async function jsonOf(request: Request): Promise<unknown> {
   }
 }
 
-export class Api {
+{% if cookiecutter.data_export != "excluded" %}/** Where the signed-in person downloads a copy of their data: a file, so a browser or a phone fetches it itself. */
+export function dataExportPath(id: string): string {
+  return `/v0/users/me/data-export/${id}/download/`
+}
+
+{% endif %}export class Api {
   client: ReturnType<typeof createOpenApiClient<paths>>
 
   constructor(baseUrl: string, { csrfCookieName = 'csrftoken', cookieHeader, baseFetch, gate }: ApiOptions = {}) {
@@ -81,7 +86,28 @@ export class Api {
     return this.client.PATCH('/v0/users/me/', { body: data, params: { header: versionedKeyed(headers) } })
   }
 
-  async reauthenticationFlows() {
+{% if cookiecutter.profile_photo != "excluded" %}  /** The signed-in person's photo from now on; the server crops it to a square. */
+  async setPhoto(photo: Blob, headers: VersionedKeyedHeaders) {
+    const body = new FormData()
+    body.append('photo', photo)
+    return this.client.PUT('/v0/users/me/photo/', {
+      params: { header: versionedKeyed(headers) },
+      // openapi-fetch sends a FormData body as it is, with its own boundary.
+      body: body as unknown as NonNullable<
+        paths['/v0/users/me/photo/']['put']['requestBody']
+      >['content']['multipart/form-data'],
+    })
+  }
+
+  async removePhoto(headers: VersionedKeyedHeaders) {
+    return this.client.DELETE('/v0/users/me/photo/', { params: { header: versionedKeyed(headers) } })
+  }
+
+  async removePhotoOf(id: string, headers: VersionedKeyedHeaders) {
+    return this.client.DELETE('/v0/users/{id}/photo/', { params: { path: { id }, header: versionedKeyed(headers) } })
+  }
+
+{% endif %}  async reauthenticationFlows() {
     return this.client.GET('/v0/users/me/reauthentication/')
   }
 
@@ -89,11 +115,55 @@ export class Api {
     return this.client.GET('/v0/users/me/deletion/')
   }
 
+  /** The birth date their account waits for. Too young, the account is gone when this answers. */
+  async answerAge(
+    answer: NonNullable<paths['/v0/users/me/age/']['post']['requestBody']>['content']['application/json']
+  ) {
+    return this.client.POST('/v0/users/me/age/', { body: answer })
+  }
+
+  /** The phone's store says they are too young. Only ever that: no age, and nothing the server trusts to let in. */
+  async tooYoungByStore() {
+    return this.client.POST('/v0/users/me/age/store/')
+  }
+
+  /** How many people with an account don't show the age set, and from when they are asked. */
+  async ageAsking() {
+    return this.client.GET('/v0/age-asking/')
+  }
+
+  async askAges(day: string | null, idempotencyKey: IdempotencyKey) {
+    return this.client.POST('/v0/age-asking/', {
+      params: { header: { 'Idempotency-Key': idempotencyKey } },
+      body: { day },
+    })
+  }
+
   async requestAccountDeletion(idempotencyKey: IdempotencyKey) {
     return this.client.POST('/v0/users/me/deletion/', { params: { header: { 'Idempotency-Key': idempotencyKey } } })
   }
 
-{% if cookiecutter.impersonation != "excluded" %}  async startImpersonation(user: string, idempotencyKey: IdempotencyKey) {
+{% if cookiecutter.data_export != "excluded" %}  /** The signed-in person's copies of their data, and when they may ask for the next. */
+  async dataExports() {
+    return this.client.GET('/v0/users/me/data-export/')
+  }
+
+  async requestDataExport(idempotencyKey: IdempotencyKey) {
+    return this.client.POST('/v0/users/me/data-export/', { params: { header: { 'Idempotency-Key': idempotencyKey } } })
+  }
+
+  /** How somebody's last copy stands, for staff: never what is in it. */
+  async dataExportOf(id: string) {
+    return this.client.GET('/v0/users/{id}/data-export/', { params: { path: { id } } })
+  }
+
+  async requestDataExportFor(id: string, idempotencyKey: IdempotencyKey) {
+    return this.client.POST('/v0/users/{id}/data-export/', {
+      params: { path: { id }, header: { 'Idempotency-Key': idempotencyKey } },
+    })
+  }
+
+{% endif %}{% if cookiecutter.impersonation != "excluded" %}  async startImpersonation(user: string, idempotencyKey: IdempotencyKey) {
     return this.client.POST('/v0/impersonation/', {
       body: { user },
       params: { header: { 'Idempotency-Key': idempotencyKey } },
@@ -901,6 +971,21 @@ export class Api {
   /** The signed-in person's store subscriptions, for showing: the features they hold decide what opens. */
   async subscriptions() {
     return this.client.GET('/v0/subscriptions/')
+  }
+
+  /** What the stores sent about purchases, for staff who may see it. */
+  async storeEvents(query?: ApiQuery<'/v0/store-events/'>) {
+    return this.client.GET('/v0/store-events/', { params: { query } })
+  }
+
+  async storeEvent(id: string) {
+    return this.client.GET('/v0/store-events/{id}/', { params: { path: { id } } })
+  }
+
+  async retryStoreEvent(id: string, idempotencyKey: IdempotencyKey) {
+    return this.client.POST('/v0/store-events/{id}/retry/', {
+      params: { path: { id }, header: { 'Idempotency-Key': idempotencyKey } },
+    })
   }
 {%- endif %}
 

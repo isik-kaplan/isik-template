@@ -27,7 +27,14 @@
 {%- if cookiecutter.social_login != "excluded" %}
     "expo-apple-authentication": "~58.0.3",
 {%- endif %}
+    "expo-age-range": "~58.0.3",
     "expo-crypto": "~58.0.9",
+{%- if cookiecutter.profile_photo != "excluded" or cookiecutter.data_export != "excluded" %}
+    "expo-file-system": "~58.0.18",
+{%- endif %}
+{%- if cookiecutter.profile_photo != "excluded" %}
+    "expo-image-picker": "~58.0.10",
+{%- endif %}
     "expo-localization": "~58.0.5",
     "expo-notifications": "~58.1.12",
     "expo-router": "~58.1.1",

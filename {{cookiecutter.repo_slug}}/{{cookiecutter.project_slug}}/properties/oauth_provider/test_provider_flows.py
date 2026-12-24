@@ -9,7 +9,7 @@ from django.conf import settings
 from django.db import transaction
 from django.test import Client
 from django.utils import timezone
-from hypothesis import given
+from hypothesis import example, given
 from hypothesis import strategies as st
 from oauth2_provider.models import get_access_token_model, get_device_grant_model
 from oauthlib.common import Request as OAuthlibRequest
@@ -22,6 +22,7 @@ from apps.oauth_provider.tests import conftest as oauth
 from apps.oauth_provider.tests.conftest import (
     auth_host,
     authorize_params,
+    consent,
     make_application,
     o,
     permission,
@@ -108,6 +109,41 @@ def test_an_unknown_client_is_sent_to_the_frontends_error_page(client, provider,
             f"{settings.FRONTEND_ORIGIN}/auth/oauth/error"
         )
         assert parse_qs(location.query)["error"]
+        transaction.set_rollback(True)
+
+
+@given(client_id=st.none() | TEXT, whole=st.booleans())
+@example(client_id=None, whole=True)
+@example(client_id="x", whole=True)
+@example(client_id="x", whole=False)
+def test_a_consent_naming_no_client_there_is_ends_on_the_error_page(client, provider, application, client_id, whole):
+    posted = authorize_params(application) if whole else {"allow": "Authorize"}
+    posted.pop("client_id", None)
+    if client_id is not None:
+        posted["client_id"] = f"nobody-{client_id}"
+    with transaction.atomic():
+        client.force_login(application.user)
+        response = client.post(o("authorize"), posted, HTTP_HOST=auth_host())
+
+        assert response["Location"] == f"{settings.FRONTEND_ORIGIN}/auth/oauth/error?error=invalid_request"
+        transaction.set_rollback(True)
+
+
+@given(state=TEXT, allow=st.booleans())
+def test_an_answered_consent_goes_back_to_the_client_with_a_code_only_when_allowed(
+    client, provider, application, state, allow
+):
+    with transaction.atomic():
+        client.force_login(application.user)
+        response = consent(client, application, allow=allow, state=state)
+
+        query = parse_qs(urlsplit(response["Location"]).query)
+        assert response["Location"].startswith(oauth.REDIRECT_URI)
+        assert (query["state"], "code" in query, query.get("error")) == (
+            [state],
+            allow,
+            None if allow else ["access_denied"],
+        )
         transaction.set_rollback(True)
 
 
@@ -285,4 +321,32 @@ def test_an_application_may_ask_for_the_sign_in_scopes_and_what_it_was_approved_
         assert available == SIGN_IN + (sorted(approved) if with_application else [])
         assert backend.get_default_scopes() == ["openid"]
         assert set(available) <= set(backend.get_all_scopes())
+        transaction.set_rollback(True)
+
+
+@pytest.mark.parametrize("asking", ["the API", "user-info"])
+@given(days=st.integers(0, 2000), known=st.booleans())
+@example(days=1, known=True)
+@example(days=1, known=False)
+def test_what_an_application_asks_with_a_persons_token_is_their_use(provider, application, asking, days, known):
+    with transaction.atomic():
+        person = application.user
+        before = timezone.localdate() - timedelta(days=days)
+        User.objects.filter(pk=person.pk).update(last_used_on=before)
+        AccessToken.objects.create(
+            user=person,
+            application=application,
+            token="the-token",
+            scope="openid",
+            expires=timezone.now() + timedelta(hours=1),
+        )
+        headers = {"HTTP_AUTHORIZATION": f"Bearer {'the-token' if known else 'another'}"}
+
+        if asking == "the API":
+            Client().get(api_path("users:users-list"), **headers)
+        else:
+            Client().get(o("user-info"), HTTP_HOST=auth_host(), **headers)
+
+        person.refresh_from_db()
+        assert person.last_used_on == (timezone.localdate() if known else before)
         transaction.set_rollback(True)

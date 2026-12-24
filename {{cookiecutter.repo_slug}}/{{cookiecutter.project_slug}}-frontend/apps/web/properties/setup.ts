@@ -30,6 +30,9 @@ process.env.{{ cookiecutter.config_prefix }}__LEGAL_DOCUMENTS__ENABLED = 'true'
 {% if cookiecutter.__attachments != "excluded" -%}
 process.env.{{ cookiecutter.config_prefix }}__ATTACHMENTS__ENABLED = 'true'
 {% endif -%}
+{% if cookiecutter.billing != "excluded" -%}
+process.env.{{ cookiecutter.config_prefix }}__BILLING__ENABLED = 'true'
+{% endif -%}
 {% if cookiecutter.personal_access_tokens != "excluded" -%}
 process.env.{{ cookiecutter.config_prefix }}__PERSONAL_ACCESS_TOKENS__ENABLED = 'true'
 {% endif -%}

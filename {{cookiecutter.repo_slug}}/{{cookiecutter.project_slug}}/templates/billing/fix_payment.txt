@@ -1,0 +1,3 @@
+{% raw -%}
+{% load i18n %}{% if data.store == "APP_STORE" %}{% blocktrans %}To fix it, open Settings on your iPhone, tap your name, then Payment & Shipping, and check your payment method.{% endblocktrans %}{% elif data.store == "PLAY_STORE" %}{% blocktrans %}To fix it, open the Google Play app, tap your profile picture, then Payments & subscriptions, then Payment methods, and check yours.{% endblocktrans %}{% else %}{% blocktrans %}To fix it, check your payment method in the store where you subscribed.{% endblocktrans %}{% endif %}
+{%- endraw %}

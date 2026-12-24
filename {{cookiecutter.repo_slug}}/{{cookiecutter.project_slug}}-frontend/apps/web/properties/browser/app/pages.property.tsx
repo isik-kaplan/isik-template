@@ -331,6 +331,33 @@ describe('the staff pages', () => {
     }
   })
 
+{%- if cookiecutter.profile_photo != "excluded" %}
+
+  // Each case every run, as [the photo, the version read, the viewer manages people].
+  test.prop([answered, fc.uuid()])('offer whoever manages people to take down a photo there', async (w, id) => {
+    for (const [photo, etag, manages] of [
+      ['/v0/users/u1/photo/?v=1', '"1"', true],
+      ['/v0/users/u1/photo/?v=1', '"1"', false],
+      ['/v0/users/u1/photo/?v=1', null, true],
+      [null, '"1"', true],
+    ] as const) {
+      const person = { ...(w.people[0] ?? w.me), id, photo, is_superuser: false }
+      const permissions = (manages ? ['users:manage:user'] : []) as World['me']['permissions']
+      const me = { ...w.me, id: `${id}x`, is_superuser: false, permissions }
+      const served = backend({ ...w, people: [person], me } as World, 'staff', 'everything') as unknown as typeof fetch
+      const versioned = (async (input: RequestInfo | URL) => {
+        const answer = await served(input)
+        const headers = new Headers(answer.headers)
+        headers.delete('ETag')
+        if (etag) headers.set('ETag', etag)
+        return new Response(answer.body, { status: answer.status, headers })
+      }) as typeof fetch
+      expect(await open(PersonPage, { params: Promise.resolve({ id }) }, versioned)).toBe('shown')
+      expect(screen.queryByRole('button', { name: 'Remove photo' }) !== null).toBe(Boolean(photo && etag && manages))
+    }
+  })
+{%- endif %}
+
   // The side reads failing too: the listing, the scopes and the permissions, each shown as none.
   // One property per relation, with the side reads answering and failing.
   for (const relation of ['manages them', 'reads them', 'is them'] as const)

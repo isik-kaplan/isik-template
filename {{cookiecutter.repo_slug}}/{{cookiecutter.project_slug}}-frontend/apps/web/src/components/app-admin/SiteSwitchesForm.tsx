@@ -19,6 +19,7 @@ import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
 import { useIdempotencyKey } from '@isikk/core/hooks'
 
 type Settings = ApiType<'SiteSettings'>
+type NameOf<Kind> = { [Name in keyof Switches]: Switches[Name] extends Kind ? Name : never }[keyof Switches]
 type Requirement = ApiType<'SiteSettingsMfaRequired'>
 {%- if cookiecutter.oauth_provider != "excluded" %}
 type ProviderMode = ApiType<'SiteSettingsOauthProviderMode'>
@@ -34,6 +35,19 @@ type Switches = {
 {%- endif %}
   app_session_days: number
   offered_languages: string[]
+{%- if cookiecutter.profile_photo != "excluded" %}
+  profile_photo: boolean
+{%- endif %}
+  delete_inactive: boolean
+  inactive_after_days: number
+  inactive_warning_days: number
+  minimum_age: number
+  store_age_check: boolean
+{%- if cookiecutter.data_export != "excluded" %}
+  data_export: boolean
+  data_export_every_days: number
+  data_export_keep_days: number
+{%- endif %}
 }
 
 const REQUIREMENTS: Requirement[] = ['off', 'superusers', 'staff', 'everyone']
@@ -132,6 +146,40 @@ export function SiteSwitchesForm({
 
   const fixedNote = (name: keyof Switches) =>
     fixed[name] !== null && <span className="text-xs text-muted-foreground">{t('auth:settingsFixed')}</span>
+  const switchFor = (name: NameOf<boolean>, label: string, hint: string) => (
+    <label className="flex items-start gap-2">
+      <input
+        type="checkbox"
+        className="mt-1"
+        checked={values[name]}
+        disabled={!editable(name)}
+        onChange={(event) => set(name, event.target.checked)}
+      />
+      <span className="flex flex-col">
+        <span>{label}</span>
+        <span className="text-muted-foreground">{hint}</span>
+        {fixedNote(name)}
+      </span>
+    </label>
+  )
+  const numberFor = (name: NameOf<number>, label: string, hint: string, [min, max]: [number, number]) => (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={`${id}-${name}`}>{label}</label>
+      <Input
+        id={`${id}-${name}`}
+        type="number"
+        inputMode="numeric"
+        min={min}
+        max={max}
+        className="w-24"
+        value={values[name]}
+        disabled={!editable(name)}
+        onChange={(event) => set(name, Number(event.target.value))}
+      />
+      <span className="text-muted-foreground">{hint}</span>
+      {fixedNote(name)}
+    </div>
+  )
 
   return (
     <form method="post" onSubmit={handleSubmit}>
@@ -285,6 +333,54 @@ export function SiteSwitchesForm({
         ))}
         {fixedNote('offered_languages')}
       </fieldset>
+{%- if cookiecutter.profile_photo != "excluded" %}
+      <fieldset className="border-t border-border p-4 text-sm">
+        <legend className="float-left mb-3 w-full font-medium">{t('auth:settingsPhotoLegend')}</legend>
+        <div className="clear-left flex flex-col gap-3">
+          {switchFor('profile_photo', t('auth:settingsPhoto'), t('auth:settingsPhotoHint'))}
+        </div>
+      </fieldset>
+{%- endif %}
+      <fieldset className="border-t border-border p-4 text-sm">
+        <legend className="float-left mb-3 w-full font-medium">{t('auth:settingsInactiveLegend')}</legend>
+        <div className="clear-left flex flex-col gap-3">
+          {switchFor('delete_inactive', t('auth:settingsInactive'), t('auth:settingsInactiveHint'))}
+          {numberFor(
+            'inactive_after_days',
+            t('auth:settingsInactiveAfter'),
+            t('auth:settingsInactiveAfterHint'),
+            [90, 3650]
+          )}
+          {numberFor(
+            'inactive_warning_days',
+            t('auth:settingsInactiveWarning'),
+            t('auth:settingsInactiveWarningHint'),
+            [7, 89]
+          )}
+        </div>
+      </fieldset>
+      <fieldset className="border-t border-border p-4 text-sm">
+        <legend className="float-left mb-3 w-full font-medium">{t('auth:settingsAgeLegend')}</legend>
+        <div className="clear-left flex flex-col gap-3">
+          {numberFor('minimum_age', t('auth:settingsMinimumAge'), t('auth:settingsMinimumAgeHint'), [0, 25])}
+          {switchFor('store_age_check', t('auth:settingsStoreAge'), t('auth:settingsStoreAgeHint'))}
+        </div>
+      </fieldset>
+{%- if cookiecutter.data_export != "excluded" %}
+      <fieldset className="border-t border-border p-4 text-sm">
+        <legend className="float-left mb-3 w-full font-medium">{t('auth:settingsExportLegend')}</legend>
+        <div className="clear-left flex flex-col gap-3">
+          {switchFor('data_export', t('auth:settingsExport'), t('auth:settingsExportHint'))}
+          {numberFor(
+            'data_export_every_days',
+            t('auth:settingsExportEvery'),
+            t('auth:settingsExportEveryHint'),
+            [0, 365]
+          )}
+          {numberFor('data_export_keep_days', t('auth:settingsExportKeep'), t('auth:settingsExportKeepHint'), [1, 90])}
+        </div>
+      </fieldset>
+{%- endif %}
       {mayChange && (
         <div className="flex justify-end border-t border-border px-4 py-3">
           <Button type="submit" disabled={isSubmitting || Object.keys(changes).length === 0}>

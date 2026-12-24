@@ -8,6 +8,9 @@ import { ResourceFilters } from '@/components/app/Filters/ResourceFilters'
 import { type Asked, filtersFor } from '@/components/app/Filters/filterSpec'
 import { emptyLine, pagedQueryFrom } from '@/components/app/Filters/paging'
 import { ListTable } from '@/components/app/ListTable'
+{%- if cookiecutter.profile_photo != "excluded" %}
+import { PersonPhoto } from '@/components/app/PersonPhoto'
+{%- endif %}
 import { ResourcePaginator } from '@/components/app/ResourcePaginator'
 import { SortableHeader } from '@/components/app/SortableHeader'
 import { TablePanel } from '@/components/app/TablePanel'
@@ -20,6 +23,9 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/compon
 import { sUseTranslation } from '@/i18n'
 import { mayDeletePeople, {% if cookiecutter.invitations != "excluded" %}mayInvite, {% endif %}mayManagePeople, maySeePeople } from '@/lib/access'
 import { personLabel } from '@/lib/names'
+{%- if cookiecutter.profile_photo != "excluded" %}
+import { photoUrl } from '@/lib/photoUrl'
+{%- endif %}
 import { serverApi } from '@/lib/serverApi'
 
 import type { ApiQuery } from '@{{ cookiecutter.repo_slug }}/api'
@@ -58,6 +64,9 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
   const asked = await searchParams
   const { data } = await api.users(pagedQueryFrom(specs, asked))
   const people = data?.results ?? []
+{%- if cookiecutter.profile_photo != "excluded" %}
+  const photos = await Promise.all(people.map(({ photo }) => photoUrl(photo)))
+{%- endif %}
   // Awaited rather than nested as an element: an async element only renders under a server renderer.
   const paginator = await ResourcePaginator({ specs, asked, totalPages: data?.total_pages ?? 0 })
   const manages = mayManagePeople(me)
@@ -95,18 +104,33 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
               </TableRow>
             </TableHeader>
             <TableBody>
+{%- if cookiecutter.profile_photo != "excluded" %}
+              {people.map((person, at) => (
+{%- else %}
               {people.map((person) => (
+{%- endif %}
                 <TableRow key={person.id}>
                   {manages && (
                     <TableCell>
                       <RowBox id={person.id} label={t('auth:adminSelectRow', { name: personLabel(person) })} />
                     </TableCell>
                   )}
+{%- if cookiecutter.profile_photo != "excluded" %}
+                  <TableCell>
+                    <span className="flex items-center gap-2">
+                      <PersonPhoto name={personLabel(person)} photo={photos[at]} size="sm" />
+                      <Link href={`/people/${person.id}`} className="font-medium hover:underline">
+                        {personLabel(person)}
+                      </Link>
+                    </span>
+                  </TableCell>
+{%- else %}
                   <TableCell>
                     <Link href={`/people/${person.id}`} className="font-medium hover:underline">
                       {personLabel(person)}
                     </Link>
                   </TableCell>
+{%- endif %}
                   <TableCell>{person.email}</TableCell>
                   <TableCell>
                     <div className="flex flex-wrap gap-1">

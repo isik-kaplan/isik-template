@@ -13,6 +13,9 @@ if [ "$platform" = android ]; then
   echo "$PWD/android/app/build/outputs/apk/release/app-release.apk"
 else
   (cd ios && pod install >&2)
+  # A download that fails has CocoaPods quietly build React Native from source, and that app can't start.
+  [ -d ios/Pods/React-Core-prebuilt ] || (cd ios && pod install >&2)
+  [ -d ios/Pods/React-Core-prebuilt ] || { echo "React Native's prebuilt core didn't download; try again." >&2; exit 1; }
   scheme=$(basename ios/*.xcworkspace .xcworkspace)
   (cd ios && xcodebuild -workspace "$scheme.xcworkspace" -scheme "$scheme" -configuration Release \
     -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build >&2)

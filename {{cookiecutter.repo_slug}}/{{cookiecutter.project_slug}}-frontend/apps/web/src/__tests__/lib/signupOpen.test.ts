@@ -1,5 +1,5 @@
 import { siblingOrigin } from '@/lib/hosts'
-import { passkeySignIn, signupOpen } from '@/lib/signupOpen'
+import { minimumAge, passkeySignIn, passwordMinLength, signupOpen } from '@/lib/signupOpen'
 
 import { AuthApi } from '@{{ cookiecutter.repo_slug }}/auth-api'
 
@@ -49,6 +49,39 @@ describe('signupOpen', () => {
     configMock.mockRejectedValue(new Error('offline'))
 
     expect(await signupOpen()).toBe(true)
+  })
+
+  it.each([12, null])('says the shortest password the server takes, as the server does (%s)', async (length) => {
+    configMock.mockResolvedValue({ data: { data: { account: { password_min_length: length } } } })
+
+    expect(await passwordMinLength()).toBe(length)
+  })
+
+  it('knows no shortest password when an older server names none, or none answered', async () => {
+    configMock.mockResolvedValue({ data: { data: { account: {} } } })
+    expect(await passwordMinLength()).toBeNull()
+
+    configMock.mockResolvedValue({ data: undefined })
+    expect(await passwordMinLength()).toBeNull()
+
+    configMock.mockRejectedValue(new TypeError('Failed to fetch'))
+    expect(await passwordMinLength()).toBeNull()
+  })
+
+  it.each([
+    [13, 13],
+    [0, null],
+    [undefined, null],
+  ])('says the youngest age for an account, and none for %s', async (said, expected) => {
+    configMock.mockResolvedValue({ data: { data: { account: { minimum_age: said } } } })
+
+    expect(await minimumAge()).toBe(expected)
+  })
+
+  it('knows no age when nobody answers', async () => {
+    configMock.mockResolvedValue({ data: undefined })
+
+    expect(await minimumAge()).toBeNull()
   })
 
   it.each([true, false])('says whether a passkey alone signs in, as allauth does (%s)', async (on) => {

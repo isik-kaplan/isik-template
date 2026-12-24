@@ -123,6 +123,65 @@ class SiteSettings(BaseModel):
         help_text=_("The languages people may see and pick; empty offers every one this build has."),
         db_comment="Language codes people may see and pick, null for all, where LANGUAGES__OFFERED is site.",
     )
+    profile_photo = models.BooleanField(
+        default=True,
+        verbose_name=_("people may have a profile photo"),
+        help_text=_("Off, the photos already there are hidden, not deleted."),
+        db_comment="Whether people may put a photo on their profile, where ACCOUNTS__PROFILE_PHOTO is site.",
+    )
+    delete_inactive = models.BooleanField(
+        default=False,
+        verbose_name=_("delete accounts nobody uses"),
+        help_text=_("Their people are warned by mail first, and using the account keeps it. Never staff."),
+        db_comment="Whether unused accounts are deleted, where ACCOUNTS__INACTIVE__DELETE is site.",
+    )
+    inactive_after_days = models.PositiveSmallIntegerField(
+        default=730,
+        validators=[MinValueValidator(90), MaxValueValidator(3650)],
+        verbose_name=_("days unused before an account is deleted"),
+        help_text=_("Counted from the last time they used the app or the site."),
+        db_comment="Days without use before an account is deleted, where ACCOUNTS__INACTIVE__DELETE is site.",
+    )
+    inactive_warning_days = models.PositiveSmallIntegerField(
+        default=30,
+        validators=[MinValueValidator(7), MaxValueValidator(89)],
+        verbose_name=_("days of warning before it"),
+        help_text=_("When the mail warning them goes out."),
+        db_comment="Days between the warning and the deletion, where ACCOUNTS__INACTIVE__DELETE is site.",
+    )
+    minimum_age = models.PositiveSmallIntegerField(
+        default=0,
+        validators=[MaxValueValidator(25)],
+        verbose_name=_("youngest age for an account"),
+        help_text=_("By the birth date they give at signup. 0 asks nobody."),
+        db_comment="The youngest age for an account (0: not asked), where ACCOUNTS__MINIMUM_AGE is site.",
+    )
+    store_age_check = models.BooleanField(
+        default=False,
+        verbose_name=_("ask the app stores for the age group"),
+        help_text=_("The mobile app asks where the law requires it. Needs an age above."),
+        db_comment="Whether the app asks its store for an age group, where ACCOUNTS__STORE_AGE_CHECK is site.",
+    )
+    data_export = models.BooleanField(
+        default=True,
+        verbose_name=_("people may download their data"),
+        help_text=_("Off, staff may still send somebody theirs."),
+        db_comment="Whether people may export their own data, where DATA_EXPORT__ENABLED is site.",
+    )
+    data_export_every_days = models.PositiveSmallIntegerField(
+        default=1,
+        validators=[MaxValueValidator(365)],
+        verbose_name=_("days between two exports"),
+        help_text=_("How long somebody waits before asking again. 0 lets them ask at any time."),
+        db_comment="Days before somebody may export their data again, where DATA_EXPORT__ENABLED is site.",
+    )
+    data_export_keep_days = models.PositiveSmallIntegerField(
+        default=7,
+        validators=[MinValueValidator(1), MaxValueValidator(90)],
+        verbose_name=_("days an export can be downloaded"),
+        help_text=_("After that the file is deleted, and they can ask for a new one."),
+        db_comment="Days a finished export is kept, where DATA_EXPORT__ENABLED is site.",
+    )
     singleton = models.BooleanField(
         verbose_name=_("singleton"),
         default=True,

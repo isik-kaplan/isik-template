@@ -33,6 +33,8 @@ dependencies = [
     # DRF's ImageField reads an uploaded image, so a document takes only one that really is one.
     "pillow>=11.0.0",
     "redis>=8.1.0",
+    # isik[sentry] takes any: 3 is where start_sentry's options are, and 2 doesn't know them.
+    "sentry-sdk>=3.1.0",
 ]
 
 [tool.uv]

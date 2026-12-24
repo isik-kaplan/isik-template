@@ -102,11 +102,16 @@ def test_every_kind_but_allauths_own_mail_is_listed_and_only_some_may_be_turned_
 {%- endif %}
     kinds = {entry["kind"]: _may_change(entry) for entry in client.get(KINDS).json()}
 
+    assert {kind for kind, may_change in kinds.items() if may_change} == {
+        "account_changed",
 {%- if cookiecutter.oauth_provider != "excluded" %}
-    assert {kind for kind, may_change in kinds.items() if may_change} == {"account_changed", "application_reviewed"}
-{%- else %}
-    assert {kind for kind, may_change in kinds.items() if may_change} == {"account_changed"}
+        "application_reviewed",
 {%- endif %}
+{%- if cookiecutter.billing != "excluded" %}
+        "subscription_changed",
+        "trial_ending",
+{%- endif %}
+    }
     assert not any(kind.startswith("mail_") for kind in kinds)
     assert "notification_settings_forced" in kinds
     assert "application_taken_down" not in kinds
@@ -166,4 +171,14 @@ def test_nobody_is_offered_the_tokens_kinds_while_tokens_are_off(client, signed_
 
     assert "account_changed" in kinds
     assert not kinds & {"token_created", "token_revoked"}
+{%- endif %}
+{%- if cookiecutter.billing != "excluded" %}
+
+
+@pytest.mark.django_db
+def test_nobody_is_offered_the_subscription_kinds_while_billing_is_off(client, signed_in, billing_off):
+    kinds = {entry["kind"] for entry in client.get(KINDS).json()}
+
+    assert "account_changed" in kinds
+    assert not kinds & {"subscription_changed", "trial_ending"}
 {%- endif %}

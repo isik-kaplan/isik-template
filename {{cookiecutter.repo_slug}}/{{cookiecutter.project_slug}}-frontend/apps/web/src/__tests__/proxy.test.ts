@@ -54,6 +54,14 @@ describe('proxy', () => {
     }
   })
 
+  it("lets an anonymous visitor read What's new, and nothing that only starts like it", async () => {
+    const news = await proxy(requestFor('/whats-new'))
+    const other = await proxy(requestFor('/whats-newer'))
+
+    expect(news.headers.get('location')).toBeNull()
+    expect(other.headers.get('location')).toBe('https://example.test/auth/login?next=%2Fwhats-newer')
+  })
+
   it('redirects a path that only starts like /docs/legal', async () => {
     const response = await proxy(requestFor('/legalese'))
 
@@ -180,8 +188,14 @@ describe('proxy', () => {
     expect(response.headers.get('location')).toBe('https://example.test/profile/notifications?all=1')
   })
 
-  it("serves signing in, the documents, the page that says to wait and Sentry's tunnel on the admin host as they are", async () => {
-    for (const path of ['/auth/login', '/docs/legal/terms-of-service', '/too-many-requests', '/monitoring']) {
+  it("serves signing in, the documents, What's new, the page that says to wait and Sentry's tunnel on the admin host as they are", async () => {
+    for (const path of [
+      '/auth/login',
+      '/docs/legal/terms-of-service',
+      '/whats-new',
+      '/too-many-requests',
+      '/monitoring',
+    ]) {
       const response = await proxy(onAdmin(path))
 
       expect(response.headers.get('location')).toBeNull()

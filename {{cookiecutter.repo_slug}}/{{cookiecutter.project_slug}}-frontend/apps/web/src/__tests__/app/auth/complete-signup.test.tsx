@@ -1,6 +1,6 @@
 import CompleteSignupPage from '@/app/auth/complete-signup/page'
 
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const pendingProviderSignup = vi.fn()
@@ -20,6 +20,8 @@ vi.mock('@/config/public', () => ({
 }))
 
 let cookieHeader: string | undefined = 'sessionid=abc123'
+const age = vi.hoisted(() => ({ minimum: null as number | null }))
+vi.mock('@/lib/signupOpen', () => ({ passwordMinLength: async () => 14, minimumAge: async () => age.minimum }))
 vi.mock('next/headers', () => ({
   headers: async () => {
     const init: Record<string, string> = { host: 'test-project.test' }
@@ -48,6 +50,19 @@ describe('CompleteSignupPage', () => {
 
     expect(screen.getByText('Finish setting up your account')).toBeTruthy()
     expect((screen.getByLabelText('Username') as HTMLInputElement).value).toBe('jane')
+    fireEvent.click(screen.getByRole('button', { name: 'Finish signing up' }))
+    expect(await screen.findByText('Use at least 14 characters.')).toBeTruthy()
+    expect(screen.queryByRole('group', { name: 'Date of birth' })).toBeNull()
+  })
+
+  it('asks for a birth date while the server does', async () => {
+    age.minimum = 13
+    pendingProviderSignup.mockResolvedValue({ data: { data: { user: { email: 'jane@example.test' } } } })
+
+    render(await CompleteSignupPage())
+
+    expect(screen.getByRole('group', { name: 'Date of birth' })).toBeTruthy()
+    age.minimum = null
   })
 {%- if cookiecutter.legal_documents != "excluded" %}
 

@@ -180,6 +180,12 @@ function apiBody(path: string, w: World, visitor: Visitor, holding: boolean): un
   const list = <T>(items: T[]) => (holding ? items : undefined)
   const routes: [RegExp, () => unknown][] = [
     [/^\/v0\/users\/me\/reauthentication\/$/, () => list([{ id: 'reauthenticate' }])],
+{%- if cookiecutter.data_export != "excluded" %}
+    [
+      /^\/v0\/users\/me\/data-export\/$/,
+      () => (holding ? { enabled: true, keep_days: 7, next_at: null, exports: [] } : undefined),
+    ],
+{%- endif %}
     [
       /^\/v0\/users\/me\/deletion\/$/,
       () => (holding ? { deletion_mode: 'erase', after_days: 14, self_deletion: true } : undefined),
@@ -231,7 +237,7 @@ function authBody(path: string, w: World, visitor: Visitor, holding: boolean): [
       {
         status: 200,
         data: {
-          account: { is_open_for_signup: true },
+          account: { is_open_for_signup: true, password_min_length: 12, minimum_age: 0, store_age_check: false },
           mfa: { supported_types: ['totp', 'recovery_codes', 'webauthn'], passkey_login_enabled: false },
         },
       },

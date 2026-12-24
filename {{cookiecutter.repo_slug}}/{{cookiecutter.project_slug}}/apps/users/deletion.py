@@ -1,13 +1,17 @@
-"""What deleting an account does, by the name ACCOUNTS__DELETION gives it - isik's two backends - and whether people
-may ask for it themselves."""
+"""What deleting an account does, by the name ACCOUNTS__DELETION gives it - isik's two backends, telling the person -
+and whether people may ask for it themselves."""
 
 from django.core.exceptions import ImproperlyConfigured
 
 
 DELETION_BACKENDS = {
-    "erase": "isik.django.apps.accounts.backends.Erase",
-    "anonymize": "isik.django.apps.accounts.backends.Anonymize",
+    "erase": "apps.users.deletion_backends.EraseAndTell",
+    "anonymize": "apps.users.deletion_backends.AnonymizeAndTell",
 }
+
+
+# Set on the instance being deleted to send its person no mail: a child gets none.
+UNTOLD = "deleted_untold"
 
 
 def deletion_backend(name: str) -> str:

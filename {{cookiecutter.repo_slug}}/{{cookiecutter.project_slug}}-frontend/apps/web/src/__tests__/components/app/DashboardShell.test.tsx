@@ -1,6 +1,7 @@
 import { DashboardShell } from '@/components/app/DashboardShell'
 
-import { render, screen, within } from '@testing-library/react'
+{% if cookiecutter.profile_photo != "excluded" %}import { ResolvingImage } from '../../support/resolvingImage'
+{% endif %}import { render, screen, {% if cookiecutter.profile_photo != "excluded" %}waitFor, {% endif %}within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const pathname = vi.fn(() => '/people')
@@ -22,7 +23,7 @@ vi.mock('@/components/app-auth/LogoutButton', () => ({
 const APP = { href: 'http://example.test', label: 'Back to the app' }
 const LABELS = { navigation: 'Admin', toggleSidebar: 'Toggle the sidebar', account: 'Your account' }
 
-function shell(settings = true) {
+function shell(settings = true{% if cookiecutter.profile_photo != "excluded" %}, photo?: string{% endif %}) {
   return render(
     <DashboardShell
       brandName="Brand"
@@ -37,6 +38,9 @@ function shell(settings = true) {
       app={APP}
       profileHref={`${APP.href}/profile`}
       userName="Jane Doe"
+{%- if cookiecutter.profile_photo != "excluded" %}
+      photo={photo}
+{%- endif %}
       labels={LABELS}
       sidebarOpen
     >
@@ -71,6 +75,19 @@ describe('DashboardShell', () => {
     expect(screen.getByText('watcher')).toBeTruthy()
     expect(screen.getByText('content')).toBeTruthy()
   })
+
+{%- if cookiecutter.profile_photo != "excluded" %}
+
+  it('shows their photo in the link to their profile, which stays named as it is', async () => {
+    vi.stubGlobal('Image', ResolvingImage)
+    shell(true, 'http://api.example.test/photo')
+
+    const account = screen.getByRole('link', { name: 'Your account' })
+    await waitFor(() => expect(account.querySelector('img')?.getAttribute('src')).toBe('http://api.example.test/photo'))
+    expect(account.querySelector('img')?.getAttribute('alt')).toBe('')
+    vi.unstubAllGlobals()
+  })
+{%- endif %}
 
   it('lists the sections, the settings apart, and the way back to the app', () => {
     shell()

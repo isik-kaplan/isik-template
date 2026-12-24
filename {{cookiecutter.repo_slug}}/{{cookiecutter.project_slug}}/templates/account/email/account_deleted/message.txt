@@ -1,0 +1,18 @@
+{% raw -%}
+{% extends "account/email/base/base.txt" %}
+
+{% block content %}
+    {% autoescape off %}
+        {% blocktrans with date=deleted_on|date:"DATE_FORMAT" %}Your {{ site_name }} account was deleted on {{ date }}. This can't be undone, and you can't sign in to it again.{% endblocktrans %}
+{%- endraw %}
+{%- if cookiecutter.billing != "excluded" %}
+{%- raw %}
+{% if store_subscription_renews %}
+
+        {% blocktrans %}Your subscription was still renewing, and deleting your account doesn't cancel it. The App Store or Google Play keeps charging you until you cancel it there.{% endblocktrans %}{% endif %}
+{%- endraw %}
+{%- endif %}
+{%- raw %}
+    {% endautoescape %}
+{% endblock content %}
+{%- endraw %}

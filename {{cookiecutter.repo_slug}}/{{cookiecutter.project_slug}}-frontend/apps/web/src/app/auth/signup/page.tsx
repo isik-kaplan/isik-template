@@ -15,7 +15,7 @@ import { redirectIfAuthenticated } from '@/lib/getSession'
 {%- if cookiecutter.legal_documents != "excluded" %}
 import { legalDocuments } from '@/lib/legalDocumentList'
 {%- endif %}
-import { signupOpen } from '@/lib/signupOpen'
+import { minimumAge, passwordMinLength, signupOpen } from '@/lib/signupOpen'
 
 export default async function SignupPage() {
   await redirectIfAuthenticated()
@@ -35,7 +35,7 @@ export default async function SignupPage() {
 {%- if cookiecutter.invitations != "excluded" %}
       <InvitedAsNotice />
 {%- endif %}
-      <SignupForm />
+      <SignupForm minLength={await passwordMinLength()} minimumAge={await minimumAge()} />
 {%- if cookiecutter.legal_documents != "excluded" %}
       <LegalConsentNotice documents={await legalDocuments()} />
 {%- endif %}
@@ -64,7 +64,7 @@ import { legalDocuments } from '@/lib/legalDocumentList'
 {%- endif %}
 import { passwordsSignIn } from '@/lib/passwords'
 import { requestOrigin } from '@/lib/requestOrigin'
-import { signupOpen } from '@/lib/signupOpen'
+import { minimumAge, passwordMinLength, signupOpen } from '@/lib/signupOpen'
 
 import { PROVIDER_REDIRECT_PATH } from '@{{ cookiecutter.repo_slug }}/auth-api'
 
@@ -93,7 +93,7 @@ export default async function SignupPage() {
         callbackUrl={`${origin}/auth/callback-complete?next=${encodeURIComponent('/')}`}
         dividerText={passwords ? t('auth:orDivider') : undefined}
       />
-      {passwords && <SignupForm />}
+      {passwords && <SignupForm minLength={await passwordMinLength()} minimumAge={await minimumAge()} />}
 {%- if cookiecutter.legal_documents != "excluded" %}
       {/* Below both provider buttons and form, covering every way an account starts. */}
       <LegalConsentNotice documents={await legalDocuments()} />

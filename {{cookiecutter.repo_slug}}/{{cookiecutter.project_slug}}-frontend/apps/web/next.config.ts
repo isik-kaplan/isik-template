@@ -7,6 +7,8 @@ import path from 'path'
 const nextConfig: NextConfig = {
   output: 'standalone',
   outputFileTracingRoot: path.join(__dirname, '..', '..'),
+  // Where it was in 0.1.0.
+  redirects: async () => [{ source: '/docs/whats-new', destination: '/whats-new', permanent: true }],
 }
 
 // SENTRY_ORG and SENTRY_PROJECT come as build args and SENTRY_AUTH_TOKEN as a build secret. Without the token no

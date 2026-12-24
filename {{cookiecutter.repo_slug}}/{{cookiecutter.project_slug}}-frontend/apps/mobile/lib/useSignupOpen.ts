@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-import { getAuthApi } from '@/lib/session'
+import { authConfig } from '@/lib/authConfig'
 
 /**
  * allauth's own answer, read at runtime, so an installed app follows the admin's Settings
@@ -11,9 +11,7 @@ export function useSignupOpen(): boolean {
 
   useEffect(() => {
     // An unreachable backend comes back as a 503 (lib/session's answered), never as a rejection.
-    getAuthApi()
-      .config()
-      .then(({ data }) => setOpen(data?.data.account.is_open_for_signup ?? true))
+    authConfig().then(({ data }) => setOpen(data?.data.account.is_open_for_signup ?? true))
   }, [])
 
   return open

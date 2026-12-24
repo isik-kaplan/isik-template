@@ -9,6 +9,7 @@ import { sUseTranslation } from '@/i18n'
 {%- if cookiecutter.social_login != "excluded" %}
 import { passwordsSignIn } from '@/lib/passwords'
 {%- endif %}
+import { passwordMinLength } from '@/lib/signupOpen'
 
 export default async function ProfilePasswordPage() {
 {%- if cookiecutter.social_login != "excluded" %}
@@ -17,7 +18,7 @@ export default async function ProfilePasswordPage() {
   const { t } = await sUseTranslation(['auth'])
   return (
     <SettingsPanel title={t('auth:profilePasswordPanelTitle')} description={t('auth:profilePasswordPanelHint')}>
-      <ChangePasswordForm />
+      <ChangePasswordForm minLength={await passwordMinLength()} />
     </SettingsPanel>
   )
 }

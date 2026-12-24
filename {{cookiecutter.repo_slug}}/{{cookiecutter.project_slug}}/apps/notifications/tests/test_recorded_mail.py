@@ -13,13 +13,16 @@ from apps.users.tasks.account_mail import send_account_mail
 
 
 TEMPLATES = Path(settings.BASE_DIR) / "templates"
+# Sent once the account is erased, so a record of it would keep the address the deletion took away.
+NEVER_RECORDED = {"account/email/account_deleted"}
 
 
 def test_every_mail_the_project_renders_has_a_kind_to_be_recorded_as():
     """A mail allauth adds is sent unrecorded rather than held up, so this is where its absence shows."""
     shipped = {str(subject.parent.relative_to(TEMPLATES)) for subject in TEMPLATES.glob("*/email/*/subject.txt")}
 
-    assert shipped == set(RECORDED_MAIL)
+    assert NEVER_RECORDED <= shipped
+    assert shipped - NEVER_RECORDED == set(RECORDED_MAIL)
 
 
 @pytest.mark.django_db

@@ -57,6 +57,37 @@ describe('createApi auto-logout wrapping', () => {
     expect(broadcastSessionCleared).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['/profile', '/auth/age'],
+    ['/auth/age', ''],
+  ])('sends somebody who owes a birth date from %s to the question', async (pathname, expected) => {
+    Object.defineProperty(window, 'location', { value: { href: '', pathname }, writable: true })
+    const api = createApi('http://api.test', {
+      baseFetch: vi.fn(async () => new Response('{}', { status: 403, headers: { 'X-Age-Required': '1' } })),
+    })
+    const answered = vi.fn()
+
+    void api.me().then(answered)
+    await new Promise((resolve) => setTimeout(resolve, 20))
+
+    expect(window.location.href).toBe(expected)
+    // Away from the question the page leaves, so its caller shows no error first.
+    expect(answered).toHaveBeenCalledTimes(expected ? 0 : 1)
+    // Next's own redirect is the server's: here it would throw into whoever called.
+    expect(redirect).not.toHaveBeenCalled()
+  })
+
+  it('sends them there from the server too', async () => {
+    vi.stubGlobal('window', undefined)
+    vi.mocked(redirect).mockImplementationOnce(() => {
+      throw new Error('NEXT_REDIRECT')
+    })
+    const api = createApi('http://api.test', { baseFetch: vi.fn(async () => responseWith({ 'X-Age-Required': '1' })) })
+
+    await expect(api.me()).rejects.toThrow('NEXT_REDIRECT')
+    expect(redirect).toHaveBeenCalledWith('/auth/age')
+  })
+
   it('names a network failure by the call that failed', async () => {
     const baseFetch = vi.fn(async () => Promise.reject(new TypeError('fetch failed')))
     const api = createApi('http://api.test', { baseFetch })

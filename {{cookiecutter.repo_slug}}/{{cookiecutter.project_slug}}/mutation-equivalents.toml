@@ -432,3 +432,81 @@ value, parsed the same way, since MFA__REQUIRED is not site on this line."""
 reason = """Takes a session with no renewal mark as renewed at 1 instead of 0 seconds after the epoch.
 Either is decades ago, past half of any lifetime the setting allows (at most 3650 days), so such a
 session is renewed at once either way."""
+{%- if cookiecutter.social_login != "excluded" %}
+
+["apps.users.apple_in_browser.answers.x_digest_of__mutmut__aa5cc558cf5e"]
+reason = """Strips an X from the end as well as the padding. The last of a SHA-256's 43 characters carries four bits and
+two zeros, and X (23) is no multiple of four, so none ends in one."""
+
+["apps.users.apple_in_browser.views.ask_apple.xǁAskAppleViewǁget__mutmut__1e42aaa3c272"]
+reason = """A missing state read as "XXXX" instead of "". Neither is a digest, so both are refused."""
+
+["apps.users.apple_in_browser.views.apple_answered.xǁAppleAnsweredViewǁpost__mutmut__1e42aaa3c272"]
+reason = """A missing state read as "XXXX" instead of "". Neither is a digest, so both are refused."""
+
+["apps.users.apple_in_browser.views.apple_answered.xǁAppleAnsweredViewǁpost__mutmut__b4bc6be08bf9"]
+reason = """The header named "location" instead of "Location". Its name is read in any case."""
+
+["apps.users.apple_in_browser.views.apple_answered.xǁAppleAnsweredViewǁpost__mutmut__e9bd90a47048"]
+reason = """The header named "LOCATION" instead of "Location". Its name is read in any case."""
+{%- endif %}
+
+["apps.users.age.x_their_today__mutmut__1e42aaa3c272"]
+reason = """No time zone looked up as "XXXX" instead of "". Neither is one, so both are the last zone on Earth."""
+
+["apps.users.api.viewsets.age.xǁAgeViewSetǁanswer__mutmut__3de7ae48ae7b"]
+reason = """too_young=None instead of False. It is only asked whether it is true."""
+
+["apps.users.api.viewsets.age.xǁAgeViewSetǁanswer__mutmut__c5fc4fc06d42"]
+reason = """No person given for an account that is kept. Only a deletion reads who it is."""
+
+["apps.users.api.viewsets.age.xǁAgeViewSetǁstore__mutmut__5efda1375d80"]
+reason = """">=" instead of ">". They differ for an account made exactly a day ago to the microsecond."""
+
+["apps.users.api.viewsets.age_asking.xǁAgeAskingViewSetǁ_now__mutmut__67d45179c2d6"]
+reason = """"XXdayXX" instead of "day". The serializer reads a missing day, which may be null, as null."""
+
+["apps.users.api.viewsets.age_asking.xǁAgeAskingViewSetǁ_now__mutmut__f962c322f57d"]
+reason = """"DAY" instead of "day". The serializer reads a missing day, which may be null, as null."""
+
+["apps.common.logging.scrub.x_scrub__mutmut__1e42aaa3c272"]
+reason = """What is under no name taken to be under "XXXX". Neither is named for an address or for frames."""
+
+["apps.common.logging.addresses.x_scrub_value__mutmut__1e42aaa3c272"]
+reason = """A value under no name taken to be under "XXXX". Neither is named for an address."""
+
+["apps.users.account_deleted_mail.x__send__mutmut__b4ded07234cc"]
+reason = """record=None instead of record=False. send_account_mail only asks whether it is true."""
+
+["apps.users.account_deleted_mail.x_tell_deleted__mutmut__115d775966d9"]
+reason = """Reads the mark's absence as None instead of False. It is only asked whether it is true."""
+{%- if cookiecutter.profile_photo != "excluded" %}
+
+["apps.users.profile_photo.x_squared__mutmut__9f6d5b3c0de2"]
+reason = """The colour named "WHITE" instead of "white". Pillow reads a colour's name in any case."""
+verified_by = "apps/common/tests/test_library_assumptions.py::test_pillow_reads_names_in_any_case"
+
+["apps.users.profile_photo.x_squared__mutmut__bb9222b305a7"]
+reason = """The format named "jpeg" instead of "JPEG". Pillow reads a format's name in any case."""
+verified_by = "apps/common/tests/test_library_assumptions.py::test_pillow_reads_names_in_any_case"
+{%- endif %}
+{%- if cookiecutter.profile_photo != "excluded" %}
+
+["apps.users.api.viewsets.profile_photo.xǁProfilePhotoViewSetǁphoto__mutmut__10b68532f808"]
+reason = """The same header in lower case. Header names are case-insensitive."""
+verified_by = "apps/common/tests/test_library_assumptions.py::test_a_response_header_is_case_insensitive"
+
+["apps.users.api.viewsets.profile_photo.xǁProfilePhotoViewSetǁphoto__mutmut__8d06cbbad9f9"]
+reason = """The same header in capitals. Header names are case-insensitive."""
+verified_by = "apps/common/tests/test_library_assumptions.py::test_a_response_header_is_case_insensitive"
+{%- endif %}
+{%- if cookiecutter.billing != "excluded" %}
+
+["apps.billing.notices.x_tell__mutmut__d5873a250535"]
+reason = """Looks for an earlier notice of any kind instead of this one. Only this kind's snapshot has a
+purchase, which the next line asks for."""
+
+["apps.billing.trials.x_remind__mutmut__0405b984d635"]
+reason = """Looks for an earlier reminder among every kind instead of this one. Only this kind's snapshot has
+the subscription and its end together, which the filter asks for."""
+{%- endif %}

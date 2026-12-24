@@ -1,5 +1,4 @@
 import { serverSentryOptions } from '@/lib/sentry'
+import { startSentry } from '@/lib/startSentry'
 
-import * as Sentry from '@sentry/nextjs'
-
-Sentry.init(serverSentryOptions())
+startSentry(serverSentryOptions())

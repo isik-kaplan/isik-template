@@ -45,6 +45,11 @@ const person = fc.record({
   // On, so the pages behind it are read; the unit tests take the server turning them off.
   applications_on: fc.constant(true),
 {%- endif %}
+{%- if cookiecutter.profile_photo != "excluded" %}
+  // Where the API serves their photo, if they have one, and whether anybody may.
+  photo: fc.option(fc.constant('/v0/users/u1/photo/?v=p1'), { nil: null }),
+  photos_on: fc.boolean(),
+{%- endif %}
   // Somebody from support, while they are signed in as this person.
   impersonated_by: fc.option(fc.record({ id: fc.uuid(), label: text }), { nil: null }),
   // Whether a second factor is required of them, why, from when (only while that is ahead), and whether they have one.
@@ -266,6 +271,19 @@ const siteSettings = fc.record(
     // None picked, or some with the default among them.
     offered_languages: fc.option(offeredLanguages, { nil: null }),
     languages: fc.constant([...languages]),
+{%- if cookiecutter.profile_photo != "excluded" %}
+    profile_photo: fc.boolean(),
+{%- endif %}
+    delete_inactive: fc.boolean(),
+    inactive_after_days: fc.integer({ min: 90, max: 3650 }),
+    inactive_warning_days: fc.integer({ min: 7, max: 89 }),
+    minimum_age: fc.integer({ min: 0, max: 25 }),
+    store_age_check: fc.boolean(),
+{%- if cookiecutter.data_export != "excluded" %}
+    data_export: fc.boolean(),
+    data_export_every_days: fc.integer({ min: 0, max: 365 }),
+    data_export_keep_days: fc.integer({ min: 1, max: 90 }),
+{%- endif %}
     // What the server configuration fixes, each left to the site or not.
     fixed: fc.record({
       mfa_required: fc.option(fc.constantFrom('off', 'staff'), { nil: null }),
@@ -278,6 +296,19 @@ const siteSettings = fc.record(
 {%- endif %}
       app_session_days: fc.option(fc.integer({ min: 0, max: 3650 }), { nil: null }),
       offered_languages: fc.option(offeredLanguages, { nil: null }),
+{%- if cookiecutter.profile_photo != "excluded" %}
+      profile_photo: fc.option(fc.boolean(), { nil: null }),
+{%- endif %}
+      delete_inactive: fc.option(fc.boolean(), { nil: null }),
+      inactive_after_days: fc.option(fc.integer({ min: 90, max: 3650 }), { nil: null }),
+      inactive_warning_days: fc.option(fc.integer({ min: 7, max: 89 }), { nil: null }),
+      minimum_age: fc.option(fc.integer({ min: 0, max: 25 }), { nil: null }),
+      store_age_check: fc.option(fc.boolean(), { nil: null }),
+{%- if cookiecutter.data_export != "excluded" %}
+      data_export: fc.option(fc.boolean(), { nil: null }),
+      data_export_every_days: fc.option(fc.integer({ min: 0, max: 365 }), { nil: null }),
+      data_export_keep_days: fc.option(fc.integer({ min: 1, max: 90 }), { nil: null }),
+{%- endif %}
     }),
     created_at: when,
     updated_at: when,
@@ -296,6 +327,19 @@ const siteSettings = fc.record(
       'app_session_days',
       'offered_languages',
       'languages',
+{%- if cookiecutter.profile_photo != "excluded" %}
+      'profile_photo',
+{%- endif %}
+      'delete_inactive',
+      'inactive_after_days',
+      'inactive_warning_days',
+      'minimum_age',
+      'store_age_check',
+{%- if cookiecutter.data_export != "excluded" %}
+      'data_export',
+      'data_export_every_days',
+      'data_export_keep_days',
+{%- endif %}
       'fixed',
       'created_at',
       'updated_at',
@@ -522,6 +566,17 @@ const page = <T>(results: T[], holding: boolean) => ({
   previous: null,
   ...(holding ? { results } : {}),
 })
+{%- if cookiecutter.data_export != "excluded" %}
+
+const DATA_EXPORT = {
+  id: 'e1',
+  status: 'ready',
+  by_staff: false,
+  created_at: '2026-01-01T00:00:00Z',
+  ready_at: '2026-01-01T00:05:00Z',
+  expires_at: '2026-01-08T00:05:00Z',
+}
+{%- endif %}
 
 const ATTACHMENT = {
   id: 'a1',
@@ -768,6 +823,41 @@ const STAFF_WORLD = {
     },
   ],
 {%- endif %}
+{%- if cookiecutter.billing != "excluded" %}
+  // One that failed about somebody, and one still waiting about nobody known.
+  storeEvents: [
+    {
+      id: 's1',
+      source: 'revenuecat',
+      event_type: 'RENEWAL',
+      outcome: 'failed',
+      person: 'u2',
+      person_label: 'Bea',
+      received_at: '2026-12-01T10:00:00Z',
+      event_id: 'e-1',
+      attempt_count: 2,
+      next_attempt_at: '2026-12-01T10:05:00Z',
+      processed_at: '2026-12-01T11:00:00Z',
+      last_error: 'No such product.',
+      payload: { event: { purchase_token: '[redacted]' } },
+    },
+    {
+      id: 's2',
+      source: 'revenuecat',
+      event_type: '',
+      outcome: 'waiting',
+      person: null,
+      person_label: null,
+      received_at: '2026-12-01T10:00:00Z',
+      event_id: null,
+      attempt_count: 2,
+      next_attempt_at: '2026-12-01T10:05:00Z',
+      processed_at: null,
+      last_error: '',
+      payload: { event: { purchase_token: '[redacted]' } },
+    },
+  ],
+{%- endif %}
 {%- if cookiecutter.invitations != "excluded" %}
   // One invitation giving a group the staff reader can't see, and one expired giving nothing, as the world holds groups.
   invitations: [
@@ -864,6 +954,19 @@ function routesFor(w: World, visitor: Visitor, holding: boolean): [RegExp, () =>
       /^\/v0\/users\/me\/deletion\/$/,
       () => (holding ? { deletion_mode: 'erase', after_days: 14, self_deletion: true } : undefined),
     ],
+{%- if cookiecutter.data_export != "excluded" %}
+    [
+      /^\/v0\/users\/me\/data-export\/$/,
+      () =>
+        holding
+          ? { enabled: w.people.length > 0, keep_days: 7, next_at: null, exports: w.tokens.length ? [DATA_EXPORT] : [] }
+          : undefined,
+    ],
+    [
+      /^\/v0\/users\/[^/]+\/data-export\/$/,
+      () => (holding ? { latest: w.tokens.length ? DATA_EXPORT : null, next_at: null } : undefined),
+    ],
+{%- endif %}
     [/^\/v0\/users\/me\/$/, () => me],
     [
       /^\/v0\/users\/permissions\/$/,
@@ -948,12 +1051,22 @@ function routesFor(w: World, visitor: Visitor, holding: boolean): [RegExp, () =>
     [/^\/v0\/scheduled-tasks\/[^/]+\/history\/$/, () => page([...w.history, RETIRED_ACTION], holding)],
     [/^\/v0\/support-sessions\/[^/]+\/history\/$/, () => page(w.history, holding)],
     [/^\/v0\/support-sessions\/[^/]+\/$/, () => STAFF_WORLD.supportSessions[w.groups.length ? 0 : 1]],
+{%- if cookiecutter.billing != "excluded" %}
+    [/^\/v0\/store-events\/[^/]+\/$/, () => STAFF_WORLD.storeEvents[w.groups.length ? 0 : 1]],
+    [/^\/v0\/store-events\/$/, () => page(STAFF_WORLD.storeEvents, holding)],
+{%- endif %}
   ]
 }
 
 /** Where the API read at `path` sits among the routes, as `down` names it. */
 export function placeOf(path: string): number {
   return routesFor(FULL_WORLD, 'member', true).findIndex(([pattern]) => pattern.test(path))
+}
+
+/** Every route's place but those of `paths`: a backend with nothing else up. */
+export function allDownBut(...paths: string[]): number[] {
+  const up = paths.map(placeOf)
+  return [...routesFor(FULL_WORLD, 'member', true).keys()].filter((place) => !up.includes(place))
 }
 
 function apiBody(path: string, w: World, visitor: Visitor, holding: boolean): unknown {
@@ -1008,7 +1121,7 @@ function authBody(path: string, w: World, visitor: Visitor, holding: boolean): [
       {
         status: 200,
         data: {
-          account: { is_open_for_signup: w.signup !== 'closed' },
+          account: { is_open_for_signup: w.signup !== 'closed', password_min_length: 12, minimum_age: 0 },
           mfa: { supported_types: ['totp', 'recovery_codes', 'webauthn'], passkey_login_enabled: w.passkeys },
         },
       },

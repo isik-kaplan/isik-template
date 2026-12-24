@@ -10,7 +10,8 @@ from apps.common.links import api_path
 from apps.tokens.models import PersonalAccessToken
 {%- endif %}
 from apps.users.models import Group, SiteSettings
-from apps.users.models.user import User
+{% if cookiecutter.profile_photo != "excluded" %}from apps.users.models.profile_photo import ProfilePhoto
+{% endif %}from apps.users.models.user import User
 from apps.users.permissions import Permission
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
 from apps.users.personal_access_tokens import make_token
@@ -64,9 +65,18 @@ def test_a_groups_version_moves_on_with_its_permissions_too(a_permission):
 
 @pytest.mark.django_db
 def test_their_version_moves_on_with_their_groups_and_grants_too(bob, a_permission):
+{%- if cookiecutter.profile_photo != "excluded" %}
+    related = {
+        "groups": Group.objects.create(name="ops"),
+        "user_permissions": a_permission,
+        "photo": lambda person: ProfilePhoto.objects.create(user=person, image="profile-photos/bob.jpg"),
+    }
+    assert_concurrency_field_changes(bob, related=related)
+{%- else %}
     assert_concurrency_field_changes(
         bob, related={"groups": Group.objects.create(name="ops"), "user_permissions": a_permission}
     )
+{%- endif %}
 
 
 @pytest.mark.django_db

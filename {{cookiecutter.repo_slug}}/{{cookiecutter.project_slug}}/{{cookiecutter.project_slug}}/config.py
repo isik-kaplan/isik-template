@@ -1,5 +1,7 @@
 from dotenv import load_dotenv
-from isik.common.config import boolean, {% if cookiecutter.social_login != "excluded" or cookiecutter.billing != "excluded" %}comma_separated_list, {% endif %}config, integer, string
+from isik.common.config import boolean, comma_separated_list, config, integer, string
+
+from apps.common.set_variables import SetVariables
 
 
 load_dotenv(verbose=True, override=False)
@@ -164,6 +166,23 @@ CONFIG = config(
             # Days the mobile app stays signed in unused, renewed as it is used; 0 keeps it until they sign out. site,
             # the admin's site settings decide. A browser's session keeps Django's two weeks.
             "APP_SESSION_DAYS": string(missing_default={{ cookiecutter.app_session_days|tojson }}),
+{%- if cookiecutter.profile_photo != "excluded" %}
+            # Whether people may put a photo on their profile: on, off, or site.
+            "PROFILE_PHOTO": string(missing_default={{ cookiecutter.profile_photo|tojson }}),
+{%- endif %}
+            "INACTIVE": {
+                # Whether an account nobody has used for AFTER_DAYS is deleted: on, off, or site, which hands the days
+                # over too. Its person is warned by mail WARNING_DAYS before, and using it calls the deletion off.
+                "DELETE": string(missing_default={{ cookiecutter.delete_inactive_accounts|tojson }}),
+                "AFTER_DAYS": integer(missing_default=730),
+                "WARNING_DAYS": integer(missing_default=30),
+            },
+            # The youngest somebody may be to have an account, by the birth date they give; 0 asks nobody. Or site.
+            "MINIMUM_AGE": string(missing_default={{ cookiecutter.minimum_age|tojson }}),
+            # Whether the mobile app asks its store for the person's age group where the law requires it: on, off, site.
+            "STORE_AGE_CHECK": string(missing_default={{ cookiecutter.store_age_check|tojson }}),
+            # Countries it asks in where the store can't say itself that a law applies. A lawyer's list, not ours.
+            "STORE_AGE_REGIONS": comma_separated_list(missing_default=[]),
             # What a signup asks somebody to be called: one of apps/users/names.py's NameRequirement.
             "NAME_REQUIREMENT": string(missing_default={{ cookiecutter.name_requirement|tojson }}),
 {%- if cookiecutter.phone != "excluded" %}
@@ -176,6 +195,15 @@ CONFIG = config(
             # site, the admin's site settings pick them. The catalogs stay whole either way.
             "OFFERED": string(missing_default=""),
         },
+{%- if cookiecutter.data_export != "excluded" %}
+        "DATA_EXPORT": {
+            # Whether people may download their own data: on, off, or site, which hands the days over too.
+            "ENABLED": string(missing_default={{ cookiecutter.data_export|tojson }}),
+            # Days between one export and the next somebody may ask for, and days a finished one can be downloaded.
+            "EVERY_DAYS": integer(missing_default=1),
+            "KEEP_DAYS": integer(missing_default=7),
+        },
+{%- endif %}
         "SENTRY": {
             "DSN": string(missing_default=None),
             "TRACES_SAMPLE_RATE": string(missing_default="0"),
@@ -194,8 +222,9 @@ CONFIG = config(
             "SMTP": {
                 "HOST": string(),
                 "PORT": string(),
-                "USER": string(),
-                "PASSWORD": string(),
+                # Blank for a server that asks for neither.
+                "USER": string(missing_default=""),
+                "PASSWORD": string(missing_default=""),
                 "USE_TLS": boolean(missing_default=True),
             },
 {%- endif %}
@@ -239,4 +268,5 @@ CONFIG = config(
         },
     },
     prefix="{{ cookiecutter.config_prefix }}",
+    environ=SetVariables(),
 )

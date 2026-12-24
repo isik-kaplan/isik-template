@@ -284,7 +284,14 @@ describe('managing an attachment', () => {
 })
 
 describe('picking from the library', () => {
-  test.prop([fc.integer({ min: 0, max: 3 }), fc.nat(3), fc.string({ maxLength: 3 })])(
+  // Turned forward and back, and nothing found, whatever the draws.
+  test.prop([fc.integer({ min: 0, max: 3 }), fc.nat(3), fc.string({ maxLength: 3 })], {
+    examples: [
+      [3, 2, ''],
+      [2, 1, 'a'],
+      [0, 0, 'a'],
+    ],
+  })(
     'pages through what is found, searches from the first page again, and hands back the pick',
     async (pages, turns, search) => {
       freshDom()

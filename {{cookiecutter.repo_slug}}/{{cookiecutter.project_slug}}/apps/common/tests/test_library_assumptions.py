@@ -3,6 +3,9 @@
 A test named by a `verified_by` must make the very call its entry's reason is about, not a stand-in.
 """
 
+{% if cookiecutter.profile_photo != "excluded" -%}
+import io
+{% endif -%}
 from types import SimpleNamespace
 
 import pytest
@@ -19,6 +22,9 @@ from django.db import connection, transaction
 from django.http import HttpResponse
 from django.test import RequestFactory
 from django.urls import URLResolver
+{%- if cookiecutter.profile_photo != "excluded" %}
+from PIL import Image
+{%- endif %}
 {%- if cookiecutter.social_login != "excluded" %}
 
 from apps.users.models.site_settings import SiteSettings
@@ -205,3 +211,16 @@ def test_a_url_safe_token_defaults_to_32_bytes():
 
     assert secrets.DEFAULT_ENTROPY == 32
     assert len(secrets.token_urlsafe(None)) == len(secrets.token_urlsafe(32)) == 43
+{%- if cookiecutter.profile_photo != "excluded" %}
+
+
+def test_pillow_reads_names_in_any_case():
+    """profile_photo.squared() names a colour and a format; either spelling draws the same bytes."""
+
+    def drawn(colour, name):
+        kept = io.BytesIO()
+        Image.new("RGB", (2, 2), colour).save(kept, name, quality=85)
+        return kept.getvalue()
+
+    assert drawn("white", "JPEG") == drawn("WHITE", "jpeg")
+{%- endif %}

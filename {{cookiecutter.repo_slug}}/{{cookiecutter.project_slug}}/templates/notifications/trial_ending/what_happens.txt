@@ -1,0 +1,3 @@
+{% raw -%}
+{% load i18n moments %}{% blocktrans with date=data.until|moment %}Your {{ site_name }} free trial ends on {{ date }}. It then becomes a paid subscription, and the store charges you for it.{% endblocktrans %}
+{%- endraw %}

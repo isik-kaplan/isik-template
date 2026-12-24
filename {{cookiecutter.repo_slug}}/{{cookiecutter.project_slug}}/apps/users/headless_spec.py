@@ -17,7 +17,7 @@ VERSIONED = re.compile(r"/(\{client\}|browser|app)/" + re.escape(ALLAUTH_VERSION
 
 {%- if cookiecutter.social_login != "excluded" %}
 
-# This project's own routes among allauth's, for the app alone: reauthentication/urls.py.
+# This project's own routes among allauth's, for the app alone: reauthentication/urls.py, apple_in_browser/urls.py.
 OWN_PATHS = {
     "/_allauth/app/v1/auth/provider/reauthenticate/nonce": {
         "post": {
@@ -56,6 +56,49 @@ OWN_PATHS = {
                     "description": "The token proves nothing.",
                     "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorResponse"}}},
                 },
+            },
+        }
+    },
+    "/_allauth/app/v1/auth/provider/apple/token": {
+        "post": {
+            "tags": ["Authentication: Providers"],
+            "summary": "Collect the token Apple answered the browser with",
+            "description": "For Android, which has no Apple sheet: the token, once, to sign in or connect with.",
+            "requestBody": {
+                "required": True,
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "secret": {"type": "string", "description": "What the state is the digest of."},
+                                "code": {"type": "string", "description": "What the browser brought back."},
+                            },
+                            "required": ["secret", "code"],
+                        }
+                    }
+                },
+            },
+            "responses": {
+                "200": {
+                    "description": "The token.",
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "status": {"type": "integer"},
+                                    "data": {"type": "object", "properties": {"id_token": {"type": "string"}}},
+                                },
+                            }
+                        }
+                    },
+                },
+                "400": {
+                    "description": "Something is missing.",
+                    "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorResponse"}}},
+                },
+                "404": {"description": "No such answer, or it was collected already or asked for otherwise."},
             },
         }
     },

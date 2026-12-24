@@ -3,6 +3,8 @@ import json
 import pytest
 from allauth.account.models import EmailAddress
 {%- if cookiecutter.social_login != "excluded" %}
+from allauth.socialaccount.adapter import get_adapter
+from allauth.socialaccount.models import SocialAccount, SocialLogin
 from allauth.socialaccount.providers import registry
 from allauth.socialaccount.providers.github.provider import GitHubProvider
 from allauth.socialaccount.providers.google.provider import GoogleProvider
@@ -11,6 +13,9 @@ from allauth.socialaccount.providers.openid_connect.provider import OpenIDConnec
 from allauth.socialaccount.providers.openid_connect.views import OpenIDConnectOAuth2Adapter
 {%- endif %}
 from django.conf import settings
+{%- if cookiecutter.social_login != "excluded" %}
+from django.test import RequestFactory
+{%- endif %}
 
 from apps.common.links import auth_path
 from apps.users.models.user import User
@@ -120,4 +125,18 @@ def providers(settings, monkeypatch):
     # Their callback routes only exist where the project enables those providers itself.
     for adapter in (OpenIDConnectOAuth2Adapter, GoogleOAuth2Adapter):
         monkeypatch.setattr(adapter, "get_callback_url", lambda self, request, app: CALLBACK_URL)
+
+
+def back_from_a_provider(session, email):
+    """`session` as allauth leaves it for somebody new: their signup waits to be finished. Needs `providers`."""
+    request, adapter = RequestFactory().get("/"), get_adapter()
+    login = SocialLogin(
+        provider=adapter.get_provider(request, "github"),
+        user=User(),
+        account=SocialAccount(provider="github", uid="7", extra_data={"name": "New Comer"}),
+        email_addresses=[EmailAddress(email=email, verified=True, primary=True)],
+    )
+    adapter.populate_user(request, login, {"email": email})
+    session["socialaccount_sociallogin"] = login.serialize()
+    session.save()
 {%- endif %}

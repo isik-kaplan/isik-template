@@ -43,7 +43,7 @@ def deleting_by(mode):
 
 
 @given(name=st.one_of(MODES, st.text(max_size=12)))
-def test_a_name_is_one_of_isiks_backends_or_startup_fails(name):
+def test_a_name_is_one_of_the_backends_or_startup_fails(name):
     if name in DELETION_BACKENDS:
         assert deletion_backend(name) == DELETION_BACKENDS[name]
     else:
@@ -78,9 +78,9 @@ def test_the_sweep_takes_exactly_the_accounts_whose_time_has_come_as_the_mode_sa
             else:
                 assert (left.email, left.is_active) == (f"deleted-{person.pk}@example.invalid", False)
         transaction.set_rollback(True)
+{%- if cookiecutter.oauth_provider == "excluded" and cookiecutter.personal_access_tokens != "excluded" %}
 
 
-{% if cookiecutter.oauth_provider == "excluded" and cookiecutter.personal_access_tokens != "excluded" -%}
 @pytest.mark.django_db
 @given(tokens=st.integers(min_value=0, max_value=2))
 def test_asking_leaves_no_token_of_theirs_working_and_everybody_elses(tokens):
@@ -95,7 +95,9 @@ def test_asking_leaves_no_token_of_theirs_working_and_everybody_elses(tokens):
         assert not PersonalAccessToken.objects.filter(user=person).exists()
         assert PersonalAccessToken.objects.filter(user=other).count() == 1
         transaction.set_rollback(True)
-{%- elif cookiecutter.oauth_provider != "excluded" -%}
+{%- elif cookiecutter.oauth_provider != "excluded" %}
+
+
 @pytest.mark.django_db
 @given(
     tokens=st.integers(min_value=0, max_value=2),

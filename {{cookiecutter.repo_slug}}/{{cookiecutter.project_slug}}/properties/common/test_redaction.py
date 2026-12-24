@@ -17,7 +17,7 @@ def test_only_an_allowlisted_name_keeps_its_value(sent):
 
 @given(st.dictionaries(st.text(min_size=1), st.text()))
 def test_sentry_narrows_a_query_string_the_same_way(sent):
-    event = scrub_event({"request": {"query_string": urlencode(sent)}}, hint=None)
+    event = scrub_event({"request": {"query_string": urlencode(sent)}})
 
     for name, value in event["request"]["query_string"].items():
         assert value == (sent[name] if name in LOGGABLE else REDACTED)

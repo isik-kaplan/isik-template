@@ -1,14 +1,18 @@
 {%- set extra_languages = cookiecutter.languages.split(',')[1:] | map('trim') | list -%}
 # Setting up {{ cookiecutter.project_name }}
 
-Everything to do after generating this project, in order. The [README](README.md) explains how the pieces work;
+Everything to do after generating this project, in order. [docs/INDEX.md](docs/INDEX.md) explains how the pieces work;
 this is the checklist.
 
 - [ ] [Reach the app on its domain](#1-reach-the-app-on-its-domain)
 - [ ] [Write `.env`](#2-write-env)
 - [ ] [Sign in as the first superuser](#3-sign-in-as-the-first-superuser)
 - [ ] [DNS and TLS](#4-dns-and-tls)
+{%- if cookiecutter.social_login != "excluded" %}
 - [ ] [Social login providers](#5-social-login-providers) (optional)
+{%- elif cookiecutter.oauth_provider != "excluded" %}
+- [ ] [Signing in from other apps](#5-signing-in-from-other-apps) (optional)
+{%- endif %}
 - [ ] [Email, storage and error reporting](#6-email-storage-and-error-reporting)
 - [ ] [Legal documents](#7-legal-documents)
 - [ ] [Cookies and consent](#8-cookies-and-consent)
@@ -43,9 +47,9 @@ bash scripts/setup.sh
 - **Local development** keeps `.env.example`'s values.
 - **A real deployment** generates strong secrets (`SECRET_KEY`, `CREDENTIAL_KEY`, `FRONTEND_KEY`, the
   database, broker, cache and superuser
-  passwords) and asks for the domain, SMTP, object storage, social login credentials and Sentry.
+  passwords) and asks for the domain, SMTP, object storage{% if cookiecutter.social_login != "excluded" %}, social login credentials{% endif %} and Sentry.
 
-Every variable is documented where it is set, in `.env.example`'s own comments. Keep `.env` out of version control.
+Every variable is described in [docs/settings.md](docs/settings.md). Keep `.env` out of version control.
 
 ## 3. Sign in as the first superuser
 
@@ -61,26 +65,26 @@ docker compose run --rm backend python manage.py createsuperuser
 
 To make two-factor authentication required, for staff, everyone or a rule of your own, set
 `{{ cookiecutter.config_prefix }}__MFA__REQUIRED` and, to give people time,
-`{{ cookiecutter.config_prefix }}__MFA__REQUIRED_FROM` (see README.md's Two-factor authentication). Set up your own
+`{{ cookiecutter.config_prefix }}__MFA__REQUIRED_FROM` (see [two-factor authentication](docs/two-factor.md)). Set up your own
 authenticator app or passkey first if the rule covers you.
 
 ## 4. DNS and TLS
 
-`setup.sh` asks who terminates TLS (`COMPOSE_FILE`; the README's "TLS" section explains both).
+`setup.sh` asks who terminates TLS (`COMPOSE_FILE`; [TLS and proxies](docs/tls.md) explains both).
 
 **nginx terminates it.** Through the `certbot` service. Before the first `docker compose up -d` on a
 server, point `{{ cookiecutter.domain }}`, `api.`, `admin.` and `auth.{{ cookiecutter.domain }}` at its public IP: Let's Encrypt's HTTP-01
 challenge needs them resolving, and until it succeeds nginx serves a throwaway self-signed certificate. Ports `80` and
-`443` must reach the host directly. `{{ cookiecutter.config_prefix }}__TLS__ACME_EMAIL` receives Let's Encrypt's expiry notices. The
-README's "TLS" section has the details.
+`443` must reach the host directly. `{{ cookiecutter.config_prefix }}__TLS__ACME_EMAIL` receives Let's Encrypt's expiry notices.
 
 **A load balancer terminates it.** nginx serves plain HTTP behind it. Point the
 four names (`{{ cookiecutter.domain }}`, `api.`, `admin.`, `auth.`) at that proxy, have it forward to the `server` container
 with `X-Forwarded-Proto` and `X-Forwarded-Host` set, and append to `X-Forwarded-For` rather than replace it.
 `{{ cookiecutter.config_prefix }}__TRUSTED_PROXY_COUNT` counts the proxies (2 behind one load balancer, which
-`setup.sh` writes). The README's "TLS" section explains why each of these matters, and how to get local HTTPS for
+`setup.sh` writes). [TLS and proxies](docs/tls.md) explains why each of these matters, and how to get local HTTPS for
 passkeys with `scripts/dev-tls.sh`.
 
+{% if cookiecutter.social_login != "excluded" -%}
 ## 5. Social login providers
 
 {% if cookiecutter.social_login_only -%}
@@ -122,10 +126,14 @@ Use `http://` in the redirect URI for a local stack without TLS. A first sign-in
 "finish signing up" page, where the person gives the names this project asks for and sees the legal documents
 they agree to.
 
+{% elif cookiecutter.oauth_provider != "excluded" -%}
+## 5. Signing in from other apps
+
+{% endif -%}
 {% if cookiecutter.oauth_provider != "excluded" -%}
 ### Other apps signing in with this one
 
-The other direction, also optional: this project as an OAuth 2.0 / OpenID Connect provider, so other apps offer
+{% if cookiecutter.social_login != "excluded" %}The other direction, also optional{% else %}Optional{% endif %}: this project as an OAuth 2.0 / OpenID Connect provider, so other apps offer
 "Sign in with {{ cookiecutter.project_name }}". Anybody signed in registers their own app, up to
 `..._APPLICATIONS_PER_USER` (10), and `{{ cookiecutter.config_prefix }}__OAUTH_PROVIDER__MODE` decides what happens next
 (this project was generated starting at **{{ cookiecutter.oauth_provider }}**):
@@ -142,8 +150,11 @@ or, registered as a device, shows people a code to enter at `https://{{ cookiecu
 line signs in. Every person is asked once, on this project's own page, before an app sees anything, and can take that
 back from their profile.
 
+{% if cookiecutter.personal_access_tokens != "excluded" -%}
 Personal access tokens need none of this: whatever the mode, anybody signed in can make one for their own scripts on
 the profile's Tokens tab.
+
+{% endif -%}
 
 {% endif -%}
 ## 6. Email, storage and error reporting
@@ -161,7 +172,7 @@ the profile's Tokens tab.
   `storage_data` volume; with a provider, create the bucket yourself.
 - **Backups.** On from the first boot with `DEBUG` off, into this host's `backups` volume. `setup.sh` asks
   for a remote, which keeps a copy if the host is lost, and generates its passphrase: keep that passphrase
-  somewhere besides this host, since the remote copy can't be read without it. See README.md's "Backups".
+  somewhere besides this host, since the remote copy can't be read without it. See [backups](docs/backups.md).
 - **Error reporting.** `{{ cookiecutter.config_prefix }}__SENTRY__DSN` (backend) and `NEXT_PUBLIC_SENTRY_DSN`
   (browser, read at build time) switch Sentry on; GlitchTip, or anything else that speaks Sentry's protocol, works the
   same. Neither sets a cookie.
@@ -169,13 +180,13 @@ the profile's Tokens tab.
 
 ## 7. Legal documents
 
-{%- if cookiecutter.legal_documents == "excluded" %}
+{% if cookiecutter.legal_documents == "excluded" -%}
 The bake left the legal documents out: there is no documents app, no legal pages, and signup asks no one to agree to
 anything.{% if cookiecutter.__attachments != "excluded" %} The admin's Attachments and Libraries stay, for images, under the
 `attachments:manage:attachment` permission.{% else %} The attachments and the rich-text editor are left out too.{% endif %}
 Adding documents later means baking again with a `legal_documents` answer and carrying the documents app (and, if it
 was left out, the attachments app) across.
-{%- elif cookiecutter.legal_documents != "none" %}
+{%- elif cookiecutter.legal_documents != "none" -%}
 Each legal document is served at `https://{{ cookiecutter.domain }}/docs/legal/<slug>`. Every page's footer links them,
 and every signup, by password or social login, is told that continuing means agreeing to them. No legal text ships:
 you write it in the admin, at `https://admin.{{ cookiecutter.domain }}/documents`.
@@ -198,31 +209,34 @@ A visitor whose language has no text sees the English one, with a note saying so
 Every published version can be downloaded from its page, as Markdown or plain text. Images go in from the editor's
 toolbar; each is stored once, and a daily task deletes the ones no document shows any more.
 
-Don't write a cookie section into the privacy policy: its page adds one generated from the site's real cookie list (see
+Don't list the cookies in the privacy policy: link `/docs/storage`, which lists what the site really stores (see
 the next step). Have every document reviewed by someone qualified before launch.
 
 **What a signup records.** Each new account records which version of each document was in force, in which language,
 and when: the person's page in the admin lists them. Accounts created while nothing is published record nothing, since
 there was nothing to agree to.
-{%- else %}
+{%- else -%}
 The bake was told to have no legal documents, so signup asks no one to agree to anything and there are no legal pages.
 To add one later, declare it in `{{ cookiecutter.project_slug }}/apps/documents/declarations.py`, set
 `LEGAL_DOCUMENTS_ENABLED = True` in `{{ cookiecutter.project_slug }}/{{ cookiecutter.project_slug }}/settings.py` and
-`{{ cookiecutter.config_prefix }}__LEGAL_DOCUMENTS__ENABLED=true` in the frontend's environment, then migrate, and write and
-publish it in the admin, at
+`{{ cookiecutter.config_prefix }}__LEGAL_DOCUMENTS__ENABLED: "true"` in the `frontend` service's environment in
+`docker-compose.yml`, then migrate, and write and publish it in the admin, at
 `https://admin.{{ cookiecutter.domain }}/documents`.
 {%- endif %}
 
 ## 8. Cookies and consent
 
-Everything the site stores in a browser is strictly necessary (the session and CSRF cookies) or remembers a choice
-the visitor made (the theme, in local storage). That needs disclosing, not consenting to, so there is no consent
-banner: the footer has a one-line disclosure linking to its own page, `/docs/storage`, rendered from
-`{{ cookiecutter.project_slug }}-frontend/apps/web/src/legal/storage.json`.
+What the site stores in a browser is listed at `/docs/storage`, which the footer links. Without Google Analytics, all
+of it is needed for signing in or remembers a choice the visitor made, so there is no banner. With it, visitors are
+asked first.
 
-Keep that list true. The e2e suite signs up, signs in and walks the app, then fails if the browser holds a cookie or
-storage key the list leaves out. Adding analytics, ads, embeds or anything else non-essential changes the rules: the
-README's "Legal pages and cookies" section describes what to add first.
+- To count visits, set `{{ cookiecutter.config_prefix }}__ANALYTICS__TOOL` and `{{ cookiecutter.config_prefix }}__ANALYTICS__SITE`, and
+  `{{ cookiecutter.config_prefix }}__ANALYTICS__HOST` if you host the tool yourself.
+- Name the tool, and Sentry if you use it, in your privacy policy, and check what your country asks for.
+- With Google, turn off "Page changes based on browser history events" in the stream's enhanced measurement.
+
+The e2e suite fails on a cookie or storage key the page leaves out. [Cookies, analytics and
+consent](docs/cookies.md) says how it works, and what to do before adding anything else that needs consent.
 {%- if extra_languages %}
 
 ## 9. Translations
@@ -230,22 +244,22 @@ README's "Legal pages and cookies" section describes what to add first.
 Every string is authored in English. Fill in the catalogs generation scaffolded for
 {{ extra_languages | join(', ') }}: the backend's `locale/<language>/LC_MESSAGES/django.po`, the web app's
 `locales/<language>/*.json`{% if cookiecutter.include_mobile %}, the mobile app's `lib/locales/<language>.json`{% endif %} and any legal
-document translations. The README's "Translations" section has the commands.
+document translations. [Languages](docs/languages.md) has the commands.
 {%- endif %}
 {%- if cookiecutter.include_mobile %}
 
 ## 10. The mobile app
 
 `{{ cookiecutter.project_slug }}-frontend/apps/mobile` runs outside the compose stack, pointed at the backend by
-`EXPO_PUBLIC_API_ORIGIN` and `EXPO_PUBLIC_AUTH_ORIGIN`; its signup screens link to the web app's legal pages, on the
-auth origin's parent domain. The README's mobile section covers running it on a simulator or device and the native
-Google and Apple sign-in credentials it needs.
+`EXPO_PUBLIC_API_ORIGIN` and `EXPO_PUBLIC_AUTH_ORIGIN`{% if cookiecutter.legal_documents != "excluded" %}; its signup screens link to the web app's legal pages, on the
+auth origin's parent domain{% endif %}. [The mobile app](docs/mobile.md) covers running it on a simulator or device{% if cookiecutter.social_login != "excluded" %} and the native
+Google and Apple sign-in credentials it needs{% endif %}.
 
 For push, create an APNs key (Apple Developer, Keys) and a Firebase project with a service account, and set
 `{{ cookiecutter.config_prefix }}__PUSH__*` as `.env.example` describes. Without them the app runs and the
 inbox works; nothing is pushed.
 
-Emailed password-reset, email-confirmation{% if cookiecutter.invitations != "excluded" %} and invitation{% endif %} links point at the website, and open in the app
+Emailed password-reset{% if cookiecutter.invitations != "excluded" %}, email-confirmation and invitation{% else %} and email-confirmation{% endif %} links point at the website, and open in the app
 instead when it's installed. Set `{{ cookiecutter.config_prefix }}__APP_LINKS__APPLE_TEAM_ID` and
 `{{ cookiecutter.config_prefix }}__APP_LINKS__ANDROID_CERT_SHA256` (each signing certificate's SHA-256, comma-separated:
 Play's app signing key from Play Console, Setup, App signing, and your upload key) in `.env`, so the website serves the
@@ -292,6 +306,8 @@ always a feature the backend grants, so the store can be swapped without touchin
   the same pairs, `EXPO_PUBLIC_BILLING_ENTITLEMENTS`; declare those features with `declare_feature` in
   `apps/features/declarations.py`.
 - Turn it on with `{{ cookiecutter.config_prefix }}__BILLING__ENABLED` and `EXPO_PUBLIC_BILLING_ENABLED`.
+- Grant `billing:view:store_event`, and `billing:retry:store_event` to whoever may retry, to the staff who look after
+  purchases: the admin's Store events shows what arrived and what failed.
 - Try purchases with RevenueCat's Test Store key in a Debug build only: a Release build with that key crashes on
   purpose. After a test purchase made to fail, the SDK can hold it as in progress until the app restarts.
 

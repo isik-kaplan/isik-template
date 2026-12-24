@@ -8,6 +8,9 @@ import {
   mayDeletePeople,
   mayDeletePerson,
   mayEnterAdmin,
+{%- if cookiecutter.data_export != "excluded" %}
+  mayExportFor,
+{%- endif %}
 {%- if cookiecutter.impersonation != "excluded" %}
   mayImpersonate,
 {%- endif %}
@@ -16,6 +19,12 @@ import {
 {%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
   mayManageDocuments,
+{%- endif %}
+{%- if cookiecutter.profile_photo != "excluded" %}
+  mayRemovePhoto,
+{%- endif %}
+{%- if cookiecutter.billing != "excluded" %}
+  mayRetryStoreEvents,
 {%- endif %}
   mayReviewApplications,
   mayRunScheduledTasks,
@@ -31,6 +40,9 @@ import {
   maySeePeople,
   maySeeScheduledTasks,
   maySeeSiteSettings,
+{%- if cookiecutter.billing != "excluded" %}
+  maySeeStoreEvents,
+{%- endif %}
 {%- if cookiecutter.webhooks != "excluded" %}
   maySeeWebhooks,
   mayTendWebhooks,
@@ -45,6 +57,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const CONFIG = vi.hoisted(() => ({
   WEBHOOKS: { ENABLED: true },
+  BILLING: { ENABLED: true },
   MFA: { ENABLED: true },
 {%- if cookiecutter.__attachments != "excluded" %}
   ATTACHMENTS: { ENABLED: true },
@@ -165,6 +178,35 @@ describe('access', () => {
     expect(mayDeletePerson(deleter, { ...bob, is_superuser: true })).toBe(false)
     expect(mayDeletePerson(root, { ...bob, is_superuser: true })).toBe(true)
   })
+{%- if cookiecutter.data_export != "excluded" %}
+
+  it('lets holders of users:export:user have the data of somebody else who can sign in prepared', () => {
+    const exporter = { ...me({ permissions: ['users:export:user'] }), id: 'u1' }
+    const root = { ...me({ is_superuser: true }), id: 'u1' }
+    const bob = { id: 'u2', is_active: true } as Parameters<typeof mayExportFor>[1]
+
+    expect(mayExportFor(exporter, bob)).toBe(true)
+    expect(mayExportFor(root, bob)).toBe(true)
+    expect(mayExportFor({ ...me({ permissions: ['users:manage:user'] }), id: 'u1' }, bob)).toBe(false)
+    expect(mayExportFor(exporter, { ...bob, id: 'u1' })).toBe(false)
+    expect(mayExportFor(root, { ...bob, is_active: false })).toBe(false)
+  })
+{%- endif %}
+
+{%- if cookiecutter.profile_photo != "excluded" %}
+
+  it("lets whoever manages people take down somebody else's photo, and a superuser's only a superuser", () => {
+    const manager = { ...me({ permissions: ['users:manage:user'] }), id: 'u1' }
+    const root = { ...me({ is_superuser: true }), id: 'u1' }
+    const bob = { id: 'u2', is_superuser: false } as Parameters<typeof mayRemovePhoto>[1]
+
+    expect(mayRemovePhoto(manager, bob)).toBe(true)
+    expect(mayRemovePhoto({ ...me(), id: 'u1' }, bob)).toBe(false)
+    expect(mayRemovePhoto(manager, { ...bob, id: 'u1' })).toBe(false)
+    expect(mayRemovePhoto(manager, { ...bob, is_superuser: true })).toBe(false)
+    expect(mayRemovePhoto(root, { ...bob, is_superuser: true })).toBe(true)
+  })
+{%- endif %}
 
   it('lets superusers and holders of users:delete:user delete accounts in bulk', () => {
     expect(mayDeletePeople(me({ permissions: ['users:delete:user'] }))).toBe(true)
@@ -185,6 +227,24 @@ describe('access', () => {
     expect(mayEnterAdmin(me({ is_superuser: true }))).toBe(true)
     expect(mayEnterAdmin(me())).toBe(false)
   })
+{%- if cookiecutter.billing != "excluded" %}
+
+  it('shows store events to holders of one permission and retries for holders of another, while billing is on', () => {
+    const seeing = me({ permissions: ['billing:view:store_event'] })
+    const retrying = me({ permissions: ['billing:retry:store_event'] })
+    const superuser = me({ is_superuser: true })
+
+    for (const asked of [seeing, superuser]) expect(maySeeStoreEvents(asked)).toBe(true)
+    for (const asked of [retrying, me({ is_staff: true })]) expect(maySeeStoreEvents(asked)).toBe(false)
+    for (const asked of [retrying, superuser]) expect(mayRetryStoreEvents(asked)).toBe(true)
+    for (const asked of [seeing, me({ is_staff: true })]) expect(mayRetryStoreEvents(asked)).toBe(false)
+    expect(mayEnterAdmin(seeing)).toBe(true)
+    CONFIG.BILLING.ENABLED = false
+    for (const asked of [seeing, superuser]) expect(maySeeStoreEvents(asked)).toBe(false)
+    for (const asked of [retrying, superuser]) expect(mayRetryStoreEvents(asked)).toBe(false)
+    CONFIG.BILLING.ENABLED = true
+  })
+{%- endif %}
 
   it('has superusers review applications, while there are any', () => {
 {%- if cookiecutter.oauth_provider != "excluded" %}

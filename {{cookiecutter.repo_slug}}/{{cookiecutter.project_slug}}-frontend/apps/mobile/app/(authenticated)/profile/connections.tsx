@@ -11,7 +11,6 @@ import { tooManyRequestsMessage } from '@/lib/tooManyRequests'
 import { errorsOf, needsReauthentication } from '@{{ cookiecutter.repo_slug }}/auth-api/app'
 
 import { useIsMounted } from '@isikk/core/hooks'
-import { Platform } from 'react-native'
 
 type ProviderAccount = { id: number; provider: { id: string; name: string }; uid: string; display: { name: string } }
 
@@ -89,13 +88,12 @@ export default function ProfileConnections() {
           onPress={() => connect(signInWithGoogle)}
         />
       )}
-      {/* Apple's SDK works on iOS alone. */}
-      {appleSignInEnabled() && Platform.OS === 'ios' && (
+      {appleSignInEnabled() && (
         <Button
           testID="connect-apple"
           label={t('profileConnectionsConnectApple')}
           disabled={connecting}
-          onPress={() => connect(signInWithApple)}
+          onPress={() => connect(() => signInWithApple())}
         />
       )}
       {error && <ErrorText testID="profile-connections-error">{error}</ErrorText>}

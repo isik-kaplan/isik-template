@@ -235,7 +235,14 @@ describe('the language', () => {
           expect(i18n.language).toBe(now.includes(before) ? before : (device?.languageCode ?? 'en'))
         }
       ),
-      { examples: [[['en'], [{ languageCode: shipped.at(-1)! }], shipped.at(-1)!, true]] }
+      {
+        examples: [
+          [['en'], [{ languageCode: shipped.at(-1)! }], shipped.at(-1)!, true],
+          // None of those it ships, so all of them stay.
+          [['xx'], [], 'en', true],
+          [[...shipped], [], 'en', true],
+        ],
+      }
     )
     jest.dontMock('expo-localization')
   })

@@ -17,6 +17,8 @@ class Event:
     requires: tuple[str, ...] = field(default_factory=tuple)
     # Written through `audit()` and refused by `log()`.
     audited: bool = False
+    # Written without who and where, so nobody can be found by it.
+    counted: bool = False
 
 
 # The record attribute holding our fields. Here, not beside `log()`: formatters are built mid-settings
@@ -38,19 +40,24 @@ def refuse_reserved(names) -> None:
         raise ValueError(f"{', '.join(taken)} is written on every line, so no field may be called that.")
 
 
-def declare(name: str, severity: int, requires: tuple[str, ...] = (), *, audited: bool = False) -> Event:
+def declare(
+    name: str, severity: int, requires: tuple[str, ...] = (), *, audited: bool = False, counted: bool = False
+) -> Event:
     """`log()` accepts only the registered instance, so an `Event(...)` built elsewhere is not loggable."""
     if not NAME_SHAPE.fullmatch(name):
         raise ValueError(f"{name!r} is not a dotted lowercase name like 'permission.refused'.")
     if name in DECLARED:
         raise ValueError(f"{name!r} is declared twice - an event name is how it is searched for.")
     refuse_reserved(requires)
-    DECLARED[name] = Event(name=name, severity=severity, requires=tuple(requires), audited=audited)
+    DECLARED[name] = Event(name=name, severity=severity, requires=tuple(requires), audited=audited, counted=counted)
     return DECLARED[name]
 
 
 # Written by the request middleware, never by hand.
 REQUEST = declare("request", logging.INFO, ("method", "path", "status", "duration_ms"))
+
+# A report to Sentry that couldn't be scrubbed, so it wasn't sent. `error` is what scrubbing it raised.
+SENTRY_REPORT_DROPPED = declare("sentry_report.dropped", logging.WARNING, ("error",))
 
 # Not an error: a refusal is the system working.
 PERMISSION_REFUSED = declare("permission.refused", logging.INFO, ("permission",))
@@ -111,6 +118,35 @@ ACCOUNT_DELETION_CANCELLED = declare("accounts.deletion_cancelled", logging.INFO
 ACCOUNT_DELETED = declare("accounts.deleted", logging.INFO, ("user",), audited=True)
 # Staff deleting somebody else's account, at once: `accounts.deleted` follows it.
 ACCOUNT_DELETED_BY_STAFF = declare("accounts.deleted_by_staff", logging.WARNING, ("user", "staff"), audited=True)
+# An account nobody used for the days set: `accounts.deleted` follows it.
+ACCOUNT_DELETED_FOR_INACTIVITY = declare(
+    "accounts.deleted_for_inactivity", logging.WARNING, ("user", "last_used_on"), audited=True
+)
+# Somebody too young for an account, turned away or their account deleted: a line to count, and nothing about them.
+TOO_YOUNG_TURNED_AWAY = declare("accounts.too_young", logging.INFO, counted=True)
+# Turned back until they give their birth date.
+AGE_DEMANDED = declare("age.demanded", logging.INFO, ("user", "path"))
+# Staff having people with an account asked for their birth date from a day on; null takes it back.
+AGE_ASKED_OF_PEOPLE = declare("age.asked_of_people", logging.WARNING, ("staff", "day", "people"), audited=True)
+# How many each daily run set about deleting and warning.
+INACTIVE_ACCOUNTS_SWEPT = declare("accounts.inactive_swept", logging.INFO, ("deleting", "warning"))
+{%- if cookiecutter.profile_photo != "excluded" %}
+# Staff taking down somebody else's photo.
+PROFILE_PHOTO_REMOVED = declare("profile_photo.removed", logging.WARNING, ("user", "staff"), audited=True)
+{%- endif %}
+{%- if cookiecutter.data_export != "excluded" %}
+# Everything about a person in one file: who asked for it, and each time it was downloaded.
+DATA_EXPORT_REQUESTED = declare("data_export.requested", logging.INFO, ("user",), audited=True)
+DATA_EXPORT_REQUESTED_BY_STAFF = declare(
+    "data_export.requested_by_staff", logging.WARNING, ("user", "staff"), audited=True
+)
+DATA_EXPORT_DOWNLOADED = declare("data_export.downloaded", logging.INFO, ("user",), audited=True)
+{%- endif %}
+{%- if cookiecutter.billing != "excluded" %}
+
+# Staff having a store's event handled again, which may grant or revoke what somebody pays for.
+STORE_EVENT_RETRIED = declare("store_event.retried", logging.WARNING, ("store_event", "staff"), audited=True)
+{%- endif %}
 
 # A mail allauth added since apps/notifications/kinds.py was written: sent, but kept nowhere.
 ACCOUNT_MAIL_UNRECORDED = declare("account_mail.unrecorded", logging.WARNING, ("template",))

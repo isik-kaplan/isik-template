@@ -77,7 +77,23 @@ export function mayDeletePerson(me: Me, person: ApiType<'ManagedUser'>): boolean
   return mayDeletePeople(me) && person.id !== me.id && (person.is_superuser !== true || me.is_superuser)
 }
 
-/** Superusers, while there are applications - the backend's MayReviewApplications. */
+{% if cookiecutter.data_export != "excluded" %}/** Whether `me` may have a copy of `person`'s data prepared for them - the backend's MayExportForPeople and its
+ *  refusals: never their own, nor one for somebody who can't sign in to download it. */
+export function mayExportFor(me: Me, person: ApiType<'ManagedUser'>): boolean {
+  return (
+    (me.is_superuser || me.permissions.includes('users:export:user')) &&
+    person.id !== me.id &&
+    person.is_active === true
+  )
+}
+
+{% endif %}{% if cookiecutter.profile_photo != "excluded" %}/** Whether `me` may take down `person`'s photo - the backend's MayManageUsers and its refusal: a superuser's only by
+ *  a superuser. Their own is theirs to change on their profile. */
+export function mayRemovePhoto(me: Me, person: ApiType<'ManagedUser'>): boolean {
+  return mayManagePeople(me) && person.id !== me.id && (person.is_superuser !== true || me.is_superuser)
+}
+
+{% endif %}/** Superusers, while there are applications - the backend's MayReviewApplications. */
 export function mayReviewApplications(me: Me): boolean {
   return me.is_superuser && applicationsAreOn(me)
 }
@@ -154,6 +170,18 @@ export function mayRevokeTokens(me: Me): boolean {
   return me.is_superuser || me.permissions.includes('users:manage:user')
 }
 {%- endif %}
+{%- if cookiecutter.billing != "excluded" %}
+
+/** Holders of `billing:view:store_event`, while billing is on - the backend's MaySeeStoreEvents. */
+export function maySeeStoreEvents(me: Me): boolean {
+  return CONFIG.BILLING.ENABLED && (me.is_superuser || me.permissions.includes('billing:view:store_event'))
+}
+
+/** Holders of `billing:retry:store_event`, while billing is on - the backend's MayRetryStoreEvents. */
+export function mayRetryStoreEvents(me: Me): boolean {
+  return CONFIG.BILLING.ENABLED && (me.is_superuser || me.permissions.includes('billing:retry:store_event'))
+}
+{%- endif %}
 {%- if cookiecutter.impersonation != "excluded" %}
 
 /** Staff, while support may sign in as people at all - the backend's StaffOnly on support sessions. */
@@ -174,6 +202,9 @@ export function mayEnterAdmin(me: Me): boolean {
 {%- endif %}
 {%- if cookiecutter.__attachments != "excluded" %}
     maySeeAttachments(me) ||
+{%- endif %}
+{%- if cookiecutter.billing != "excluded" %}
+    maySeeStoreEvents(me) ||
 {%- endif %}
     maySeeFeatures(me){% if cookiecutter.webhooks != "excluded" %} ||
     maySeeEveryWebhook(me){% endif %}

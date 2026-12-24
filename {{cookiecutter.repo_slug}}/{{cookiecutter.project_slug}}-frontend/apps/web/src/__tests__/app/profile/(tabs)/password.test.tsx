@@ -1,6 +1,6 @@
 import ProfilePasswordPage from '@/app/profile/(tabs)/password/page'
 
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('next/navigation', () => ({
@@ -8,6 +8,7 @@ vi.mock('next/navigation', () => ({
     throw new Error('not found')
   },
 }))
+vi.mock('@/lib/signupOpen', () => ({ passwordMinLength: async () => 14 }))
 vi.mock('@/lib/getSession', () => ({ getLanguage: async () => 'en' }))
 {%- if cookiecutter.social_login != "excluded" %}
 const passwords = vi.hoisted(() => ({ signIn: true }))
@@ -23,6 +24,8 @@ describe('ProfilePasswordPage', () => {
     )
     expect(screen.getByLabelText('Current password')).toBeTruthy()
     expect(screen.getByLabelText('New password')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Change password' }))
+    expect(await screen.findByText('Use at least 14 characters.')).toBeTruthy()
   })
 {%- if cookiecutter.social_login != "excluded" %}
 

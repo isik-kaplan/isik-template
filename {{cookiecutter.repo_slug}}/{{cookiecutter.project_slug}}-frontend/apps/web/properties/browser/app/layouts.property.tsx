@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 import { type Drawn } from '../../support/arbitraries'
-import { type Answers, FULL_WORLD, type Visitor, backend, world } from '../../support/backend'
+import { type Answers, FULL_WORLD, type Visitor, backend, placeOf, world } from '../../support/backend'
 import { freshDom } from '../../support/dom'
 import { requestCookies, requestHeaders } from '../../support/requests'
 import { resolveServerTree } from '../../support/serverTree'
@@ -85,9 +85,9 @@ describe('every layout', () => {
     }
   )
 
-  // Pinned: the profile's shell with /users/me/ down (the backend's fourth route), named by the session alone.
+  // Pinned: the profile's shell with /users/me/ down, named by the session alone.
   test.prop([world, fc.constantFrom<Visitor>('member', 'staff', 'superuser')], {
-    examples: [[{ ...FULL_WORLD, down: [3] }, 'member']],
+    examples: [[{ ...FULL_WORLD, down: [placeOf('/v0/users/me/')] }, 'member']],
     numRuns: 26,
   })('shows its page to somebody signed in', async (w, visitor) => {
     for (const layout of layouts)

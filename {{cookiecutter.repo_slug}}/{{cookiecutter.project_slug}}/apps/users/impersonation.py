@@ -15,6 +15,7 @@ from apps.common.logging import audit
 from apps.common.logging.events import IMPERSONATION_STARTED, IMPERSONATION_STOPPED
 from apps.users.names import label
 from apps.users.permissions import Permission
+from apps.users.sign_in_session import session_of
 
 
 # Who really signed in, the record of this support session, and the staff member's own session data, kept aside
@@ -34,7 +35,7 @@ HINT_COOKIE = "impersonating"
 
 def impersonator_pk(request):
     """The pk of whoever from support is signed in as `request.user`, or None."""
-    session = getattr(request, "session", None)
+    session = session_of(request)
     return None if session is None else session.get(IMPERSONATOR_SESSION_KEY)
 
 

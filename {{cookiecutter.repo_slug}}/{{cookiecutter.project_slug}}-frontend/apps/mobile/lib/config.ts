@@ -2,7 +2,7 @@
 // Each caller names its variable in full: a build inlines process.env.EXPO_PUBLIC_*, never a name looked up.
 function requireEnv(name: string, value: string | undefined): string {
   if (!value) {
-    throw new Error(`${name} is not set - see this app's README for local dev setup`)
+    throw new Error(`${name} is not set - see docs/mobile.md`)
   }
   return value
 }

@@ -420,8 +420,8 @@ def test_log_sinks_are_named_after_the_project(cookies):
     assert f'logging.getLogger("{slug}")' in emit
     assert f'logging.getLogger("{slug}.audit")' in emit
     assert f'"{slug}.audit": {{"level": "INFO", "handlers": ["stdout"], "propagate": False}}' in settings
-    assert "before_send=scrub_event" in settings
-    assert "send_default_pii=False" in settings
+    assert "start_sentry(" in settings
+    assert "sentry_sdk.init(" not in settings
     for name in ("FORMAT", "REQUESTS", "SLOW_REQUEST_MS"):
         assert f"#{result.context['config_prefix']}__LOGGING__{name}=" in env_example
 
@@ -759,6 +759,9 @@ def test_a_project_generated_without_billing_has_none_of_its_code(cookies):
 
     assert not (root / slug / "apps" / "billing").exists()
     assert not (root / slug / "properties" / "billing").exists()
+    for gone in ("billing", "notifications/subscription_changed", "notifications/trial_ending"):
+        assert not (root / slug / "templates" / gone).exists(), gone
+    assert "BILLING" not in (root / slug / "apps" / "notifications" / "visible_kinds.py").read_text()
     for gone in (
         "app/(authenticated)/profile/membership.tsx",
         "lib/billing.ts",
@@ -786,6 +789,71 @@ def test_a_project_generated_without_billing_has_none_of_its_code(cookies):
         if "node_modules" not in path.parts and "purchases" in path.read_text()
     ]
     assert leftovers == []
+
+
+def test_a_project_generated_without_profile_photos_has_none_of_their_code(cookies):
+    """The site setting's column stays, as the other switches' do: only the photos themselves are left out."""
+    result = cookies.bake(extra_context={**load_context("default"), "profile_photo": "excluded"})
+    assert result.exit_code == 0
+    root, slug = result.project_path, result.context["project_slug"]
+    frontend = root / f"{slug}-frontend"
+    web, mobile = frontend / "apps" / "web", frontend / "apps" / "mobile"
+
+    names = re.compile(
+        r"ProfilePhoto|PersonPhoto|photoUrl|photo_path|photosOn|photos_on|profile-photo|expo-image-picker"
+    )
+    looked_in = [
+        *(root / slug).rglob("*.py"),
+        *(path for part in ("src", "properties") for path in (web / part).rglob("*.ts*")),
+        *(
+            path
+            for part in ("app", "components", "lib", "jest", "__tests__", "properties")
+            for path in (mobile / part).rglob("*.*s*")
+        ),
+        *(mobile / name for name in ("package.json", "app.config.ts")),
+        *(frontend / "packages" / "api" / "src").glob("*.ts"),
+    ]
+    assert [path.relative_to(root) for path in looked_in if names.search(path.read_text() + path.name)] == []
+    assert "PROFILE_PHOTO = False" in (root / slug / slug / "settings.py").read_text()
+    assert "PROFILE_PHOTO" not in (root / ".env.example").read_text()
+
+
+def test_a_project_generated_without_data_exports_has_none_of_their_code(cookies):
+    """The site settings' columns stay, as the other switches' do. The phone's files are the photos' too."""
+    without = {"data_export": "excluded", "profile_photo": "excluded"}
+    result = cookies.bake(extra_context={**load_context("default"), **without})
+    assert result.exit_code == 0
+    root, slug = result.project_path, result.context["project_slug"]
+    frontend = root / f"{slug}-frontend"
+    web, mobile = frontend / "apps" / "web", frontend / "apps" / "mobile"
+
+    names = re.compile(r"DataExport|isik\.exports|apps\.exports|EXPORT_USER|users:export|expo-file-system")
+    looked_in = [
+        *(root / slug).rglob("*.py"),
+        *(path for part in ("src", "properties") for path in (web / part).rglob("*.ts*")),
+        *(
+            path
+            for part in ("app", "components", "lib", "jest", "__tests__", "properties")
+            for path in (mobile / part).rglob("*.*s*")
+            # Unused strings go once the frontend is installed.
+            if "locales" not in path.parts
+        ),
+        mobile / "package.json",
+        *(frontend / "packages" / "api" / "src").glob("*.ts"),
+    ]
+    assert [path.relative_to(root) for path in looked_in if names.search(path.read_text() + path.name)] == []
+    assert not (root / slug / "apps" / "exports").exists()
+    assert not (root / slug / "templates" / "notifications" / "data_export").exists()
+    assert "DATA_EXPORT" not in (root / ".env.example").read_text()
+
+
+def test_data_exports_without_impersonation_refuse_no_support(cookies):
+    result = cookies.bake(extra_context={**load_context("default"), "impersonation": "excluded"})
+    assert result.exit_code == 0
+    exports = result.project_path / result.context["project_slug"] / "apps" / "exports"
+
+    assert not (exports / "api" / "permissions" / "themselves_alone.py").exists()
+    assert [path for path in exports.rglob("*.py") if "mpersonat" in path.read_text()] == []
 
 
 @pytest.mark.parametrize(("answer", "starts"), [("on", "True"), ("off", "False")])
@@ -929,7 +997,7 @@ def test_the_legal_documents_answers_are_where_their_switch_starts(cookies, docu
 
 
 @pytest.mark.parametrize("context_name", ["default", "excluded"])
-def test_the_readme_lists_every_value_a_mobile_build_reads(cookies, context_name):
+def test_the_mobile_page_lists_every_value_a_mobile_build_reads(cookies, context_name):
     result = cookies.bake(extra_context={**load_context(context_name), "include_mobile": True})
     assert result.exit_code == 0
     mobile = result.project_path / f"{result.context['project_slug']}-frontend/apps/mobile"
@@ -937,7 +1005,6 @@ def test_the_readme_lists_every_value_a_mobile_build_reads(cookies, context_name
         path for path in mobile.rglob("*.ts*") if not {"__tests__", "properties", "node_modules"} & set(path.parts)
     ]
     read = {name for path in sources for name in re.findall(r"EXPO_PUBLIC_[A-Z_]+", path.read_text())}
-    listed = set(
-        re.findall(r"^\| `(EXPO_PUBLIC_[A-Z_]+)` \|", (result.project_path / "README.md").read_text(), re.MULTILINE)
-    )
+    page = (result.project_path / "docs/mobile.md").read_text()
+    listed = set(re.findall(r"^\| `(EXPO_PUBLIC_[A-Z_]+)` \|", page, re.MULTILINE))
     assert read and read == listed

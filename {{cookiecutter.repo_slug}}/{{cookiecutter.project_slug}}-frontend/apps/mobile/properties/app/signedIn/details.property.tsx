@@ -20,6 +20,9 @@ jest.mock('@/lib/i18n', () => ({
 jest.mock('@/lib/serverSwitches', () => ({
   useServerSwitches: () => ({ selfDeletion: true{% if cookiecutter.oauth_provider != "excluded" %}, applicationsOn: true{% endif %} }),
 }))
+{%- if cookiecutter.data_export != "excluded" %}
+jest.mock('@/lib/useDataExport', () => ({ useDataExportOffered: () => true }))
+{%- endif %}
 
 const name = fc.oneof(fc.constant(''), fc.stringMatching(/^[A-Z][a-z]{1,9}$/))
 const account = fc.record(
@@ -33,6 +36,9 @@ const account = fc.record(
   },
   { requiredKeys: ['id', 'email', 'username', 'language'] }
 )
+{%- if cookiecutter.profile_photo != "excluded" %}
+const EXAMPLE = { id: 'u1', email: 'jane@example.test', username: null, language: '' as const }
+{%- endif %}
 const version = fc.stringMatching(/^"[a-z0-9]{1,8}"$/)
 
 /** The account read, and the save's answer: the account as saved, or a refusal by status. */
@@ -58,6 +64,9 @@ const LINKS = [
 {%- if cookiecutter.oauth_provider != "excluded" %}
   'applications',
 {%- endif %}
+{%- if cookiecutter.data_export != "excluded" %}
+  'data-export',
+{%- endif %}
   'delete',
 {%- if cookiecutter.billing != "excluded" %}
   'membership',
@@ -78,6 +87,9 @@ const LINKS = [
 {%- endif %}
 {%- if cookiecutter.oauth_provider != "excluded" %}
   'applications',
+{%- endif %}
+{%- if cookiecutter.data_export != "excluded" %}
+  'data-export',
 {%- endif %}
   'delete',
 {%- if cookiecutter.billing != "excluded" %}
@@ -142,6 +154,40 @@ describe('the account details screen', () => {
       })
     )
   })
+
+{%- if cookiecutter.profile_photo != "excluded" %}
+
+  it('offers the photo while photos are on, and saves the names against the version one changed left', async () => {
+    await fc.assert(
+      fc.asyncProperty(account, fc.boolean(), async (drawn, on) => {
+        const me = { ...drawn, photo: on ? '/photo?v=1' : null, photos_on: on }
+        const calls = serve((call) =>
+          json(200, call.method === 'DELETE' ? { ...me, photo: null } : me, {
+            ETag: call.method === 'DELETE' ? '"after"' : '"read"',
+          })
+        )
+        const view = await render(<ProfileDetails />)
+        await waitFor(() => expect(screen.getByTestId('profile-details-email').props.children).toBe(me.email))
+        expect(screen.queryByTestId('profile-photo') !== null).toBe(on)
+        if (on) {
+          await fireEvent.press(screen.getByTestId('profile-photo-remove'))
+          await waitFor(() => expect(screen.queryByTestId('profile-photo-remove')).toBeNull())
+        }
+        await fireEvent.press(screen.getByTestId('profile-details-edit'))
+        await fireEvent.press(screen.getByTestId('profile-details-save'))
+        const save = calls.find((call) => call.method === 'PATCH')
+        expect(save?.headers.get('If-Match')).toBe(on ? '"after"' : '"read"')
+        await view.unmount()
+      }),
+      {
+        examples: [
+          [EXAMPLE, true],
+          [EXAMPLE, false],
+        ],
+      }
+    )
+  })
+{%- endif %}
 
   it('saves a language chosen whatever the version, and speaks it only once saved', async () => {
     await fc.assert(

@@ -311,6 +311,9 @@ services:
 {%- if cookiecutter.invitations != "excluded" %}
       {{ cookiecutter.config_prefix }}__INVITATIONS__ENABLED: {{ '${' + cookiecutter.config_prefix + '__INVITATIONS__ENABLED:-' }}{{ "true" if cookiecutter.invitations == "on" else "false" }}{{ '}' }}
 {%- endif %}
+{%- if cookiecutter.billing != "excluded" %}
+      {{ cookiecutter.config_prefix }}__BILLING__ENABLED: {{ '${' + cookiecutter.config_prefix + '__BILLING__ENABLED:-' }}{{ "true" if cookiecutter.billing == "on" else "false" }}{{ '}' }}
+{%- endif %}
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
       {{ cookiecutter.config_prefix }}__PERSONAL_ACCESS_TOKENS__ENABLED: {{ '${' + cookiecutter.config_prefix + '__PERSONAL_ACCESS_TOKENS__ENABLED:-' }}{{ "true" if cookiecutter.personal_access_tokens == "on" else "false" }}{{ '}' }}
 {%- endif %}
@@ -324,6 +327,9 @@ services:
       {{ cookiecutter.config_prefix }}__SOCIAL_LOGIN__ONLY: {{ '${' + cookiecutter.config_prefix + '__SOCIAL_LOGIN__ONLY:-' }}{{ cookiecutter.social_login_only|lower }}{{ '}' }}
 {%- endif %}
       {{ cookiecutter.config_prefix }}__ACCOUNTS__NAME_REQUIREMENT: {{ '${' + cookiecutter.config_prefix + '__ACCOUNTS__NAME_REQUIREMENT:-' }}{{ cookiecutter.name_requirement }}{{ '}' }}
+      {{ cookiecutter.config_prefix }}__ANALYTICS__TOOL: {{ '${' + cookiecutter.config_prefix + '__ANALYTICS__TOOL:-' }}{{ cookiecutter.analytics }}{{ '}' }}
+      {{ cookiecutter.config_prefix }}__ANALYTICS__SITE: {{ '${' + cookiecutter.config_prefix + '__ANALYTICS__SITE:-' }}{{ '}' }}
+      {{ cookiecutter.config_prefix }}__ANALYTICS__HOST: {{ '${' + cookiecutter.config_prefix + '__ANALYTICS__HOST:-' }}{{ '}' }}
       {{ cookiecutter.config_prefix }}__MFA__ENABLED: {{ '${' + cookiecutter.config_prefix + '__MFA__ENABLED:-true}' }}
       {{ server_sentry_dsn }}: {{ '${' + server_sentry_dsn + ':-}' }}
       {{ cookiecutter.config_prefix }}_SERVER__SENTRY__TRACES_SAMPLE_RATE: {{ '${' + cookiecutter.config_prefix + '__SENTRY__TRACES_SAMPLE_RATE:-0}' }}

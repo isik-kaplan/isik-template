@@ -44,7 +44,7 @@ describe('ChangePasswordForm', () => {
 
   it('shows the exact validation message for a too-short new password', async () => {
     const user = userEvent.setup()
-    render(<ChangePasswordForm />)
+    render(<ChangePasswordForm minLength={12} />)
 
     await user.type(screen.getByLabelText('Current password'), 'old-password')
     await user.type(screen.getByLabelText('New password'), 'short')
@@ -53,6 +53,24 @@ describe('ChangePasswordForm', () => {
 
     expect(await screen.findByText('Use at least 12 characters.')).toBeTruthy()
     expect(screen.queryByText('Enter your password.')).toBeNull()
+  })
+
+  it('leaves a short password to the server while its minimum is unknown, showing its words', async () => {
+    globalThis.fetch = vi.fn(async () =>
+      jsonResponse(400, {
+        status: 400,
+        errors: [{ code: 'password_too_short', param: 'new_password', message: 'Too short.' }],
+      })
+    )
+    const user = userEvent.setup()
+    render(<ChangePasswordForm />)
+
+    await user.type(screen.getByLabelText('Current password'), 'old-password')
+    await user.type(screen.getByLabelText('New password'), 'short')
+    await user.type(screen.getByLabelText('New password again'), 'short')
+    await user.click(screen.getByRole('button', { name: 'Change password' }))
+
+    expect(await screen.findByText('Too short.')).toBeTruthy()
   })
 
   it('shows a success toast and clears the form on success', async () => {

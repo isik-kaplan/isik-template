@@ -8,7 +8,7 @@ import type { NameRequirement } from '@/config/names'
 import type { Phone } from '@/config/phone'
 import { handleLogsIn, isNameRequired, offeredNames } from '@/lib/names'
 
-import { about, address, allauthRefusal, sitePath } from '../../support/arbitraries'
+import { address, allauthRefusal, sitePath } from '../../support/arbitraries'
 import { freshDom } from '../../support/dom'
 import { calls, navigation } from '../../support/requests'
 import { test } from '@fast-check/vitest'
@@ -65,7 +65,8 @@ const responseFor = (what: string, field?: string) => () => {
 
 describe('signing up', () => {
   // One property per answer: drawn among five, some run would miss one.
-  for (const what of OUTCOMES)
+  // A refusal's field included: the draws can miss the one shown under its own box.
+  for (const [what, field] of [...OUTCOMES.map((each) => [each, 'password']), ['refused', 'email']])
     test.prop([
       requirement,
       phoneOption,
@@ -73,10 +74,9 @@ describe('signing up', () => {
       address,
       fc.option(number, { nil: '' }),
       password,
-      about('email', 'password'),
     ])(
-      `asks for exactly the names and number this project asks for, sends only those, and goes where the answer says: ${what}`,
-      async (req, phone, names, email, given, secret, field) => {
+      `asks for exactly the names and number this project asks for, sends only those, and goes where the answer says: ${what}, ${field}`,
+      async (req, phone, names, email, given, secret) => {
         freshDom()
         project.requirement = req
         project.phone = phone

@@ -22,6 +22,9 @@ import fc from 'fast-check'
 // Every allauth answer, and the 503 a request that never got there comes back as.
 const ANSWERS = [...OUTCOMES, 'unreachable'] as const
 type Answer = (typeof ANSWERS)[number]
+// The server's config, naming the shortest password it takes; null while it asks for no length.
+const minimum = (length: number | null) =>
+  json(200, { status: 200, data: { account: { is_open_for_signup: true, password_min_length: length } } })
 const key = fc.stringMatching(/^[A-Za-z0-9-]{4,40}$/)
 
 const reply = (answer: Answer, s: Parameters<typeof answerFor>[1]) =>
@@ -51,7 +54,8 @@ describe('the password-reset link', () => {
         kept.clear()
         routeParams.current = { key: linkKey }
         const gate = latch()
-        const sent = allauth(async () => {
+        const sent = allauth(async ({ path }) => {
+          if (path.endsWith('/config')) return minimum(12)
           await gate.shut
           return reply(answer, s)
         })
@@ -75,6 +79,7 @@ describe('the password-reset link', () => {
           expect(navigation.replace).not.toHaveBeenCalled()
         }
         expect(sent).toEqual([
+          { method: 'GET', path: '/v0/app/config', body: undefined },
           { method: 'POST', path: '/v0/app/auth/password/reset', body: { key: linkKey, password: typed } },
         ])
         await view.unmount()
@@ -93,19 +98,59 @@ describe('the password-reset link', () => {
           fc.pre(again !== typed)
           forgetNavigation()
           routeParams.current = { key: 'a-key' }
-          const sent = allauth(() => json(200, {}))
+          const sent = allauth(() => minimum(12))
           const view = await render(<PasswordReset />)
           await fireEvent.changeText(view.getByTestId('password-input'), typed)
           await fireEvent.changeText(view.getByTestId('password-again-input'), again ?? typed)
           await fireEvent.press(view.getByTestId('password-reset-submit'))
           expect(view.getByTestId('password-reset-error').props.children).toBe(
-            typed.length < 12 ? t('resetPasswordTooShort') : t('profilePasswordMismatch')
+            typed.length < 12 ? t('resetPasswordTooShort', { count: 12 }) : t('profilePasswordMismatch')
           )
-          expect(sent).toEqual([])
+          expect(sent.map(({ path }) => path)).toEqual(['/v0/app/config'])
           expect(view.getByTestId('login-link').props.accessibilityHint).toBe('/login')
           await view.unmount()
         }
       )
+    )
+  })
+
+  it('refuses a password only for being shorter than the server said, and none while it said nothing', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.option(fc.integer({ min: 1, max: 20 })),
+        fc.integer({ min: 0, max: 24 }),
+        fc.boolean(),
+        async (least, length, answered) => {
+          forgetNavigation()
+          routeParams.current = { key: 'a-key' }
+          const sent = allauth(({ path }) => {
+            if (!path.endsWith('/config')) return json(200, { status: 200, meta: { is_authenticated: true } })
+            return answered ? minimum(least) : json(503, { unreachable: true })
+          })
+          const view = await render(<PasswordReset />)
+          await waitFor(() => expect(sent).toHaveLength(1))
+          const typed = 'a'.repeat(length)
+          await fireEvent.changeText(view.getByTestId('password-input'), typed)
+          await fireEvent.changeText(view.getByTestId('password-again-input'), typed)
+          await fireEvent.press(view.getByTestId('password-reset-submit'))
+          if (answered && least !== null && length < least) {
+            expect(view.getByTestId('password-reset-error').props.children).toBe(
+              t('resetPasswordTooShort', { count: least })
+            )
+            expect(sent).toHaveLength(1)
+          } else await waitFor(() => expect(sent).toHaveLength(2))
+          await view.unmount()
+        }
+      ),
+      // The length asked for, one short of it, no rule and no answer: the cases the draws may miss.
+      {
+        examples: [
+          [12, 12, true],
+          [12, 11, true],
+          [null, 0, true],
+          [12, 0, false],
+        ],
+      }
     )
   })
 {%- if cookiecutter.social_login != "excluded" %}

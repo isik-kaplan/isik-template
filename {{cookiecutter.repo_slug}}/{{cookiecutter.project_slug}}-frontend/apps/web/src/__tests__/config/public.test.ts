@@ -51,6 +51,64 @@ describe('CONFIG (public)', () => {
   })
 {%- endif %}
 
+  it('counts nothing until told what for, with the tool picked at generation', async () => {
+    vi.stubEnv('{{ cookiecutter.config_prefix }}__DOMAIN', 'example.test')
+    vi.resetModules()
+
+    const { CONFIG } = await import('@/config/public')
+
+    expect(CONFIG.ANALYTICS).toEqual({ TOOL: '{{ cookiecutter.analytics|default("none") }}', SITE: '', HOST: '' })
+
+    vi.unstubAllEnvs()
+    vi.resetModules()
+  })
+
+  it.each([
+    ['none', ''],
+    ['plausible', 'http://stats.example.test'],
+    ['umami', 'https://stats.example.test/umami'],
+    ['google', ''],
+  ])('reads the analytics tool %s, its site and its host', async (tool, host) => {
+    vi.stubEnv('{{ cookiecutter.config_prefix }}__DOMAIN', 'example.test')
+    vi.stubEnv('{{ cookiecutter.config_prefix }}__ANALYTICS__TOOL', tool)
+    vi.stubEnv('{{ cookiecutter.config_prefix }}__ANALYTICS__SITE', 'site-1')
+    vi.stubEnv('{{ cookiecutter.config_prefix }}__ANALYTICS__HOST', host)
+    vi.resetModules()
+
+    const { CONFIG } = await import('@/config/public')
+
+    expect(CONFIG.ANALYTICS).toEqual({ TOOL: tool, SITE: 'site-1', HOST: host })
+
+    vi.unstubAllEnvs()
+    vi.resetModules()
+  })
+
+  it.each([
+    ['TOOL', 'matomo', 'ANALYTICS__TOOL is "matomo"; it is one of none, plausible, umami, google'],
+    [
+      'HOST',
+      'stats.example.test',
+      'ANALYTICS__HOST is "stats.example.test"; it is an address such as https://stats.example.com',
+    ],
+    ['HOST', 'https://', 'ANALYTICS__HOST is "https://"; it is an address such as https://stats.example.com'],
+    [
+      'HOST',
+      'see https://stats.example.test',
+      'ANALYTICS__HOST is "see https://stats.example.test"; it is an address such as https://stats.example.com',
+    ],
+  ])('refuses an analytics %s that is not one: %s', async (name, value, message) => {
+    vi.stubEnv('{{ cookiecutter.config_prefix }}__DOMAIN', 'example.test')
+    vi.stubEnv(`{{ cookiecutter.config_prefix }}__ANALYTICS__${name}`, value)
+    vi.resetModules()
+
+    const { CONFIG } = await import('@/config/public')
+
+    expect(() => CONFIG.ANALYTICS).toThrow(message)
+
+    vi.unstubAllEnvs()
+    vi.resetModules()
+  })
+
   it.each([
     ['full_only', 'full_only'],
     [undefined, '{{ cookiecutter.name_requirement }}'],
@@ -85,6 +143,21 @@ describe('CONFIG (public)', () => {
     vi.unstubAllEnvs()
     vi.resetModules()
   })
+{%- if cookiecutter.billing != "excluded" %}
+
+  it('starts billing {{ "on" if cookiecutter.billing == "on" else "off" }}, as the project was made, and reads it switched from its own variable', async () => {
+    vi.stubEnv('{{ cookiecutter.config_prefix }}__DOMAIN', 'example.test')
+    vi.resetModules()
+    expect((await import('@/config/public')).CONFIG.BILLING.ENABLED).toBe({{ "true" if cookiecutter.billing == "on" else "false" }})
+
+    vi.stubEnv('{{ cookiecutter.config_prefix }}__BILLING__ENABLED', '{{ "false" if cookiecutter.billing == "on" else "true" }}')
+    vi.resetModules()
+    expect((await import('@/config/public')).CONFIG.BILLING.ENABLED).toBe({{ "false" if cookiecutter.billing == "on" else "true" }})
+
+    vi.unstubAllEnvs()
+    vi.resetModules()
+  })
+{%- endif %}
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
 
   it('starts personal access tokens {{ "on" if cookiecutter.personal_access_tokens == "on" else "off" }}, as the project was made, and reads them switched from their own variable', async () => {

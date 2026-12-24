@@ -236,3 +236,13 @@ def test_who_somebody_is_is_read_only_with_a_token_that_was_let_ask(client, prov
 
     # DOT words a token short of the scope the same as one that is no token at all.
     assert userinfo.status_code == 401
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("posted", [{}, {"allow": "Authorize"}, {"client_id": "nobody"}])
+def test_an_answer_the_consent_page_never_posts_is_an_error_page(client, provider, signed_in, posted):
+    whole = {"redirect_uri": REDIRECT_URI, "response_type": "code", "scope": "openid"} if "client_id" in posted else {}
+
+    response = client.post(o("authorize"), {**whole, **posted}, HTTP_HOST=auth_host())
+
+    assert response["Location"] == f"{settings.FRONTEND_ORIGIN}/auth/oauth/error?error=invalid_request"

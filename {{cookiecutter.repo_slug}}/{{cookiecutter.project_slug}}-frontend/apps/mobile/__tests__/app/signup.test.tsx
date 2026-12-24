@@ -22,6 +22,14 @@ jest.mock('@/lib/phoneOption', () => ({
 
 const mockSignup = jest.fn()
 jest.mock('@/lib/session', () => ({ getAuthApi: () => ({ signup: (...args: unknown[]) => mockSignup(...args) }) }))
+type Account = { minimum_age?: number; store_age_check?: boolean; store_age_regions?: string[] }
+let mockAccount: Account = {}
+jest.mock('@/lib/authConfig', () => ({ authConfig: async () => ({ data: { data: { account: mockAccount } } }) }))
+const mockStoreSays = jest.fn()
+jest.mock('@/lib/storeAge', () => ({ storeSays: (...args: unknown[]) => mockStoreSays(...args) }))
+jest.mock('@/lib/push', () => ({ forgetPush: jest.fn() }))
+jest.mock('@/lib/api', () => ({ getApi: jest.fn() }))
+jest.mock('expo-secure-store', () => ({ getItemAsync: async () => null, setItemAsync: async () => undefined }))
 let mockSignupOpen = true
 jest.mock('@/lib/useSignupOpen', () => ({ useSignupOpen: () => mockSignupOpen }))
 {%- if cookiecutter.invitations != "excluded" %}
@@ -383,3 +391,58 @@ describe('Signup without passwords', () => {
   })
 })
 {%- endif %}
+
+describe('Signup, with an age set', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockRequirement = 'username_with_optional_full'
+    mockPhone = 'none'
+    mockAccount = { minimum_age: 13, store_age_check: true, store_age_regions: ['US'] }
+    mockStoreSays.mockResolvedValue('unknown')
+  })
+
+  afterEach(() => {
+    mockAccount = {}
+  })
+
+  async function born() {
+    await fireEvent.changeText(screen.getByTestId('birth-day-input'), '3')
+    await fireEvent.changeText(screen.getByTestId('birth-month-input'), '7')
+    await fireEvent.changeText(screen.getByTestId('birth-year-input'), '2020')
+    await fireEvent.press(screen.getByTestId('signup-submit'))
+  }
+
+  it('sends nothing until a birth date is there', async () => {
+    await render(<Signup />)
+    await screen.findByTestId('birth-date')
+    await fireEvent.press(screen.getByTestId('signup-submit'))
+
+    expect(screen.getByTestId('signup-error').props.children).toBe('Enter your date of birth.')
+    expect(mockStoreSays).not.toHaveBeenCalled()
+    expect(mockSignup).not.toHaveBeenCalled()
+  })
+
+  it('sends nothing the store stops', async () => {
+    mockStoreSays.mockResolvedValue('confirm_first')
+    await render(<Signup />)
+    await screen.findByTestId('birth-date')
+    await born()
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/confirm-age'))
+    expect(mockSignup).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('signup-error')).toBeNull()
+  })
+
+  it('sends it, and ends at the screen that says so when too young', async () => {
+    mockSignup.mockResolvedValue({
+      error: { errors: [{ code: 'too_young', param: 'birth_date', message: 'Too young.' }] },
+    })
+    await render(<Signup />)
+    await screen.findByTestId('birth-date')
+    await born()
+
+    await waitFor(() => expect(mockReplace.mock.calls).toEqual([['/too-young']]))
+    expect(mockSignup.mock.calls[0][0]).toMatchObject({ birth_date: '2020-07-03', time_zone: expect.any(String) })
+    expect(screen.queryByTestId('signup-error')).toBeNull()
+  })
+})

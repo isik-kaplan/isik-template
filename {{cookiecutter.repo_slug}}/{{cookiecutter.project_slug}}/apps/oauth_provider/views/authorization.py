@@ -4,6 +4,7 @@ from urllib.parse import urlencode
 from django.conf import settings
 from django.contrib.auth import logout
 from django.http import HttpResponseRedirect
+from oauth2_provider.models import get_application_model
 from oauth2_provider.views import AuthorizationView as _AuthorizationView
 
 
@@ -35,11 +36,23 @@ class AuthorizationView(_AuthorizationView):
             return HttpResponseRedirect(request.get_full_path())
         return super().get(request, *args, **kwargs)
 
+    def form_valid(self, form):
+        # DOT looks the application up by what was posted and takes for granted that there is one.
+        if not get_application_model().objects.filter(client_id=form.cleaned_data["client_id"]).exists():
+            return self._told("invalid_request")
+        return super().form_valid(form)
+
+    def form_invalid(self, form):
+        """Not what the consent page posts: DOT would show the form again, which needs the request it has lost."""
+        return self._told("invalid_request")
+
+    def _told(self, error):
+        return HttpResponseRedirect(f"{settings.FRONTEND_ORIGIN}/auth/oauth/error?{urlencode({'error': error})}")
+
     def render_to_response(self, context, **response_kwargs):
         # DOT renders its error page through here too, with no application to name.
         if "error" in context:
-            error = urlencode({"error": context["error"].error})
-            return HttpResponseRedirect(f"{settings.FRONTEND_ORIGIN}/auth/oauth/error?{error}")
+            return self._told(context["error"].error)
         application = context["application"]
         params = {
             "application_name": application.name,

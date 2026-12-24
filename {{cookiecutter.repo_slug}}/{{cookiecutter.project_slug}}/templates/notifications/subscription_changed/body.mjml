@@ -1,0 +1,9 @@
+{% raw -%}
+{% extends "account/email/base/base.html" %}
+
+{% block content %}
+        {# The sentences are plain text, shared with the inbox: escaped here, once. #}
+        <mj-text>{% filter force_escape %}{% autoescape off %}{% include "notifications/subscription_changed/what_happened.txt" with variant=notice.variant %}{% endautoescape %}{% endfilter %}</mj-text>
+        <mj-text>{% filter force_escape %}{% autoescape off %}{% include "notifications/subscription_changed/what_to_do.txt" with variant=notice.variant %}{% endautoescape %}{% endfilter %}</mj-text>
+{% endblock content %}
+{%- endraw %}

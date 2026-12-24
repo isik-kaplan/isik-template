@@ -212,6 +212,13 @@ describe('AppAuthApi', () => {
       '/v0/app/auth/provider/token',
       { provider: 'apple', process: 'connect', token: { id_token: 'y' } },
     ],
+    [
+      'appleTokenFromBrowser',
+      [{ secret: 's', code: 'c' }],
+      'POST',
+      '/v0/app/auth/provider/apple/token',
+      { secret: 's', code: 'c' },
+    ],
     ['providerReauthenticationNonce', [], 'POST', '/v0/app/auth/provider/reauthenticate/nonce', undefined],
     [
       'reauthenticateWithProviderToken',

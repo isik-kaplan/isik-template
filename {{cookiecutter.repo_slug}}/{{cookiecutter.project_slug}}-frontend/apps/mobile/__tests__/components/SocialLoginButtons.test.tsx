@@ -1,7 +1,6 @@
 import { SocialLoginButtons } from '@/components'
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
-import { Platform } from 'react-native'
 
 const mockLoginWithProviderToken = jest.fn()
 const mockPendingProviderSignup = jest.fn()
@@ -16,7 +15,7 @@ const mockSignInWithGoogle = jest.fn()
 const mockSignInWithApple = jest.fn()
 jest.mock('@/lib/nativeSignIn', () => ({
   signInWithGoogle: () => mockSignInWithGoogle(),
-  signInWithApple: () => mockSignInWithApple(),
+  signInWithApple: (...args: unknown[]) => mockSignInWithApple(...args),
 }))
 
 const mockReplace = jest.fn()
@@ -26,17 +25,11 @@ jest.mock('expo-router', () => ({
 }))
 
 describe('SocialLoginButtons', () => {
-  const originalOS = Platform.OS
-
   beforeEach(() => jest.clearAllMocks())
-  afterEach(() => {
-    Platform.OS = originalOS
-  })
 
   it("defaults to the build's own configuration when no override is passed", async () => {
     // The real default wiring, not the override props.
     process.env.EXPO_PUBLIC_SOCIAL_LOGIN_PROVIDERS = 'github,google'
-    Platform.OS = 'ios'
     await render(<SocialLoginButtons onError={jest.fn()} />)
     expect(screen.getByTestId('google-signin')).toBeTruthy()
     expect(screen.queryByTestId('apple-signin')).toBeNull()
@@ -56,17 +49,10 @@ describe('SocialLoginButtons', () => {
     expect(screen.getByText('Continue with Google')).toBeTruthy()
   })
 
-  it('renders an Apple button on iOS when Apple sign-in is enabled', async () => {
-    Platform.OS = 'ios'
+  it('renders an Apple button when Apple sign-in is enabled', async () => {
     await render(<SocialLoginButtons onError={jest.fn()} googleEnabled={false} appleEnabled />)
     expect(screen.getByTestId('apple-signin')).toBeTruthy()
     expect(screen.getByText('Continue with Apple')).toBeTruthy()
-  })
-
-  it('hides the Apple button off iOS even when enabled', async () => {
-    Platform.OS = 'android'
-    await render(<SocialLoginButtons onError={jest.fn()} googleEnabled={false} appleEnabled />)
-    expect(screen.queryByTestId('apple-signin')).toBeNull()
   })
 
   it('does nothing when the native picker is cancelled', async () => {
@@ -116,11 +102,12 @@ describe('SocialLoginButtons', () => {
   })
 
   it('presses through the Apple flow too', async () => {
-    Platform.OS = 'ios'
     mockSignInWithApple.mockResolvedValue({ provider: 'apple', token: { id_token: 'a' } })
     mockLoginWithProviderToken.mockResolvedValue({ data: { meta: { is_authenticated: true } }, error: undefined })
     await render(<SocialLoginButtons onError={jest.fn()} googleEnabled={false} appleEnabled />)
     await fireEvent.press(screen.getByTestId('apple-signin'))
+    // Given nothing: a press's event is no nonce.
+    expect(mockSignInWithApple).toHaveBeenCalledWith()
     expect(mockLoginWithProviderToken).toHaveBeenCalledWith('apple', { id_token: 'a' })
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(authenticated)/home'))
   })

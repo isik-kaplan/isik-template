@@ -325,6 +325,7 @@ describe('TotpSetup', () => {
     render(<TotpSetup active={false} secret="A" />)
 
     expect(screen.getByText('OFF').getAttribute('data-variant')).toBe('outline')
+    expect(screen.queryByRole('button', { name: 'Turn off' })).toBeNull()
     expect(screen.getByText('Codes from an authenticator app on your phone.')).toBeTruthy()
     const paragraphs = screen.getByRole('region', { name: 'Authenticator app' }).querySelectorAll('p')
     expect(Array.from(paragraphs).filter((paragraph) => paragraph.textContent === '')).toEqual([])

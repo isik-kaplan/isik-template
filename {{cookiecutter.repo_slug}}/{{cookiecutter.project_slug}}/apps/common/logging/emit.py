@@ -42,7 +42,7 @@ def _written(event: Event, logger: logging.Logger, note: str | None, fields: dic
         raise TypeError(f"{event.name!r} needs {', '.join(missing)}.")
     refuse_reserved(fields)
     # Dropped, not refused: the context is read at runtime, and a log line must not fail the request it describes.
-    context = {name: value for name, value in ambient().items() if name not in RESERVED}
+    context = {} if event.counted else {name: value for name, value in ambient().items() if name not in RESERVED}
     payload = {
         "event": event.name,
         "code": _caller(),

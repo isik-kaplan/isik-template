@@ -1,5 +1,6 @@
 """On the phone, Apple's own sheet proves it is them exactly when its token is for an account they linked, carries
-the nonce asked for, and was signed in after asking; and Apple is the only provider the phone is offered."""
+the nonce asked for, is the app's own rather than a browser's, and was signed in after asking; and Apple is the only
+provider the phone is offered, while the app has an id of its own."""
 
 import json
 from types import SimpleNamespace
@@ -35,7 +36,7 @@ def apple(settings, monkeypatch):
         monkeypatch.setitem(registry.provider_map, provider_class.id, provider_class)
     app = {"client_id": "app", "secret": "", "key": ""}
     settings.SOCIALACCOUNT_PROVIDERS = {
-        "apple": {"APPS": [app]},
+        "apple": {"APPS": [{**app, "client_id": "web,app"}]},
         "google": {"APPS": [{**app, "settings": {"fresh_sign_in": True}}]},
         "github": {"APPS": [app]},
     }
@@ -51,8 +52,14 @@ def _post(client, name, body, token=None):
     return client.post(auth_path(name), json.dumps(body), content_type="application/json", **headers)
 
 
-@given(linked=st.sets(st.sampled_from([provider.id for provider in PROVIDERS])))
-def test_the_phone_is_offered_apple_alone_and_only_where_it_is_linked(db, apple, linked):
+@given(
+    linked=st.sets(st.sampled_from([provider.id for provider in PROVIDERS])), ids=st.sampled_from(["web,app", "app"])
+)
+@example(linked={"apple"}, ids="web,app")
+@example(linked={"apple"}, ids="app")
+@example(linked={"google"}, ids="web,app")
+def test_the_phone_is_offered_apple_alone_and_only_where_it_is_linked(db, apple, settings, linked, ids):
+    settings.SOCIALACCOUNT_PROVIDERS["apple"]["APPS"][0]["client_id"] = ids
     with transaction.atomic():
         user = User.objects.create_user(email="linked@example.test")
         for provider in linked:
@@ -62,7 +69,7 @@ def test_the_phone_is_offered_apple_alone_and_only_where_it_is_linked(db, apple,
 
     phone = flows.get(proof.PROVIDER_TOKEN_FLOW)
     offered = {"id": proof.PROVIDER_TOKEN_FLOW, "providers": [{"id": "apple", "name": "Apple"}]}
-    assert phone == (offered if "apple" in linked else None)
+    assert phone == (offered if "apple" in linked and ids == "web,app" else None)
 
 
 @given(
@@ -71,12 +78,15 @@ def test_the_phone_is_offered_apple_alone_and_only_where_it_is_linked(db, apple,
     has_auth_time=st.booleans(),
     linked=st.booleans(),
     # The sheet names no client; one named must be the one configured.
-    named=st.sampled_from([{}, {"client_id": "app"}]),
+    named=st.sampled_from([{}, {"client_id": "web,app"}]),
+    audience=st.sampled_from(["app", "web"]),
 )
-@example(same_nonce=True, signed_in=0, has_auth_time=True, linked=True, named={})
-@example(same_nonce=True, signed_in=-1, has_auth_time=True, linked=True, named={})
+@example(same_nonce=True, signed_in=0, has_auth_time=True, linked=True, named={}, audience="app")
+@example(same_nonce=True, signed_in=-1, has_auth_time=True, linked=True, named={}, audience="app")
+# A browser's token, right in every other way.
+@example(same_nonce=True, signed_in=1, has_auth_time=True, linked=True, named={}, audience="web")
 def test_apple_proves_it_exactly_for_a_fresh_token_carrying_the_nonce_of_an_account_they_linked(
-    client, db, apple, same_nonce, signed_in, has_auth_time, linked, named
+    client, db, apple, same_nonce, signed_in, has_auth_time, linked, named, audience
 ):
     with transaction.atomic():
         user = User.objects.create_user(email="apple@example.test")
@@ -86,7 +96,7 @@ def test_apple_proves_it_exactly_for_a_fresh_token_carrying_the_nonce_of_an_acco
         token = client.session.session_key
         nonce = _post(client, "ask_to_prove_with_provider_token", {}, token).json()["data"]["nonce"]
         apple.clear()
-        apple.update({"iss": "https://appleid.apple.com", "sub": "a-1" if linked else "a-2"})
+        apple.update({"iss": "https://appleid.apple.com", "sub": "a-1" if linked else "a-2", "aud": audience})
         apple["nonce"] = nonce if same_nonce else "another"
         if has_auth_time:
             apple["auth_time"] = ASKED_AT + signed_in
@@ -96,7 +106,7 @@ def test_apple_proves_it_exactly_for_a_fresh_token_carrying_the_nonce_of_an_acco
 
         # Whole seconds both: signed in the second it was asked for counts, one before does not.
         fresh = has_auth_time and signed_in >= 0
-        assert response.status_code == (200 if same_nonce and fresh and linked else 400)
+        assert response.status_code == (200 if same_nonce and fresh and linked and audience == "app" else 400)
         transaction.set_rollback(True)
     client.logout()
 

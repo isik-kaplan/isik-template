@@ -20,10 +20,18 @@ from {{ cookiecutter.project_slug }}.celery_task import OnCommitTask
     retry_backoff=True,
     max_retries=5,
 )
-def send_account_mail(self, subject, text, html, recipient, prefix=None, user_id=None):
+def send_account_mail(self, subject, text, html, recipient, prefix=None, user_id=None, record=True):
     def send():
-        send_mail(subject, text, None, [recipient], html_message=html)
+        try:
+            send_mail(subject, text, None, [recipient], html_message=html)
+        except SMTPException as error:
+            # A server quotes the address it refused, and Celery logs what a task fails with.
+            said = f"{type(error).__name__}: {error}".replace(recipient, "<recipient>")
+            raise SMTPException(said) from None
 
+    if not record:
+        send()
+        return
     kind = RECORDED_MAIL.get(prefix)
     if kind is None:
         # A mail allauth added since this list was written: sent all the same, never held up by bookkeeping.

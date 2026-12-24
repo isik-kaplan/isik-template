@@ -162,7 +162,10 @@ def test_setting_a_version_releases_the_unreleased_changes_and_notes_today_and_o
 
     today = datetime.date.today().isoformat()
     changelog = _changelog(project).read_text()
-    assert f"## [Unreleased]\n\n## [0.2.0] - {today}\n\n### Fixed\n\n- Sign-in remembers you again.\n\n## [0.1.0]" in changelog
+    assert (
+        f"## [Unreleased]\n\n## [0.2.0] - {today}\n\n### Fixed\n\n- Sign-in remembers you again.\n\n## [0.1.0]"
+        in changelog
+    )
     notes = _notes(project).read_text()
     assert f"## [Unreleased]\n\n## [0.2.0] - {today}\n\n- Sign-in remembers you again.\n\n## [0.1.0]" in notes
     assert _versions(project, "check").returncode == 0
@@ -222,4 +225,3 @@ def test_a_translation_is_checked_and_released_with_the_rest(project):
     german.write_text(german.read_text().replace("## [Unreleased]", "## [Unreleased]\n\n- Schneller.", 1))
     assert _versions(project, "set", "0.2.0").returncode == 0
     assert "## [0.2.0]" in german.read_text()
-

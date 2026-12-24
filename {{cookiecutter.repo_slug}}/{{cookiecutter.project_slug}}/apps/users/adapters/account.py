@@ -3,7 +3,9 @@ import posixpath
 from allauth.account.adapter import DefaultAccountAdapter
 from allauth.account.internal.stagekit import clear_login
 from allauth.core import context as allauth_context
+{%- if cookiecutter.phone != "excluded" %}
 from django.conf import settings
+{%- endif %}
 from django.core.exceptions import PermissionDenied
 from django.utils import translation
 {%- if cookiecutter.phone != "excluded" %}
@@ -27,6 +29,7 @@ from apps.documents.acceptances import accept_once_saved
 from apps.invitations.lookup import carried_by
 {%- endif %}
 from apps.notifications.kinds import ACCOUNT_CHANGED
+from apps.users.age import remember_checked
 from apps.users.login_policy import admits, admits_signing_in
 {%- if cookiecutter.phone != "excluded" %}
 from apps.users.models import User
@@ -79,12 +82,17 @@ class AccountAdapter(DefaultAccountAdapter):
     def populate_username(self, request, user):
         """Never invent a handle out of the name and the address: having none is allowed."""
 
-{%- if cookiecutter.legal_documents != "excluded" %}
-
     def save_user(self, request, user, form, commit=True):
+        # A provider's signup comes through here too.
+        checked_against = form.cleaned_data.get("age_checked_against")
+        if checked_against:
+            remember_checked(user, checked_against)
+{%- if cookiecutter.legal_documents != "excluded" %}
         user = super().save_user(request, user, form, commit=commit)
         accept_once_saved(user)
         return user
+{%- else %}
+        return super().save_user(request, user, form, commit=commit)
 {%- endif %}
 
     # send_mail() gets no request; allauth's request ContextVar is the only way to reach it.

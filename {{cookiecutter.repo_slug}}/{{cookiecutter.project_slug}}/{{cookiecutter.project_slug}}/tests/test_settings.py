@@ -87,6 +87,32 @@ def test_the_name_is_set_once_and_everything_server_side_reads_it():
 
 def test_the_name_defaults_to_the_one_the_project_was_made_with():
     assert config.NAME == {{ cookiecutter.project_name|tojson }}
+
+
+def _variables(settings, *path):
+    for name, value in settings.items():
+        if isinstance(value, dict):
+            yield from _variables(value, *path, name)
+        else:
+            yield "__".join(["{{ cookiecutter.config_prefix }}", *path, name])
+
+
+def test_what_nobody_set_may_come_as_blank():
+    """As a hosting panel passes it: the project starts, and as it does with nothing there."""
+    script = (
+        "import django; django.setup(); from django.conf import settings; "
+        "print([settings.ACCOUNT_SELF_DELETION, settings.MFA_REQUIRED, settings.MINIMUM_AGE, settings.DELETE_INACTIVE, "
+        "settings.INACTIVE_AFTER_DAYS, settings.DATA_EXPORT, settings.NAME_REQUIREMENT, settings.ACCOUNT_DELETION])"
+    )
+    blank = {name: "" for name in _variables(config) if name not in os.environ}
+
+    said = [
+        subprocess.run([sys.executable, "-c", script], env=env, capture_output=True, text=True, check=True).stdout
+        for env in (os.environ, {**os.environ, **blank})
+    ]
+
+    assert len(blank) > 40
+    assert said[0].splitlines()[-1] == said[1].splitlines()[-1]
 {%- if cookiecutter.webhooks != "excluded" %}
 
 

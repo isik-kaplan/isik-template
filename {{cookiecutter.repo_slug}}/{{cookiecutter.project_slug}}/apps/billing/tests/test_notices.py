@@ -1,0 +1,349 @@
+"""What a person hears of their subscription: a failed payment, its end and a refund, each once, however the store's
+events arrive."""
+
+import json
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from django.core import mail
+from isik.django.apps.features import declarations
+from isik.django.apps.features.bases import GrantStatus
+from isik.django.apps.inbound.choices import EventState
+from isik.django.apps.inbound.pipeline import retry_event
+from isik.django.apps.notifications.kinds import rendered, text_of
+
+from apps.billing import handling, notices
+from apps.billing.models import InboundEvent, Subscription
+from apps.common.links import api_path
+from apps.features.models import Feature, FeatureGrant
+from apps.notifications.models import InboxItem, Notice
+from conftest import deliver_waiting_notices
+
+
+NOON = datetime(2031, 1, 1, 12, tzinfo=UTC)
+LONG_AGO, FAR = datetime(2020, 1, 1, tzinfo=UTC), datetime(2040, 1, 1, tzinfo=UTC)
+WEBHOOK = api_path("billing:inbound", "revenuecat")
+AGAIN = "You can subscribe again in the app at any time."
+FAILED = (
+    "The store couldn't take the payment for your {site} subscription. It will try again, and the access your "
+    "subscription gives you ends if the payment never goes through."
+)
+FIX = {
+    "APP_STORE": "To fix it, open Settings on your iPhone, tap your name, then Payment & Shipping, and check your "
+    "payment method.",
+    "PLAY_STORE": "To fix it, open the Google Play app, tap your profile picture, then Payments & subscriptions, "
+    "then Payment methods, and check yours.",
+    "STRIPE": "To fix it, check your payment method in the store where you subscribed.",
+    None: "To fix it, check your payment method in the store where you subscribed.",
+}
+
+
+@pytest.fixture(autouse=True)
+def _revenuecat(settings):
+    billing = {**settings.ISIK["DJANGO"]["BILLING"], "OPTIONS": {"SECRETS": ["secret"]}}
+    settings.ISIK = {**settings.ISIK, "DJANGO": {**settings.ISIK["DJANGO"], "BILLING": billing}}
+
+
+@pytest.fixture
+def told(client, alice):
+    """Posts an event `hour` hours after noon, as RevenueCat would, and gives what the webhook wrote down."""
+
+    def post(kind, hour, **fields):
+        event = {
+            "id": f"{kind}-{hour}",
+            "type": kind,
+            "app_user_id": str(alice.pk),
+            "original_transaction_id": "subscription-1",
+            "transaction_id": "purchase-1",
+            "product_id": "pro",
+            "store": "APP_STORE",
+            "period_type": "NORMAL",
+            "expiration_at_ms": int((NOON + timedelta(days=30)).timestamp() * 1000),
+            "event_timestamp_ms": int((NOON + timedelta(hours=hour)).timestamp() * 1000),
+            **fields,
+        }
+        sent = client.post(
+            WEBHOOK, json.dumps({"event": event}), content_type="application/json", HTTP_AUTHORIZATION="secret"
+        )
+        assert sent.status_code == 200
+        return InboundEvent.objects.get(event_id=event["id"])
+
+    post("INITIAL_PURCHASE", 0)
+    return post
+
+
+def _granted(holder, reference, status=GrantStatus.ACTIVE, *, starts, ends):
+    feature = Feature.objects.create(name="pro")
+    FeatureGrant.objects.create(
+        holder=holder, feature=feature, source="revenuecat", reference=reference, starts_at=starts, expires_at=ends
+    )
+    # The database refuses one written already revoked.
+    if status == GrantStatus.REVOKED:
+        FeatureGrant.objects.update(status=status)
+
+
+def _variants():
+    raised = Notice.objects.filter(kind__name="subscription_changed")
+    return list(raised.order_by("occurred_at", "pk").values_list("variant", flat=True))
+
+
+def _said():
+    """The one notice as the inbox says it, once the mail is known to say it too."""
+    deliver_waiting_notices()
+    (item,) = InboxItem.objects.filter(kind__name="subscription_changed")
+    return rendered(text_of(item.kind.name).message, item.payload["data"], item.variant)
+
+
+@pytest.mark.django_db
+def test_a_purchase_a_renewal_and_a_cancellation_say_nothing(told):
+    told("RENEWAL", 1)
+    told("CANCELLATION", 2, cancel_reason="UNSUBSCRIBE")
+    told("UNCANCELLATION", 3)
+
+    assert _variants() == []
+
+
+@pytest.mark.django_db
+def test_a_purchase_gives_its_feature_in_the_name_of_the_store_service(told, alice, settings, monkeypatch):
+    monkeypatch.setitem(declarations.features, "pro", declarations.FeatureName("pro"))
+    billing = {**settings.ISIK["DJANGO"]["BILLING"], "ENTITLEMENTS": {"pro": "pro"}}
+    settings.ISIK = {**settings.ISIK, "DJANGO": {**settings.ISIK["DJANGO"], "BILLING": billing}}
+    Feature.objects.create(name="pro")
+
+    told("RENEWAL", 1, entitlement_ids=["pro"])
+
+    assert list(FeatureGrant.objects.values_list("holder", "source")) == [(alice.pk, "revenuecat")]
+
+
+@pytest.mark.django_db
+def test_a_notice_carries_who_and_what_it_is_about(told, alice):
+    told("BILLING_ISSUE", 1)
+
+    notice = Notice.objects.get(kind__name="subscription_changed")
+    assert notice.snapshot == {
+        "user": str(alice.pk),
+        "purchase": "purchase-1",
+        "store": "APP_STORE",
+        "unpaid": False,
+        "access": False,
+    }
+
+
+@pytest.mark.django_db
+def test_a_failed_payment_is_told_when_its_cancellation_is_all_that_comes(told):
+    told("CANCELLATION", 1, cancel_reason="BILLING_ERROR")
+
+    assert _said().startswith("The store couldn't take the payment")
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("store", FIX)
+def test_a_failed_payment_says_what_is_at_stake_and_how_to_fix_it_in_their_store_alone(told, settings, store):
+    told("BILLING_ISSUE", 1, store=store)
+
+    happened = FAILED.format(site=settings.PROJECT_NAME)
+    assert _said() == f"{happened} {FIX[store]}"
+    (sent,) = mail.outbox
+    assert sent.subject == "Your subscription payment failed"
+    assert happened in sent.body and FIX[store] in sent.body
+    page = sent.alternatives[0][0]
+    # Escaped once: neither a bare ampersand nor one escaped twice.
+    assert FIX[store].replace("&", "&amp;") in page
+    assert "&amp;amp;" not in page and "&amp;#" not in page
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("kind", "fields", "subject", "happened"),
+    [
+        (
+            "EXPIRATION",
+            {"expiration_reason": "UNSUBSCRIBE"},
+            "Your subscription has ended",
+            "Your {site} subscription has ended, and so has the access it gave you.",
+        ),
+        (
+            "EXPIRATION",
+            {"expiration_reason": "BILLING_ERROR"},
+            "Your subscription has ended",
+            "Your {site} subscription has ended because the payment never went through. The access it gave you has "
+            "ended too.",
+        ),
+        (
+            "CANCELLATION",
+            {"cancel_reason": "CUSTOMER_SUPPORT"},
+            "Your purchase was refunded",
+            "The store refunded your {site} purchase, so the access it gave you has ended.",
+        ),
+        (
+            "EXPIRATION",
+            {"expiration_reason": "CUSTOMER_SUPPORT"},
+            "Your purchase was refunded",
+            "The store refunded your {site} purchase, so the access it gave you has ended.",
+        ),
+    ],
+)
+def test_an_end_or_a_refund_says_the_access_is_gone_and_how_to_have_it_back(
+    told, settings, kind, fields, subject, happened
+):
+    told(kind, 1, **fields)
+
+    happened = happened.format(site=settings.PROJECT_NAME)
+    assert _said() == f"{happened} {AGAIN}"
+    (sent,) = mail.outbox
+    assert sent.subject == subject
+    for body in (sent.body, sent.alternatives[0][0]):
+        assert happened in body and AGAIN in body
+
+
+@pytest.mark.django_db
+def test_a_pause_the_person_asked_for_is_no_end(told):
+    told("EXPIRATION", 1, expiration_reason="SUBSCRIPTION_PAUSED")
+
+    assert _variants() == []
+
+
+FAILURE = [("BILLING_ISSUE", {}), ("CANCELLATION", {"cancel_reason": "BILLING_ERROR"})]
+REFUND = [
+    ("CANCELLATION", {"cancel_reason": "CUSTOMER_SUPPORT"}),
+    ("EXPIRATION", {"expiration_reason": "CUSTOMER_SUPPORT"}),
+]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("hours", [(1, 2), (2, 1), (1, 1)])
+@pytest.mark.parametrize(("events", "variant"), [(FAILURE, "payment_failed"), (REFUND, "refunded")])
+def test_the_two_events_of_one_failure_or_refund_are_told_once_in_either_order(told, events, variant, hours):
+    for (kind, fields), hour in zip(events, hours, strict=True):
+        told(kind, hour, **fields)
+
+    assert _variants() == [variant]
+
+
+@pytest.mark.django_db
+def test_a_refund_is_not_followed_by_the_end_it_brings_however_the_store_words_that(told):
+    told("CANCELLATION", 1, cancel_reason="CUSTOMER_SUPPORT")
+    told("EXPIRATION", 2, expiration_reason="UNKNOWN")
+
+    assert _variants() == ["refunded"]
+
+
+@pytest.mark.django_db
+def test_a_refund_after_the_end_is_told_even_when_it_arrives_late(told):
+    told("EXPIRATION", 3, expiration_reason="UNSUBSCRIBE")
+    told("CANCELLATION", 2, cancel_reason="CUSTOMER_SUPPORT")
+
+    assert _variants() == ["ended", "refunded"]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("kind", ["BILLING_ISSUE", "EXPIRATION"])
+def test_a_failure_or_an_end_a_renewal_overtook_is_not_told(told, kind):
+    told("RENEWAL", 3)
+    told(kind, 2)
+
+    assert _variants() == []
+
+
+@pytest.mark.django_db
+def test_each_purchase_is_told_of_on_its_own(told):
+    told("BILLING_ISSUE", 1)
+    told("RENEWAL", 2, transaction_id="purchase-2")
+    told("BILLING_ISSUE", 3, transaction_id="purchase-2")
+
+    assert _variants() == ["payment_failed", "payment_failed"]
+
+
+@pytest.mark.django_db
+def test_an_event_naming_no_purchase_is_told_by_its_own_id(told):
+    told("BILLING_ISSUE", 1, transaction_id=None)
+    told("BILLING_ISSUE", 2, transaction_id=None)
+
+    raised = Notice.objects.filter(kind__name="subscription_changed").order_by("occurred_at", "pk")
+    assert [notice.snapshot["purchase"] for notice in raised] == ["BILLING_ISSUE-1", "BILLING_ISSUE-2"]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("ends", [None, FAR])
+def test_a_refund_of_an_earlier_payment_says_the_access_stays(told, alice, settings, ends):
+    told("RENEWAL", 3)
+    _granted(alice, "subscription-1", starts=LONG_AGO, ends=ends)
+    told("CANCELLATION", 2, cancel_reason="CUSTOMER_SUPPORT")
+
+    assert _said() == (
+        f"The store refunded one of your {settings.PROJECT_NAME} payments. Your subscription is still running, so you "
+        "keep your access. There is nothing you need to do."
+    )
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("reference", "status", "ends"),
+    [
+        ("subscription-2", GrantStatus.ACTIVE, FAR),
+        ("subscription-1", GrantStatus.REVOKED, FAR),
+        ("subscription-1", GrantStatus.ACTIVE, LONG_AGO + timedelta(days=1)),
+    ],
+)
+def test_access_from_elsewhere_taken_back_or_run_out_is_not_this_ones(told, alice, reference, status, ends):
+    _granted(alice, reference, status, starts=LONG_AGO, ends=ends)
+    told("CANCELLATION", 1, cancel_reason="CUSTOMER_SUPPORT")
+
+    assert Notice.objects.get(kind__name="subscription_changed").snapshot["access"] is False
+
+
+@pytest.mark.django_db
+def test_a_handled_event_handed_over_again_says_nothing_more(told):
+    event = told("BILLING_ISSUE", 1)
+    assert event.state == EventState.PROCESSED
+
+    handling.apply_and_tell(event)
+
+    assert _variants() == ["payment_failed"]
+
+
+@pytest.mark.django_db
+def test_an_event_that_failed_tells_nobody_until_a_retry_handles_it_and_then_once(told, monkeypatch):
+    raise_notice = notices.raise_notice
+
+    def tells_then_breaks(*args, **kwargs):
+        raise_notice(*args, **kwargs)
+        raise RuntimeError("no luck")
+
+    monkeypatch.setattr(notices, "raise_notice", tells_then_breaks)
+    event = told("BILLING_ISSUE", 1)
+    assert (event.state, event.last_error, _variants()) == (EventState.PENDING, "no luck", [])
+
+    monkeypatch.setattr(notices, "raise_notice", raise_notice)
+    InboundEvent.objects.filter(pk=event.pk).update(state=EventState.ABANDONED)
+    retry_event(event)
+
+    assert _variants() == ["payment_failed"]
+
+
+@pytest.mark.django_db
+def test_an_event_about_nobody_here_tells_nobody(told):
+    told("EXPIRATION", 1, original_transaction_id="subscription-2", app_user_id="$RCAnonymousID:1")
+    told("CANCELLATION", 2, original_transaction_id="subscription-2", app_user_id="x", cancel_reason="CUSTOMER_SUPPORT")
+
+    assert _variants() == []
+
+
+@pytest.mark.django_db
+def test_an_event_handled_after_billing_was_switched_off_is_applied_and_tells_nobody(told, settings):
+    event = told("RENEWAL", 1)
+    event.payload["event"]["type"] = "BILLING_ISSUE"
+    settings.BILLING_ENABLED = False
+
+    handling.apply_and_tell(event)
+
+    assert Subscription.objects.get().billing_issue is True
+    assert _variants() == []
+
+
+def test_the_kind_is_named_for_the_settings_page():
+    text = text_of("subscription_changed")
+    assert (str(text.label), str(text.description)) == (
+        "Problems with your subscription",
+        "When a payment fails, your subscription ends or a purchase is refunded.",
+    )

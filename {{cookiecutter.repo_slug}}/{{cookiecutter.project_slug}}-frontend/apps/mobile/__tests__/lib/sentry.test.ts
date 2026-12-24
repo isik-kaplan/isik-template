@@ -1,6 +1,9 @@
-import { sentryOptions } from '@/lib/sentry'
+import { sentryOptions, startSentry } from '@/lib/sentry'
 
 import * as Sentry from '@sentry/react-native'
+
+// Before any test starts it too.
+const startedOnLoad = [...jest.mocked(Sentry.init).mock.calls]
 
 describe('sentryOptions', () => {
   // Set and put back one by one: Expo's transform reads the original process.env, so replacing it changes nothing.
@@ -23,6 +26,7 @@ describe('sentryOptions', () => {
       enabled: false,
       tracesSampleRate: 0,
       tracePropagationTargets: [],
+      enableNetworkBreadcrumbs: false,
     })
   })
 
@@ -43,7 +47,13 @@ describe('sentryOptions', () => {
     expect(sentryOptions().tracePropagationTargets).toEqual(['https://api.example.test'])
   })
 
+  it("lets the app open beside Metro's dev server, where the SDK starts no client", () => {
+    jest.mocked(Sentry.getClient).mockReturnValueOnce(undefined)
+
+    expect(() => startSentry(sentryOptions())).not.toThrow()
+  })
+
   it('starts Sentry with those options when the app loads', () => {
-    expect(Sentry.init).toHaveBeenCalledWith(expect.objectContaining({ enabled: expect.any(Boolean) }))
+    expect(startedOnLoad).toEqual([[expect.objectContaining({ enabled: expect.any(Boolean) })]])
   })
 })

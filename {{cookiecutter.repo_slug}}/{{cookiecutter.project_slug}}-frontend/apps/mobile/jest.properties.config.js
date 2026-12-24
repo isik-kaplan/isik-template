@@ -5,6 +5,10 @@
  */
 module.exports = {
   preset: 'jest-expo',
+  // Sentry's own packages are ES modules too, and the tests of what it sends run the real one.
+  transformIgnorePatterns: require('jest-expo/jest-preset').transformIgnorePatterns.map((pattern) =>
+    pattern.replace('@sentry/react-native', '@sentry')
+  ),
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/$1',
   },

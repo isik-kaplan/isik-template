@@ -1,0 +1,3 @@
+{% raw -%}
+{% autoescape off %}{% include "notifications/trial_ending/what_happens.txt" %} {% include "notifications/trial_ending/what_to_do.txt" %}{% endautoescape %}
+{%- endraw %}

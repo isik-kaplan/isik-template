@@ -10,6 +10,7 @@ import type React from 'react'
   + (["KeyRound"] if cookiecutter.personal_access_tokens != "excluded" else [])
   + (["Library"] if cookiecutter.__attachments != "excluded" else [])
   + (["Link", "MailPlus"] if cookiecutter.invitations != "excluded" else [])
+  + (["Receipt"] if cookiecutter.billing != "excluded" else [])
   + ["Settings", "Sparkles", "Users", "UsersRound"]
   + (["Webhook"] if cookiecutter.webhooks != "excluded" else []) %}{% set one_line = "import { " ~ icons|join(", ") ~ " } from 'lucide-react'" %}{% if one_line|length <= 120 %}{{ one_line }}
 {% else %}import {
@@ -23,6 +24,9 @@ import { type AdminSection, adminSections } from '@/lib/adminSections'
 import { requireSession } from '@/lib/getSession'
 import { siblingOrigin } from '@/lib/hosts'
 import { personLabel } from '@/lib/names'
+{%- if cookiecutter.profile_photo != "excluded" %}
+import { photoUrl } from '@/lib/photoUrl'
+{%- endif %}
 import { requestOrigin } from '@/lib/requestOrigin'
 import { serverApi } from '@/lib/serverApi'
 import { sidebarOpenHere } from '@/lib/sidebarState'
@@ -56,6 +60,9 @@ const ICONS: Record<AdminSection['href'], React.ReactNode> = {
 {%- endif %}
 {%- if cookiecutter.webhooks != "excluded" %}
   '/webhooks': <Webhook />,
+{%- endif %}
+{%- if cookiecutter.billing != "excluded" %}
+  '/store-events': <Receipt />,
 {%- endif %}
 }
 
@@ -97,6 +104,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       app={app}
       profileHref={`${app.href}/profile`}
       userName={personLabel(me)}
+{%- if cookiecutter.profile_photo != "excluded" %}
+      photo={await photoUrl(me.photo)}
+{%- endif %}
       labels={labels}
       sidebarOpen={await sidebarOpenHere()}
     >

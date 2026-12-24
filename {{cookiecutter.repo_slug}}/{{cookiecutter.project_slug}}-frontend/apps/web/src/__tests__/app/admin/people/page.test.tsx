@@ -1,6 +1,7 @@
 import PeoplePage from '@/app/admin/people/page'
 
-import { fireEvent, render, screen, within } from '@testing-library/react'
+{% if cookiecutter.profile_photo != "excluded" %}import { ResolvingImage } from '../../../support/resolvingImage'
+{% endif %}import { fireEvent, render, screen, {% if cookiecutter.profile_photo != "excluded" %}waitFor, {% endif %}within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/getSession', () => ({ getLanguage: async () => 'en' }))
@@ -41,6 +42,11 @@ const ResourcePaginator = vi.fn(async ({ totalPages }: { totalPages: number }) =
 vi.mock('@/components/app/ResourcePaginator', () => ({
   ResourcePaginator: (props: { totalPages: number }) => ResourcePaginator(props),
 }))
+{%- if cookiecutter.profile_photo != "excluded" %}
+vi.mock('@/lib/photoUrl', () => ({
+  photoUrl: async (photo?: string) => photo && `http://api.example.test${photo}`,
+}))
+{%- endif %}
 const me = vi.fn()
 const users = vi.fn()
 const accountDeletion = vi.fn()
@@ -120,6 +126,30 @@ describe('PeoplePage', () => {
     // Staff alone read people; picking them to act on is for whoever manages them.
     expect(screen.queryByRole('checkbox')).toBeNull()
   })
+
+{%- if cookiecutter.profile_photo != "excluded" %}
+
+  it('shows the photo of whoever has one beside their name', async () => {
+    vi.stubGlobal('Image', ResolvingImage)
+    users.mockResolvedValue({
+      data: {
+        total_pages: 1,
+        results: [
+          { id: 'u1', username: 'alice', email: 'alice@x.test', photo: null },
+          { id: 'u2', username: 'bob', email: 'bob@x.test', photo: '/photo?v=1' },
+        ],
+      },
+    })
+
+    render(await page())
+
+    const photoOf = (name: string) => screen.getByRole('link', { name }).closest('td')!.querySelector('img')
+    await waitFor(() => expect(photoOf('bob')?.getAttribute('src')).toBe('http://api.example.test/photo?v=1'))
+    expect(photoOf('alice')).toBeNull()
+    expect(document.querySelector('[data-slot="avatar"]')?.getAttribute('data-size')).toBe('sm')
+    vi.unstubAllGlobals()
+  })
+{%- endif %}
 
   it('lists for whoever may manage people without being staff, each to be picked for acting on several', async () => {
     me.mockResolvedValue({ data: { is_staff: false, permissions: ['users:manage:user'] } })

@@ -27,9 +27,10 @@ vi.mock('@/config/phone', () => ({
 }))
 
 const push = vi.fn()
+const replace = vi.fn()
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push }),
+  useRouter: () => ({ push, replace }),
 }))
 
 function jsonResponse(status: number, body: unknown) {
@@ -95,7 +96,7 @@ describe('SignupForm', () => {
 
   it('shows the exact validation message for a too-short password, and no other field error', async () => {
     const user = userEvent.setup()
-    render(<SignupForm />)
+    render(<SignupForm minLength={12} />)
 
     await user.type(screen.getByLabelText('Username'), 'jane')
     await user.type(screen.getByLabelText('Email'), 'jane@example.com')
@@ -105,6 +106,24 @@ describe('SignupForm', () => {
     expect(await screen.findByText('Use at least 12 characters.')).toBeTruthy()
     expect(screen.queryByText('Choose a username.')).toBeNull()
     expect(screen.queryByText('Enter a valid email address.')).toBeNull()
+  })
+
+  it('leaves a short password to the server while its minimum is unknown, showing its words', async () => {
+    globalThis.fetch = vi.fn(async () =>
+      jsonResponse(400, {
+        status: 400,
+        errors: [{ code: 'password_too_short', param: 'password', message: 'Too short.' }],
+      })
+    )
+    const user = userEvent.setup()
+    render(<SignupForm />)
+
+    await user.type(screen.getByLabelText('Username'), 'jane')
+    await user.type(screen.getByLabelText('Email'), 'jane@example.com')
+    await user.type(screen.getByLabelText('Password'), 'short')
+    await user.click(screen.getByRole('button', { name: 'Sign up' }))
+
+    expect(await screen.findByText('Too short.')).toBeTruthy()
   })
 
   it('redirects to signup-email-sent on a plain 2xx success', async () => {
@@ -418,5 +437,84 @@ describe('SignupForm', () => {
       expect(await screen.findByText('Taken.')).toBeTruthy()
       expect(push).not.toHaveBeenCalled()
     })
+  })
+})
+
+describe('SignupForm, with an age set', () => {
+  const originalFetch = globalThis.fetch
+  const sent = vi.fn()
+
+  function answering(errors: object[]) {
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = new Request(input as RequestInfo, init)
+      if (request.method !== 'POST') return jsonResponse(401, {})
+      sent(await request.json())
+      return jsonResponse(400, { status: 400, errors })
+    }) as never
+  }
+
+  async function fill(user: ReturnType<typeof userEvent.setup>) {
+    await user.type(screen.getByLabelText('Username'), 'jane')
+    await user.type(screen.getByLabelText('Email'), 'jane@example.com')
+    await user.type(screen.getByLabelText('Password'), 'correct-horse-battery')
+  }
+
+  async function born(user: ReturnType<typeof userEvent.setup>) {
+    await user.type(screen.getByLabelText('Day'), '3')
+    await user.type(screen.getByLabelText('Month'), '7')
+    await user.type(screen.getByLabelText('Year'), '2020')
+  }
+
+  beforeEach(() => {
+    sent.mockClear()
+    requirement.current = 'username_with_optional_full'
+    phone.current = 'none'
+    replace.mockClear()
+    window.localStorage.clear()
+  })
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch
+  })
+
+  it('sends nothing until a birth date is there', async () => {
+    answering([])
+    const user = userEvent.setup()
+    render(<SignupForm minimumAge={13} />)
+
+    await fill(user)
+    await user.click(screen.getByRole('button', { name: 'Sign up' }))
+
+    expect((await screen.findByRole('alert')).textContent).toBe('Enter your date of birth.')
+    expect(sent).not.toHaveBeenCalled()
+  })
+
+  it('sends it with the time zone, and leaves for the page that says so when too young', async () => {
+    answering([{ code: 'too_young', param: 'birth_date', message: 'No.' }])
+    const user = userEvent.setup()
+    render(<SignupForm minimumAge={13} />)
+
+    await fill(user)
+    await born(user)
+    await user.click(screen.getByRole('button', { name: 'Sign up' }))
+
+    await vi.waitFor(() => expect(replace.mock.calls).toEqual([['/auth/too-young']]))
+    expect(sent.mock.calls[0][0]).toMatchObject({ birth_date: '2020-07-03', time_zone: 'UTC' })
+  })
+
+  it('asks for one the server turns out to want, and sends none before', async () => {
+    answering([{ code: 'required', param: 'birth_date', message: 'Enter your date of birth, please.' }])
+    const user = userEvent.setup()
+    render(<SignupForm />)
+    expect(screen.queryByRole('group', { name: 'Date of birth' })).toBeNull()
+
+    await fill(user)
+    await user.click(screen.getByRole('button', { name: 'Sign up' }))
+
+    expect((await screen.findByRole('alert')).textContent).toBe('Enter your date of birth, please.')
+    expect(Object.keys(sent.mock.calls[0][0])).not.toContain('birth_date')
+    await born(user)
+    await user.click(screen.getByRole('button', { name: 'Sign up' }))
+    await vi.waitFor(() => expect(sent.mock.calls[1]?.[0]).toMatchObject({ birth_date: '2020-07-03' }))
   })
 })

@@ -1,0 +1,48 @@
+# Permissions
+
+`apps/users/permissions.py` declares every permission there is, as `where:action:what` - written into
+`auth_permission` on every migrate, and the only thing `has_perm` answers about
+(`apps.users.backends.permissions.PermissionsBackend`, which also expands what each one `requires`). A
+superuser holds them all; anybody else holds what was granted. Granting follows one rule
+(`apps/users/granting.py`): you may hand on only what you hold yourself, and only staff holding
+`users:grant:rights` grant anything at all. Groups (`apps.users.models.Group`, the project's own rather than
+`auth.Group`) give everybody in them their permissions; putting somebody in one is a grant of what it gives.
+
+Being staff is a rank for reading, not for changing: staff see the site settings, the scheduled tasks{% if cookiecutter.webhooks == "staff" %} and the
+webhook endpoints{% endif %}, and a change takes `users:manage:site_settings`, `scheduling:manage:scheduled_task`{% if cookiecutter.webhooks == "staff" %} or
+`notifications:manage:webhook_endpoint`{% endif %}. None of these can be handed to a token.{% if cookiecutter.billing != "excluded" %} Store events are the
+exception to reading by rank: they say who pays for what, so staff need `billing:view:store_event` to see them.{% endif %}
+
+## Adding one
+
+Declare it in `apps/users/permissions.py`, then check it by its name:
+
+```python
+REPORTS_VIEW_REPORT = PermissionDeclaration(
+    "reports:view:report",
+    label="See everybody's reports",
+    delegatable=False,
+)
+```
+
+```python
+from isik.django.drf.permissions import SignedInPermission
+
+from apps.users.permissions import Permission
+
+
+class MaySeeReports(SignedInPermission):
+    message = _("You may not see reports.")
+
+    def allows(self, user, request, view):
+        return user.has_perm(Permission.REPORTS_VIEW_REPORT)
+```
+
+`migrate` writes it, and the admin offers it on people's and groups' pages. `StaffReadHoldersChange`
+(`apps/users/api/permissions/staff_read_holders_change.py`) is the ready-made rule for "staff read, holders change".
+
+## Watch out for
+
+- `delegatable=True` lets a token carry it. Leave it off for anything that reaches other people's data or everybody at
+  once.
+- The label is what an administrator reads. Say what it lets somebody do.

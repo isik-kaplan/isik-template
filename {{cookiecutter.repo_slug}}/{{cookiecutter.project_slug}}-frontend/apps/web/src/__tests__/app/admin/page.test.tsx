@@ -21,6 +21,7 @@ vi.mock('@/config/public', () => ({
 {%- endif %}
     IMPERSONATION: { ENABLED: true },
     WEBHOOKS: { ENABLED: true },
+    BILLING: { ENABLED: true },
   },
 }))
 const me = vi.fn()

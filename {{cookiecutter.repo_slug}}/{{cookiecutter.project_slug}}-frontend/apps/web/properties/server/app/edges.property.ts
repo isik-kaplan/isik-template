@@ -46,6 +46,7 @@ describe('the proxy in front of every page', () => {
       '/auth/signup',
       '/docs/legal',
       '/docs/legal/terms-of-service',
+      '/whats-new',
       '/too-many-requests'
     ),
     fc.boolean(),

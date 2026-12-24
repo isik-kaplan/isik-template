@@ -4,6 +4,27 @@
  */
 
 export interface paths {
+    "/v0/age-asking/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Asking people who already have an account for their birth date. Setting or raising the age asks none of them:
+         *     staff see how many there are here, and pick the day.
+         */
+        get: operations["age_asking_retrieve"];
+        put?: never;
+        /** @description From `day` on, or not anymore with null. Nobody new is added later: staff ask again. */
+        post: operations["age_asking_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 {%- if not (cookiecutter.__attachments == "excluded") %}
     "/v0/attachment-libraries/": {
         parameters: {
@@ -2167,6 +2188,65 @@ export interface paths {
         trace?: never;
     };
 {%- endif %}
+{%- if cookiecutter.billing != "excluded" %}
+    "/v0/store-events/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description What the stores told us about purchases, newest first, and what became of each. retry/ hands one that failed
+         *     to its handler again.
+         */
+        get: operations["store_events_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/store-events/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description What the stores told us about purchases, newest first, and what became of each. retry/ hands one that failed
+         *     to its handler again.
+         */
+        get: operations["store_events_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/store-events/{id}/retry/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Hands an event that failed to its handler again, with a fresh run of attempts. Refused once it was. */
+        post: operations["store_events_retry_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+{%- endif %}
 {%- if not (cookiecutter.billing == "excluded") %}
     "/v0/subscriptions/": {
         parameters: {
@@ -2330,6 +2410,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+{%- if cookiecutter.data_export != "excluded" %}
+    "/v0/users/{id}/data-export/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description How this person's last export stands, and when staff may ask for the next. */
+        get: operations["users_data_export_retrieve"];
+        put?: never;
+        /**
+         * @description Starts preparing a copy of this person's data, for them: they are told at their own address when it is
+         *     ready. Refused with a 409 while one is being prepared, or before `retry_at`.
+         */
+        post: operations["users_data_export_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+{%- endif %}
     "/v0/users/{id}/history/": {
         parameters: {
             query?: never;
@@ -2347,6 +2450,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+{%- if cookiecutter.profile_photo != "excluded" %}
+    "/v0/users/{id}/photo/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Their photo, a square JPEG. */
+        get: operations["users_photo_retrieve"];
+        put?: never;
+        post?: never;
+        /** @description Whoever manages accounts removes this person's photo. */
+        delete: operations["users_photo_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+{%- endif %}
     "/v0/users/{id}/second-factor/": {
         parameters: {
             query?: never;
@@ -2430,6 +2553,84 @@ export interface paths {
         patch: operations["users_me_partial_update"];
         trace?: never;
     };
+    "/v0/users/me/age/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Their birth date. Read only while it is owed: a session alone can't delete an account with it later. */
+        post: operations["users_me_age_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/users/me/age/store/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description The app's store says they are too young. It can only take away: there is no way to say the opposite. A
+         *     new account, or one that owes its birth date, is deleted; any other, and every staff account, is kept, and
+         *     the app signs out.
+         */
+        post: operations["users_me_age_store_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+{%- if cookiecutter.data_export != "excluded" %}
+    "/v0/users/me/data-export/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The person's exports, and when they may ask for the next. */
+        get: operations["users_me_data_export_retrieve"];
+        put?: never;
+        /**
+         * @description Starts preparing a copy of the person's data. They are told when it is ready. Refused with a 409 while one
+         *     is being prepared, or before `retry_at`.
+         */
+        post: operations["users_me_data_export_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/users/me/data-export/{export_id}/download/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The copy, as a zip. Only the person's own: anybody else's isn't there. */
+        get: operations["users_me_data_export_download_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+{%- endif %}
     "/v0/users/me/deletion/": {
         parameters: {
             query?: never;
@@ -2468,6 +2669,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+{%- if cookiecutter.profile_photo != "excluded" %}
+    "/v0/users/me/photo/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description The signed-in person's photo from now on, in place of any before it. */
+        put: operations["users_me_photo_update"];
+        post?: never;
+        /** @description The signed-in person is shown without a photo again. */
+        delete: operations["users_me_photo_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+{%- endif %}
     "/v0/users/me/reauthentication/": {
         parameters: {
             query?: never;
@@ -2602,6 +2823,38 @@ export interface components {
         };
         /** @enum {string} */
         Actor: "self" | "staff" | "other";
+        /** @description The signed-in person's birth date, judged and never kept. */
+        AgeAnswerRequest: {
+            /** @description YYYY-MM-DD. */
+            birth_date: string;
+            /** @description Their device's time zone, such as Europe/Istanbul, for what day it is there. Without one, a birthday counts once it has come everywhere. */
+            time_zone?: string;
+        };
+        /** @description How many people with an account would be asked for their birth date, and the day staff chose for it. */
+        AgeAsking: {
+            /** @description The youngest age for an account; 0 asks nobody. */
+            readonly minimum_age: number;
+            /** @description Accounts that don't show their person has reached that age. */
+            readonly people: number;
+            /**
+             * Format: date
+             * @description From this day those accounts wait for a birth date; until then their people see a notice. Null: they aren't asked.
+             */
+            day: string | null;
+        };
+        /** @description How many people with an account would be asked for their birth date, and the day staff chose for it. */
+        AgeAskingRequest: {
+            /**
+             * Format: date
+             * @description From this day those accounts wait for a birth date; until then their people see a notice. Null: they aren't asked.
+             */
+            day: string | null;
+        };
+        /** @description What came of it. Always a 200: a status of its own would say in the request log who was too young. */
+        AgeOutcome: {
+            /** @description False when they are too young: the account is deleted, and nobody is signed in anymore. */
+            account_kept: boolean;
+        };
 {%- if not (cookiecutter.oauth_provider == "excluded") %}
         /**
          * @description An application somebody registered, as its owner sees it. It reaches nobody's account until it is
@@ -2954,6 +3207,36 @@ export interface components {
             /** @description The text as Markdown; an image reads attachment:<id>. */
             markdown: string;
         };
+{%- endif %}
+{%- if cookiecutter.data_export != "excluded" %}
+        DataExport: {
+            /**
+             * Format: uuid
+             * @description The row's identifier, assigned when it's created.
+             */
+            readonly id: string;
+            /** @description queued, building, ready, failed or expired. */
+            readonly status: components["schemas"]["DataExportStatus"];
+            /** @description Whether staff asked for it, not the person. */
+            readonly by_staff: boolean;
+            /**
+             * Format: date-time
+             * @description When it was asked for.
+             */
+            readonly created_at: string;
+            /**
+             * Format: date-time
+             * @description When its zip was written.
+             */
+            readonly ready_at: string | null;
+            /**
+             * Format: date-time
+             * @description When its zip is deleted.
+             */
+            readonly expires_at: string | null;
+        };
+        /** @enum {string} */
+        DataExportStatus: "queued" | "building" | "ready" | "failed" | "expired";
 {%- endif %}
         /** @description A setting holding a decimal value, or None. */
         DecimalOrNullSetting: {
@@ -3618,6 +3901,19 @@ export interface components {
             /** @description 0 for until they sign out. */
             app_session_days: number | null;
             offered_languages: string[] | null;
+{%- if cookiecutter.profile_photo != "excluded" %}
+            profile_photo: boolean | null;
+{%- endif %}
+            delete_inactive: boolean | null;
+            inactive_after_days: number | null;
+            inactive_warning_days: number | null;
+            minimum_age: number | null;
+            store_age_check: boolean | null;
+{%- if cookiecutter.data_export != "excluded" %}
+            data_export: boolean | null;
+            data_export_every_days: number | null;
+            data_export_keep_days: number | null;
+{%- endif %}
         };
         /** @description A setting holding a float value, or None. */
         FloatOrNullSetting: {
@@ -4006,6 +4302,10 @@ export interface components {
             readonly first_name: string;
             /** @description The person's family name. Whether signup asks for one is the project's name requirement. */
             readonly last_name: string;
+{%- if cookiecutter.profile_photo != "excluded" %}
+            /** @description Their photo's path on the API's own origin, or null: they have none, or photos are off. */
+            readonly photo: string | null;
+{%- endif %}
             /**
              * Active
              * @description Whether they may sign in at all.
@@ -4126,6 +4426,26 @@ export interface components {
         NoticeKindPolicyStatus: "active" | "retired";
         /** @enum {string} */
         Origin: "forced" | "feature_missing" | "limited" | "own" | "default";
+{%- if cookiecutter.billing != "excluded" %}
+        /** @enum {string} */
+        Outcome: "handled" | "waiting" | "failed";
+{%- endif %}
+{%- if cookiecutter.data_export != "excluded" %}
+        /** @description The signed-in person's exports, for the page they ask for one on. */
+        OwnDataExports: {
+            /** @description Whether people may ask for their own data here. */
+            enabled: boolean;
+            /** @description How many days a finished one can be downloaded. */
+            keep_days: number;
+            /**
+             * Format: date-time
+             * @description When the next may be asked for, or null for now.
+             */
+            next_at: string | null;
+            /** @description Newest first: those being prepared, those that can be downloaded, and their last one if it failed. */
+            exports: components["schemas"]["DataExport"][];
+        };
+{%- endif %}
 {%- if not (cookiecutter.oauth_provider == "excluded") %}
         PaginatedApplicationList: {
             /**
@@ -4546,6 +4866,26 @@ export interface components {
             results: components["schemas"]["StaffWebhookEndpoint"][];
         };
 {%- endif %}
+{%- if cookiecutter.billing != "excluded" %}
+        PaginatedStoreEventList: {
+            /**
+             * @description Total number of items available.
+             * @example 1102
+             */
+            count: number;
+            /**
+             * @description Number of results to return per page.
+             * @example 100
+             */
+            page_size: number;
+            /**
+             * @description Total number of pages.
+             * @example 17
+             */
+            total_pages: number;
+            results: components["schemas"]["StoreEvent"][];
+        };
+{%- endif %}
 {%- if not (cookiecutter.billing == "excluded") %}
         PaginatedStoreSubscriptionList: {
             /**
@@ -4915,6 +5255,55 @@ export interface components {
             app_session_days?: number;
             /** @description Codes people may see and pick, the default among them; null offers every one. */
             offered_languages?: string[] | null;
+{%- if cookiecutter.profile_photo != "excluded" %}
+            /**
+             * People may have a profile photo
+             * @description Off, the photos already there are hidden, not deleted.
+             */
+            profile_photo?: boolean;
+{%- endif %}
+            /**
+             * Delete accounts nobody uses
+             * @description Their people are warned by mail first, and using the account keeps it. Never staff.
+             */
+            delete_inactive?: boolean;
+            /**
+             * Days unused before an account is deleted
+             * @description Counted from the last time they used the app or the site.
+             */
+            inactive_after_days?: number;
+            /**
+             * Days of warning before it
+             * @description When the mail warning them goes out.
+             */
+            inactive_warning_days?: number;
+            /**
+             * Youngest age for an account
+             * @description By the birth date they give at signup. 0 asks nobody.
+             */
+            minimum_age?: number;
+            /**
+             * Ask the app stores for the age group
+             * @description The mobile app asks where the law requires it. Needs an age above.
+             */
+            store_age_check?: boolean;
+{%- if cookiecutter.data_export != "excluded" %}
+            /**
+             * People may download their data
+             * @description Off, staff may still send somebody theirs.
+             */
+            data_export?: boolean;
+            /**
+             * Days between two exports
+             * @description How long somebody waits before asking again. 0 lets them ask at any time.
+             */
+            data_export_every_days?: number;
+            /**
+             * Days an export can be downloaded
+             * @description After that the file is deleted, and they can ask for a new one.
+             */
+            data_export_keep_days?: number;
+{%- endif %}
             /**
              * @description Whether to email the people a raised ladder signs out; leave it off during a breach.
              * @default false
@@ -4974,54 +5363,18 @@ export interface components {
             readonly requires: string[];
         };
         /** @enum {string} */
-{%- if cookiecutter.__attachments == "excluded" and cookiecutter.impersonation == "excluded" and cookiecutter.invitations == "excluded" and cookiecutter.webhooks == "staff" %}
-        Permissions: "features:grant:feature" | "notifications:manage:webhook_endpoint" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:manage:site_settings" | "users:manage:user";
-{%- elif cookiecutter.impersonation == "excluded" and cookiecutter.invitations == "excluded" and (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded") and cookiecutter.webhooks == "staff" %}
-        Permissions: "attachments:manage:attachment" | "features:grant:feature" | "notifications:manage:webhook_endpoint" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:manage:site_settings" | "users:manage:user";
-{%- elif cookiecutter.__attachments == "excluded" and cookiecutter.impersonation == "excluded" and cookiecutter.invitations == "excluded" %}
-        Permissions: "features:grant:feature" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:manage:site_settings" | "users:manage:user";
-{%- elif cookiecutter.__attachments == "excluded" and cookiecutter.impersonation == "excluded" and cookiecutter.webhooks == "staff" %}
-        Permissions: "features:grant:feature" | "invitations:issue:invitation" | "invitations:issue:public_invitation" | "notifications:manage:webhook_endpoint" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:manage:site_settings" | "users:manage:user";
-{%- elif cookiecutter.__attachments == "excluded" and cookiecutter.invitations == "excluded" and cookiecutter.webhooks == "staff" %}
-        Permissions: "features:grant:feature" | "notifications:manage:webhook_endpoint" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:impersonate:user" | "users:manage:site_settings" | "users:manage:user";
-{%- elif cookiecutter.impersonation == "excluded" and cookiecutter.invitations == "excluded" and (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded") %}
-        Permissions: "attachments:manage:attachment" | "features:grant:feature" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:manage:site_settings" | "users:manage:user";
-{%- elif cookiecutter.impersonation == "excluded" and cookiecutter.invitations == "excluded" and cookiecutter.webhooks == "staff" %}
-        Permissions: "attachments:manage:attachment" | "documents:manage:legal" | "features:grant:feature" | "notifications:manage:webhook_endpoint" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:manage:site_settings" | "users:manage:user";
-{%- elif cookiecutter.impersonation == "excluded" and (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded") and cookiecutter.webhooks == "staff" %}
-        Permissions: "attachments:manage:attachment" | "features:grant:feature" | "invitations:issue:invitation" | "invitations:issue:public_invitation" | "notifications:manage:webhook_endpoint" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:manage:site_settings" | "users:manage:user";
-{%- elif cookiecutter.invitations == "excluded" and (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded") and cookiecutter.webhooks == "staff" %}
-        Permissions: "attachments:manage:attachment" | "features:grant:feature" | "notifications:manage:webhook_endpoint" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:impersonate:user" | "users:manage:site_settings" | "users:manage:user";
-{%- elif cookiecutter.__attachments == "excluded" and cookiecutter.impersonation == "excluded" %}
-        Permissions: "features:grant:feature" | "invitations:issue:invitation" | "invitations:issue:public_invitation" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:manage:site_settings" | "users:manage:user";
-{%- elif cookiecutter.__attachments == "excluded" and cookiecutter.invitations == "excluded" %}
-        Permissions: "features:grant:feature" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:impersonate:user" | "users:manage:site_settings" | "users:manage:user";
-{%- elif cookiecutter.__attachments == "excluded" and cookiecutter.webhooks == "staff" %}
-        Permissions: "features:grant:feature" | "invitations:issue:invitation" | "invitations:issue:public_invitation" | "notifications:manage:webhook_endpoint" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:impersonate:user" | "users:manage:site_settings" | "users:manage:user";
-{%- elif cookiecutter.impersonation == "excluded" and cookiecutter.invitations == "excluded" %}
-        Permissions: "attachments:manage:attachment" | "documents:manage:legal" | "features:grant:feature" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:manage:site_settings" | "users:manage:user";
-{%- elif cookiecutter.impersonation == "excluded" and (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded") %}
-        Permissions: "attachments:manage:attachment" | "features:grant:feature" | "invitations:issue:invitation" | "invitations:issue:public_invitation" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:manage:site_settings" | "users:manage:user";
-{%- elif cookiecutter.impersonation == "excluded" and cookiecutter.webhooks == "staff" %}
-        Permissions: "attachments:manage:attachment" | "documents:manage:legal" | "features:grant:feature" | "invitations:issue:invitation" | "invitations:issue:public_invitation" | "notifications:manage:webhook_endpoint" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:manage:site_settings" | "users:manage:user";
-{%- elif cookiecutter.invitations == "excluded" and (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded") %}
-        Permissions: "attachments:manage:attachment" | "features:grant:feature" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:impersonate:user" | "users:manage:site_settings" | "users:manage:user";
-{%- elif cookiecutter.invitations == "excluded" and cookiecutter.webhooks == "staff" %}
-        Permissions: "attachments:manage:attachment" | "documents:manage:legal" | "features:grant:feature" | "notifications:manage:webhook_endpoint" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:impersonate:user" | "users:manage:site_settings" | "users:manage:user";
-{%- elif (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded") and cookiecutter.webhooks == "staff" %}
-        Permissions: "attachments:manage:attachment" | "features:grant:feature" | "invitations:issue:invitation" | "invitations:issue:public_invitation" | "notifications:manage:webhook_endpoint" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:impersonate:user" | "users:manage:site_settings" | "users:manage:user";
-{%- elif cookiecutter.__attachments == "excluded" %}
-        Permissions: "features:grant:feature" | "invitations:issue:invitation" | "invitations:issue:public_invitation" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:impersonate:user" | "users:manage:site_settings" | "users:manage:user";
-{%- elif cookiecutter.impersonation == "excluded" %}
-        Permissions: "attachments:manage:attachment" | "documents:manage:legal" | "features:grant:feature" | "invitations:issue:invitation" | "invitations:issue:public_invitation" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:manage:site_settings" | "users:manage:user";
-{%- elif cookiecutter.invitations == "excluded" %}
-        Permissions: "attachments:manage:attachment" | "documents:manage:legal" | "features:grant:feature" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:impersonate:user" | "users:manage:site_settings" | "users:manage:user";
-{%- elif (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded") %}
-        Permissions: "attachments:manage:attachment" | "features:grant:feature" | "invitations:issue:invitation" | "invitations:issue:public_invitation" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:impersonate:user" | "users:manage:site_settings" | "users:manage:user";
-{%- elif cookiecutter.webhooks == "staff" %}
-        Permissions: "attachments:manage:attachment" | "documents:manage:legal" | "features:grant:feature" | "invitations:issue:invitation" | "invitations:issue:public_invitation" | "notifications:manage:webhook_endpoint" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:impersonate:user" | "users:manage:site_settings" | "users:manage:user";
-{%- else %}
-        Permissions: "attachments:manage:attachment" | "documents:manage:legal" | "features:grant:feature" | "invitations:issue:invitation" | "invitations:issue:public_invitation" | "scheduling:manage:scheduled_task" | "users:delete:user" | "users:grant:rights" | "users:impersonate:user" | "users:manage:site_settings" | "users:manage:user";
+        Permissions: {% if cookiecutter.__attachments != "excluded" %}"attachments:manage:attachment" | {% endif %}{% if cookiecutter.billing != "excluded" %}"billing:retry:store_event" | {% endif %}{% if cookiecutter.billing != "excluded" %}"billing:view:store_event" | {% endif %}{% if cookiecutter.legal_documents != "excluded" %}"documents:manage:legal" | {% endif %}"features:grant:feature" | {% if cookiecutter.invitations != "excluded" %}"invitations:issue:invitation" | {% endif %}{% if cookiecutter.invitations != "excluded" %}"invitations:issue:public_invitation" | {% endif %}{% if cookiecutter.webhooks == "staff" %}"notifications:manage:webhook_endpoint" | {% endif %}"scheduling:manage:scheduled_task" | "users:delete:user" | {% if cookiecutter.data_export != "excluded" %}"users:export:user" | {% endif %}"users:grant:rights" | {% if cookiecutter.impersonation != "excluded" %}"users:impersonate:user" | {% endif %}"users:manage:site_settings" | "users:manage:user";
+{%- if cookiecutter.data_export != "excluded" %}
+        /** @description How a person's exports stand, for staff: never what is in one. */
+        PersonDataExport: {
+            /** @description Their last one, whoever asked for it, or null. */
+            latest: components["schemas"]["DataExport"] | null;
+            /**
+             * Format: date-time
+             * @description When staff may ask for the next, or null for now.
+             */
+            next_at: string | null;
+        };
 {%- endif %}
 {%- if not (cookiecutter.personal_access_tokens == "excluded") %}
         /** @description A token somebody made for themselves; the secret appears only in the answer to making it. */
@@ -5107,6 +5460,16 @@ export interface components {
             /** @description Always precondition_required. */
             code: string;
         };
+{%- if cookiecutter.profile_photo != "excluded" %}
+        /** @description An uploaded photo, checked by what its bytes are and drawn afresh. */
+        ProfilePhotoRequest: {
+            /**
+             * Format: binary
+             * @description A JPEG, PNG or WebP picture of 10 MB at most; it is cropped to a square.
+             */
+            photo: string;
+        };
+{%- endif %}
 {%- if not (cookiecutter.invitations == "excluded") %}
         /** @description A join link. Its token is here so it can be copied again; issuers may already use the link. */
         PublicInvitation: {
@@ -5476,6 +5839,55 @@ export interface components {
             /** @description Codes people may see and pick, the default among them; null offers every one. */
             offered_languages?: string[] | null;
             readonly languages: string[];
+{%- if cookiecutter.profile_photo != "excluded" %}
+            /**
+             * People may have a profile photo
+             * @description Off, the photos already there are hidden, not deleted.
+             */
+            profile_photo?: boolean;
+{%- endif %}
+            /**
+             * Delete accounts nobody uses
+             * @description Their people are warned by mail first, and using the account keeps it. Never staff.
+             */
+            delete_inactive?: boolean;
+            /**
+             * Days unused before an account is deleted
+             * @description Counted from the last time they used the app or the site.
+             */
+            inactive_after_days?: number;
+            /**
+             * Days of warning before it
+             * @description When the mail warning them goes out.
+             */
+            inactive_warning_days?: number;
+            /**
+             * Youngest age for an account
+             * @description By the birth date they give at signup. 0 asks nobody.
+             */
+            minimum_age?: number;
+            /**
+             * Ask the app stores for the age group
+             * @description The mobile app asks where the law requires it. Needs an age above.
+             */
+            store_age_check?: boolean;
+{%- if cookiecutter.data_export != "excluded" %}
+            /**
+             * People may download their data
+             * @description Off, staff may still send somebody theirs.
+             */
+            data_export?: boolean;
+            /**
+             * Days between two exports
+             * @description How long somebody waits before asking again. 0 lets them ask at any time.
+             */
+            data_export_every_days?: number;
+            /**
+             * Days an export can be downloaded
+             * @description After that the file is deleted, and they can ask for a new one.
+             */
+            data_export_keep_days?: number;
+{%- endif %}
             readonly fixed: components["schemas"]["FixedSettings"];
             /** @description How many sessions this change ended; null outside the answer to a change. */
             readonly signed_out: number | null;
@@ -5701,6 +6113,84 @@ export interface components {
             user: string;
         };
 {%- endif %}
+{%- if cookiecutter.billing != "excluded" %}
+        /** @description A store's webhook as the list shows it: what it told, about whom, and what became of it. */
+        StoreEvent: {
+            /**
+             * Format: uuid
+             * @description Identifies this record. A UUIDv7, so ids sort roughly by when they were created.
+             */
+            readonly id: string;
+            /** @description The declared source it came from. */
+            readonly source: string;
+            /** @description What kind of event the sender says it is. */
+            readonly event_type: string;
+            /** @description Handled, still waiting to be, or given up on. */
+            readonly outcome: components["schemas"]["Outcome"];
+            /**
+             * Format: uuid
+             * @description The account it is about, or null.
+             */
+            readonly person: string | null;
+            /** @description That account's name, handle or address, or null. */
+            readonly person_label: string | null;
+            /**
+             * Format: date-time
+             * @description When it was received.
+             */
+            readonly received_at: string;
+        };
+        /** @description One event in full: how handling it went, and what the store sent. */
+        StoreEventDetail: {
+            /**
+             * Format: uuid
+             * @description Identifies this record. A UUIDv7, so ids sort roughly by when they were created.
+             */
+            readonly id: string;
+            /** @description The declared source it came from. */
+            readonly source: string;
+            /** @description What kind of event the sender says it is. */
+            readonly event_type: string;
+            /** @description Handled, still waiting to be, or given up on. */
+            readonly outcome: components["schemas"]["Outcome"];
+            /**
+             * Format: uuid
+             * @description The account it is about, or null.
+             */
+            readonly person: string | null;
+            /** @description That account's name, handle or address, or null. */
+            readonly person_label: string | null;
+            /**
+             * Format: date-time
+             * @description When it was received.
+             */
+            readonly received_at: string;
+            /**
+             * Sender's event id
+             * @description The sender's id for it - what a resend repeats.
+             */
+            readonly event_id: string | null;
+            /**
+             * Attempts
+             * @description How many times it's been handed to its handler.
+             */
+            readonly attempt_count: number;
+            /**
+             * Format: date-time
+             * @description When it's next tried.
+             */
+            readonly next_attempt_at: string;
+            /**
+             * Format: date-time
+             * @description When it was done with.
+             */
+            readonly processed_at: string | null;
+            /** @description Why its last attempt failed. */
+            readonly last_error: string;
+            /** @description What the store sent, its secrets left out. */
+            readonly payload: unknown;
+        };
+{%- endif %}
 {%- if not (cookiecutter.billing == "excluded") %}
         StoreSubscription: {
             /**
@@ -5909,6 +6399,10 @@ export interface components {
             first_name?: string;
             /** @description The person's family name. Whether signup asks for one is the project's name requirement. */
             last_name?: string;
+{%- if cookiecutter.profile_photo != "excluded" %}
+            /** @description Their photo's path on the API's own origin, or null: they have none, or photos are off. */
+            readonly photo: string | null;
+{%- endif %}
             /** @description The language this user chose for the interface, or blank to follow their browser's. */
             language?: components["schemas"]["UserLanguage"];
             /**
@@ -5927,6 +6421,10 @@ export interface components {
             readonly second_factor: components["schemas"]["SecondFactor"];
             /** @description Whether they may ask for their own account to be deleted here (ACCOUNTS__SELF_DELETION). */
             readonly self_deletion: boolean;
+{%- if cookiecutter.profile_photo != "excluded" %}
+            /** @description Whether people may have a photo here (ACCOUNTS__PROFILE_PHOTO). */
+            readonly photos_on: boolean;
+{%- endif %}
 {%- if not (cookiecutter.oauth_provider == "excluded") %}
             /** @description Whether other apps sign people in here (OAUTH_PROVIDER__MODE isn't off). */
             readonly applications_on: boolean;
@@ -6002,6 +6500,15 @@ export interface components {
         };
         /** @enum {string} */
         UserLanguage: {{ cookiecutter.languages.split(',') | map('trim') | map('tojson') | join(' | ') }};
+{%- if cookiecutter.profile_photo != "excluded" %}
+        /** @description A 412's body: the object as it is now, in `current`. */
+        UserPreconditionFailed: {
+            detail: string;
+            /** @description Always precondition_failed. */
+            code: string;
+            current: components["schemas"]["User"];
+        };
+{%- endif %}
         WebPushKey: {
             vapid_public_key: string | null;
         };
@@ -6014,6 +6521,69 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    age_asking_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgeAsking"];
+                };
+            };
+        };
+    };
+    age_asking_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgeAskingRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AgeAskingRequest"];
+                "multipart/form-data": components["schemas"]["AgeAskingRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgeAsking"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyConflict"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
 {%- if not (cookiecutter.__attachments == "excluded") %}
     attachment_libraries_list: {
         parameters: {
@@ -11749,6 +12319,114 @@ export interface operations {
         };
     };
 {%- endif %}
+{%- if cookiecutter.billing != "excluded" %}
+    store_events_list: {
+        parameters: {
+            query?: {
+                event_type?: string;
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                outcome?: "failed" | "handled" | "waiting";
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                person?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedStoreEventList"];
+                };
+            };
+        };
+    };
+    store_events_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreEventDetail"];
+                };
+            };
+        };
+    };
+    store_events_retry_create: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreEventDetail"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
+{%- endif %}
 {%- if not (cookiecutter.billing == "excluded") %}
     subscriptions_list: {
         parameters: {
@@ -12088,6 +12766,69 @@ export interface operations {
             };
         };
     };
+{%- if cookiecutter.data_export != "excluded" %}
+    users_data_export_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonDataExport"];
+                };
+            };
+        };
+    };
+    users_data_export_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataExport"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyConflict"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
+{%- endif %}
     users_history: {
         parameters: {
             query?: {
@@ -12119,6 +12860,98 @@ export interface operations {
             };
         };
     };
+{%- if cookiecutter.profile_photo != "excluded" %}
+    users_photo_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+        };
+    };
+    users_photo_destroy: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+                /** @description The ETag of the version this request was made against, or * for whatever is current. */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            412: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagedUserPreconditionFailed"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreconditionRequired"];
+                };
+            };
+        };
+    };
+{%- endif %}
     users_second_factor_retrieve: {
         parameters: {
             query?: never;
@@ -12353,6 +13186,131 @@ export interface operations {
             };
         };
     };
+    users_me_age_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgeAnswerRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AgeAnswerRequest"];
+                "multipart/form-data": components["schemas"]["AgeAnswerRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgeOutcome"];
+                };
+            };
+        };
+    };
+    users_me_age_store_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgeOutcome"];
+                };
+            };
+        };
+    };
+{%- if cookiecutter.data_export != "excluded" %}
+    users_me_data_export_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnDataExports"];
+                };
+            };
+        };
+    };
+    users_me_data_export_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataExport"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyConflict"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
+    users_me_data_export_download_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The export. */
+                export_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
+            };
+        };
+    };
+{%- endif %}
     users_me_deletion_retrieve: {
         parameters: {
             query?: never;
@@ -12429,6 +13387,142 @@ export interface operations {
             };
         };
     };
+{%- if cookiecutter.profile_photo != "excluded" %}
+    users_me_photo_update: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+                /** @description The ETag of the version this request was made against, or * for whatever is current. */
+                "If-Match": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["ProfilePhotoRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["User"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            412: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserPreconditionFailed"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreconditionRequired"];
+                };
+            };
+        };
+    };
+    users_me_photo_destroy: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+                /** @description The ETag of the version this request was made against, or * for whatever is current. */
+                "If-Match": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["User"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            412: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserPreconditionFailed"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreconditionRequired"];
+                };
+            };
+        };
+    };
+{%- endif %}
     users_me_reauthentication_list: {
         parameters: {
             query?: {

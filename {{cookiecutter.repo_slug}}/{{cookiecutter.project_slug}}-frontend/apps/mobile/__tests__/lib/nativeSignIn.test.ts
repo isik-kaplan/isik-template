@@ -2,7 +2,20 @@ import { signInWithApple, signInWithGoogle } from '@/lib/nativeSignIn'
 
 import { GoogleSignin } from '@react-native-google-signin/google-signin'
 import * as AppleAuthentication from 'expo-apple-authentication'
+import { randomUUID } from 'expo-crypto'
+import { AppState, Linking, Platform } from 'react-native'
 
+const mockCollect = jest.fn()
+jest.mock('@/lib/session', () => ({
+  getAuthApi: () => ({ appleTokenFromBrowser: (...args: unknown[]) => mockCollect(...args) }),
+}))
+jest.mock('expo-crypto', () => ({
+  ...jest.requireActual('expo-crypto'),
+  randomUUID: jest.fn(),
+  digestStringAsync: jest.fn(async (algorithm: string, text: string, { encoding }: { encoding: 'base64' }) =>
+    jest.requireActual('node:crypto').createHash(algorithm.replace('-', '')).update(text).digest(encoding)
+  ),
+}))
 jest.mock('expo-apple-authentication', () => ({
   signInAsync: jest.fn(),
   AppleAuthenticationScope: { EMAIL: 'EMAIL' },
@@ -101,5 +114,95 @@ describe('signInWithApple', () => {
   it('rethrows a null rejection untouched, without crashing on a property read', async () => {
     ;(AppleAuthentication.signInAsync as jest.Mock).mockRejectedValue(null)
     await expect(signInWithApple()).rejects.toBe(null)
+  })
+})
+
+describe('signInWithApple on Android', () => {
+  const os = Platform.OS
+  const ORIGIN = 'https://auth.example.test'
+  // Its digest in plain base64 has two or more each of + and /, which a URL cannot carry.
+  const SECRET = ['secret-15-', 'second']
+  const STATE = 'Ym_FikjSlTjgyytR-mG-zSq6Lo1tsuc_JqtkDR6Ds9w'
+  const HOME = `{{ cookiecutter.project_slug }}://apple?state=${STATE}&`
+  const open = jest.spyOn(Linking, 'openURL')
+  const removed = jest.fn()
+  let link: (event: { url: string }) => void
+  let appState: (state: string) => void
+
+  /** What the phone does once the browser is open. */
+  function then(happens: () => void) {
+    open.mockImplementation(async () => happens())
+  }
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    Platform.OS = 'android'
+    process.env.EXPO_PUBLIC_AUTH_ORIGIN = ORIGIN
+    ;(randomUUID as jest.Mock).mockReturnValueOnce(SECRET[0]).mockReturnValueOnce(SECRET[1])
+    jest.spyOn(Linking, 'addEventListener').mockImplementation(((name: string, listener: typeof link) => {
+      expect(name).toBe('url')
+      link = listener
+      return { remove: () => removed('link') }
+    }) as never)
+    jest.spyOn(AppState, 'addEventListener').mockImplementation(((name: string, listener: typeof appState) => {
+      expect(name).toBe('change')
+      appState = listener
+      return { remove: () => removed('app state') }
+    }) as never)
+    mockCollect.mockResolvedValue({ data: { status: 200, data: { id_token: 'the-token' } } })
+  })
+  afterEach(() => {
+    Platform.OS = os
+    ;(randomUUID as jest.Mock).mockReset()
+  })
+
+  it('asks in the browser and collects the token with its secret and the code brought home', async () => {
+    then(() => {
+      appState('background')
+      link({ url: `${HOME}code=the-code` })
+      appState('active')
+    })
+
+    expect(await signInWithApple()).toEqual({ provider: 'apple', token: { id_token: 'the-token' } })
+
+    expect(open.mock.calls).toEqual([[`${ORIGIN}/v0/app/auth/provider/apple/authorize?state=${STATE}`]])
+    expect(mockCollect.mock.calls).toEqual([[{ secret: SECRET.join(''), code: 'the-code' }]])
+    expect(AppleAuthentication.signInAsync).not.toHaveBeenCalled()
+    expect(removed.mock.calls).toEqual([['link'], ['app state']])
+  })
+
+  it.each([
+    ["cancel on Apple's page", () => link({ url: `${HOME}error=cancelled` })],
+    ['come back without an answer', () => appState('active')],
+    [
+      'come back by a link to another sign-in',
+      () => {
+        link({ url: '{{ cookiecutter.project_slug }}://apple?state=another&code=c' })
+        appState('active')
+      },
+    ],
+  ])('returns null when they %s', async (_, happens) => {
+    then(happens)
+
+    expect(await signInWithApple()).toBeNull()
+    expect(mockCollect).not.toHaveBeenCalled()
+    expect(removed).toHaveBeenCalledTimes(2)
+  })
+
+  it('fails when Apple answered without a token, or the server has none for it', async () => {
+    then(() => link({ url: `${HOME}error=failed` }))
+    await expect(signInWithApple()).rejects.toThrow('Apple gave no sign-in')
+    expect(mockCollect).not.toHaveBeenCalled()
+    ;(randomUUID as jest.Mock).mockReturnValueOnce(SECRET[0]).mockReturnValueOnce(SECRET[1])
+    then(() => link({ url: `${HOME}code=c` }))
+    mockCollect.mockResolvedValue({ data: undefined, error: { status: 404 } })
+    await expect(signInWithApple()).rejects.toThrow('Apple gave no sign-in')
+  })
+
+  it('stops listening and fails when no browser opens', async () => {
+    open.mockRejectedValue(new Error('no browser'))
+
+    await expect(signInWithApple()).rejects.toThrow('no browser')
+    expect(removed).toHaveBeenCalledTimes(2)
   })
 })

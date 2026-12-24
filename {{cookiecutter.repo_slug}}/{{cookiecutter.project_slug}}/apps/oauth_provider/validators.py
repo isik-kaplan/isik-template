@@ -1,6 +1,7 @@
 from allauth.account.models import EmailAddress
 from oauth2_provider.oauth2_validators import OAuth2Validator as _OAuth2Validator
 
+from apps.users.last_use import record_use
 from apps.users.login_policy import admits_session
 
 
@@ -23,6 +24,11 @@ class OAuth2Validator(_OAuth2Validator):
     # Never silent: the client gets login_required back and asks again with a prompt.
     def validate_silent_login(self, request):
         return False
+
+    def get_userinfo_claims(self, request):
+        # The user-info page authenticates its token here alone, where LastUseMiddleware sees nobody.
+        record_use(request.user)
+        return super().get_userinfo_claims(request)
 
     def get_additional_claims(self, request):
         user = request.user

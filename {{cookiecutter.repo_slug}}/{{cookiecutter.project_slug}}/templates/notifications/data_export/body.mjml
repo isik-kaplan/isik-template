@@ -1,0 +1,10 @@
+{% raw -%}
+{% extends "account/email/base/base.html" %}
+{% load i18n %}
+
+{% block content %}
+        <mj-text>{% if notice.variant == "ready" %}{% if data.by_staff %}{% blocktrans %}{{ site_name }} staff prepared a copy of your data for you.{% endblocktrans %}{% else %}{% blocktrans %}The copy of your {{ site_name }} data you asked for is ready.{% endblocktrans %}{% endif %} {% blocktrans with until=data.until %}Sign in and download it from your profile until {{ until }}, when it is deleted.{% endblocktrans %}{% else %}{% blocktrans %}The copy of your {{ site_name }} data you asked for couldn't be made. Ask for it again from your profile.{% endblocktrans %}{% endif %}</mj-text>
+        <mj-button href="{{ data.page }}">{% blocktrans %}Open your profile{% endblocktrans %}</mj-button>
+        {% if notice.variant == "ready" and not data.by_staff %}<mj-text>{% blocktrans %}If you didn't ask for it, somebody else may be signed in as you: end every other session and change how you sign in.{% endblocktrans %}</mj-text>{% endif %}
+{% endblock content %}
+{%- endraw %}

@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 import { login, signUpAndVerify } from '../helpers'
 
 // CI runs this behind the TLS proxy too, where the page is https but nginx inside the network is plain http
-// (README.md, "How the frontend reaches the backend"): those pages only render signed in if the frontend's own
+// (docs/tls.md, "How the frontend reaches the backend"): those pages only render signed in if the frontend's own
 // server-side session check gets through. Directly against nginx it is an ordinary sign-in.
 test('a page that reads the session server-side renders for the person signed in', async ({
   browser,

@@ -1,0 +1,3 @@
+{% raw -%}
+{% load i18n %}{% blocktrans %}To keep it, you don't need to do anything.{% endblocktrans %} {% include "billing/cancel.txt" %}
+{%- endraw %}

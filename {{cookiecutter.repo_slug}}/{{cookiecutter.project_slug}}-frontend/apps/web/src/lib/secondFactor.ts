@@ -19,7 +19,7 @@ export function secondFactorGated(factor: SecondFactor): boolean {
 
 /** The pages a person the backend holds may still open: setting one up, signing in or out, and the public docs. */
 export function mayStayUngated(pathname: string): boolean {
-  return [SECOND_FACTOR_SETUP_PATH, '/auth/', '/docs/'].some((start) => pathname.startsWith(start))
+  return [SECOND_FACTOR_SETUP_PATH, '/auth/', '/docs/', '/whats-new'].some((start) => pathname.startsWith(start))
 }
 
 /** A "YYYY-MM-DD" day, spelled out in `language`. Read in UTC, so no time zone moves it to the day before. */

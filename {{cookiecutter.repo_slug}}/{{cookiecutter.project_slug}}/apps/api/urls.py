@@ -11,6 +11,9 @@ urlpatterns = [
     path("", include("apps.oauth_provider.api.urls")),
 {%- endif %}
     path("", include("apps.notifications.api.urls")),
+{%- if cookiecutter.data_export != "excluded" %}
+    path("", include("apps.exports.api.urls")),
+{%- endif %}
     path("", include("apps.features.api.urls")),
 {%- if cookiecutter.billing != "excluded" %}
     path("", include("apps.billing.api.urls")),

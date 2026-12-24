@@ -47,13 +47,25 @@ function at(href: string) {
 }
 
 describe('the authenticator app', () => {
-  test.prop([
-    fc.webUrl(),
-    fc.stringMatching(/^[A-Z2-7]{16}$/),
-    fc.stringMatching(/^\d{6}$/),
-    codes,
-    fc.constantFrom('ok', 'refused', 'prove'),
-  ])(
+  test.prop(
+    [
+      fc.webUrl(),
+      fc.stringMatching(/^[A-Z2-7]{16}$/),
+      fc.stringMatching(/^\d{6}$/),
+      codes,
+      fc.constantFrom('ok', 'refused', 'prove'),
+    ],
+    {
+      // Each answer, whatever the draws.
+      examples: ['ok', 'refused', 'prove'].map((outcome): [string, string, string, string[], string] => [
+        'https://a.test/',
+        'AAAAAAAAAAAAAAAA',
+        '123456',
+        ['aaaa-1111'],
+        outcome,
+      ]),
+    }
+  )(
     'turns on with a code, showing the recovery codes once, and keeps the field up when refused',
     async (totpUrl, secret, code, recovery, outcome) => {
       freshDom()

@@ -10,6 +10,9 @@ import { editableNames, offeredNames } from '@/lib/names'
 
 import { ProfileNameForm } from './ProfileNameForm'
 import type { ProfileUser } from './ProfileNameForm'
+{%- if cookiecutter.profile_photo != "excluded" %}
+import { ProfilePhoto } from './ProfilePhoto'
+{%- endif %}
 
 function Row({ label, value }: { label: string; value?: string }) {
   return (
@@ -20,7 +23,20 @@ function Row({ label, value }: { label: string; value?: string }) {
   )
 }
 
-function ProfileDetailsContent({ initialUser }: { initialUser: ProfileUser }) {
+{%- if cookiecutter.profile_photo != "excluded" %}
+
+type ProfileDetailsProps = {
+  user: ProfileUser
+  // Whether people may have a photo here, and where theirs is.
+  photosOn?: boolean
+  photo?: string
+}
+
+function ProfileDetailsContent({ user: initialUser, photosOn, photo }: ProfileDetailsProps) {
+{%- else %}
+
+function ProfileDetailsContent({ user: initialUser }: { user: ProfileUser }) {
+{%- endif %}
   const { t } = useClientTranslation(['auth'])
   // Held here, not refreshed: the save answers with the saved user.
   const [user, setUser] = useState(initialUser)
@@ -34,6 +50,9 @@ function ProfileDetailsContent({ initialUser }: { initialUser: ProfileUser }) {
       description={t('auth:profileDetailsPanelHint')}
       actions={editable && <EditAction />}
     >
+{%- if cookiecutter.profile_photo != "excluded" %}
+      {photosOn && user.etag && <ProfilePhoto user={user} etag={user.etag} photo={photo} onSaved={setUser} />}
+{%- endif %}
       <WhileReading>
         <dl className="divide-y divide-border text-sm">
           {user.username && <Row label={t('auth:profileDetailsUsernameLabel')} value={user.username} />}
@@ -56,10 +75,17 @@ function ProfileDetailsContent({ initialUser }: { initialUser: ProfileUser }) {
 }
 
 /** The account's details; only the names, and a handle not yet chosen, are editable here. */
+{%- if cookiecutter.profile_photo != "excluded" %}
+export function ProfileDetails(props: ProfileDetailsProps) {
+  return (
+    <EditModeProvider>
+      <ProfileDetailsContent {...props} />
+{%- else %}
 export function ProfileDetails({ user }: { user: ProfileUser }) {
   return (
     <EditModeProvider>
-      <ProfileDetailsContent initialUser={user} />
+      <ProfileDetailsContent user={user} />
+{%- endif %}
     </EditModeProvider>
   )
 }

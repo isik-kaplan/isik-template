@@ -24,6 +24,9 @@ export const ADMIN_PATHS = [
 {%- if cookiecutter.webhooks != "excluded" %}
   '/webhooks',
 {%- endif %}
+{%- if cookiecutter.billing != "excluded" %}
+  '/store-events',
+{%- endif %}
 {%- if cookiecutter.__attachments != "excluded" %}
   '/attachments',
   '/libraries',

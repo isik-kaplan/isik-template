@@ -5,10 +5,12 @@ import { headers } from 'next/headers'
 
 import type React from 'react'
 
+import { AgeBanner } from '@/components/app-auth/AgeBanner'
 {% if cookiecutter.impersonation != "excluded" -%}
 import { ImpersonationBanner } from '@/components/app-auth/ImpersonationBanner'
 {% endif -%}
 import { SecondFactorBanner } from '@/components/app-auth/SecondFactorBanner'
+import { SiteAnalytics } from '@/components/app-legal/SiteAnalytics'
 import { SiteFooter } from '@/components/app-legal/SiteFooter'
 import { SurfaceSync } from '@/components/app/SurfaceSync'
 import { Toaster } from '@/components/base/sonner'
@@ -20,6 +22,7 @@ import { PublicConfigScript } from '@/config/public'
 import { LanguageProvider } from '@/lib/LanguageContext'
 import { SessionProvider } from '@/lib/SessionContext'
 import { mfaIsOn } from '@/lib/access'
+import { analytics } from '@/lib/analytics'
 import { getSession, getSessionState } from '@/lib/getSession'
 import { isAdminHost{% if cookiecutter.impersonation != "excluded" %}, siblingOrigin{% endif %} } from '@/lib/hosts'
 {%- if cookiecutter.impersonation != "excluded" %}
@@ -59,6 +62,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 {%- if cookiecutter.impersonation != "excluded" %}
   const impersonating = await impersonation()
 {%- endif %}
+  // Nobody is counted on the admin{% if cookiecutter.impersonation != "excluded" %}, nor support while signed in as somebody{% endif %}.
+  const counting = admin{% if cookiecutter.impersonation != "excluded" %} || impersonating{% endif %} ? null : analytics()
 
   return (
     <html
@@ -78,13 +83,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <SessionProvider session={session}>
             <LanguageProvider language={language} offered={offeredLanguages}>
               <TooltipProvider>
+                <SiteAnalytics analytics={counting} />
                 <div className="flex flex-1 flex-col">{children}</div>
-                {!admin && <SiteFooter{% if cookiecutter.legal_documents != "excluded" %} documents={await legalDocuments()}{% endif %} />}
+                {!admin && <SiteFooter{% if cookiecutter.legal_documents != "excluded" %} documents={await legalDocuments()}{% endif %} asksConsent={counting?.tool === 'google'} />}
 {%- if cookiecutter.impersonation != "excluded" %}
                 {/* Support signed in as somebody is no one to remind; their own banner holds the spot. */}
-                {session && mfaIsOn() && !impersonating && <SecondFactorBanner />}
+                {session?.user.age_due && !impersonating && <AgeBanner due={session.user.age_due} />}
+                {session && !session.user.age_due && mfaIsOn() && !impersonating && <SecondFactorBanner />}
 {%- else %}
-                {session && mfaIsOn() && <SecondFactorBanner />}
+                {session?.user.age_due && <AgeBanner due={session.user.age_due} />}
+                {session && !session.user.age_due && mfaIsOn() && <SecondFactorBanner />}
 {%- endif %}
 {%- if cookiecutter.impersonation != "excluded" %}
                 {impersonating && (

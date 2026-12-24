@@ -22,6 +22,7 @@
   "timeoutMS": 60000,
   "timeoutFactor": 5,
   "htmlReporter": { "fileName": "reports/mutation/index.html" },
+  "ignorePatterns": ["ios", "android"],
   "tempDirName": ".stryker-tmp",
   "cleanTempDir": true
 }

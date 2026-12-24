@@ -44,8 +44,12 @@ export const SHARDS = {
     'src/lib/reauthentication.ts',
     'src/lib/secondFactor.ts',
     'src/lib/requestOrigin.ts',
+{%- if cookiecutter.profile_photo != "excluded" %}
+    'src/lib/photoUrl.ts',
+{%- endif %}
     'src/lib/sentry.ts',
     'src/lib/sentryTunnel.ts',
+    'src/lib/startSentry.ts',
     'src/lib/signupOpen.ts',
     'src/lib/monkeypatches.ts',
     'src/lib/resolveLanguage.ts',
@@ -70,6 +74,14 @@ export const SHARDS = {
   ],
   // Signing in and up, and every screen of that flow.
   auth: [
+    'src/app/auth/age/page.tsx',
+    'src/app/auth/too-young/page.tsx',
+    'src/components/app-auth/AgeBanner.tsx',
+    'src/components/app-auth/AgeQuestion.tsx',
+    'src/components/app-auth/BirthDateField.tsx',
+    'src/lib/age.ts',
+    'src/lib/useAgeAnswer.ts',
+    'src/lib/useSignupAge.ts',
 {%- if cookiecutter.social_login != "excluded" %}
     'src/app/auth/callback-complete/page.tsx',
     'src/app/auth/complete-signup/page.tsx',
@@ -96,6 +108,7 @@ export const SHARDS = {
     'src/app/auth/verify-phone/page.tsx',
 {%- endif %}
     'src/components/app-auth/AuthCard.tsx',
+    'src/lib/deletionScheduled.ts',
     'src/components/app-auth/AutoFormButton.tsx',
 {%- if cookiecutter.social_login != "excluded" %}
     'src/components/app-auth/CompleteSignupForm.tsx',
@@ -129,7 +142,10 @@ export const SHARDS = {
     'src/config/names.ts',
     'src/config/phone.ts',
     'src/lib/names.ts',
+    'src/lib/newPassword.ts',
     'src/lib/phone.ts',
+    'src/lib/useForgotPassword.ts',
+    'src/lib/useResetPassword.ts',
   ],
   // The signed-in account pages.
   profile: [
@@ -157,6 +173,9 @@ export const SHARDS = {
     'src/components/app-auth/BrowserPushPanel.tsx',
     'src/components/app-auth/ChangePasswordForm.tsx',
     'src/components/app-auth/AccountHistory.tsx',
+{%- if cookiecutter.data_export != "excluded" %}
+    'src/components/app-auth/DataExport.tsx',
+{%- endif %}
     'src/components/app-auth/DeleteAccount.tsx',
 {%- if cookiecutter.oauth_provider != "excluded" %}
     'src/components/app-auth/AuthorizedApplicationsList.tsx',
@@ -178,6 +197,9 @@ export const SHARDS = {
 {%- endif %}
     'src/components/app-auth/ProfileDetails.tsx',
     'src/components/app-auth/ProfileNameForm.tsx',
+{%- if cookiecutter.profile_photo != "excluded" %}
+    'src/components/app-auth/ProfilePhoto.tsx',
+{%- endif %}
     'src/components/app-auth/ProfileHeading.tsx',
     'src/components/app-auth/ProfileShell.tsx',
     'src/lib/profileSections.ts',
@@ -190,6 +212,7 @@ export const SHARDS = {
     'src/components/app-auth/SettingsList.tsx',
     'src/lib/formatUserAgent.ts',
     'src/lib/historyLabels.ts',
+    'src/lib/useAccountDeletion.ts',
     'src/lib/useEmailRowActions.ts',
 {%- if cookiecutter.webhooks != "excluded" %}
     'src/app/webhooks/layout.tsx',
@@ -240,6 +263,7 @@ export const SHARDS = {
 {%- endif %}
   // The admin: its shell, managing people and groups, the site settings and the scheduled tasks.
   people: [
+    'src/components/app-admin/AskAgesForm.tsx',
     'src/app/admin/groups/[id]/page.tsx',
     'src/app/admin/groups/new/page.tsx',
     'src/app/admin/groups/page.tsx',
@@ -295,11 +319,24 @@ export const SHARDS = {
     'src/components/app-invitations/JoinLinksBulkActions.tsx',
     'src/components/app-invitations/WithdrawInvitationButton.tsx',
 {%- endif %}
+{%- if cookiecutter.billing != "excluded" %}
+    'src/app/admin/store-events/[id]/page.tsx',
+    'src/app/admin/store-events/page.tsx',
+    'src/components/app-admin/RetryStoreEventButton.tsx',
+    'src/lib/storeEvents.ts',
+{%- endif %}
     'src/components/app-admin/DeleteAccountButton.tsx',
+{%- if cookiecutter.data_export != "excluded" %}
+    'src/components/app-admin/ExportDataButton.tsx',
+    'src/lib/dataExport.ts',
+{%- endif %}
     'src/components/app-admin/GroupForm.tsx',
     'src/components/app-admin/GroupsBulkActions.tsx',
     'src/components/app-admin/PeopleBulkActions.tsx',
     'src/components/app-admin/ResetSecondFactorButton.tsx',
+{%- if cookiecutter.profile_photo != "excluded" %}
+    'src/components/app-admin/RemovePersonPhotoButton.tsx',
+{%- endif %}
     'src/components/app-admin/ScheduleEditor.tsx',
     'src/components/app-admin/ScheduledTaskActions.tsx',
     'src/components/app-admin/ScheduledTasksBulkActions.tsx',
@@ -322,7 +359,12 @@ export const SHARDS = {
     'src/components/app-auth/RecoveryCodesReveal.tsx',
     'src/components/app-auth/RecoveryCodesSection.tsx',
     'src/components/app-auth/TotpSetup.tsx',
+    'src/lib/askForAssertion.ts',
+    'src/lib/readTwoFactor.ts',
     'src/lib/useFactorSubmit.ts',
+    'src/lib/useMfaChallenge.ts',
+    'src/lib/useRecoveryCodes.ts',
+    'src/lib/useTotpSetup.ts',
   ],
   // The legal pages, the links to them, the cookie disclosure, and writing them in the admin.
   legal: [
@@ -334,7 +376,7 @@ export const SHARDS = {
 {%- endif %}
     'src/app/docs/layout.tsx',
     'src/app/docs/storage/page.tsx',
-    'src/app/docs/whats-new/page.tsx',
+    'src/app/whats-new/page.tsx',
 {%- if cookiecutter.legal_documents != "excluded" %}
     'src/components/app-legal/LegalConsentNotice.tsx',
     'src/components/app-legal/LegalTabsList.tsx',
@@ -342,6 +384,8 @@ export const SHARDS = {
     'src/app/docs/legal/[doc]/[version]/page.tsx',
     'src/lib/markdownHeadings.ts',
 {%- endif %}
+    'src/components/app-legal/AnalyticsChoice.tsx',
+    'src/components/app-legal/SiteAnalytics.tsx',
     'src/components/app-legal/SiteFooter.tsx',
     'src/components/app/SurfaceSync.tsx',
     'src/components/app-legal/StorageDisclosure.tsx',
@@ -371,6 +415,11 @@ export const SHARDS = {
     'src/lib/legalDocuments.ts',
     'src/lib/legalDocumentList.ts',
 {%- endif %}
+    'src/lib/analytics.ts',
+    'src/lib/analyticsChoice.ts',
+    'src/lib/analyticsView.ts',
+    'src/lib/countView.ts',
+    'src/lib/googleAnalytics.ts',
     'src/lib/storageDisclosure.ts',
   ],
   // The app shell and shared components.
@@ -419,6 +468,9 @@ export const SHARDS = {
     'src/components/app/EmptyState.tsx',
     'src/components/app/ListTable.tsx',
     'src/components/app/PageTitle.tsx',
+{%- if cookiecutter.profile_photo != "excluded" %}
+    'src/components/app/PersonPhoto.tsx',
+{%- endif %}
     'src/components/app/TablePanel.tsx',
     'src/hooks/use-mobile.ts',
     'src/lib/queryGrammar.ts',

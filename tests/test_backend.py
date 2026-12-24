@@ -1,6 +1,7 @@
 import os
 import shutil
 import subprocess
+import sys
 
 import pytest
 from conftest import load_context
@@ -18,6 +19,9 @@ CONTEXTS = ["minimal", "self-tls", "disk-self-tls", "disk-redis", "garage-self-t
 
 def _reclaim_ownership(project_path):
     """The backend image writes the bind-mounted bake as root, which pytest-cookies' teardown can't remove."""
+    if sys.platform == "darwin":
+        # Docker Desktop writes as whoever runs it, and takes many minutes over a bake's files.
+        return
     owner = f"{os.getuid()}:{os.getgid()}"
     subprocess.run(
         ["docker", "run", "--rm", "-v", f"{project_path}:/x", "alpine", "chown", "-R", owner, "/x"],

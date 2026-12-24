@@ -1,4 +1,4 @@
-from smtplib import SMTPServerDisconnected
+from smtplib import SMTPRecipientsRefused, SMTPServerDisconnected
 from unittest.mock import patch
 
 import pytest
@@ -49,6 +49,15 @@ class TestSendingAnAccountMail:
         assert result.state == "FAILURE"
         assert isinstance(result.result, TimeoutError)
         assert send.call_count == 1 + 5
+
+    def test_an_address_refused_is_in_nothing_the_failure_says(self, caplog):
+        refused = SMTPRecipientsRefused({"jane@example.test": (550, b"<jane@example.test>: unknown")})
+        with patch("apps.users.tasks.account_mail.send_mail", side_effect=refused):
+            result = send_account_mail.apply(("Subject", "text", "<html>", "jane@example.test"))
+
+        assert str(result.result) == "SMTPRecipientsRefused: {'<recipient>': (550, b'<<recipient>>: unknown')}"
+        assert "SMTPRecipientsRefused" in caplog.text
+        assert "jane@example.test" not in caplog.text + result.traceback
 
     def test_it_backs_off_between_attempts(self):
         assert send_account_mail.retry_backoff is True

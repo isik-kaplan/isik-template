@@ -2,11 +2,8 @@ import { PeopleBulkActions } from '@/components/app-admin/PeopleBulkActions'
 {% if cookiecutter.oauth_provider != "excluded" -%}
 import { DeviceConsent } from '@/components/app-device/DeviceConsent'
 {% endif -%}
-import { StorageDisclosure } from '@/components/app-legal/StorageDisclosure'
 import { ManageUserForm } from '@/components/app-people/ManageUserForm'
 import { BulkSelection, RowBox } from '@/components/app/BulkSelection'
-
-import { STORAGE_ITEMS } from '@/lib/storageDisclosure'
 
 import { address } from '../../support/arbitraries'
 import { freshDom } from '../../support/dom'
@@ -184,14 +181,3 @@ describe("a device's request to sign in", () => {
   )
 })
 {%- endif %}
-
-describe('the storage disclosure', () => {
-  test('lists every item the site sets, by name, kind and purpose', () => {
-    freshDom()
-    render(<StorageDisclosure />)
-    const rows = screen.getAllByRole('row').slice(1)
-    expect(rows.map((row) => row.querySelector('th')?.textContent)).toEqual(STORAGE_ITEMS.map((item) => item.name))
-    for (const row of rows)
-      expect([...row.querySelectorAll('td')].every((cell) => (cell.textContent ?? '').length > 0)).toBe(true)
-  })
-})

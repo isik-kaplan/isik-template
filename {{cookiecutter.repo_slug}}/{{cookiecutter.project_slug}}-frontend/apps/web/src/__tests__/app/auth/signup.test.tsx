@@ -1,7 +1,7 @@
 {% if cookiecutter.social_login == "excluded" -%}
 import SignupPage from '@/app/auth/signup/page'
 
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const redirectIfAuthenticated = vi.fn()
@@ -22,8 +22,12 @@ vi.mock('next/navigation', () => ({
     throw new Error('NEXT_NOT_FOUND')
   },
 }))
-const signup = vi.hoisted(() => ({ open: true }))
-vi.mock('@/lib/signupOpen', () => ({ signupOpen: async () => signup.open }))
+const signup = vi.hoisted(() => ({ open: true, age: null as number | null }))
+vi.mock('@/lib/signupOpen', () => ({
+  signupOpen: async () => signup.open,
+  passwordMinLength: async () => 14,
+  minimumAge: async () => signup.age,
+}))
 {%- if cookiecutter.invitations != "excluded" %}
 // The address an invitation needs, which its own test reads from the session.
 vi.mock('@/components/app-invitations/InvitedAsNotice', () => ({ InvitedAsNotice: () => <p>invited as</p> }))
@@ -33,6 +37,25 @@ describe('SignupPage', () => {
   afterEach(() => {
     document.querySelectorAll('form').forEach((form) => form.remove())
     signup.open = true
+  })
+
+  it('hands the form the shortest password the server takes', async () => {
+    render(await SignupPage())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sign up' }))
+
+    expect(await screen.findByText('Use at least 14 characters.')).toBeTruthy()
+  })
+
+  it('has the form ask for a birth date only while the server does', async () => {
+    const { unmount } = render(await SignupPage())
+    expect(screen.queryByRole('group', { name: 'Date of birth' })).toBeNull()
+    unmount()
+
+    signup.age = 13
+    render(await SignupPage())
+    expect(screen.getByRole('group', { name: 'Date of birth' })).toBeTruthy()
+    signup.age = null
   })
 
   it('is not there while signups are closed', async () => {
@@ -75,7 +98,7 @@ describe('SignupPage', () => {
 {%- else -%}
 import SignupPage from '@/app/auth/signup/page'
 
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -103,8 +126,12 @@ vi.mock('@/lib/socialProviders', () => ({
 }))
 const passwords = vi.hoisted(() => ({ signIn: true }))
 vi.mock('@/lib/passwords', () => ({ passwordsSignIn: () => passwords.signIn }))
-const signup = vi.hoisted(() => ({ open: true }))
-vi.mock('@/lib/signupOpen', () => ({ signupOpen: async () => signup.open }))
+const signup = vi.hoisted(() => ({ open: true, age: null as number | null }))
+vi.mock('@/lib/signupOpen', () => ({
+  signupOpen: async () => signup.open,
+  passwordMinLength: async () => 14,
+  minimumAge: async () => signup.age,
+}))
 {%- if cookiecutter.invitations != "excluded" %}
 // The address an invitation needs, which its own test reads from the session.
 vi.mock('@/components/app-invitations/InvitedAsNotice', () => ({ InvitedAsNotice: () => <p>invited as</p> }))
@@ -125,6 +152,25 @@ describe('SignupPage', () => {
     expect(screen.queryByRole('button', { name: 'Sign up' })).toBeNull()
     expect(screen.queryByText('Or')).toBeNull()
     expect(screen.getByRole('link', { name: 'Log in' }).getAttribute('href')).toBe('/auth/login')
+  })
+
+  it('hands the form the shortest password the server takes', async () => {
+    render(await SignupPage())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sign up' }))
+
+    expect(await screen.findByText('Use at least 14 characters.')).toBeTruthy()
+  })
+
+  it('has the form ask for a birth date only while the server does', async () => {
+    const { unmount } = render(await SignupPage())
+    expect(screen.queryByRole('group', { name: 'Date of birth' })).toBeNull()
+    unmount()
+
+    signup.age = 13
+    render(await SignupPage())
+    expect(screen.getByRole('group', { name: 'Date of birth' })).toBeTruthy()
+    signup.age = null
   })
 
   it('is not there while signups are closed', async () => {

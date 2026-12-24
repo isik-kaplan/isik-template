@@ -6,7 +6,7 @@ to them."""
 from dataclasses import dataclass
 
 from django.utils.functional import Promise
-from django.utils.translation import gettext_lazy as _
+from django.utils.translation import gettext_lazy as _{% if cookiecutter.legal_documents == "none" %}  # noqa: F401 - for the first document{% endif %}
 
 
 @dataclass(frozen=True)

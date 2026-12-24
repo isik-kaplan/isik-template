@@ -11,7 +11,7 @@ version, set it in `pyproject.toml` and `cookiecutter.json` (`_template_version`
 is green; `tests/test_versioning.py` fails while the three disagree.
 
 Stack: Django + django-hosts + django-allauth (headless) + drf-spectacular + django-pghistory/
-pgtrigger + Celery/RabbitMQ and Garage (both optional), Next.js + shadcn/ui (optionally an Expo/React Native app alongside it),
+pgtrigger + Celery/RabbitMQ and Garage (optional), Next.js + shadcn/ui (optionally an Expo/React Native app alongside it),
 all wired together in Docker Compose with a Playwright e2e suite (mailpit, plus a disposable
 Authentik instance for social login) covering the full auth surface end to end.
 
@@ -20,9 +20,9 @@ Authentik instance for social login) covering the full auth surface end to end.
 a password change, sign-in or permission change is listed, never its values) and named by whoever
 caused them - a request's session, or, via `HistoryContextTask`, a Celery task the request dispatched.
 
-Two-factor authentication is opt-in per user via `allauth.mfa`: an authenticator app (TOTP),
-recovery codes, and passkeys - a passkey is a second factor only, never a password replacement
-(`MFA_PASSKEY_LOGIN_ENABLED = False`). Anyone with a factor is challenged for it after their
+Two-factor authentication is opt-in per user via `allauth.mfa`, unless `mfa_required` says who must have it: an
+authenticator app (TOTP), recovery codes, and passkeys - a passkey also signs in on its own, except where sign-in is
+through providers only (`MFA_PASSKEY_LOGIN_ENABLED`). Anyone with a factor is challenged for it after their
 password or social login; the profile's 2FA tab enrolls and removes factors. The e2e stack serves a
 self-signed https listener beside plain http, since WebAuthn exists only in a secure context.
 
@@ -40,11 +40,15 @@ the app stores needs consent. Generation ends with the generated `SETUP.md`'s ch
 document named with where to write it and where it is read.
 
 Permissions are declared in code, as `where:action:what` names synced into `auth_permission` on every migrate, and
-granted by the one rule that you may hand on only what you hold yourself; staff run the people list at
-`/staff/people`. The project can also be an OAuth 2.0 / OpenID Connect provider for other apps
+granted by the one rule that you may hand on only what you hold yourself; staff work in the admin, a part of the web
+app served at `admin.<domain>`: people, groups, invitations, features, legal documents, site settings and the rest,
+each to whoever may see it. The project can also be an OAuth 2.0 / OpenID Connect provider for other apps
 (django-oauth-toolkit), switched by `<PREFIX>__OAUTH_PROVIDER__MODE`: `off`, `approval` (anybody signed in registers
-an app and a superuser approves it) or `auto`. An approved app signs people in with their consent, and can act for
+an app and a superuser approves it), `auto` or `site` (staff choose). An approved app signs people in with their consent, and can act for
 them on the API with the permissions they let it have - never more than they hold themselves.
+
+Every generated project carries its own documentation: a README for the first hour, `SETUP.md` to launch, and `docs/`
+with a page for each part the bake kept, from `docs/INDEX.md`.
 
 ## Usage
 
@@ -58,10 +62,11 @@ none of these have defaults; they're the choices that actually shape the generat
 
 `languages` (default `en`) is a comma-separated list of ISO codes, `en` always first - e.g.
 `en,tr`. It drives the backend's `LANGUAGES`, the frontend's i18next resources, and which languages
-a signed-in user can pick between; see the generated project's own `README.md` for what an extra
+a signed-in user can pick between; see the generated project's `docs/languages.md` for what an extra
 language actually needs filled in before it ships.
 
-Social login is not a question: a generated project offers whichever allauth providers its
+`social_login` (`on`, `off` or `excluded`) is whether sign-in through providers starts on, or is left out of the code.
+Which providers is not a question: a generated project offers whichever allauth providers its
 `<PREFIX>__SOCIAL_LOGIN__PROVIDERS` env var names, read at startup by the backend and the web
 frontend alike, so a provider is added later with an env change and a restart. Its buttons get a
 real brand icon for the providers the frontend bundles one for (google, apple, github, microsoft,
@@ -75,13 +80,8 @@ login/signup/session/logout (including the second-factor step for an account wit
 codes), password reset, a `profile/` section (account details, emails,
 password, connected accounts, active sessions), native Sign in with Google/Apple where
 the build's `EXPO_PUBLIC_SOCIAL_LOGIN_PROVIDERS` names them, and i18next/react-i18next wired to the device's own
-locale (falling back to English), same `languages` list as the backend and web. The two screens
-web reaches only via an email link
-(`password-reset/[key]`, `verify-email/[key]`) are deliberately not mirrored here - allauth's
-`HEADLESS_FRONTEND_URLS` points every such link at the web app's fixed origin regardless of which
-client requested it, so a mobile version of those routes would never actually be opened. Unlike
-everything else in this template, `include_mobile` is opt-in: most generated projects don't want a
-companion mobile app, unlike (say) Celery, which nearly all of them eventually do.
+locale (falling back to English), same `languages` list as the backend and web. Emailed links open in the app once its
+signing identities are set (`<PREFIX>__APP_LINKS__*`), and on the website otherwise. The admin is on the web alone.
 
 Every project runs background tasks on Celery: RabbitMQ, a worker and beat. `storage` picks where
 uploads go: `garage` (default) bundles a one-node [Garage](https://garagehq.deuxfleurs.fr/) S3 for development, tests and production;
@@ -112,6 +112,10 @@ signs in too where every account must have one. The backend enforces the answer 
 profile, and its tests cover all five whichever one a project was generated with, so it needs no
 context of its own in CI.
 
+Most features take `on`, `off` or `excluded`: on and off are where an env switch starts, and `excluded` leaves the code
+out - `webhooks`, `personal_access_tokens`, `impersonation`, `invitations`, `billing`, `legal_documents`, `attachments`
+and more. `cookiecutter.json`'s `__prompts__` says what each answer means.
+
 `mfa_required` is where `MFA__REQUIRED` starts: who must have an authenticator app or a passkey -
 `off` (the default), `superusers`, `staff` (staff and superusers) or `everyone`. Later, the env var also
 takes a dotted path to a rule of the project's own. Somebody it covers who has neither reaches nothing but
@@ -130,6 +134,8 @@ result at increasing cost:
 
 - `test_bake_structure.py`, `test_docker_compose.py`, `test_pre_gen_validate.py` - fast, structural
   (no Docker/npm needed).
+- `test_docs.py` - as fast: every link, path and setting the generated project's pages name exists in the bake, no page
+  is missing from the index or names a feature left out, and `docs/settings.md` is fresh.
 - `test_e2e.py` - bakes the "minimal" context, switches social login off in its `e2e/.env`, boots the
   full compose stack (including a disposable Authentik instance) and runs the Playwright suite
   against it - the login/signup page without provider buttons is otherwise untested. Slow (minutes); skips
@@ -142,7 +148,7 @@ result at increasing cost:
   context, side by side.
 
 The answers that change what the backend runs (`storage`, `tls_termination`, `cache`) are covered
-pairwise rather than in every combination: every answer meets every answer of the others somewhere. "default" plus the five contexts in `test_backend.py` do that for the backend suite, with
+pairwise rather than in every combination: every answer meets every answer of the others somewhere. "default" plus the contexts in `test_backend.py` do that for the backend suite, with
 `garage` and `s3` counted as one there, since they render the same code; `PAIRWISE` in
 `tests/conftest.py` does it with all three storage answers for the cheaper bake-and-validate checks in
 `test_docker_compose.py`. The smallest stack is "minimal" (`disk` storage).
@@ -181,7 +187,15 @@ from that file, with an incremental cache per shard, inside the same `tester` im
 `packages/mutation-check/check-mutants.mjs`, which fails on any surviving mutant not named in that app's
 `mutation-exemptions.json`, and on any entry no surviving mutant matches.
 
+### Documenting a feature
+
+A feature's page is `{{cookiecutter.repo_slug}}/docs/<feature>.md`: what it does for people, how it is switched, how to
+extend it with one real example, what to watch out for. Add its line to `docs/INDEX.md`, under the same Jinja condition as
+the feature, and, if a bake can leave the feature out, name the page in `remove_docs()` in `hooks/post_gen_project.py`.
+`test_docs.py` fails until the three agree. A setting is described once, in `.env.example`: `scripts/settings_doc.py` makes
+`docs/settings.md` from it at bake time.
+
 ## What's not implemented
 
-- **Production deployment tooling.** Out of scope for v1 - this template covers local dev and e2e
-  only.
+- **Hosting.** A bake runs on one host through Docker Compose, and its `scripts/setup.sh` covers secrets, TLS, storage and
+  backups there. Nothing provisions the host, and there are no Kubernetes manifests.

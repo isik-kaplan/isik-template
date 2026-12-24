@@ -12,38 +12,54 @@ import { Label } from '@/components/base/label'
 import { useClientTranslation } from '@/i18n/client'
 import { authOrigin } from '@/lib/authOrigin'
 import { offeredNames } from '@/lib/names'
+import { newPasswordSchema } from '@/lib/newPassword'
 import { VERIFY_PHONE_PATH } from '@/lib/phone'
 import { useAuthValidatedFormState } from '@/lib/submit'
+import { birthDateSchema, useSignupAge } from '@/lib/useSignupAge'
 
 import { AuthApi, hasPendingVerifyEmail, pendingFlow } from '@{{ cookiecutter.repo_slug }}/auth-api'
 
+import { BirthDateField } from './BirthDateField'
 import { NameFields, nameSchema, shownNames } from './NameFields'
 import { PasswordInput } from './PasswordInput'
 import { PhoneField, phoneOf, phoneSchema } from './PhoneField'
 import { z } from 'zod'
 
-export function SignupForm() {
+export type SignupFormProps = {
+  /** The shortest password the server takes, when it said. */
+  minLength?: number | null
+  /** The youngest age for an account, when the server asks for a birth date. */
+  minimumAge?: number | null
+}
+
+export function SignupForm({ minLength, minimumAge }: SignupFormProps) {
   const { t } = useClientTranslation(['auth'])
   const router = useRouter()
   const shown = offeredNames()
+  const age = useSignupAge(minimumAge)
   const schema = useMemo(
     () =>
       z.object({
         ...nameSchema(t),
         email: z.email(t('auth:validationEmailInvalid')),
         phone: phoneSchema(t),
-        password: z.string().min(12, t('auth:validationPasswordMinLength')),
+        birth_date: birthDateSchema(t, age.asked),
+        password: newPasswordSchema(t, minLength),
       }),
-    [t]
+    [t, minLength, age.asked]
   )
-  const { formState, formErrors, handleFormStateEvent, isSubmitting, submit } = useAuthValidatedFormState(schema, {
-    first_name: '',
-    last_name: '',
-    username: '',
-    email: '',
-    phone: '',
-    password: '',
-  })
+  const { formState, formErrors, handleFormStateEvent, setFormState, isSubmitting, submit } = useAuthValidatedFormState(
+    schema,
+    {
+      first_name: '',
+      last_name: '',
+      username: '',
+      email: '',
+      phone: '',
+      birth_date: '',
+      password: '',
+    }
+  )
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
@@ -56,6 +72,7 @@ export function SignupForm() {
           ...phoneOf(value),
           password: value.password,
           ...shownNames(value, shown),
+          ...age.sent(value),
         }),
       {
         // Mandatory verification answers a 401 naming what is owed: the number's code first, when one was given.
@@ -64,6 +81,7 @@ export function SignupForm() {
           (response.status === 401 && (hasPendingVerifyEmail(error) || Boolean(pendingFlow(error, 'verify_phone')))),
         failure: t('auth:signupError'),
         leavesOnSuccess: true,
+        onRefusal: age.onRefusal,
         onSuccess: ({ error }) =>
           router.push(pendingFlow(error, 'verify_phone') ? VERIFY_PHONE_PATH : '/auth/signup-email-sent'),
       }
@@ -86,6 +104,12 @@ export function SignupForm() {
         {formErrors?.email && <p className="text-destructive text-sm">{formErrors.email[0]}</p>}
       </div>
       <PhoneField value={formState.phone} error={formErrors?.phone?.[0]} onChange={handleFormStateEvent('phone')} />
+      {age.asked && (
+        <BirthDateField
+          error={formErrors?.birth_date?.[0]}
+          onChange={(birth_date) => setFormState((current) => ({ ...current, birth_date }))}
+        />
+      )}
       <div className="flex flex-col gap-2">
         <Label htmlFor="password">{t('auth:signupPasswordLabel')}</Label>
         <PasswordInput

@@ -15,7 +15,7 @@ from django.db import transaction
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
 from django.utils import timezone
 {%- endif %}
-from hypothesis import example, given
+from hypothesis import {% if cookiecutter.social_login != "excluded" %}example, {% endif %}given
 from hypothesis import strategies as st
 from isik.django.apps.features.operations import set_setting
 {%- if cookiecutter.personal_access_tokens != "excluded" %}

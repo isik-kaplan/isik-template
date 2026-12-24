@@ -13,7 +13,7 @@ import { freshDom } from '../../support/dom'
 import { NOT_FOUND, calls, navigation, toast } from '../../support/requests'
 {%- endif %}
 import { test } from '@fast-check/vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen{% if cookiecutter.legal_documents != "excluded" %}, within{% endif %} } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import fc from 'fast-check'
 import { describe, expect, vi } from 'vitest'

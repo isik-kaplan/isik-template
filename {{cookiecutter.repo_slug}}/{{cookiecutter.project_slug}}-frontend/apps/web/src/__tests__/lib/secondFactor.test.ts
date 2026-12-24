@@ -46,8 +46,9 @@ describe('formatDay', () => {
 })
 
 describe('mayStayUngated', () => {
-  it('lets a held person set one up, sign in or out, and read the docs, and nothing else', () => {
-    expect(['/profile/two-factor', '/auth/logout', '/docs/storage'].map(mayStayUngated)).toEqual([true, true, true])
+  it('lets a held person set one up, sign in or out, and read the docs and what is new, and nothing else', () => {
+    const open = ['/profile/two-factor', '/auth/logout', '/docs/storage', '/whats-new']
+    expect(open.map(mayStayUngated)).toEqual([true, true, true, true])
     expect(['/', '/profile', '/admin', '/webhooks'].map(mayStayUngated)).toEqual([false, false, false, false])
   })
 })

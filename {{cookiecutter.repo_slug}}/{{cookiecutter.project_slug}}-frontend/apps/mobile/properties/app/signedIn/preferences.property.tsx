@@ -337,6 +337,7 @@ describe('the settings screen', () => {
           [[plain('bool', false)], 0, 'refused detail', true, false],
           [[plain('str', 'hi')], 0, 'unreachable', true, false],
           [[plain('int', 3)], 0, 'changed elsewhere', true, false],
+          [[{ ...plain('bool_or_null', null), null_label: 'Default' }], 0, 'saved', true, false],
           [
             [
               { ...plain('int_or_null', 3), null_label: 'No limit' },

@@ -1,6 +1,10 @@
 """Every kind of notice this deployment can raise or record: a kind is a key and a protected row, so it is
 named here rather than invented where it's raised. Each says what it is, in the request's language, so a client
 renders it from the API alone."""
+{%- if cookiecutter.billing != "excluded" %}
+
+from datetime import timedelta
+{%- endif %}
 
 from django.utils.translation import gettext_lazy as _
 from isik.django.apps.notifications import conf
@@ -8,6 +12,11 @@ from isik.django.apps.notifications.audiences import Field
 from isik.django.apps.notifications.channels import Channel
 from isik.django.apps.notifications.choices import Policy
 from isik.django.apps.notifications.kinds import PushContent, Source, declare_kind
+{%- if cookiecutter.billing != "excluded" %}
+
+from apps.billing.audiences import StillOnTrial
+from apps.common.email import text_template
+{%- endif %}
 
 
 def sent_on(policy, *channels):
@@ -103,6 +112,15 @@ DELETION_SCHEDULED = declare_kind(
     description=_("When you ask for your account to be deleted."),
     message=_("Your account will be deleted on %(date)s. Sign in before then to keep it."),
 )
+# By mail alone: nobody has opened the app or the site for a long time, and its deletion waits for the mail to be sent.
+INACTIVITY_WARNING = declare_kind(
+    "inactivity_warning",
+    audience=Field("user"),
+    channels=sent_on(Policy.MANDATORY, Channel.EMAIL),
+    label=_("Unused account being deleted"),
+    description=_("Before your account is deleted because it was not used. You can't turn this off."),
+    message=_("Your unused account will be deleted on %(date)s. Use it before then to keep it."),
+)
 # Mandatory: somebody else signing in with your password cancels it too.
 DELETION_CANCELLED = declare_kind(
     "deletion_cancelled",
@@ -113,6 +131,24 @@ DELETION_CANCELLED = declare_kind(
     description=_("When signing in cancels your account's deletion."),
     message=_("Signing in cancelled your account's deletion, so it stays."),
 )
+{%- if cookiecutter.data_export != "excluded" %}
+# Mandatory: somebody asked for it, and it can be downloaded for a few days only.
+DATA_EXPORT = declare_kind(
+    "data_export",
+    variants=("ready", "failed"),
+    audience=Field("user"),
+    channels=sent_on(Policy.MANDATORY, Channel.INBOX, Channel.EMAIL, Channel.PUSH),
+    push=PushContent(badge=True),
+    label=_("A copy of your data"),
+    description=_("When a copy of your data is ready to download, or couldn't be made. You can't turn this off."),
+    message=lambda data, variant: (
+        _("A copy of your data is ready. Download it from your profile until %(until)s.")
+        if variant == "ready"
+        else _("A copy of your data couldn't be made. Ask for it again from your profile.")
+    )
+    % data,
+)
+{%- endif %}
 # Mandatory: it changes how they sign in, and staff did it.
 SECOND_FACTOR_RESET = declare_kind(
     "second_factor_reset",
@@ -138,6 +174,43 @@ SECOND_FACTOR_REMINDER = declare_kind(
     description=_("Before two-factor authentication becomes required for your account. You can't turn this off."),
     message=lambda data, variant: SECOND_FACTOR_REMINDERS[variant] % data,
 )
+{%- if cookiecutter.billing != "excluded" %}
+
+
+def in_a_template(kind):
+    """The inbox's and the phone's words, from the kind's own message.txt."""
+
+    def message(data, variant):
+        text = text_template(f"notifications/{kind}/message.txt", {"data": data, "variant": variant})
+        # One line, whatever lines the template and what it includes are written on.
+        return " ".join(text.split())
+
+    return message
+
+
+SUBSCRIPTION_CHANGED = declare_kind(
+    "subscription_changed",
+    variants=("payment_failed", "ended", "refunded"),
+    audience=Field("user"),
+    channels=sent_on(Policy.DEFAULT_ON, Channel.INBOX, Channel.EMAIL, Channel.PUSH),
+    push=PushContent(badge=True),
+    label=_("Problems with your subscription"),
+    description=_("When a payment fails, your subscription ends or a purchase is refunded."),
+    message=in_a_template("subscription_changed"),
+)
+TRIAL_ENDING = declare_kind(
+    "trial_ending",
+    audience=StillOnTrial("user"),
+    channels=sent_on(Policy.DEFAULT_ON, Channel.INBOX, Channel.EMAIL, Channel.PUSH),
+    # Not kept for a phone that is off: it would turn up after the trial has ended.
+    push=PushContent(badge=True, ttl=timedelta(hours=6)),
+    label=_("Your free trial ending"),
+    description=_("The day before your free trial becomes a paid subscription."),
+    message=in_a_template("trial_ending"),
+)
+# With BILLING__ENABLED off, nobody is shown them.
+BILLING_KINDS = {SUBSCRIPTION_CHANGED, TRIAL_ENDING}
+{%- endif %}
 NOTIFICATION_SETTINGS_FORCED = declare_kind(
     "notification_settings_forced",
     audience=Field("user"),

@@ -64,7 +64,7 @@ function setUpApple(pick: Pick, idToken: string, failure: unknown) {
 }
 
 describe('the social sign-in buttons', () => {
-  it('show one button per configured provider with a native SDK on this platform, and none for the rest', async () => {
+  it('show one button per configured provider with a native sign-in, on either platform, and none for the rest', async () => {
     await fc.assert(
       fc.asyncProperty(
         fc.option(fc.subarray(PROVIDER_IDS), { nil: undefined }),
@@ -79,7 +79,7 @@ describe('the social sign-in buttons', () => {
           expect([googleSignInEnabled(), appleSignInEnabled()]).toEqual([google, apple])
           const view = await render(<SocialLoginButtons onError={jest.fn()} />)
           expect(view.queryByTestId('google-signin') !== null).toBe(google)
-          expect(view.queryByTestId('apple-signin') !== null).toBe(apple && os === 'ios')
+          expect(view.queryByTestId('apple-signin') !== null).toBe(apple)
           await view.unmount()
         }
       )

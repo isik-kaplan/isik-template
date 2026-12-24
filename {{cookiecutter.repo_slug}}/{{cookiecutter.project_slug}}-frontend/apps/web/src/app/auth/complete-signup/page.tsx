@@ -13,6 +13,7 @@ import { siblingOrigin } from '@/lib/hosts'
 import { legalDocuments } from '@/lib/legalDocumentList'
 {%- endif %}
 import { fetchOrigin } from '@/lib/requestOrigin'
+import { minimumAge, passwordMinLength } from '@/lib/signupOpen'
 import { visitorFetch } from '@/lib/visitor'
 
 import { AuthApi } from '@{{ cookiecutter.repo_slug }}/auth-api'
@@ -34,7 +35,12 @@ export default async function CompleteSignupPage() {
 
   return (
     <AuthCard title={t('auth:completeSignupTitle')}>
-      <CompleteSignupForm email={data.data.user.email} suggestedUsername={data.data.user.username} />
+      <CompleteSignupForm
+        email={data.data.user.email}
+        suggestedUsername={data.data.user.username}
+        minLength={await passwordMinLength()}
+        minimumAge={await minimumAge()}
+      />
 {%- if cookiecutter.legal_documents != "excluded" %}
       <LegalConsentNotice documents={await legalDocuments()} />
 {%- endif %}

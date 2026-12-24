@@ -9,7 +9,7 @@ import { LogoutButton } from '@/components/app-auth/LogoutButton'
 import { NotificationBell } from '@/components/app-auth/NotificationBell'
 import { CommandPalette } from '@/components/app-search/CommandPalette'
 import { ThemeToggle } from '@/components/app/ThemeToggle'
-import { Avatar, AvatarFallback } from '@/components/base/avatar'
+import { Avatar, AvatarFallback{% if cookiecutter.profile_photo != "excluded" %}, AvatarImage{% endif %} } from '@/components/base/avatar'
 
 import { getInitials } from '@/lib/utils'
 
@@ -20,6 +20,9 @@ export function TopBar({
   segment,
   profileHref,
   userName,
+{%- if cookiecutter.profile_photo != "excluded" %}
+  photo,
+{%- endif %}
   accountLabel,
   leading,
 }: {
@@ -27,6 +30,9 @@ export function TopBar({
   segment: string
   profileHref: string
   userName: string
+{%- if cookiecutter.profile_photo != "excluded" %}
+  photo?: string
+{%- endif %}
   accountLabel: string
   leading?: React.ReactNode
 }) {
@@ -50,6 +56,10 @@ export function TopBar({
         </LogoutButton>
         <a href={profileHref} aria-label={accountLabel} className="group/profile-link shrink-0">
           <Avatar>
+{%- if cookiecutter.profile_photo != "excluded" %}
+            {/* No alt: the link already says whose. */}
+            {photo && <AvatarImage src={photo} alt="" />}
+{%- endif %}
             <AvatarFallback className="bg-primary/10 text-xs leading-none font-semibold text-primary-ink transition-colors group-hover/profile-link:bg-primary/15">
               {getInitials(userName)}
             </AvatarFallback>

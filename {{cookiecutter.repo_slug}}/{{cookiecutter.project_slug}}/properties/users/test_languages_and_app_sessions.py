@@ -12,6 +12,7 @@ from hypothesis import strategies as st
 from apps.common.language import saved_language
 from apps.common.middleware.language import negotiated
 from apps.common.offered_languages import offered_languages as parsed
+from apps.common.on_off_or_site import between, number_or_site, on_off_or_site
 from apps.users import site_decides as decides
 from apps.users.models.site_settings import SiteSettings
 from apps.users.models.user import User
@@ -117,3 +118,81 @@ def test_the_app_stays_signed_in_a_number_of_days_or_as_the_site_says_and_nothin
         assert cleaned != "site" and not cleaned.isdigit()
     else:
         assert days == ("site" if cleaned == "site" else int(cleaned))
+
+
+@given(st.one_of(st.integers(0, 4000).map(str), st.sampled_from(["on", " OFF ", "Site", "-1", "yes", ""])))
+@example("on")
+@example("off")
+@example("site")
+@example("16")
+@example("yes")
+def test_a_switch_and_a_number_read_what_they_know_and_nothing_else_starts(value):
+    cleaned = value.strip().lower()
+    known = {"on": True, "off": False, "site": "site"}
+    for read, expected in ((on_off_or_site, known), (number_or_site, {cleaned: None, "site": "site"})):
+        try:
+            answer = read("A__SETTING", value)
+        except ImproperlyConfigured:
+            assert cleaned not in known if read is on_off_or_site else cleaned != "site" and not cleaned.isdecimal()
+        else:
+            assert answer == (expected.get(cleaned) if expected.get(cleaned) is not None else int(cleaned))
+
+
+@given(st.integers(-5, 20), st.integers(0, 5), st.integers(5, 10))
+@example(0, 0, 5)
+@example(5, 0, 5)
+@example(6, 0, 5)
+@example(-1, 0, 5)
+def test_a_number_beyond_its_limits_stops_the_start(value, least, most):
+    try:
+        assert between("A__SETTING", value, least, most) == value
+    except ImproperlyConfigured:
+        assert value < least or value > most
+    else:
+        assert least <= value <= most
+
+
+@pytest.mark.django_db
+@given(st.data(), st.sets(st.sampled_from(["photo", "inactive", "age", "store", "export"])))
+def test_each_new_switch_reads_the_site_only_where_the_environment_leaves_it(data, left):
+    env = {
+        "PROFILE_PHOTO": False,
+        "DELETE_INACTIVE": False,
+        "INACTIVE_AFTER_DAYS": 700,
+        "INACTIVE_WARNING_DAYS": 20,
+        "MINIMUM_AGE": 18,
+        "STORE_AGE_CHECK": False,
+        "DATA_EXPORT": False,
+        "DATA_EXPORT_EVERY_DAYS": 9,
+        "DATA_EXPORT_KEEP_DAYS": 8,
+    }
+    switches = {
+        "photo": ("PROFILE_PHOTO", ["profile_photo"]),
+        "inactive": ("DELETE_INACTIVE", ["delete_inactive", "inactive_after_days", "inactive_warning_days"]),
+        "age": ("MINIMUM_AGE", ["minimum_age"]),
+        "store": ("STORE_AGE_CHECK", ["store_age_check"]),
+        "export": ("DATA_EXPORT", ["data_export", "data_export_every_days", "data_export_keep_days"]),
+    }
+    site = {
+        "profile_photo": True,
+        "delete_inactive": True,
+        "inactive_after_days": data.draw(st.integers(90, 3650)),
+        "inactive_warning_days": data.draw(st.integers(7, 89)),
+        "minimum_age": data.draw(st.integers(0, 17)),
+        "store_age_check": True,
+        "data_export": True,
+        "data_export_every_days": data.draw(st.integers(0, 8)),
+        "data_export_keep_days": data.draw(st.integers(1, 7)),
+    }
+    held = {**env, **{switches[name][0]: "site" for name in left}}
+    try:
+        with transaction.atomic(), override_settings(**held):
+            SiteSettings.objects.create(**site)
+            for name, (_, fields) in switches.items():
+                for field in fields:
+                    expected = site[field] if name in left else env[field.upper()]
+                    assert getattr(decides, field)() == expected
+                    assert decides.fixed()[field] == (None if name in left else expected)
+            transaction.set_rollback(True)
+    finally:
+        cache.delete(SiteSettings.CACHE_KEY)

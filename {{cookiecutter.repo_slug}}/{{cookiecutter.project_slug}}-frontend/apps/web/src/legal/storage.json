@@ -1,7 +1,52 @@
 {
   "items": [
-    { "name": "sessionid", "kind": "cookie", "purpose": "session" },
-    { "name": "csrftoken", "kind": "cookie", "purpose": "csrf" },
-    { "name": "theme", "kind": "localStorage", "purpose": "theme" }
+    { "name": "sessionid", "kind": "cookie", "purpose": "session", "setBy": "site", "lasts": "session" },
+    { "name": "csrftoken", "kind": "cookie", "purpose": "csrf", "setBy": "site", "lasts": "year" },
+{%- if cookiecutter.impersonation != "excluded" %}
+    {
+      "name": "impersonating",
+      "kind": "cookie",
+      "purpose": "impersonation",
+      "setBy": "site",
+      "lasts": "browser",
+      "onlyWith": "impersonation"
+    },
+{%- endif %}
+    { "name": "sidebar_state", "kind": "cookie", "purpose": "sidebar", "setBy": "site", "lasts": "week" },
+    { "name": "theme", "kind": "localStorage", "purpose": "theme", "setBy": "site", "lasts": "cleared" },
+    { "name": "pending-act", "kind": "sessionStorage", "purpose": "pendingAct", "setBy": "site", "lasts": "tab" },
+    {
+      "name": "too-young",
+      "kind": "localStorage",
+      "purpose": "tooYoung",
+      "setBy": "site",
+      "lasts": "day",
+      "onlyWith": "minimumAge"
+    },
+    { "name": "push-sw.js", "kind": "serviceWorker", "purpose": "push", "setBy": "site", "lasts": "cleared" },
+    {
+      "name": "analytics-choice",
+      "kind": "localStorage",
+      "purpose": "analyticsChoice",
+      "setBy": "site",
+      "lasts": "askedAgain",
+      "onlyWith": "google"
+    },
+    {
+      "name": "_ga",
+      "kind": "cookie",
+      "purpose": "gaVisitor",
+      "setBy": "google",
+      "lasts": "sixMonths",
+      "onlyWith": "google"
+    },
+    {
+      "name": "_ga_<id>",
+      "kind": "cookie",
+      "purpose": "gaVisit",
+      "setBy": "google",
+      "lasts": "sixMonths",
+      "onlyWith": "google"
+    }
   ]
 }

@@ -44,8 +44,15 @@ GATED = {
     "GroupViewSet": {"create", "partial_update", "destroy", "destroy_many"},
     # Who may sign in; raising it signs people out.
     "SiteSettingsViewSet": {"update_current"},
+    # Shuts people out of accounts they have, until they answer.
+    "AgeAskingViewSet": {"ask"},
     # Asking for the account to be deleted signs the person out everywhere.
     "AccountDeletionViewSet": {"request_deletion"},
+{%- if cookiecutter.data_export != "excluded" %}
+    # A copy of somebody's data is everything about them at once.
+    "DataExportViewSet": {"ask"},
+    "PersonDataExportViewSet": {"ask"},
+{%- endif %}
     # Resetting somebody's second factor leaves their sign-in to a password alone.
     "StaffSecondFactorViewSet": {"reset", "reset_many"},
     # Deleting somebody else's account is for good.

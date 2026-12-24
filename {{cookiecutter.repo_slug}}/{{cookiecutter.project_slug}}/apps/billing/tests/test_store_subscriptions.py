@@ -4,7 +4,9 @@ import json
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from django.core import mail
 from django.utils import timezone
+from isik.django.apps.accounts.deletion import delete_account
 
 from apps.billing.models import Subscription
 from apps.common.links import api_path
@@ -99,3 +101,20 @@ def test_switched_off_neither_the_webhook_nor_the_subscriptions_are_there(client
     assert _told(client, signed_in).status_code == 404
     assert client.get(SUBSCRIPTIONS).status_code == 404
     assert not Subscription.objects.exists()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("renews", [True, False])
+def test_the_mail_saying_the_account_is_deleted_warns_only_of_a_subscription_that_renews(client, signed_in, renews):
+    _told(client, signed_in)
+    if not renews:
+        _told(client, signed_in, event_id="event-2", kind="CANCELLATION")
+
+    delete_account(signed_in)
+
+    (sent,) = mail.outbox
+    warning = (
+        "Your subscription was still renewing, and deleting your account doesn't cancel it. "
+        "The App Store or Google Play keeps charging you until you cancel it there."
+    )
+    assert (warning in sent.body, warning in sent.alternatives[0][0]) == (renews, renews)

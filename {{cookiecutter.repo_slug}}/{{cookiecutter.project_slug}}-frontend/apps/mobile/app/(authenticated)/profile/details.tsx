@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 
-import { Button, ErrorText, Heading, ListRow, NameFields, Screen, Text, TextButton } from '@/components'
+import { Button, ErrorText, Heading, ListRow, NameFields, {% if cookiecutter.profile_photo != "excluded" %}ProfilePhoto, {% endif %}Screen, Text, TextButton } from '@/components'
 
 import { getApi } from '@/lib/api'
 import { SUPPORTED_LANGUAGES, offeredLanguages, setLanguage, useTranslation } from '@/lib/i18n'
@@ -109,6 +109,18 @@ export default function ProfileDetails() {
         </>
       ) : (
         <>
+{%- if cookiecutter.profile_photo != "excluded" %}
+          {me?.photos_on && etag ? (
+            <ProfilePhoto
+              me={me}
+              etag={etag}
+              onSaved={(saved, version) => {
+                setMe(saved)
+                setEtag(version)
+              }}
+            />
+          ) : null}
+{%- endif %}
           {me?.username ? (
             <ListRow testID="profile-details-username-row">
               <Text>{t('profileDetailsUsernameLabel')}</Text>

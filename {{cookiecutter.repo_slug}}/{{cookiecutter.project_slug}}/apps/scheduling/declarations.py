@@ -42,6 +42,20 @@ def declare_switched_tasks():
         description=_("Deletes signups whose email link expired unused, so their address is free again."),
     )
 
+    # Declared even while it is off: a run then forgets the warnings sent before.
+    scheduled_task(
+        "sweep_inactive_accounts",
+        task="sweep_inactive_accounts",
+        crontab="0 4 * * *",
+        staff_may=HOUSEKEEPING,
+        on_restart=KEPT,
+        title=_("Delete unused accounts"),
+        description=_(
+            "Warns people whose account has not been used for a long time, and deletes it if they still don't use it. "
+            "Does nothing while deleting unused accounts is off."
+        ),
+    )
+
 {%- if cookiecutter.__attachments != "excluded" %}
     if settings.ATTACHMENTS_ENABLED:
         # Daily: an image dropped from every draft is deleted a day or two later.
@@ -71,11 +85,30 @@ def declare_switched_tasks():
                 "once when it starts to cover them, a week before, and the day before."
             ),
         )
+{%- if cookiecutter.billing != "excluded" %}
+
+    if settings.BILLING_ENABLED:
+        # Hourly, so everybody hears a day ahead, whichever hour their trial ends. Not theirs to reschedule: a day
+        # between runs would tell some only minutes before.
+        scheduled_task(
+            "remind_of_trials_ending",
+            task="remind_of_trials_ending",
+            crontab="0 * * * *",
+            staff_may=StaffMay.VIEW | StaffMay.PAUSE | StaffMay.RUN_NOW,
+            on_restart=KEPT,
+            title=_("Remind people their free trial is ending"),
+            description=_("Tells everybody whose free trial becomes a paid subscription within a day, once."),
+        )
+{%- endif %}
 
 
 declare_switched_tasks()
 # Hourly: an account is deleted within the hour its grace period ends. isik gives it no schedule of its own.
 override_scheduled_task("isik.accounts.sweep_deletions", every=timedelta(hours=1))
+{% if cookiecutter.data_export != "excluded" -%}
+# Quarter-hourly: a copy of somebody's data goes soon after it runs out. isik gives it no schedule of its own.
+override_scheduled_task("isik.exports.sweep", every=timedelta(minutes=15))
+{% endif -%}
 # Hourly, not isik's minute: SWEEP next_boundary runs it at each boundary, so this only catches a run the broker lost.
 override_scheduled_task("isik.features.sweep", every=timedelta(hours=1))
 {%- if cookiecutter.billing != "excluded" %}

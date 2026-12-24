@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 
+import { meetAge } from './ageGate'
 import { setLanguage } from './i18n'
 {%- if cookiecutter.invitations != "excluded" %}
 import { dropInvitation } from './invitation'
@@ -21,6 +22,7 @@ export function useAuthenticated(): boolean | null {
         if (!isMounted()) return
         setAuthenticated(answer)
         if (data?.data?.user.language) setLanguage(data.data.user.language)
+        if (data?.meta.is_authenticated && data.data?.user) await meetAge(data.data.user)
 {%- if cookiecutter.invitations != "excluded" %}
         if (data?.meta.is_authenticated) await dropInvitation()
 {%- endif %}

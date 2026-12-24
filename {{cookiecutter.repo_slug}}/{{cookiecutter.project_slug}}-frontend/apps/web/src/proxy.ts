@@ -9,10 +9,10 @@ import { DEFAULT_EXEMPT_PATTERNS, chainProxies, stripEmptyQueryParams } from '@i
 
 // An optimistic cookie check; requireSession() enforces. The name is hardcoded: no Django response yet.
 const SESSION_COOKIE_NAME = 'sessionid'
-// Signing in, the documents, the page that says to wait, and the browser's error reports: served on both hosts as they
-// are.
+// Signing in, the documents, What's new, the page that says to wait, and the browser's error reports: served on both
+// hosts as they are.
 const SHARED = [
-  /^\/(auth|docs)(\/|$)/,
+  /^\/(auth|docs|whats-new)(\/|$)/,
   new RegExp(`^${TOO_MANY_REQUESTS_PATH}$`),
   new RegExp(`^${SENTRY_TUNNEL_PATH}$`),
 ]

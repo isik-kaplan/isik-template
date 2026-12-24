@@ -1,6 +1,6 @@
 import SiteSettingsPage from '@/app/admin/settings/page'
 
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/getSession', () => ({ getLanguage: async () => 'en' }))
@@ -34,9 +34,18 @@ vi.mock('@/components/app-admin/SiteSwitchesForm', () => ({
     </p>
   ),
 }))
+vi.mock('@/components/app-admin/AskAgesForm', () => ({
+  AskAgesForm: ({ asking, mayChange }: { asking: { people: number }; mayChange: boolean }) => (
+    <p>
+      {asking.people} people, {mayChange ? 'changing' : 'reading'}
+      <input aria-label="A day" />
+    </p>
+  ),
+}))
 const me = vi.fn()
 const siteSettings = vi.fn()
-vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ me, siteSettings }) }))
+const ageAsking = vi.fn()
+vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ me, siteSettings, ageAsking }) }))
 
 const answered = (data: unknown) => ({ data, response: new Response(null, { headers: { ETag: '"2"' } }) })
 
@@ -45,6 +54,43 @@ describe('SiteSettingsPage', () => {
     vi.clearAllMocks()
     me.mockResolvedValue({ data: { is_staff: true, is_superuser: false, permissions: [] } })
     siteSettings.mockResolvedValue(answered({ login_policy: 'staff' }))
+    ageAsking.mockResolvedValue({ data: { minimum_age: 0, people: 0, day: null } })
+  })
+
+  it.each([{ data: undefined }, { data: { minimum_age: 0, people: 0, day: null } }])(
+    'says nothing of ages while none is set, or when it cannot be said',
+    async (answer) => {
+      ageAsking.mockResolvedValue(answer)
+      render(await SiteSettingsPage())
+
+      expect(screen.queryByRole('region', { name: 'People who already have an account' })).toBeNull()
+    }
+  )
+
+  it.each([
+    [[], 'reading'],
+    [['users:manage:site_settings'], 'changing'],
+  ])('shows who would be asked once one is, to whoever may %s, %s', async (permissions, how) => {
+    me.mockResolvedValue({ data: { is_staff: true, is_superuser: false, permissions } })
+    ageAsking.mockResolvedValue({ data: { minimum_age: 13, people: 4, day: null } })
+    render(await SiteSettingsPage())
+
+    const panel = screen.getByRole('region', { name: 'People who already have an account' })
+    expect(panel.textContent).toContain(`4 people, ${how}`)
+  })
+
+  it('empties the day typed once the one saved is another, and not before', async () => {
+    ageAsking.mockResolvedValue({ data: { minimum_age: 13, people: 4, day: null } })
+    const { rerender } = render(await SiteSettingsPage())
+    const typed = () => (screen.getByLabelText('A day') as HTMLInputElement).value
+    fireEvent.change(screen.getByLabelText('A day'), { target: { value: '2027-02-01' } })
+
+    rerender(await SiteSettingsPage())
+    expect(typed()).toBe('2027-02-01')
+
+    ageAsking.mockResolvedValue({ data: { minimum_age: 13, people: 4, day: '2027-02-01' } })
+    rerender(await SiteSettingsPage())
+    expect(typed()).toBe('')
   })
 
   it('shows staff the settings as they stand, to read only', async () => {

@@ -53,6 +53,19 @@ class SiteSettingsSerializer(BaseModelSerializer):
             "app_session_days",
             "offered_languages",
             "languages",
+{%- if cookiecutter.profile_photo != "excluded" %}
+            "profile_photo",
+{%- endif %}
+            "delete_inactive",
+            "inactive_after_days",
+            "inactive_warning_days",
+            "minimum_age",
+            "store_age_check",
+{%- if cookiecutter.data_export != "excluded" %}
+            "data_export",
+            "data_export_every_days",
+            "data_export_keep_days",
+{%- endif %}
             "fixed",
             "mail_the_people_signed_out",
             "signed_out",
@@ -73,6 +86,13 @@ class SiteSettingsSerializer(BaseModelSerializer):
         found = fixed()
 {%- if cookiecutter.oauth_provider == "excluded" %}
         found.pop("oauth_provider_mode")
+{%- endif %}
+{%- if cookiecutter.profile_photo == "excluded" %}
+        found.pop("profile_photo")
+{%- endif %}
+{%- if cookiecutter.data_export == "excluded" %}
+        for name in ("data_export", "data_export_every_days", "data_export_keep_days"):
+            found.pop(name)
 {%- endif %}
         return found
 

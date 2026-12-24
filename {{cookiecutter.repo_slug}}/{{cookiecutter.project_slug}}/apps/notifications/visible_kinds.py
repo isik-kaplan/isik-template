@@ -1,17 +1,29 @@
 {% set apps = cookiecutter.oauth_provider != "excluded" -%}
 {% set tokens = cookiecutter.personal_access_tokens != "excluded" -%}
-{% if tokens -%}
+{% set billing = cookiecutter.billing != "excluded" -%}
+{% if tokens or billing -%}
 from django.conf import settings
 {% endif -%}
 from isik.django.apps.notifications.kinds import Source
 
-{% if apps or tokens -%}
-from apps.notifications.kinds import {{ ", ".join(([] if not apps else ["APPLICATION_KINDS", "REVIEWER_KINDS"]) + ([] if not tokens else ["TOKEN_CREATED", "TOKEN_REVOKED"])) }}
-{% endif -%}
-from apps.notifications.models import NoticeKindPolicy
+from apps.notifications.kinds import (
 {%- if apps %}
-from apps.users.site_decides import oauth_provider_mode
+    APPLICATION_KINDS,
 {%- endif %}
+{%- if billing %}
+    BILLING_KINDS,
+{%- endif %}
+    INACTIVITY_WARNING,
+{%- if apps %}
+    REVIEWER_KINDS,
+{%- endif %}
+{%- if tokens %}
+    TOKEN_CREATED,
+    TOKEN_REVOKED,
+{%- endif %}
+)
+from apps.notifications.models import NoticeKindPolicy
+from apps.users.site_decides import delete_inactive{% if apps %}, oauth_provider_mode{% endif %}
 
 
 def visible_kinds(request):
@@ -21,8 +33,14 @@ def visible_kinds(request):
 {%- endif %}
 {%- if tokens %} Tokens'
     kinds go with tokens switched off.
-{%- endif %}"""
+{%- endif %}
+{%- if billing %}
+    Billing's go with billing switched off.
+{%- endif %}
+    The warning before an unused account is deleted goes while none are."""
     kinds = set(NoticeKindPolicy.objects.exclude(source=Source.RECORDED).values_list("name", flat=True))
+    if not delete_inactive():
+        kinds -= {INACTIVITY_WARNING}
 {%- if apps %}
     if oauth_provider_mode() == "off":
         kinds -= APPLICATION_KINDS
@@ -30,5 +48,9 @@ def visible_kinds(request):
 {%- if tokens %}
     if not settings.PERSONAL_ACCESS_TOKENS_ENABLED:
         kinds -= {TOKEN_CREATED, TOKEN_REVOKED}
+{%- endif %}
+{%- if billing %}
+    if not settings.BILLING_ENABLED:
+        kinds -= BILLING_KINDS
 {%- endif %}
     return kinds{% if apps %} if request.user.is_superuser else kinds - REVIEWER_KINDS{% endif %}

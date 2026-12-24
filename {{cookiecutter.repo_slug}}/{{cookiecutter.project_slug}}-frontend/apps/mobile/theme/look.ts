@@ -33,6 +33,8 @@ export const look = {
     borderRadius: radii.sm,
     padding: spacing.md,
   }),
+  dateParts: (): ViewStyle => ({ flexDirection: 'row', gap: spacing.sm }),
+  datePart: (): ViewStyle => ({ flex: 1 }),
   error: ({ colors }: Theme): TextStyle => ({ ...typography.body, color: colors.error }),
   row: ({ colors }: Theme): ViewStyle => ({
     flexDirection: 'row',

@@ -5,6 +5,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -24,6 +25,8 @@ INVITATIONS = {{cookiecutter.invitations | tojson}}
 BILLING = {{cookiecutter.billing | tojson}}
 # What the bake used, which legal documents may have raised from what was asked: see cookiecutter.json.
 ATTACHMENTS = {{cookiecutter.__attachments | tojson}}
+PROFILE_PHOTO = {{cookiecutter.profile_photo | tojson}}
+DATA_EXPORT = {{cookiecutter.data_export | tojson}}
 SOCIAL_LOGIN = {{cookiecutter.social_login | tojson}}
 CONFIG_PREFIX = {{cookiecutter.config_prefix | tojson}}
 # Which legal documents signing up agrees to, by the answer that chose them, each with its title.
@@ -433,7 +436,32 @@ def remove_attachments() -> None:
     manifest.write_text(json.dumps(package, indent=2) + "\n")
 
 
+def remove_docs() -> None:
+    """The pages about what this bake left out; docs/INDEX.md leaves out their lines itself."""
+    left_out = {
+        "app-sessions": not INCLUDE_MOBILE,
+        "attachments": ATTACHMENTS == "excluded",
+        "billing": BILLING == "excluded",
+        "data-export": DATA_EXPORT == "excluded",
+        "impersonation": IMPERSONATION == "excluded",
+        "invitations": INVITATIONS == "excluded",
+        "legal-documents": LEGAL_DOCUMENTS == "excluded",
+        "mobile": not INCLUDE_MOBILE,
+        "oauth-provider": OAUTH_PROVIDER == "excluded",
+        "personal-access-tokens": PERSONAL_ACCESS_TOKENS == "excluded",
+        "phone": PHONE == "excluded",
+        "profile-photos": PROFILE_PHOTO == "excluded",
+        "social-login": SOCIAL_LOGIN == "excluded",
+        "store-events": BILLING == "excluded",
+        "webhooks": WEBHOOKS == "excluded",
+    }
+    for page, is_left_out in left_out.items():
+        if is_left_out:
+            os.remove(f"docs/{page}.md")
+
+
 def main() -> None:
+    remove_docs()
     if ATTACHMENTS == "excluded":
         remove_attachments()
     if LEGAL_DOCUMENTS == "excluded":
@@ -640,12 +668,15 @@ def main() -> None:
             "tests/test_social_login_switch",
             "tests/test_reauthentication_provider",
             "tests/test_reauthentication_provider_token",
+            "tests/test_apple_in_browser",
         ):
             os.remove(f"{users}/{module}.py")
+        shutil.rmtree(f"{users}/apple_in_browser")
         # test_reauthentication_proof covers with_query, which only the provider redirect uses.
         for module in (
             "test_proving_with_a_provider",
             "test_proving_with_apple",
+            "test_apple_in_browser",
             "test_social_login_only",
             "test_reauthentication_proof",
         ):
@@ -683,6 +714,7 @@ def main() -> None:
             for module in (
                 "lib/socialProviders.ts",
                 "lib/nativeSignIn.ts",
+                "app/+native-intent.ts",
                 "components/SocialLoginButtons.tsx",
                 "components/ProveWithApple.tsx",
                 "app/complete-signup.tsx",
@@ -691,10 +723,12 @@ def main() -> None:
                 "__tests__/lib/nativeSignIn.test.ts",
                 "__tests__/components/SocialLoginButtons.test.tsx",
                 "__tests__/components/ProveWithApple.test.tsx",
+                "__tests__/app/native-intent.test.ts",
                 "__tests__/app/complete-signup.test.tsx",
                 "__tests__/app/(authenticated)/profile/connections.test.tsx",
                 "properties/app/auth/complete-signup.property.tsx",
                 "properties/app/auth/social-login.property.tsx",
+                "properties/lib/appleInBrowser.property.ts",
                 "properties/app/signedIn/connections.property.tsx",
                 "properties/app/signedIn/proveWithApple.property.tsx",
             ):
@@ -774,12 +808,29 @@ def main() -> None:
     if BILLING == "excluded":
         shutil.rmtree(f"{PROJECT_SLUG}/apps/billing")
         shutil.rmtree(f"{PROJECT_SLUG}/properties/billing")
+        for notices in ("billing", "notifications/subscription_changed", "notifications/trial_ending"):
+            shutil.rmtree(f"{PROJECT_SLUG}/templates/{notices}")
+        web = f"{PROJECT_SLUG}-frontend/apps/web"
+        shutil.rmtree(f"{web}/src/app/admin/store-events")
+        shutil.rmtree(f"{web}/src/__tests__/app/admin/store-events")
+        for path in (
+            "src/components/app-admin/RetryStoreEventButton.tsx",
+            "src/lib/storeEvents.ts",
+            "src/__tests__/components/app-admin/RetryStoreEventButton.test.tsx",
+            "src/__tests__/lib/storeEvents.test.ts",
+            "properties/browser/components/storeEvents.property.tsx",
+        ):
+            os.remove(f"{web}/{path}")
         if INCLUDE_MOBILE:
             mobile = f"{PROJECT_SLUG}-frontend/apps/mobile"
             for path in (
                 "app/(authenticated)/profile/membership.tsx",
                 "lib/billing.ts",
                 "lib/purchases.ts",
+                "components/NeedsFeature.tsx",
+                "components/Paywall.tsx",
+                "__tests__/components/NeedsFeature.test.tsx",
+                "properties/components/needsFeature.property.tsx",
                 "__tests__/app/(authenticated)/profile/membership.test.tsx",
                 "__tests__/lib/billing.test.ts",
                 "__tests__/lib/purchases.test.ts",
@@ -787,6 +838,68 @@ def main() -> None:
                 "properties/lib/purchases.property.ts",
             ):
                 os.remove(f"{mobile}/{path}")
+    if PROFILE_PHOTO == "excluded":
+        for module in (
+            "apps/users/profile_photo",
+            "apps/users/models/profile_photo",
+            "apps/users/api/permissions/profile_photos_on",
+            "apps/users/api/serializers/profile_photo",
+            "apps/users/api/viewsets/profile_photo",
+            "apps/users/migrations/0007_profile_photo",
+            "apps/users/tests/test_profile_photo",
+            "properties/users/test_profile_photo",
+        ):
+            os.remove(f"{PROJECT_SLUG}/{module}.py")
+        os.remove(f"{PROJECT_SLUG}-frontend/packages/api/src/__tests__/photo.test.ts")
+        web = f"{PROJECT_SLUG}-frontend/apps/web"
+        for path in (
+            "src/lib/photoUrl.ts",
+            "src/components/app/PersonPhoto.tsx",
+            "src/components/app-admin/RemovePersonPhotoButton.tsx",
+            "src/components/app-auth/ProfilePhoto.tsx",
+            "src/__tests__/support/resolvingImage.ts",
+            "src/__tests__/lib/photoUrl.test.ts",
+            "src/__tests__/components/app/PersonPhoto.test.tsx",
+            "src/__tests__/components/app-admin/RemovePersonPhotoButton.test.tsx",
+            "src/__tests__/components/app-auth/ProfilePhoto.test.tsx",
+            "properties/browser/components/photos.property.tsx",
+        ):
+            os.remove(f"{web}/{path}")
+        if INCLUDE_MOBILE:
+            mobile = f"{PROJECT_SLUG}-frontend/apps/mobile"
+            for path in (
+                "components/ProfilePhoto.tsx",
+                "__tests__/components/ProfilePhoto.test.tsx",
+                "properties/components/profilePhoto.property.tsx",
+            ):
+                os.remove(f"{mobile}/{path}")
+    if DATA_EXPORT == "excluded":
+        for tree in ("apps/exports", "properties/exports", "templates/notifications/data_export"):
+            shutil.rmtree(f"{PROJECT_SLUG}/{tree}")
+        web = f"{PROJECT_SLUG}-frontend/apps/web"
+        for path in (
+            "src/lib/dataExport.ts",
+            "src/components/app-admin/ExportDataButton.tsx",
+            "src/components/app-auth/DataExport.tsx",
+            "src/__tests__/lib/dataExport.test.ts",
+            "src/__tests__/components/app-admin/ExportDataButton.test.tsx",
+            "src/__tests__/components/app-auth/DataExport.test.tsx",
+            "properties/browser/components/dataExport.property.tsx",
+        ):
+            os.remove(f"{web}/{path}")
+        if INCLUDE_MOBILE:
+            mobile = f"{PROJECT_SLUG}-frontend/apps/mobile"
+            for path in (
+                "app/(authenticated)/profile/data-export.tsx",
+                "lib/saveDataExport.ts",
+                "lib/useDataExport.ts",
+                "__tests__/app/(authenticated)/profile/data-export.test.tsx",
+                "__tests__/lib/saveDataExport.test.ts",
+                "properties/app/signedIn/dataExport.property.tsx",
+            ):
+                os.remove(f"{mobile}/{path}")
+    elif IMPERSONATION == "excluded":
+        os.remove(f"{PROJECT_SLUG}/apps/exports/api/permissions/themselves_alone.py")
     if WEBHOOKS != "staff":
         os.remove(f"{notification_api}/deployment.py")
         os.remove(f"{notification_api}/permissions/may_manage_endpoints.py")
@@ -809,6 +922,11 @@ def main() -> None:
     key_warning = write_development_signing_key()
     if key_warning:
         lock_warnings.append(key_warning)
+    # After the signing key, which edits the .env.example it reads.
+    if subprocess.run([sys.executable, "scripts/settings_doc.py", "write"]).returncode != 0:
+        lock_warnings.append(
+            "docs/settings.md wasn't written - fix the issue above, then run `python scripts/settings_doc.py write`."
+        )
 
     subprocess.run(["git", "init", "-q"], check=True)
 

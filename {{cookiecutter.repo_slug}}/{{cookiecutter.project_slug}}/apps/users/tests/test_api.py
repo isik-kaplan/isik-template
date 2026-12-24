@@ -99,6 +99,10 @@ def test_me_returns_the_logged_in_user(client):
         "permissions",
         "second_factor",
         "self_deletion",
+{%- if cookiecutter.profile_photo != "excluded" %}
+        "photo",
+        "photos_on",
+{%- endif %}
 {%- if cookiecutter.oauth_provider != "excluded" %}
         "applications_on",
 {%- endif %}

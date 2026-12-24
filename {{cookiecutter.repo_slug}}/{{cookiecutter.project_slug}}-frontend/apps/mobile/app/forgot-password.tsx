@@ -1,25 +1,14 @@
 {% if cookiecutter.social_login == "excluded" -%}
-import { useState } from 'react'
-
 import { Button, Heading, Screen, Text, TextField } from '@/components'
 
 import { useTranslation } from '@/lib/i18n'
-import { getAuthApi } from '@/lib/session'
+import { useForgotPassword } from '@/lib/useForgotPassword'
 
 import { Link } from 'expo-router'
 
 export default function ForgotPassword() {
   const { t } = useTranslation()
-  const [email, setEmail] = useState('')
-  const [submitting, setSubmitting] = useState(false)
-  const [sent, setSent] = useState(false)
-
-  async function submit() {
-    setSubmitting(true)
-    // allauth never reveals whether the address is registered, so every answer reads as sent.
-    await getAuthApi().requestPasswordReset(email)
-    setSent(true)
-  }
+  const { email, setEmail, submitting, sent, submit } = useForgotPassword()
 
   if (sent) {
     return (
@@ -58,13 +47,11 @@ export default function ForgotPassword() {
   )
 }
 {%- else -%}
-import { useState } from 'react'
-
 import { Button, Heading, Screen, Text, TextField } from '@/components'
 
 import { useTranslation } from '@/lib/i18n'
-import { getAuthApi } from '@/lib/session'
 import { passwordsSignIn } from '@/lib/socialProviders'
+import { useForgotPassword } from '@/lib/useForgotPassword'
 
 import { Link, Redirect } from 'expo-router'
 
@@ -75,16 +62,7 @@ export default function ForgotPassword() {
 
 function ForgotPasswordForm() {
   const { t } = useTranslation()
-  const [email, setEmail] = useState('')
-  const [submitting, setSubmitting] = useState(false)
-  const [sent, setSent] = useState(false)
-
-  async function submit() {
-    setSubmitting(true)
-    // allauth never reveals whether the address is registered, so every answer reads as sent.
-    await getAuthApi().requestPasswordReset(email)
-    setSent(true)
-  }
+  const { email, setEmail, submitting, sent, submit } = useForgotPassword()
 
   if (sent) {
     return (

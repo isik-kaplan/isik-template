@@ -215,7 +215,9 @@ describe('proving it is them with a second factor', () => {
           if (late === 'sheet' || late === 'failed sheet')
             expect(calls.filter(({ method }) => method === 'POST')).toEqual([])
         }
-      )
+      ),
+      // Every moment it can go at, whatever the draws.
+      { examples: [['list'], ['proof'], ['challenge'], ['sheet'], ['failed sheet'], ['passkey proof']] }
     )
   })
 })

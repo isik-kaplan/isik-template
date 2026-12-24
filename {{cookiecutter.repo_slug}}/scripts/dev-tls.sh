@@ -14,7 +14,7 @@ read_env() {
 
 if [[ "$(read_env COMPOSE_FILE)" == *docker-compose.self-tls.yml* ]]; then
   echo "COMPOSE_FILE has docker-compose.self-tls.yml: nginx already serves https off its own certificate" >&2
-  echo "(see README.md's TLS section). This script is for the plain-http stack behind a load balancer." >&2
+  echo "(see docs/tls.md). This script is for the plain-http stack behind a load balancer." >&2
   exit 1
 fi
 

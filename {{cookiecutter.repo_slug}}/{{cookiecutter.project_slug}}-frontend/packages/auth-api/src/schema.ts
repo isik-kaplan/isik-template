@@ -23,6 +23,10 @@ type User = {
   // Absent when unset (allauth's own DefaultHeadlessAdapter drops empty/None fields rather than
   // serving "" - see the backend's apps/users/headless.py), not just "" - browser fallback applies.
   language?: string
+  // This project's own, absent while nothing is owed: the day their account waits for a birth date from, or "now".
+  age_due?: string
+  // Whether the app asks its store about their age (ACCOUNTS__STORE_AGE_CHECK, with an age set).
+  store_age_check?: boolean
   // allauth's own: false for an account made through a social provider, which never set one.
   has_usable_password?: boolean
 }
@@ -73,7 +77,9 @@ type Authenticator = {
 type RecoveryCodes = Authenticator & { total_code_count: number; unused_code_count: number; unused_codes?: string[] }
 type ConfigOk = {
   status: number
-  data: { account: { is_open_for_signup: boolean }; mfa?: { supported_types: AuthenticatorType[]; passkey_login_enabled: boolean } }
+  // password_min_length and what follows it are this project's own (apps/users/headless_config.py): null while no
+  // length is asked for, 0 while no age is, and the store's two only ever set with an age.
+  data: { account: { is_open_for_signup: boolean; password_min_length: number | null; minimum_age: number; store_age_check: boolean; store_age_regions: string[] }; mfa?: { supported_types: AuthenticatorType[]; passkey_login_enabled: boolean } }
 }
 // WebAuthn's own options as JSON, which @isikk/core/webauthn turns into what the browser takes.
 type WebAuthnCreationOptions = { publicKey: PublicKeyCredentialCreationOptionsJSON }
@@ -97,7 +103,7 @@ export interface paths {
   }
   '/v0/browser/auth/signup': {
     post: {
-      requestBody: { content: { 'application/json': { email: string; phone?: string; password: string; username?: string; first_name?: string; last_name?: string } } }
+      requestBody: { content: { 'application/json': { email: string; phone?: string; password: string; username?: string; first_name?: string; last_name?: string; birth_date?: string; time_zone?: string } } }
       responses: { 200: { content: { 'application/json': SessionOk } }; 401: { content: { 'application/json': SessionErr } } }
     }
   }
@@ -242,7 +248,7 @@ export interface paths {
       }
     }
     post: {
-      requestBody: { content: { 'application/json': { email: string; phone?: string; password?: string; username?: string; first_name?: string; last_name?: string } } }
+      requestBody: { content: { 'application/json': { email: string; phone?: string; password?: string; username?: string; first_name?: string; last_name?: string; birth_date?: string; time_zone?: string } } }
       // 200 if this also completes login; 401 if the account was created but needs a separate
       // login (mandatory email verification) - same shape as signup itself.
       responses: { 200: { content: { 'application/json': SessionOk } }; 401: { content: { 'application/json': SessionErr } } }
@@ -537,7 +543,7 @@ export interface paths {
   }
   '/v0/app/auth/signup': {
     post: {
-      requestBody: { content: { 'application/json': { email: string; phone?: string; password: string; username?: string; first_name?: string; last_name?: string } } }
+      requestBody: { content: { 'application/json': { email: string; phone?: string; password: string; username?: string; first_name?: string; last_name?: string; birth_date?: string; time_zone?: string } } }
       responses: { 200: { content: { 'application/json': AppSessionOk } }; 401: { content: { 'application/json': AppSessionErr } } }
     }
   }
@@ -683,7 +689,7 @@ export interface paths {
       }
     }
     post: {
-      requestBody: { content: { 'application/json': { email: string; phone?: string; password?: string; username?: string; first_name?: string; last_name?: string } } }
+      requestBody: { content: { 'application/json': { email: string; phone?: string; password?: string; username?: string; first_name?: string; last_name?: string; birth_date?: string; time_zone?: string } } }
       responses: { 200: { content: { 'application/json': AppSessionOk } }; 401: { content: { 'application/json': AppSessionErr } } }
     }
   }
@@ -703,6 +709,16 @@ export interface paths {
         200: { content: { 'application/json': AppSessionOk } }
         400: { content: { 'application/json': ValidationErr } }
         401: { content: { 'application/json': AppSessionErr } }
+      }
+    }
+  }
+  // Android has no Apple sheet: Apple is asked in the browser, and its token collected here.
+  '/v0/app/auth/provider/apple/token': {
+    post: {
+      requestBody: { content: { 'application/json': { secret: string; code: string } } }
+      responses: {
+        200: { content: { 'application/json': { status: number; data: { id_token: string } } } }
+        400: { content: { 'application/json': ValidationErr } }
       }
     }
   }

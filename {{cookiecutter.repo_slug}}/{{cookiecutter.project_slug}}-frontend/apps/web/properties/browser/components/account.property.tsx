@@ -87,7 +87,7 @@ describe('a person the backend turns away until they set up a second factor', ()
   const page = fc
     .tuple(fc.constantFrom('', '/profile/two-factor', '/auth', '/docs'), fc.stringMatching(/^(\/[a-z]{0,8}){1,2}$/))
     .map(([under, rest]) => `${under}${rest}`)
-  test.prop([page], { examples: [['/auth/login'], ['/dashboard'], ['/docs/legal'], ['/authx']] })(
+  test.prop([page], { examples: [['/auth/login'], ['/dashboard'], ['/docs/legal'], ['/whats-new'], ['/authx']] })(
     'is sent to set one up from any page but setting one up, signing in or out, and the public docs',
     async (at) => {
       freshDom()
@@ -106,7 +106,7 @@ describe('a person the backend turns away until they set up a second factor', ()
       try {
         render(<SecondFactorBanner />)
         await waitFor(() => expect(asked).toHaveBeenCalled())
-        const ungated = ['/profile/two-factor', '/auth/', '/docs/'].some((start) => at.startsWith(start))
+        const ungated = ['/profile/two-factor', '/auth/', '/docs/', '/whats-new'].some((start) => at.startsWith(start))
         if (ungated) await new Promise((resolve) => setTimeout(resolve, 5))
         else await waitFor(() => expect(assign).toHaveBeenCalled())
         expect(assign.mock.calls).toEqual(ungated ? [] : [['/profile/two-factor']])

@@ -2,10 +2,11 @@
 import os
 {% endif -%}
 import sys
+{% if cookiecutter.billing != "excluded" or cookiecutter.data_export != "excluded" -%}
 from datetime import timedelta
+{% endif -%}
 from pathlib import Path
 
-import sentry_sdk
 from corsheaders.defaults import default_headers
 from django.conf.locale import LANG_INFO
 from isik.django.apps.common.checks import Check, CheckOption, Severity
@@ -13,8 +14,9 @@ from isik.django.apps.notifications.channels import Channel
 
 {% if cookiecutter.billing != "excluded" %}from apps.billing.pairs import pairs
 {% endif %}from apps.common.caches import configured_caches
-from apps.common.logging.scrub import scrub_event
+from apps.common.logging.scrub import start_sentry
 from apps.common.offered_languages import offered_languages
+from apps.common.on_off_or_site import between, number_or_site, on_off_or_site
 from apps.common.storages import configured_storage
 from apps.notifications.push import push_credentials
 {%- if cookiecutter.oauth_provider != "excluded" %}
@@ -75,6 +77,24 @@ ACCOUNT_SELF_DELETION = self_deletion(config.ACCOUNTS.SELF_DELETION)
 ACCOUNT_DELETION_AFTER_DAYS = config.ACCOUNTS.DELETION_AFTER_DAYS
 # Days, 0 for until they sign out, or site (apps.users.app_sessions).
 ACCOUNT_APP_SESSION_DAYS = app_session_days(config.ACCOUNTS.APP_SESSION_DAYS)
+{%- if cookiecutter.profile_photo != "excluded" %}
+PROFILE_PHOTO = on_off_or_site("ACCOUNTS__PROFILE_PHOTO", config.ACCOUNTS.PROFILE_PHOTO)
+{%- else %}
+PROFILE_PHOTO = False
+{%- endif %}
+DELETE_INACTIVE = on_off_or_site("ACCOUNTS__INACTIVE__DELETE", config.ACCOUNTS.INACTIVE.DELETE)
+INACTIVE_AFTER_DAYS = between("ACCOUNTS__INACTIVE__AFTER_DAYS", config.ACCOUNTS.INACTIVE.AFTER_DAYS, 90, 3650)
+INACTIVE_WARNING_DAYS = between("ACCOUNTS__INACTIVE__WARNING_DAYS", config.ACCOUNTS.INACTIVE.WARNING_DAYS, 7, 89)
+MINIMUM_AGE = number_or_site("ACCOUNTS__MINIMUM_AGE", config.ACCOUNTS.MINIMUM_AGE)
+STORE_AGE_CHECK = on_off_or_site("ACCOUNTS__STORE_AGE_CHECK", config.ACCOUNTS.STORE_AGE_CHECK)
+STORE_AGE_REGIONS = [region.strip().upper() for region in config.ACCOUNTS.STORE_AGE_REGIONS if region.strip()]
+{%- if cookiecutter.data_export != "excluded" %}
+DATA_EXPORT = on_off_or_site("DATA_EXPORT__ENABLED", config.DATA_EXPORT.ENABLED)
+DATA_EXPORT_EVERY_DAYS = between("DATA_EXPORT__EVERY_DAYS", config.DATA_EXPORT.EVERY_DAYS, 0, 365)
+DATA_EXPORT_KEEP_DAYS = between("DATA_EXPORT__KEEP_DAYS", config.DATA_EXPORT.KEEP_DAYS, 1, 90)
+{%- else %}
+DATA_EXPORT, DATA_EXPORT_EVERY_DAYS, DATA_EXPORT_KEEP_DAYS = False, 1, 7
+{%- endif %}
 
 INSTALLED_APPS = [
     "django_hosts",
@@ -143,6 +163,11 @@ INSTALLED_APPS = [
     "isik.django.apps.billing",
     "apps.billing.apps.BillingConfig",
 {%- endif %}
+{%- if cookiecutter.data_export != "excluded" %}
+    # isik's mechanism; the table is apps.exports'.
+    "isik.django.apps.exports",
+    "apps.exports.apps.ExportsConfig",
+{%- endif %}
     "apps.notifications.apps.NotificationsConfig",
     "apps.features.apps.FeaturesConfig",
     "apps.scheduling.apps.SchedulingConfig",
@@ -178,7 +203,11 @@ MIDDLEWARE = [
     "{% if cookiecutter.impersonation != "excluded" %}apps.common.middleware.history{% else %}isik.django.apps.common.middleware{% endif %}.HistoryContextMiddleware",
     # Below the history context, so the actor is already on its line.
     "apps.common.middleware.request_log.RequestLogMiddleware",
-    # Below the request log, so its refusals are logged too.
+    # Outside the second-factor gate: somebody it turns back is still using their account.
+    "apps.users.last_use.LastUseMiddleware",
+    # Below the request log, so the refusals of both are logged too. Age first: a second factor is no use to somebody
+    # who may not have an account.
+    "apps.users.age_gate.AgeGateMiddleware",
     "apps.users.second_factor_gate.SecondFactorGateMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "django_hosts.middleware.HostsResponseMiddleware",
@@ -734,6 +763,8 @@ ISIK = {
             "EVENT_MODEL": "billing.InboundEvent",
             # A webhook whose handling failed is tried again after a minute, five, then every half hour.
             "BACKOFF": (60, 300, 1800),
+            # About a day of tries; then it is given up on, and staff retry it from the admin's Store events.
+            "MAX_ATTEMPTS": 50,
             "STRANDED_AFTER": timedelta(minutes=10),
         },
         "BILLING": {
@@ -743,6 +774,21 @@ ISIK = {
             "LEEWAY": timedelta(hours=config.BILLING.LEEWAY_HOURS),
             "PERIODS": pairs("BILLING__PERIODS", config.BILLING.PERIODS),
             "SUBSCRIPTION_MODEL": "billing.Subscription",
+        },
+{%- endif %}
+{%- if cookiecutter.data_export != "excluded" %}
+        "EXPORTS": {
+            "MODEL": "exports.DataExport",
+            # Private already: every download goes through a view.
+            "STORAGE": "default",
+            # Asked each time: under `site`, staff may have changed them since the start.
+            "EVERY": "apps.exports.periods.every",
+            "KEEP_FOR": "apps.exports.periods.keep_for",
+            # Since it was asked for, or a worker began it: past any wait in the queue, and the time a build is given.
+            "GIVE_UP_AFTER": timedelta(hours=3),
+            "BACKEND": "apps.exports.in_their_language.InTheirLanguage",
+            "EXPORTED": "apps.exports.exported",
+            "SECRET_FIELDS": ["apps.common.fields.encrypted.EncryptedField"],
         },
 {%- endif %}
         "SCHEDULING": {
@@ -799,12 +845,11 @@ EMAIL_TIMEOUT = 10
 DEFAULT_FROM_EMAIL = config.EMAIL.DEFAULT_FROM
 
 if config.SENTRY.DSN:  # see pyproject.toml's coverage exclude_lines for why
-    sentry_sdk.init(
+    # Takes what sentry_sdk.init takes. Never call init itself: apps/common/logging/scrub.py is what scrubs.
+    start_sentry(
         dsn=config.SENTRY.DSN,
         traces_sample_rate=float(config.SENTRY.TRACES_SAMPLE_RATE),
         debug=DEBUG,
-        send_default_pii=False,
         # Both halves: many commits share a version.
         release=f"{__version__}+{config.BUILD}",
-        before_send=scrub_event,
     )

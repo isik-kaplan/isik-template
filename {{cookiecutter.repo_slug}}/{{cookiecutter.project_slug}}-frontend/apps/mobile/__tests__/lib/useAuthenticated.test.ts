@@ -8,6 +8,8 @@ jest.mock('@/lib/session', () => ({
   getAuthApi: () => ({ session: mockSession }),
   holdsSession: () => mockHoldsSession(),
 }))
+const mockMeetAge = jest.fn()
+jest.mock('@/lib/ageGate', () => ({ meetAge: (user: unknown) => mockMeetAge(user) }))
 const mockSetLanguage = jest.fn()
 jest.mock('@/lib/i18n', () => ({ setLanguage: (language: string) => mockSetLanguage(language) }))
 {%- if cookiecutter.invitations != "excluded" %}
@@ -70,6 +72,18 @@ describe('useAuthenticated', () => {
     })
     await renderHook(() => useAuthenticated())
     await waitFor(() => expect(mockSetLanguage).toHaveBeenCalledWith('en'))
+  })
+
+  it('has whoever signed in meet the question of their age, and nobody else', async () => {
+    const user = { id: '1', email: 'jane@test.test', age_due: 'now' }
+    mockSession.mockResolvedValueOnce({ data: { meta: { is_authenticated: false }, data: { user } } })
+    const signedOut = await renderHook(() => useAuthenticated())
+    await waitFor(() => expect(signedOut.result.current).toBe(false))
+    expect(mockMeetAge).not.toHaveBeenCalled()
+
+    mockSession.mockResolvedValueOnce({ data: { meta: { is_authenticated: true }, data: { user } } })
+    await renderHook(() => useAuthenticated())
+    await waitFor(() => expect(mockMeetAge.mock.calls).toEqual([[user]]))
   })
 
   it('leaves i18n alone when the user has no saved preference', async () => {

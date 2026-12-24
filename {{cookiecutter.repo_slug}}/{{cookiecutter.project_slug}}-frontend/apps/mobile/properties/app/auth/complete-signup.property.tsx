@@ -31,6 +31,8 @@ jest.mock('@/lib/nameRequirement', () => ({
   ...jest.requireActual('@/lib/nameRequirement'),
   nameRequirement: () => mockBake.requirement,
 }))
+// No age set: the birth date's own properties are age.property's.
+jest.mock('@/lib/authConfig', () => ({ authConfig: async () => ({}) }))
 jest.mock('@/lib/phoneOption', () => ({
   get PHONE() {
     return mockBake.phone

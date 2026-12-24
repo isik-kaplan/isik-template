@@ -1,11 +1,12 @@
 import pytest
 from django.test import Client
+from django.utils import timezone
 from rest_framework.request import Request
 from rest_framework.test import APIRequestFactory
 
 from apps.common.links import api_path
 from apps.oauth_provider.authentication import ApplicationTokenAuthentication
-from apps.oauth_provider.tests.conftest import permission, set_approval, tokens_for
+from apps.oauth_provider.tests.conftest import auth_host, o, permission, set_approval, tokens_for
 from apps.users.models.user import User
 
 
@@ -151,3 +152,19 @@ def test_a_request_with_no_token_is_left_to_the_others(provider):
     request = Request(APIRequestFactory().get(USERS))
 
     assert ApplicationTokenAuthentication().authenticate(request) is None
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("asking", ["the API", "user-info"])
+def test_what_an_application_asks_with_its_token_is_its_persons_use(client, provider, application, signed_in, asking):
+    token = tokens_for(client, application)["access_token"]
+    User.objects.filter(pk=signed_in.pk).update(last_used_on="2020-01-01")
+
+    if asking == "the API":
+        response = _as_the_application(USERS, token)
+    else:
+        response = Client().get(o("user-info"), HTTP_HOST=auth_host(), HTTP_AUTHORIZATION=f"Bearer {token}")
+
+    assert response.status_code == 200
+    signed_in.refresh_from_db()
+    assert signed_in.last_used_on == timezone.localdate()

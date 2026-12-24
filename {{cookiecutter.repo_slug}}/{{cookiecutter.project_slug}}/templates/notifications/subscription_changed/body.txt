@@ -1,0 +1,9 @@
+{% raw -%}
+{% extends "account/email/base/base.txt" %}
+
+{% block content %}
+        {% include "notifications/subscription_changed/what_happened.txt" with variant=notice.variant %}
+
+        {% include "notifications/subscription_changed/what_to_do.txt" with variant=notice.variant %}
+{% endblock content %}
+{%- endraw %}

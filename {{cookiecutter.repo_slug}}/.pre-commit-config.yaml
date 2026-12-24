@@ -45,6 +45,14 @@ repos:
         pass_filenames: false
         files: (__init__\.py|package\.json|package-lock\.json|CHANGELOG\.md|RELEASE_NOTES/.*\.md)$
 
+      # docs/settings.md is generated: .env.example describes each setting, config.py gives its default.
+      - id: settings-doc
+        name: settings-doc
+        entry: python scripts/settings_doc.py check
+        language: python
+        pass_filenames: false
+        files: (^\.env\.example|/config\.py|/settings\.py|/site_decides\.py|^docs/settings\.md|^scripts/settings_doc\.py)$
+
       - id: layout-check
         name: layout-check
         entry: python {{ cookiecutter.project_slug }}/scripts/layout_check.py

@@ -3,13 +3,14 @@ import PasswordResetPage from '@/app/auth/password-reset/[key]/page'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-const resetKeyProp = vi.fn()
+const formProps = vi.fn()
 vi.mock('@/components/app-auth/ResetPasswordForm', () => ({
-  ResetPasswordForm: ({ resetKey }: { resetKey: string }) => {
-    resetKeyProp(resetKey)
+  ResetPasswordForm: (props: { resetKey: string; minLength?: number | null }) => {
+    formProps(props)
     return null
   },
 }))
+vi.mock('@/lib/signupOpen', () => ({ passwordMinLength: async () => 14 }))
 vi.mock('@/lib/getSession', () => ({ getLanguage: async () => 'en' }))
 vi.mock('next/navigation', () => ({
   notFound: () => {
@@ -28,10 +29,10 @@ describe('PasswordResetPage', () => {
     expect(screen.getByText('Set a new password')).toBeTruthy()
   })
 
-  it('decodes a percent-encoded reset key before handing it to the form', async () => {
+  it('hands the form the decoded reset key and the shortest password the server takes', async () => {
     render(await PasswordResetPage({ params: Promise.resolve({ key: 'abc%3Adef' }) }))
 
-    expect(resetKeyProp).toHaveBeenCalledWith('abc:def')
+    expect(formProps).toHaveBeenCalledWith({ resetKey: 'abc:def', minLength: 14 })
   })
 {%- if cookiecutter.social_login != "excluded" %}
 

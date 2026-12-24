@@ -5,24 +5,39 @@ import { notFound } from 'next/navigation'
 
 import { AdminPage } from '@/components/app-admin/AdminPage'
 import { DeleteAccountButton } from '@/components/app-admin/DeleteAccountButton'
+{%- if cookiecutter.data_export != "excluded" %}
+import { ExportDataButton } from '@/components/app-admin/ExportDataButton'
+{%- endif %}
 {%- if cookiecutter.impersonation != "excluded" %}
 import { ImpersonateButton } from '@/components/app-admin/ImpersonateButton'
 {%- endif %}
 import { PersonFeatures } from '@/components/app-admin/PersonFeatures'
 import { PersonSettings } from '@/components/app-admin/PersonSettings'
-import { ResetSecondFactorButton } from '@/components/app-admin/ResetSecondFactorButton'
+{% if cookiecutter.profile_photo != "excluded" %}import { RemovePersonPhotoButton } from '@/components/app-admin/RemovePersonPhotoButton'
+{% endif %}import { ResetSecondFactorButton } from '@/components/app-admin/ResetSecondFactorButton'
 import { ManageUserForm } from '@/components/app-people/ManageUserForm'
 import { DetailPanel, DetailRow } from '@/components/app/DetailPanel'
+{%- if cookiecutter.profile_photo != "excluded" %}
+import { PersonPhoto } from '@/components/app/PersonPhoto'
+{%- endif %}
 
 import { sUseTranslation } from '@/i18n'
-import { mayDeletePerson, mayGrantFeatures, {% if cookiecutter.impersonation != "excluded" %}mayImpersonate, {% endif %}maySeeFeatures, maySeePeople, mfaIsOn } from '@/lib/access'
-{%- if cookiecutter.impersonation != "excluded" %}
-import { siblingOrigin } from '@/lib/hosts'
+{% set rights = ["mayDeletePerson"]
+  + (["mayExportFor"] if cookiecutter.data_export != "excluded" else [])
+  + ["mayGrantFeatures"]
+  + (["mayImpersonate"] if cookiecutter.impersonation != "excluded" else [])
+  + (["mayRemovePhoto"] if cookiecutter.profile_photo != "excluded" else [])
+  + ["maySeeFeatures", "maySeePeople", "mfaIsOn"] %}{% set one_line = "import { " ~ rights|join(", ") ~ " } from '@/lib/access'" %}{% if one_line|length <= 120 %}{{ one_line }}
+{% else %}import {
+{% for right in rights %}  {{ right }},
+{% endfor %}} from '@/lib/access'
+{% endif %}{% if cookiecutter.data_export != "excluded" %}import { isBeingPrepared, standingOf } from '@/lib/dataExport'
+{% endif %}{% if cookiecutter.impersonation != "excluded" %}import { siblingOrigin } from '@/lib/hosts'
+{% endif %}{% if cookiecutter.legal_documents != "excluded" %}import { legalDocuments } from '@/lib/legalDocumentList'
+{% endif %}import { personLabel } from '@/lib/names'
+{%- if cookiecutter.profile_photo != "excluded" %}
+import { photoUrl } from '@/lib/photoUrl'
 {%- endif %}
-{%- if cookiecutter.legal_documents != "excluded" %}
-import { legalDocuments } from '@/lib/legalDocumentList'
-{%- endif %}
-import { personLabel } from '@/lib/names'
 {%- if cookiecutter.impersonation != "excluded" %}
 import { requestOrigin } from '@/lib/requestOrigin'
 {%- endif %}
@@ -75,6 +90,17 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
     required = t('auth:peopleSecondFactorRequired')
   }
   const shown = { id: person.id, name: personLabel(person) }
+{%- if cookiecutter.profile_photo != "excluded" %}
+  const title = (
+    <span className="flex items-center gap-3">
+      <PersonPhoto name={shown.name} photo={await photoUrl(person.photo)} size="lg" />
+      {shown.name}
+    </span>
+  )
+  const removePhoto = person.photo && etag && mayRemovePhoto(me, person) && (
+    <RemovePersonPhotoButton person={shown} etag={etag} />
+  )
+{%- endif %}
   // Only with something to reset; the backend asks for a proof before it does.
   const resetSecondFactor = manages && factor?.has && <ResetSecondFactorButton person={shown} />
   // The dialog says whether it erases or anonymizes, which only the backend knows.
@@ -86,28 +112,55 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
     <ImpersonateButton person={shown} appHref={siblingOrigin(requestOrigin(await headers()), null)} />
   )
 {%- endif %}
+{%- if cookiecutter.data_export != "excluded" %}
+  // Whatever the switch says: staff answer somebody who asked some other way.
+  const copy = mayExportFor(me, person) ? (await api.dataExportOf(person.id)).data : undefined
+  const exportData = copy && !copy.next_at && !(copy.latest && isBeingPrepared(copy.latest)) && (
+    <ExportDataButton person={shown} />
+  )
+{%- endif %}
   return (
 {%- if cookiecutter.impersonation != "excluded" %}
     <AdminPage
+{%- if cookiecutter.profile_photo != "excluded" %}
+      title={title}
+{%- else %}
       title={personLabel(person)}
+{%- endif %}
       description={person.email}
       back={back}
       actions={
         <>
           {resetSecondFactor}
+{%- if cookiecutter.profile_photo != "excluded" %}
+          {removePhoto}
+{%- endif %}
           {impersonate}
+{%- if cookiecutter.data_export != "excluded" %}
+          {exportData}
+{%- endif %}
           {deleteAccount}
         </>
       }
     >
 {%- else %}
     <AdminPage
+{%- if cookiecutter.profile_photo != "excluded" %}
+      title={title}
+{%- else %}
       title={personLabel(person)}
+{%- endif %}
       description={person.email}
       back={back}
       actions={
         <>
           {resetSecondFactor}
+{%- if cookiecutter.profile_photo != "excluded" %}
+          {removePhoto}
+{%- endif %}
+{%- if cookiecutter.data_export != "excluded" %}
+          {exportData}
+{%- endif %}
           {deleteAccount}
         </>
       }
@@ -142,6 +195,17 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
             <DetailRow label={t('auth:peopleSecondFactorRequirement')}>{required}</DetailRow>
           </>
         )}
+{%- if cookiecutter.data_export != "excluded" %}
+        {copy && (
+          <DetailRow label={t('auth:personExportLabel')}>
+            {standingOf(
+              copy.latest,
+              t,
+              new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' })
+            )}
+          </DetailRow>
+        )}
+{%- endif %}
       </DetailPanel>
       {features && (
         <>

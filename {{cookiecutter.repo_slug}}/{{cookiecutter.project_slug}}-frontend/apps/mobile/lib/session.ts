@@ -17,6 +17,9 @@ export const PROVE_ROUTE = '/prove'
 export const SECOND_FACTOR_REQUIRED_HEADER = 'X-Second-Factor-Required'
 export const SECOND_FACTOR_ROUTE = '/profile/two-factor'
 
+// Somebody whose account waits for their birth date: every gated call answers with this until they give it.
+export const AGE_REQUIRED_HEADER = 'X-Age-Required'
+
 let atSecondFactorSetup = false
 /** The setup screen says while it is open, so its own refused side calls don't send it to itself again. */
 export function markSecondFactorSetup(open: boolean): void {
@@ -53,11 +56,21 @@ async function reauthenticatingFetch(input: RequestInfo | URL, init?: RequestIni
 {%- endif %}
   const response = await answered(() => fetch(input, init))
   if (response.headers.has(REAUTHENTICATION_REQUIRED_HEADER)) router.push(PROVE_ROUTE)
+  if (response.headers.has(AGE_REQUIRED_HEADER)) router.replace('/age')
   if (response.headers.has(SECOND_FACTOR_REQUIRED_HEADER) && !atSecondFactorSetup) router.replace(SECOND_FACTOR_ROUTE)
   return response
 }
 
 const SESSION_TOKEN_HEADER = 'X-Session-Token'
+
+{%- if cookiecutter.profile_photo != "excluded" or cookiecutter.data_export != "excluded" %}
+
+/** What a request made outside signedInFetch, {% if cookiecutter.profile_photo != "excluded" %}as an image's is{% else %}as a file's is{% endif %}, carries to be this person's. */
+export async function sessionHeaders(): Promise<Record<string, string>> {
+  const token = await SecureStore.getItemAsync(TOKEN_KEY)
+  return token ? { [SESSION_TOKEN_HEADER]: token } : {}
+}
+{%- endif %}
 
 /** The backend's own API takes the session token allauth's app API gives out, in the same header. */
 export async function signedInFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {

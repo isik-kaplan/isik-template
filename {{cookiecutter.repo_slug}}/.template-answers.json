@@ -1,0 +1,8 @@
+{%- set left_out = ["icon", "python_version", "node_version", "isik_version", "isikk_core_version"] -%}
+{%- set answers = [] -%}
+{%- for name, answer in cookiecutter.items() if not name.startswith("_") and name not in left_out -%}
+{%- set _ = answers.append("  " ~ (name | tojson) ~ ": " ~ (answer | tojson)) -%}
+{%- endfor -%}
+{
+{{ answers | join(",\n") }}
+}

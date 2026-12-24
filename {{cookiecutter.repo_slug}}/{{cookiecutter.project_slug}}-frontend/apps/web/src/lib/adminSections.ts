@@ -25,6 +25,9 @@ import {
   maySeePeople,
   maySeeScheduledTasks,
   maySeeSiteSettings,
+{%- if cookiecutter.billing != "excluded" %}
+  maySeeStoreEvents,
+{%- endif %}
 {%- if cookiecutter.impersonation != "excluded" %}
   maySeeSupportSessions,
 {%- endif %}
@@ -54,6 +57,7 @@ export type AdminSection = {
     | 'auth:adminWebhooks'
     | 'auth:adminInvitations'
     | 'auth:adminJoinLinks'
+    | 'auth:adminStoreEvents'
   // The titled run the navigation lists it under; settings sit apart, in the sidebar's footer.
   group: 'people' | 'access' | 'content' | 'system'
 }
@@ -90,6 +94,9 @@ export function adminSections(me: Me): AdminSection[] {
     maySeeScheduledTasks(me) && { href: '/scheduled-tasks', labelKey: 'auth:adminScheduledTasks', group: 'system' },
 {%- if cookiecutter.webhooks != "excluded" %}
     maySeeEveryWebhook(me) && { href: '/webhooks', labelKey: 'auth:adminWebhooks', group: 'system' },
+{%- endif %}
+{%- if cookiecutter.billing != "excluded" %}
+    maySeeStoreEvents(me) && { href: '/store-events', labelKey: 'auth:adminStoreEvents', group: 'system' },
 {%- endif %}
     maySeeSiteSettings(me) && { href: '/settings', labelKey: 'auth:adminSettings', group: 'system' },
   ]

@@ -5,7 +5,7 @@ from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
 
 from apps.users.reauthentication.forms.provider_token import ProviderTokenInput
-from apps.users.reauthentication.proof import ASKED_AT_KEY, can_prove_on_the_phone_with, record_a_fresh_assertion
+from apps.users.reauthentication.proof import ASKED_AT_KEY, record_a_fresh_assertion, sheet_audiences
 from apps.users.reauthentication.views.ask_to_prove_with_provider_token import NONCE_KEY
 
 
@@ -26,7 +26,7 @@ class ProveWithProviderTokenView(AuthenticatedAPIView):
         if (
             asked is not None
             and claims.get("nonce") == asked["nonce"]
-            and can_prove_on_the_phone_with(sociallogin.provider)
+            and claims.get("aud") in sheet_audiences(sociallogin.provider)
         ):
             sociallogin.lookup()
             sociallogin.state["data"] = {ASKED_AT_KEY: asked[ASKED_AT_KEY]}

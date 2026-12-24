@@ -1,5 +1,5 @@
-// No redirect flow on native, so only providers with an on-device SDK (google, apple) can work.
-// Both SDKs are always installed; this variable says whether the backend has the provider configured.
+// Only google and apple have a native sign-in here (lib/nativeSignIn.ts), whatever else the backend offers.
+// This variable says whether the backend has the provider configured.
 function configured(id: string): boolean {
   if (!socialLoginIsOn()) return false
   const providers: string[] | undefined = process.env.EXPO_PUBLIC_SOCIAL_LOGIN_PROVIDERS?.split(',')
@@ -24,3 +24,6 @@ export function googleSignInEnabled(): boolean {
 export function appleSignInEnabled(): boolean {
   return configured('apple')
 }
+
+// The link Android's browser comes home by once Apple has answered; the backend sends it (apple_in_browser).
+export const APPLE_RETURN = '{{ cookiecutter.project_slug }}://apple'

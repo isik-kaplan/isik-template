@@ -1,3 +1,4 @@
+export { BirthDateField } from './BirthDateField'
 export { Button } from './Button'
 export { ErrorText } from './ErrorText'
 export { Heading } from './Heading'
@@ -6,7 +7,16 @@ export { LegalConsentNotice } from './LegalConsentNotice'
 {% endif -%}
 export { ListRow } from './ListRow'
 export { NameFields } from './NameFields'
+{% if cookiecutter.billing != "excluded" -%}
+export { NeedsFeature } from './NeedsFeature'
+{% endif -%}
 export { PasskeySignIn } from './PasskeySignIn'
+{% if cookiecutter.billing != "excluded" -%}
+export { Paywall } from './Paywall'
+{% endif -%}
+{% if cookiecutter.profile_photo != "excluded" -%}
+export { ProfilePhoto } from './ProfilePhoto'
+{% endif -%}
 export { ProveWithSecondFactor } from './ProveWithSecondFactor'
 export { Screen } from './Screen'
 {% if cookiecutter.social_login != "excluded" -%}

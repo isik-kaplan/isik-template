@@ -10,9 +10,15 @@ import { type LegalDocument, legalHref } from '@/lib/legalDocuments'
 import { inTheShell } from '@/lib/shellSurface'
 import { STORAGE_PAGE } from '@/lib/storageDisclosure'
 
-/** A disclosure, not a consent banner: everything stored is strictly necessary or asked for. The documents come from
- *  the server, which reads whether they are on: a 404 renders this in the browser, before any config is there. */
-export function SiteFooter({% if cookiecutter.legal_documents != "excluded" %}{ documents }: { documents: readonly LegalDocument[] }{% endif %}) {
+/** A disclosure in one line; `asksConsent` where analytics stores something, which SiteAnalytics asks about. Both props
+ *  come from the server, which reads what is on: a 404 renders this in the browser, before any config is there. */
+export function SiteFooter({% if cookiecutter.legal_documents != "excluded" %}{
+  documents,
+  asksConsent = false,
+}: {
+  documents: readonly LegalDocument[]
+  asksConsent?: boolean
+}{% else %}{ asksConsent = false }: { asksConsent?: boolean }{% endif %}) {
   const { t } = useClientTranslation(['legal'])
   const pathname = usePathname()
   // The shell fills the window: a footer under it would only scroll the shell away.
@@ -36,7 +42,7 @@ export function SiteFooter({% if cookiecutter.legal_documents != "excluded" %}{ 
       )}
 {%- endif %}
       <p>
-        {t('legal:footerStorageNotice')}{' '}
+        {asksConsent ? t('legal:footerStorageNoticeAnalytics') : t('legal:footerStorageNotice')}{' '}
         <Link href={STORAGE_PAGE} className="underline-offset-4 hover:text-foreground hover:underline">
           {t('legal:footerStorageLink')}
         </Link>

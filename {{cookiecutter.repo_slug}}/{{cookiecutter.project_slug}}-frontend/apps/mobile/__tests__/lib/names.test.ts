@@ -1,5 +1,5 @@
 import type { NameRequirement } from '@/lib/nameRequirement'
-import { editableNames, handleLogsIn, offeredNames, offeredValues } from '@/lib/names'
+import { editableNames, handleLogsIn, offeredNames, offeredValues{% if cookiecutter.profile_photo != "excluded" %}, personLabel{% endif %} } from '@/lib/names'
 
 let mockRequirement: NameRequirement = 'username_with_optional_full'
 jest.mock('@/lib/nameRequirement', () => ({
@@ -16,7 +16,17 @@ const TABLE: [NameRequirement, string[], boolean][] = [
 ]
 
 describe('names', () => {
-  describe.each(TABLE)('%s', (name, offered, byHandle) => {
+{% if cookiecutter.profile_photo != "excluded" %}  it.each([
+    [{ first_name: 'Jane', last_name: 'Doe', username: 'jane' }, 'Jane Doe'],
+    [{ first_name: 'Jane', username: 'jane' }, 'Jane'],
+    [{ last_name: 'Doe', username: 'jane' }, 'Doe'],
+    [{ first_name: '', last_name: '', username: 'jane' }, 'jane'],
+    [{ username: null }, 'jane@example.test'],
+  ])('calls somebody by their name, then their handle, then their address: %j', (names, label) => {
+    expect(personLabel({ email: 'jane@example.test', ...names })).toBe(label)
+  })
+
+{% endif %}  describe.each(TABLE)('%s', (name, offered, byHandle) => {
     beforeEach(() => {
       mockRequirement = name
     })

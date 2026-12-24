@@ -57,6 +57,51 @@ def offered_languages():
     return [code for code, _ in settings.LANGUAGES if chosen is None or code in chosen]
 
 
+def profile_photo():
+    """ACCOUNTS__PROFILE_PHOTO: whether people may have a photo."""
+    return _site().profile_photo if settings.PROFILE_PHOTO == SITE else settings.PROFILE_PHOTO
+
+
+def delete_inactive():
+    """ACCOUNTS__INACTIVE__DELETE: whether an account nobody uses is deleted."""
+    return _site().delete_inactive if settings.DELETE_INACTIVE == SITE else settings.DELETE_INACTIVE
+
+
+def inactive_after_days():
+    """Days without use before it is."""
+    return _site().inactive_after_days if settings.DELETE_INACTIVE == SITE else settings.INACTIVE_AFTER_DAYS
+
+
+def inactive_warning_days():
+    """Days before that its person is warned."""
+    return _site().inactive_warning_days if settings.DELETE_INACTIVE == SITE else settings.INACTIVE_WARNING_DAYS
+
+
+def minimum_age():
+    """ACCOUNTS__MINIMUM_AGE: the youngest for an account, 0 for anybody."""
+    return _site().minimum_age if settings.MINIMUM_AGE == SITE else settings.MINIMUM_AGE
+
+
+def store_age_check():
+    """ACCOUNTS__STORE_AGE_CHECK: whether the app asks its store for an age group."""
+    return _site().store_age_check if settings.STORE_AGE_CHECK == SITE else settings.STORE_AGE_CHECK
+
+
+def data_export():
+    """DATA_EXPORT__ENABLED: whether people may export their own data."""
+    return _site().data_export if settings.DATA_EXPORT == SITE else settings.DATA_EXPORT
+
+
+def data_export_every_days():
+    """Days before somebody may export it again."""
+    return _site().data_export_every_days if settings.DATA_EXPORT == SITE else settings.DATA_EXPORT_EVERY_DAYS
+
+
+def data_export_keep_days():
+    """Days a finished export can be downloaded."""
+    return _site().data_export_keep_days if settings.DATA_EXPORT == SITE else settings.DATA_EXPORT_KEEP_DAYS
+
+
 def oauth_provider_mode():
     """OAUTH_PROVIDER__MODE: off, approval or auto."""
     return _site().oauth_provider_mode if settings.OAUTH_PROVIDER_MODE == SITE else settings.OAUTH_PROVIDER_MODE
@@ -66,6 +111,8 @@ def fixed():
     """What the environment fixes, by site setting field: its value there, or None where the admin decides."""
     mfa = settings.MFA_REQUIRED != SITE
     deletion = settings.ACCOUNT_SELF_DELETION != SITE
+    inactive = settings.DELETE_INACTIVE != SITE
+    export = settings.DATA_EXPORT != SITE
     return {
         "mfa_required": settings.MFA_REQUIRED if mfa else None,
         "mfa_required_from": settings.MFA_REQUIRED_FROM if mfa else None,
@@ -75,4 +122,13 @@ def fixed():
         "oauth_provider_mode": settings.OAUTH_PROVIDER_MODE if settings.OAUTH_PROVIDER_MODE != SITE else None,
         "app_session_days": None if settings.ACCOUNT_APP_SESSION_DAYS == SITE else settings.ACCOUNT_APP_SESSION_DAYS,
         "offered_languages": None if settings.OFFERED_LANGUAGES == SITE else settings.OFFERED_LANGUAGES,
+        "profile_photo": None if settings.PROFILE_PHOTO == SITE else settings.PROFILE_PHOTO,
+        "delete_inactive": settings.DELETE_INACTIVE if inactive else None,
+        "inactive_after_days": settings.INACTIVE_AFTER_DAYS if inactive else None,
+        "inactive_warning_days": settings.INACTIVE_WARNING_DAYS if inactive else None,
+        "minimum_age": None if settings.MINIMUM_AGE == SITE else settings.MINIMUM_AGE,
+        "store_age_check": None if settings.STORE_AGE_CHECK == SITE else settings.STORE_AGE_CHECK,
+        "data_export": settings.DATA_EXPORT if export else None,
+        "data_export_every_days": settings.DATA_EXPORT_EVERY_DAYS if export else None,
+        "data_export_keep_days": settings.DATA_EXPORT_KEEP_DAYS if export else None,
     }

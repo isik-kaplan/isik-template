@@ -1,7 +1,7 @@
 # Developing {{ cookiecutter.project_name }}
 
 How to write code here, and what the build holds it to. [README.md](../README.md) covers what the project
-is and how to run it; [SETUP.md](../SETUP.md) what to do before launch.
+is and how to run it; [SETUP.md](../SETUP.md) what to do before launch; [INDEX.md](INDEX.md) how each part works.
 
 ## Backend conventions
 
@@ -66,50 +66,8 @@ is and how to run it; [SETUP.md](../SETUP.md) what to do before launch.
 
 ## Logging
 
-The backend logs through a closed vocabulary in `{{ cookiecutter.project_slug }}/apps/common/logging/`, never through
-`logging.getLogger` (ruff's `TID251` refuses it). A log line is a call that cannot be made wrongly:
-
-```python
-from apps.common.logging import PERMISSION_REFUSED, log
-
-log(PERMISSION_REFUSED, permission="not_authenticated")
-```
-
-- **The event must be declared** in `apps/common/logging/events.py`. `log()` refuses anything else, so a
-  new line is a reviewed line in that file rather than a string invented at the call site.
-- **The fields it declares are required.** A missing one is a `TypeError` naming it.
-- **Who and where are not passed.** `ambient()` reads them from the pghistory context the request (or
-  Celery task) already opened, so a log line and the history rows it wrote cannot disagree about who
-  acted. `code` (the calling module) is added too.
-- `note=` is free text for a person, and nothing should be knowable only from it.
-
-To add an event, declare it beside its neighbours and export it from `apps/common/logging/__init__.py`:
-
-```python
-# A noun and a past-tense verb, dotted, lowercase: the name is what every query searches by.
-# Severity is fixed here, not chosen per call site.
-MFA_ENABLED = declare("mfa.enabled", logging.INFO, ("user", "method"))
-```
-
-Anything that moves control of an account (a password changed or reset, the primary address changed)
-is declared with `audited=True` and written with `audit()` instead. It goes to the
-`{{ cookiecutter.project_slug }}.audit` logger, which has its own handler and does not propagate, so turning
-the main logger down during an incident never silences it. `log()` refuses an audited event and
-`audit()` refuses an ordinary one. In tests, the `logged` and `audited` fixtures (root `conftest.py`)
-collect what each call wrote as plain dicts.
-
-`LOGGING__FORMAT` picks `console` (one aligned line) or `json` (one object per line, for a collector).
-`RequestLogMiddleware` writes a `request` line for every non-2xx or slow request (`LOGGING__REQUESTS`,
-`LOGGING__SLOW_REQUEST_MS`). What it says about the request is deny-by-default: a body or query value is
-only written when its name is in `LOGGABLE` (`apps/common/logging/redaction.py`), everything else shows
-up as `[redacted]`, and headers are an allowlist of their own, so `Authorization`, `Cookie` and
-`X-CSRFToken` never pass. Sentry (on only when `SENTRY__DSN` is set) applies the same rule through
-`before_send`, drops cookies outright, and runs with `send_default_pii=False`.
-
-One request id reaches everything: nginx sets `X-Request-ID` (its own `$request_id`, never the client's) and
-logs it, the request line and every history row carry it, Sentry tags events with it, and the response hands it
-back so somebody on an error page can quote it. History rows and Sentry's release also name the build: the
-image's `BUILD` build argument, the commit CI built it from (`dev` when unset).
+The backend logs through a closed list of events in `{{ cookiecutter.project_slug }}/apps/common/logging/`, never through
+`logging.getLogger` (ruff's `TID251` refuses it). [Logs, errors and health](observability.md) says how to declare one.
 
 ## Name and icon
 

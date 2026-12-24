@@ -12,6 +12,14 @@ const googleIos = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.replace(/\.apps\
 // The emailed links the app opens in place of the website. The website's /.well-known files name the same paths.
 export const LINKED_PATHS = ['/auth/password-reset', '/auth/verify-email'{% if cookiecutter.invitations != "excluded" %}, '/auth/invitation'{% endif %}]
 
+/**
+ * What Apple wants of an app that asks for an age range. The app's id needs the capability too, in Apple's developer
+ * portal, or no build signs: so only a build whose ACCOUNTS__STORE_AGE_CHECK isn't off claims it.
+ */
+export function storeAgeEntitlements(check: string): Pick<Platforms['ios'], 'entitlements'> {
+  return check === 'off' ? {} : { entitlements: { 'com.apple.developer.declared-age-range': true } }
+}
+
 type Platforms = { ios: NonNullable<ExpoConfig['ios']>; android: NonNullable<ExpoConfig['android']> }
 
 /**
@@ -44,6 +52,8 @@ export function withAppLinks(
   }
 }
 
+const storeAgeCheck = process.env.{{ cookiecutter.config_prefix }}__ACCOUNTS__STORE_AGE_CHECK ?? '{{ cookiecutter.store_age_check }}'
+
 const platforms = withAppLinks(
   {
     ios: {
@@ -52,6 +62,7 @@ const platforms = withAppLinks(
       // Raise it, and android.versionCode, for every store upload: a store refuses a number it already has.
       buildNumber: '1',
       supportsTablet: true,
+      ...storeAgeEntitlements(storeAgeCheck),
       infoPlist: {
         // HTTPS only, which is exempt: without this, every upload stops on Apple's export-compliance question.
         ITSAppUsesNonExemptEncryption: false,
@@ -89,6 +100,17 @@ const config: ExpoConfig = {
     'expo-apple-authentication',
 {%- endif %}
     'expo-notifications',
+{%- if cookiecutter.profile_photo != "excluded" %}
+    // The library alone: no camera or microphone is ever asked for.
+    [
+      'expo-image-picker',
+      {
+        photosPermission: 'Lets you pick a photo for your profile.',
+        cameraPermission: false,
+        microphonePermission: false,
+      },
+    ],
+{%- endif %}
 {%- if cookiecutter.social_login != "excluded" %}
     googleIos
       ? ['@react-native-google-signin/google-signin', { iosUrlScheme: `com.googleusercontent.apps.${googleIos}` }]

@@ -16,6 +16,8 @@ export const SERVER_TEST_FILES = [
   'src/__tests__/lib/isLocalDevHost.test.ts',
   'src/__tests__/lib/serverApi.test.ts',
   'src/__tests__/lib/sentry.test.ts',
+  'src/__tests__/lib/startSentry.edge.test.ts',
+  'src/__tests__/lib/startSentry.server.test.ts',
   'src/__tests__/proxy.test.ts',
   // Build tooling: it never meets a browser.
   'src/__tests__/scripts/generate-query-grammar.test.ts',

@@ -6,7 +6,7 @@ and the caller has just proved who they are, so a write reaches the view rather 
 """
 
 import time
-{%- if cookiecutter.oauth_provider != "excluded" %}
+{%- if cookiecutter.oauth_provider != "excluded" or cookiecutter.data_export != "excluded" %}
 from datetime import timedelta
 {%- endif %}
 from urllib.parse import quote
@@ -19,7 +19,7 @@ from django.core.files.base import ContentFile
 from django.core.files.storage import storages
 {%- endif %}
 from django.db import transaction
-{%- if cookiecutter.oauth_provider != "excluded" %}
+{%- if cookiecutter.oauth_provider != "excluded" or cookiecutter.data_export != "excluded" %}
 from django.utils import timezone
 {%- endif %}
 from hypothesis import example, given
@@ -33,9 +33,13 @@ from oauth2_provider.models import get_access_token_model, get_device_grant_mode
 
 {% if cookiecutter.__attachments != "excluded" %}from apps.attachments.models.attachment import Attachment
 from apps.attachments.models.attachment_membership import AttachmentMembership
+{% endif %}{% if cookiecutter.billing != "excluded" %}from apps.billing.models import InboundEvent
 {% endif %}from apps.common.links import api_path
 {%- if cookiecutter.legal_documents != "excluded" %}
 from apps.documents.tests.conftest import published
+{%- endif %}
+{%- if cookiecutter.data_export != "excluded" %}
+from apps.exports.models import DataExport
 {%- endif %}
 from apps.features.models import Feature, FeatureGrant
 {%- if cookiecutter.impersonation != "excluded" %}
@@ -78,6 +82,9 @@ USER_CODE = "BCDFGHJK"
 ATTACHMENT_ID = "01900000-0000-7000-8000-00000000a771"
 ATTACHMENT_PATH = "attachments/a7/fuzzed.png"
 {%- endif %}
+{%- if cookiecutter.data_export != "excluded" %}
+DATA_EXPORT_ID = "01900000-0000-7000-8000-00000000de00"
+{%- endif %}
 {%- if cookiecutter.invitations != "excluded" %}
 # A join link's token, which the holder's routes look up by.
 LINK_TOKEN = "fuzzed-join-link-token"
@@ -87,6 +94,9 @@ UNLISTED = {
     # A summary is read by a feature's name, never listed. Without per-person webhooks no feature is declared, so the
     # route is asked about one that isn't.
     "/v0/feature-summaries/": "{% if cookiecutter.webhooks == "users" %}webhooks{% else %}undeclared{% endif %}",
+{%- if cookiecutter.data_export != "excluded" %}
+    "/v0/users/me/data-export/": DATA_EXPORT_ID,
+{%- endif %}
 {%- if cookiecutter.invitations != "excluded" %}
     "/v0/invitation-tokens/": LINK_TOKEN,
 {%- endif %}
@@ -145,6 +155,11 @@ def caller(client, settings, db):
     make_token(user=person, scopes=[], name="fuzzed")
 {%- endif %}
     Group.objects.create(name="fuzzed")
+{%- if cookiecutter.billing != "excluded" %}
+    InboundEvent.objects.create(
+        source="revenuecat", event_id="fuzzed", event_type="RENEWAL", state="abandoned", payload={"event": {}}
+    )
+{%- endif %}
 {%- if cookiecutter.invitations != "excluded" %}
     issue_direct_invitation(email="fuzzed-invitee@example.test", issued_by=person)
     PublicInvitation.objects.create(token_hash=digest(LINK_TOKEN), token=LINK_TOKEN, issued_by=person, label="fuzzed")
@@ -168,6 +183,17 @@ def caller(client, settings, db):
         user_code=USER_CODE,
         scope="openid",
         expires=timezone.now() + timedelta(minutes=5),
+    )
+{%- endif %}
+{%- if cookiecutter.data_export != "excluded" %}
+    now = timezone.now()
+    DataExport.objects.create(
+        pk=DATA_EXPORT_ID,
+        user=person,
+        status="ready",
+        file="exports/fuzzed.zip",
+        ready_at=now,
+        expires_at=now + timedelta(days=1),
     )
 {%- endif %}
     Device.objects.create(user=person, platform="apns", token="fuzzed", environment="sandbox", app_id="")

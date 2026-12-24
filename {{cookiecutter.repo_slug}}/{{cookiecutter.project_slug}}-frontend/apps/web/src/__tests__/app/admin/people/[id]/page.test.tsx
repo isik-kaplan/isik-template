@@ -1,6 +1,7 @@
 import PersonPage from '@/app/admin/people/[id]/page'
 
-import { render, screen } from '@testing-library/react'
+{% if cookiecutter.profile_photo != "excluded" %}import { ResolvingImage } from '../../../../support/resolvingImage'
+{% endif %}import { render, screen{% if cookiecutter.profile_photo != "excluded" %}, waitFor{% endif %} } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const CONFIG = vi.hoisted(() => ({
@@ -27,6 +28,18 @@ vi.mock('@/components/app-admin/ImpersonateButton', () => ({
   ),
 }))
 {%- endif %}
+{%- if cookiecutter.profile_photo != "excluded" %}
+vi.mock('@/lib/photoUrl', () => ({
+  photoUrl: async (photo?: string) => photo && `http://api.example.test${photo}`,
+}))
+{%- endif %}
+{%- if cookiecutter.profile_photo != "excluded" %}
+vi.mock('@/components/app-admin/RemovePersonPhotoButton', () => ({
+  RemovePersonPhotoButton: ({ person, etag }: { person: { id: string; name: string }; etag: string }) => (
+    <button type="button">{`remove photo of ${person.name} (${person.id}) at ${etag}`}</button>
+  ),
+}))
+{%- endif %}
 vi.mock('@/components/app-admin/ResetSecondFactorButton', () => ({
   ResetSecondFactorButton: ({ person }: { person: { id: string; name: string } }) => (
     <button type="button">{`reset 2FA of ${person.name} (${person.id})`}</button>
@@ -37,6 +50,13 @@ vi.mock('@/components/app-admin/DeleteAccountButton', () => ({
     <button type="button">{`delete ${person.name} (${person.id}): ${mode}`}</button>
   ),
 }))
+{%- if cookiecutter.data_export != "excluded" %}
+vi.mock('@/components/app-admin/ExportDataButton', () => ({
+  ExportDataButton: ({ person }: { person: { id: string; name: string } }) => (
+    <button type="button">{`export ${person.name} (${person.id})`}</button>
+  ),
+}))
+{%- endif %}
 vi.mock('@/components/app-admin/AdminPage', async () => ({ AdminPage: (await import('../../shell')).TestAdminPage }))
 vi.mock('@/components/app-people/ManageUserForm', () => ({
   ManageUserForm: ({
@@ -72,6 +92,9 @@ const declaredFeatures = vi.fn()
 const featureSettings = vi.fn()
 const secondFactorOf = vi.fn()
 const accountDeletion = vi.fn()
+{%- if cookiecutter.data_export != "excluded" %}
+const dataExportOf = vi.fn()
+{%- endif %}
 vi.mock('@/lib/serverApi', () => ({
   serverApi: async () => ({
     me,
@@ -83,6 +106,9 @@ vi.mock('@/lib/serverApi', () => ({
     featureSettings,
     secondFactorOf,
     accountDeletion,
+{%- if cookiecutter.data_export != "excluded" %}
+    dataExportOf,
+{%- endif %}
   }),
 }))
 const factor = (fields: object) => ({
@@ -159,6 +185,43 @@ describe('PersonPage', () => {
     }
   })
 
+{%- if cookiecutter.profile_photo != "excluded" %}
+
+  it('shows their photo by their name, and lets whoever manages people remove it', async () => {
+    vi.stubGlobal('Image', ResolvingImage)
+    const response = new Response(null, { headers: { ETag: '"v1"' } })
+    user.mockResolvedValue({ data: { ...BOB, photo: '/photo?v=1' }, response })
+    const { container, unmount } = render(await page())
+
+    await waitFor(() =>
+      expect(container.querySelector('h1 img')?.getAttribute('src')).toBe('http://api.example.test/photo?v=1')
+    )
+    expect(container.querySelector('h1 [data-slot="avatar"]')?.getAttribute('data-size')).toBe('lg')
+    expect(screen.getByRole('button', { name: 'remove photo of bob (u2) at "v1"' })).toBeTruthy()
+    unmount()
+    vi.unstubAllGlobals()
+
+    for (const [asking, read] of [
+      // Nobody to manage them, nothing to remove, and no version to remove it at.
+      [
+        { id: 'u1', is_staff: true, permissions: [] },
+        { data: { ...BOB, photo: '/photo?v=1' }, response },
+      ],
+      [
+        { id: 'u1', permissions: ['users:manage:user'] },
+        { data: { ...BOB, photo: null }, response },
+      ],
+      [{ id: 'u1', permissions: ['users:manage:user'] }, { data: { ...BOB, photo: '/photo?v=1' } }],
+    ]) {
+      me.mockResolvedValue({ data: asking })
+      user.mockResolvedValue(read)
+      const rendered = render(await page())
+      expect(screen.queryByText(/^remove photo/)).toBeNull()
+      rendered.unmount()
+    }
+  })
+{%- endif %}
+
   it('offers whoever may delete accounts to delete somebody else, saying how', async () => {
     me.mockResolvedValue({ data: { id: 'u1', is_staff: true, permissions: ['users:delete:user'] } })
 
@@ -192,6 +255,51 @@ describe('PersonPage', () => {
     render(await page())
     expect(screen.queryByText(/^delete /)).toBeNull()
   })
+{%- if cookiecutter.data_export != "excluded" %}
+
+  it('offers a copy of their data to whoever may have it prepared, and says how the last stands', async () => {
+    me.mockResolvedValue({ data: { id: 'u1', is_staff: true, permissions: ['users:export:user'] } })
+    user.mockResolvedValue({ data: { ...BOB, is_active: true } })
+    const failed = { id: 'e1', status: 'failed', by_staff: true, created_at: '2026-12-01T10:00:00Z' }
+    dataExportOf.mockResolvedValue({ data: { latest: failed, next_at: null } })
+
+    render(await page())
+
+    expect(dataExportOf).toHaveBeenCalledWith('u2')
+    expect(screen.getByRole('button', { name: 'export bob (u2)' })).toBeTruthy()
+    expect(screen.getByText('Copy of their data').nextElementSibling?.textContent).toBe(
+      'Failed, asked for Dec 1, 2026, 10:00 AM'
+    )
+  })
+
+  it.each([
+    ['while one is being prepared', { latest: { status: 'queued' }, next_at: null }, 'Being prepared'],
+    ['before the next may be asked for', { latest: null, next_at: '2026-12-02T10:00:00Z' }, 'Never made'],
+  ])('only says how it stands %s', async (_when, standing, said) => {
+    me.mockResolvedValue({ data: { id: 'u1', is_staff: true, permissions: ['users:export:user'] } })
+    user.mockResolvedValue({ data: { ...BOB, is_active: true } })
+    dataExportOf.mockResolvedValue({ data: standing })
+
+    render(await page())
+
+    expect(screen.queryByText(/^export /)).toBeNull()
+    expect(screen.getByText('Copy of their data').nextElementSibling?.textContent).toBe(said)
+  })
+
+  it('says nothing of a copy to anybody else, nor when it could not be read', async () => {
+    user.mockResolvedValue({ data: { ...BOB, is_active: true } })
+    const { unmount } = render(await page())
+    expect(dataExportOf).not.toHaveBeenCalled()
+    expect(screen.queryByText('Copy of their data')).toBeNull()
+    unmount()
+
+    me.mockResolvedValue({ data: { id: 'u1', is_staff: true, permissions: ['users:export:user'] } })
+    dataExportOf.mockResolvedValue({ data: undefined })
+    render(await page())
+    expect(screen.queryByText('Copy of their data')).toBeNull()
+    expect(screen.queryByText(/^export /)).toBeNull()
+  })
+{%- endif %}
 
   it('reads the account the address names', async () => {
     render(await page('u2'))

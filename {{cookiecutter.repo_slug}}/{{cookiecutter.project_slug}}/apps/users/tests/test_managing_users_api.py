@@ -237,6 +237,20 @@ def test_every_permission_there_is_to_grant_is_listed_with_what_it_does(client, 
             "requires": [],
         },
 {%- endif %}
+{%- if cookiecutter.billing != "excluded" %}
+        {
+            "name": "billing:retry:store_event",
+            "label": "Retry a store event that failed",
+            "delegatable": False,
+            "requires": ["billing:view:store_event"],
+        },
+        {
+            "name": "billing:view:store_event",
+            "label": "See what the stores sent about people's purchases",
+            "delegatable": False,
+            "requires": [],
+        },
+{%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
         {
             "name": "documents:manage:legal",
@@ -285,6 +299,14 @@ def test_every_permission_there_is_to_grant_is_listed_with_what_it_does(client, 
             "delegatable": False,
             "requires": [MANAGE],
         },
+{%- if cookiecutter.data_export != "excluded" %}
+        {
+            "name": "users:export:user",
+            "label": "Have a copy of somebody's data prepared for them",
+            "delegatable": False,
+            "requires": [MANAGE],
+        },
+{%- endif %}
         {
             "name": GRANT,
             "label": "Change what other people may do",

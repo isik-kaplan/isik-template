@@ -28,6 +28,17 @@ export async function signupOpen(): Promise<boolean> {
   return (await authConfig())?.data.account.is_open_for_signup ?? true
 }
 
+/** The shortest password a person may set, by the server's own validator. Unanswered, or with no such rule, null: a form
+ *  then sends what is typed and lets the server judge. */
+export async function passwordMinLength(): Promise<number | null> {
+  return (await authConfig())?.data.account.password_min_length ?? null
+}
+
+/** The youngest age for an account, or null: nobody is asked, or it couldn't be read, and the server asks then. */
+export async function minimumAge(): Promise<number | null> {
+  return (await authConfig())?.data.account.minimum_age || null
+}
+
 /** Whether a passkey alone signs in, as allauth says. Unanswered counts as off: offered then, it might only be refused. */
 export async function passkeySignIn(): Promise<boolean> {
   return (await authConfig())?.data.mfa?.passkey_login_enabled ?? false

@@ -24,6 +24,9 @@ import { DashboardShell } from '@/components/app/DashboardShell'
 import { sUseTranslation } from '@/i18n'
 import { requireSession } from '@/lib/getSession'
 import { personLabel } from '@/lib/names'
+{%- if cookiecutter.profile_photo != "excluded" %}
+import { photoUrl } from '@/lib/photoUrl'
+{%- endif %}
 import { type ProfileSection, profileSections } from '@/lib/profileSections'
 import { serverApi } from '@/lib/serverApi'
 import { sidebarOpenHere } from '@/lib/sidebarState'
@@ -117,6 +120,9 @@ export async function ProfileShell({ children }: { children: React.ReactNode }) 
       app={home}
       profileHref="/profile"
       userName={me ? personLabel(me) : session.user.display}
+{%- if cookiecutter.profile_photo != "excluded" %}
+      photo={await photoUrl(me?.photo)}
+{%- endif %}
       labels={shellLabels}
       sidebarOpen={await sidebarOpenHere()}
     >

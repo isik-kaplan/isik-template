@@ -3,6 +3,7 @@ from django.contrib.auth.hashers import make_password
 from django.contrib.auth.models import AbstractUser, UserManager, _user_has_module_perms, _user_has_perm
 from django.contrib.auth.validators import UnicodeUsernameValidator
 from django.db import models
+from django.db.models.functions import Now
 from django.utils.translation import gettext_lazy as _
 from isik.django.apps.accounts.bases import DeletableAccount
 from isik.django.apps.common.db import if_unset, redeclare, track_events
@@ -33,9 +34,16 @@ class AddressedUserManager(UserManager):
         return super().create_superuser(extra_fields.pop("username", None), email, password, **extra_fields)
 
 
+# Left out of the history, which would keep more about a birthday than the account does.
+AGE_FIELDS = ("age_checked_on", "age_checked_against", "age_asked_from")
+
+
 # Signing in moves last_login every time: in the history that is noise, and the sessions list shows it anyway.
-@track_events(exclude=["last_login", "updated_at"])
+@track_events(exclude=["last_login", "last_used_on", "inactivity_warning", *AGE_FIELDS, "updated_at"])
 class User(DeletableAccount, AbstractUser, BaseModel):
+    # Written beneath whatever page is open on the account, so they move neither updated_at nor the ETag.
+    BOOKKEEPING_FIELDS = ("last_used_on", "inactivity_warning", *AGE_FIELDS)
+
     password = redeclare(
         AbstractUser.password,
         help_text="A hash of this person's password, never the password itself.",
@@ -120,6 +128,47 @@ class User(DeletableAccount, AbstractUser, BaseModel):
         help_text="The language this user chose for the interface, or blank to follow their browser's.",
         db_comment="A code from settings.LANGUAGES, or empty for no preference: Accept-Language decides then.",
     )
+    # Never empty: an account from before this column counts from the day it was added.
+    last_used_on = models.DateField(
+        verbose_name=_("last used on"),
+        db_default=Now(),
+        editable=False,
+        help_text="The last day this person used their account, however they got in.",
+        db_comment="Moved by any session or token, once a day. Starts as the day the row, or this column, was made.",
+    )
+    inactivity_warning = models.UUIDField(
+        verbose_name=_("inactivity warning"),
+        null=True,
+        blank=True,
+        editable=False,
+        help_text="The notice warning them that their unused account will be deleted, or empty.",
+        db_comment="A notifications_notice id. Not a key: notices are pruned. Null once they use the account again.",
+    )
+    # Never the birth date: these answer every question the project asks of it (apps/users/age.py).
+    age_checked_on = models.DateField(
+        verbose_name=_("age checked on"),
+        null=True,
+        blank=True,
+        editable=False,
+        help_text="The day this person gave a birth date old enough for an account, or empty.",
+        db_comment="With age_checked_against, how old they are at least today. Null: never checked.",
+    )
+    age_checked_against = models.PositiveSmallIntegerField(
+        verbose_name=_("age checked against"),
+        null=True,
+        blank=True,
+        editable=False,
+        help_text="The youngest age for an account on that day, which they had reached, or empty.",
+        db_comment="ACCOUNTS__MINIMUM_AGE as it was then. Not their age. Null: never checked.",
+    )
+    age_asked_from = models.DateField(
+        verbose_name=_("age asked from"),
+        null=True,
+        blank=True,
+        editable=False,
+        help_text="The day from which this account opens only once its person gives a birth date, or empty.",
+        db_comment="The day it was made, if made without an answer; else the day staff chose. Null once answered.",
+    )
 
     objects = AddressedUserManager()
 
@@ -136,7 +185,11 @@ class User(DeletableAccount, AbstractUser, BaseModel):
     user_permissions = redeclare(AbstractUser.user_permissions, through="users.UserPermission")
 
     # The write version covers grants too, so a stale page can't quietly undo an admin grant.
+{%- if cookiecutter.profile_photo != "excluded" %}
+    concurrency_relations = ("groups", "user_permissions", "photo")
+{%- else %}
     concurrency_relations = ("groups", "user_permissions")
+{%- endif %}
 
     class Meta(AbstractUser.Meta):
         swappable = "AUTH_USER_MODEL"

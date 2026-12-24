@@ -17,6 +17,7 @@ from apps.users.tests.conftest import signup_names
 # Every flow, including ones current settings never reach (login_code, password_reset_code).
 FLOWS = [
     "account_already_exists",
+    "account_deleted",
     "email_changed",
     "email_confirm",
     "email_confirmation_signup",

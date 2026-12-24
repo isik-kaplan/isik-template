@@ -317,65 +317,64 @@ def test_the_middleware_reads_the_context_history_opened(client, logged):
 
 class TestSentryKeepsTheSameRule:
     def test_a_body_it_captured_is_narrowed_the_same_way(self):
-        event = scrub_event({"request": {"data": {"page": "2", "password": "hunter2"}}}, hint=None)
+        event = scrub_event({"request": {"data": {"page": "2", "password": "hunter2"}}})
 
         assert event == {"request": {"data": {"page": "2", "password": REDACTED}}}
 
     def test_a_query_string_is_narrowed_the_same_way(self):
-        event = scrub_event({"request": {"query_string": "page=2&key=s%20ecret&blank="}}, hint=None)
+        event = scrub_event({"request": {"query_string": "page=2&key=s%20ecret&blank="}})
 
         assert event == {"request": {"query_string": {"page": "2", "key": REDACTED, "blank": REDACTED}}}
 
     def test_a_query_string_not_sent_as_a_string_is_left_alone(self):
-        assert scrub_event({"request": {"query_string": None}}, hint=None) == {"request": {"query_string": None}}
+        assert scrub_event({"request": {"query_string": None}}) == {"request": {"query_string": None}}
 
-    def test_a_body_it_could_not_parse_is_left_as_sentry_already_cut_it(self):
-        """Sentry sends an unparsed body as a size marker string, which has no names to allow."""
-        event = scrub_event({"request": {"data": "[Filtered]"}}, hint=None)
+    @pytest.mark.parametrize("body", ["hunter2", ["hunter2"]])
+    def test_a_body_that_is_no_object_has_no_names_to_allow(self, body):
+        assert scrub_event({"request": {"data": body}}) == {"request": {"data": REDACTED}}
 
-        assert event == {"request": {"data": "[Filtered]"}}
+    def test_a_body_sentry_left_out_stays_left_out(self):
+        assert scrub_event({"request": {"data": ""}}) == {"request": {"data": ""}}
 
     def test_cookies_go_entirely_rather_than_by_name(self):
         """Which cookies somebody holds is not worth the one that lets you become them."""
-        event = scrub_event({"request": {"cookies": {"sessionid": "abc"}}}, hint=None)
+        event = scrub_event({"request": {"cookies": {"sessionid": "abc"}}})
 
         assert event == {"request": {"cookies": REDACTED}}
 
     def test_no_cookies_are_left_as_none_rather_than_invented(self):
-        assert scrub_event({"request": {"cookies": {}}}, hint=None) == {"request": {"cookies": {}}}
+        assert scrub_event({"request": {"cookies": {}}}) == {"request": {"cookies": {}}}
 
     def test_headers_are_allowlisted_there_too(self):
-        event = scrub_event(
-            {"request": {"headers": {"Authorization": "Bearer secret", "User-Agent": "curl"}}}, hint=None
-        )
+        event = scrub_event({"request": {"headers": {"Authorization": "Bearer secret", "User-Agent": "curl"}}})
 
         assert event == {"request": {"headers": {"User-Agent": "curl"}}}
 
     def test_headers_sentry_did_not_send_as_a_mapping_are_left_alone(self):
-        assert scrub_event({"request": {"headers": None}}, hint=None) == {"request": {"headers": None}}
+        assert scrub_event({"request": {"headers": None}}) == {"request": {"headers": None}}
 
     def test_an_event_about_nothing_in_particular_is_left_alone(self):
         """Not every exception has a request behind it - a task's does not."""
-        assert scrub_event({"exception": {"values": []}}, hint=None) == {"exception": {"values": []}}
-        assert scrub_event({"request": {}}, hint=None) == {"request": {}}
+        assert scrub_event({"exception": {"values": []}}) == {"exception": {"values": []}}
+        assert scrub_event({"request": {}}) == {"request": {}}
 
     def test_an_event_is_tagged_with_the_request_it_came_from(self):
         """So it leads to the access log, the request line and the history rows of the same request."""
         with pghistory.context(request_id="01JB4F"):
-            event = scrub_event({"exception": {"values": []}, "tags": {"kept": "yes"}}, hint=None)
+            event = scrub_event({"exception": {"values": []}, "tags": {"kept": "yes"}})
 
         assert event["tags"] == {"kept": "yes", "request_id": "01JB4F"}
 
     def test_an_event_with_no_tags_yet_is_given_them(self):
         with pghistory.context(request_id="01JB4F"):
-            event = scrub_event({"exception": {"values": []}}, hint=None)
+            event = scrub_event({"exception": {"values": []}})
 
         assert event["tags"] == {"request_id": "01JB4F"}
 
     def test_an_event_is_tagged_with_what_its_request_was_part_of(self):
         """nginx's id, which the access log names the page load and every request under it by."""
         with pghistory.context(request_id="01JB4F", correlation_id="8a25d505"):
-            event = scrub_event({"exception": {"values": []}}, hint=None)
+            event = scrub_event({"exception": {"values": []}})
 
         assert event["tags"] == {"request_id": "01JB4F", "correlation_id": "8a25d505"}
 

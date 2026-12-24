@@ -14,6 +14,7 @@ const CONFIG = vi.hoisted(() => ({
   ATTACHMENTS: { ENABLED: true },
 {%- endif %}
   WEBHOOKS: { ENABLED: true },
+  BILLING: { ENABLED: true },
 }))
 vi.mock('@/config/public', () => ({ CONFIG }))
 const me = vi.fn()

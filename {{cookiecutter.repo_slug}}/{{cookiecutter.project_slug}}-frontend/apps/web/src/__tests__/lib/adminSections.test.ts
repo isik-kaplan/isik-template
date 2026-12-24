@@ -12,6 +12,7 @@ const CONFIG = vi.hoisted(() => ({
 {%- endif %}
   IMPERSONATION: { ENABLED: true },
   WEBHOOKS: { ENABLED: true },
+  BILLING: { ENABLED: true },
 }))
 vi.mock('@/config/public', () => ({ CONFIG }))
 
@@ -50,6 +51,9 @@ describe('adminSections', () => {
       '/scheduled-tasks',
 {%- if cookiecutter.webhooks != "excluded" %}
       '/webhooks',
+{%- endif %}
+{%- if cookiecutter.billing != "excluded" %}
+      '/store-events',
 {%- endif %}
       '/settings',
     ])
@@ -144,6 +148,18 @@ describe('adminSections', () => {
 
     expect(hrefs(me({ is_staff: true, is_superuser: true }))).not.toContain('/webhooks')
     CONFIG.WEBHOOKS.ENABLED = true
+  })
+{%- endif %}
+{%- if cookiecutter.billing != "excluded" %}
+
+  it('lists the store events for whoever may see them, staff alone left out, and to nobody while billing is off', () => {
+    const superuser = me({ is_staff: true, is_superuser: true })
+    expect(hrefs(me({ permissions: ['billing:view:store_event'] }))).toEqual(['/store-events'])
+    expect(hrefs(me({ is_staff: true }))).not.toContain('/store-events')
+    CONFIG.BILLING.ENABLED = false
+
+    expect(hrefs(superuser)).not.toContain('/store-events')
+    CONFIG.BILLING.ENABLED = true
   })
 {%- endif %}
 

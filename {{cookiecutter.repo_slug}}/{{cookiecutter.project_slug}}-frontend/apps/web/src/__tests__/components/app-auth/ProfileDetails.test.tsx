@@ -7,6 +7,10 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+{%- if cookiecutter.profile_photo != "excluded" %}
+const refresh = vi.fn()
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
+{%- endif %}
 vi.mock('@/lib/apiOrigin', () => ({ apiOrigin: () => 'http://api.test-project.test' }))
 
 const requirement = vi.hoisted(() => ({ current: 'username_with_optional_full' as NameRequirement }))
@@ -54,6 +58,37 @@ describe('ProfileDetails', () => {
     expect(valueOf('First name')).toBe('Janet')
     expect(valueOf('Last name')).toBe('Doe')
   })
+
+{%- if cookiecutter.profile_photo != "excluded" %}
+
+  it('saves the names against the version a photo just saved left', async () => {
+    const sent = vi.fn(async (_input: RequestInfo | URL) =>
+      Response.json({ ...USER, photo: null }, { headers: { ETag: '"2"' } })
+    )
+    globalThis.fetch = sent as unknown as typeof fetch
+    render(<ProfileDetails user={USER} photosOn photo="http://api.test-project.test/photo" />)
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Remove photo' }))
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    })
+
+    expect(sent.mock.calls.map(([request]) => (request as Request).headers.get('If-Match'))).toEqual(['"1"', '"2"'])
+  })
+
+  it.each([
+    ['photos are off', { photosOn: false }],
+    ['nobody said they are on', {}],
+    ['there is no version to change it against', { photosOn: true, user: { ...USER, etag: null } }],
+  ])('offers no photo while %s', (_case, given) => {
+    render(<ProfileDetails user={USER} {...given} />)
+
+    expect(screen.queryByRole('button', { name: /photo/ })).toBeNull()
+  })
+{%- endif %}
 
   it('throws away an abandoned edit on Cancel', () => {
     render(<ProfileDetails user={USER} />)

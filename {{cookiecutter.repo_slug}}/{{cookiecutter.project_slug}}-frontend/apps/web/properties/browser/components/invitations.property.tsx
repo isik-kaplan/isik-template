@@ -138,16 +138,16 @@ describe('the invitations admin', () => {
       fc.uniqueArray(invitation, { maxLength: 4, selector: (i) => i.id }),
     ],
     {
-      // One giving nothing at all, and one of each answer: a shown list with all of them is a rare draw.
+      // One giving nothing at all, one of each answer and one past its date: a shown list with all of them is a rare draw.
       examples: [
         [
           { is_superuser: true, is_staff: true, permissions: [] },
           true,
-          (['pending', 'accepted', 'declined'] as const).map((status, at) => ({
+          (['pending', 'accepted', 'declined', 'pending'] as const).map((status, at) => ({
             id: `00000000-0000-1000-8000-00000000000${at}`,
-            email: `${status}@example.test`,
+            email: `${status}${at}@example.test`,
             status,
-            expired: false,
+            expired: at === 3,
             expires_at: null,
             grants_is_staff: false,
             grants_is_superuser: false,

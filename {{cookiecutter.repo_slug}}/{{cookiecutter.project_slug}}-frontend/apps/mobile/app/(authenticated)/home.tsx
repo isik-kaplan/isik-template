@@ -2,26 +2,24 @@ import { useEffect, useState } from 'react'
 
 import { Button, Heading, Screen, Text, TextButton } from '@/components'
 
+import { AGE_ROUTE, DUE_NOW } from '@/lib/age'
 import { useTranslation } from '@/lib/i18n'
 import { forgetPush } from '@/lib/push'
 import { formatDay, mustEnroll, requiredFrom, useSecondFactor } from '@/lib/secondFactor'
 import { SECOND_FACTOR_ROUTE, getAuthApi } from '@/lib/session'
 
-import { useIsMounted } from '@isikk/core/hooks'
 import { router } from 'expo-router'
 
 export default function Home() {
   const { t, i18n } = useTranslation()
-  const [email, setEmail] = useState<string | undefined>()
-  const isMounted = useIsMounted()
+  const [user, setUser] = useState<{ email: string; age_due?: string } | undefined>()
+  const email = user?.email
 
   useEffect(() => {
     getAuthApi()
       .session()
-      .then(({ data }) => {
-        if (isMounted()) setEmail(data?.data.user.email)
-      })
-  }, [isMounted])
+      .then(({ data }) => setUser(data?.data.user))
+  }, [])
 
   const secondFactor = useSecondFactor()
   const from = requiredFrom(secondFactor)
@@ -40,6 +38,12 @@ export default function Home() {
   return (
     <Screen testID="home-container">
       <Heading testID="home-heading">{email ? t('homeHeadingWithEmail', { email }) : t('homeHeading')}</Heading>
+      {user?.age_due && user.age_due !== DUE_NOW && (
+        <>
+          <Text testID="home-age-notice">{t('homeAgeNotice', { date: formatDay(user.age_due, i18n.language) })}</Text>
+          <TextButton testID="home-age-link" label={t('homeAgeLink')} onPress={() => router.push(AGE_ROUTE)} />
+        </>
+      )}
       {from && (
         <>
           <Text testID="home-two-factor-notice">

@@ -7,6 +7,8 @@ is single-use.
 
 import math
 import time
+from contextlib import suppress
+from types import SimpleNamespace
 {%- if cookiecutter.social_login != "excluded" %}
 from urllib.parse import urlencode, urlsplit, urlunsplit
 {%- endif %}
@@ -20,12 +22,11 @@ from allauth.account.internal.flows.reauthentication import get_reauthentication
 {%- if cookiecutter.social_login != "excluded" %}
 from allauth.socialaccount.models import SocialAccount
 from django.conf import settings
-
-from apps.common.logging import REAUTHENTICATION_PROVED, REAUTHENTICATION_SPENT, log
-{%- else %}
-
-from apps.common.logging import REAUTHENTICATION_SPENT, log
 {%- endif %}
+from django.contrib.sessions.backends.base import UpdateError
+
+from apps.common.logging import {% if cookiecutter.social_login != "excluded" %}REAUTHENTICATION_PROVED, {% endif %}REAUTHENTICATION_SPENT, log
+from apps.users.sign_in_session import session_of
 
 
 # On the session: a proof belongs to the sign-in that earned it.
@@ -65,10 +66,11 @@ def can_prove_with(provider):
     return bool((provider.app.settings or {}).get("fresh_sign_in"))
 
 
-def can_prove_on_the_phone_with(provider):
-    """Apple's sheet asks for Face ID or the password every time, and its token carries our nonce and says when.
-    The free Google Sign-In library puts no nonce in its token, so a Google token could be an old one."""
-    return provider.id == "apple"
+def sheet_audiences(provider):
+    """Who a token that proves it on the phone is for: the app, whose Apple sheet asks for Face ID or the password
+    every time. The first id is the Services ID, a browser's, where Apple may ask nothing and still say it is fresh;
+    an id alone could be either. Google's free library puts no nonce in its token, so it could be an old one."""
+    return provider.get_auds()[1:] if provider.id == "apple" else []
 
 
 def authenticated_at_provider(sociallogin):
@@ -122,19 +124,25 @@ def has_proven_who_they_are(request):
     user = getattr(request, "user", None)
     if not (user and user.is_authenticated):
         return False
-    spent_at = request.session.get(SPENT_AT_SESSION_KEY, -math.inf)
+    session = session_of(request)
+    spent_at = session.get(SPENT_AT_SESSION_KEY, -math.inf)
     now = time.time()
     return any(
         is_a_challenge(record)
         and record["at"] > spent_at
         and now - record["at"] < account_settings.REAUTHENTICATION_TIMEOUT
-        for record in get_authentication_records(request, request.user)
+        for record in get_authentication_records(SimpleNamespace(session=session), request.user)
     )
 
 
 def spend_the_proof(request, act):
     """Everything recorded up to now stops counting, so no record has to be removed."""
-    request.session[SPENT_AT_SESSION_KEY] = time.time()
+    session = session_of(request)
+    session[SPENT_AT_SESSION_KEY] = time.time()
+    if session is not request.session:
+        # No middleware saves the app's. Gone already, the act itself signed them out, as deleting the account does.
+        with suppress(UpdateError):
+            session.save()
     log(REAUTHENTICATION_SPENT, user=str(request.user.pk), act=act)
 
 
@@ -155,7 +163,7 @@ def ways_to_prove(request):
         provider = account.get_provider()
         if can_prove_with(provider):
             in_the_browser.append({"id": account.provider, "name": provider.name})
-        if can_prove_on_the_phone_with(provider):
+        if sheet_audiences(provider):
             on_the_phone.append({"id": account.provider, "name": provider.name})
     if in_the_browser:
         flows.append({"id": PROVIDER_FLOW, "providers": in_the_browser})

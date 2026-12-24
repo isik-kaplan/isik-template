@@ -13,6 +13,9 @@ from apps.users.models.group import Group
 from apps.users.models.group_permission import GroupPermission
 from apps.users.models.user import User
 from apps.users.permissions import VOCABULARY
+{%- if cookiecutter.profile_photo != "excluded" %}
+from apps.users.profile_photo import photo_path
+{%- endif %}
 
 
 class ManagedUserSerializer(BaseModelSerializer):
@@ -30,6 +33,11 @@ class ManagedUserSerializer(BaseModelSerializer):
 {%- if cookiecutter.legal_documents != "excluded" %}
     acceptances = AcceptanceSerializer(many=True, read_only=True, help_text="The legal documents they agreed to.")
 {%- endif %}
+{%- if cookiecutter.profile_photo != "excluded" %}
+    photo = serializers.SerializerMethodField(
+        help_text="Their photo's path on the API's own origin, or null: they have none, or photos are off."
+    )
+{%- endif %}
     groups = serializers.PrimaryKeyRelatedField(
         many=True,
         queryset=Group.objects.all(),
@@ -45,6 +53,9 @@ class ManagedUserSerializer(BaseModelSerializer):
             "email",
             "first_name",
             "last_name",
+{%- if cookiecutter.profile_photo != "excluded" %}
+            "photo",
+{%- endif %}
             "is_active",
             "is_staff",
             "is_superuser",
@@ -69,6 +80,12 @@ class ManagedUserSerializer(BaseModelSerializer):
             "is_staff": {"help_text": "Whether they may sign in to the admin, and read everybody's account."},
             "is_superuser": {"help_text": "Whether they may do everything, without being granted anything."},
         }
+
+{%- if cookiecutter.profile_photo != "excluded" %}
+
+    def get_photo(self, user) -> str | None:
+        return photo_path(user)
+{%- endif %}
 
     def to_representation(self, user):
         return {**super().to_representation(user), "permissions": names_of(user.user_permissions)}

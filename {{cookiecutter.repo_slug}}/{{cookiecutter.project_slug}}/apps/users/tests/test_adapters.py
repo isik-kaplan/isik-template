@@ -1,6 +1,6 @@
 import time
 {%- if cookiecutter.social_login != "excluded" %}
-from datetime import datetime
+from datetime import date, datetime
 from datetime import timezone as dt_timezone
 {%- endif %}
 from types import SimpleNamespace
@@ -143,6 +143,9 @@ def test_populate_user_gives_the_unsaved_user_a_real_timestamp_not_the_db_defaul
     assert result is user
     assert user.created_at == fixed_now
     assert user.updated_at == fixed_now
+    # A date and no more: allauth keeps this user in the session, and reads a time back as no date at all.
+    assert user.last_used_on == date(2024, 1, 1)
+    assert not isinstance(user.last_used_on, datetime)
 {%- endif %}
 
 

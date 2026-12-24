@@ -7,6 +7,7 @@ import { Text } from 'react-native'
 
 const mockBack = jest.fn()
 jest.mock('expo-router', () => ({ router: { back: () => mockBack() } }))
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 59 }) }))
 
 describe('Screen', () => {
   beforeEach(() => jest.clearAllMocks())
@@ -23,6 +24,11 @@ describe('Screen', () => {
       look.screen(),
       'handled',
     ])
+  })
+
+  it("starts below the phone's clock and camera, where nothing can be tapped", async () => {
+    await render(<Screen testID="test-screen">{null}</Screen>)
+    expect(screen.getByTestId('test-screen').props.style).toEqual({ marginTop: 59 })
   })
 
   it('offers no way back unless asked', async () => {

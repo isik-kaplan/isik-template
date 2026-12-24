@@ -11,11 +11,15 @@ from isik.django.apps.accounts.erasures import erasure
 from apps.users.models.user import User
 
 
+def tombstone_address(user):
+    """Still unique, and .invalid can never be delivered to."""
+    return f"deleted-{user.pk}@example.invalid"
+
+
 erasure(
     User,
     anonymize={
-        # Still unique, and .invalid can never be delivered to.
-        "email": lambda user: f"deleted-{user.pk}@example.invalid",
+        "email": tombstone_address,
         "username": None,
         "first_name": "",
         "last_name": "",
@@ -24,6 +28,9 @@ erasure(
         "phone_verified": False,
 {%- endif %}
         "language": "",
+        "age_checked_on": None,
+        "age_checked_against": None,
+        "age_asked_from": None,
     },
 )
 
@@ -34,6 +41,10 @@ for label in (
 {%- endif %}
     "mfa.Authenticator",
     "usersessions.UserSession",
+{%- if cookiecutter.profile_photo != "excluded" %}
+    # Its file goes with the row (apps/users/profile_photo.py).
+    "users.ProfilePhoto",
+{%- endif %}
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
     "tokens.PersonalAccessToken",
 {%- endif %}

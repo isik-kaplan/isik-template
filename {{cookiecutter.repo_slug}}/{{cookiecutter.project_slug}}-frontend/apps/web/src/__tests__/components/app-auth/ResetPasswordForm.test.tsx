@@ -27,12 +27,29 @@ describe('ResetPasswordForm', () => {
 
   it('shows a validation error when submitted empty', async () => {
     const user = userEvent.setup()
-    render(<ResetPasswordForm resetKey="abc:def" />)
+    render(<ResetPasswordForm resetKey="abc:def" minLength={12} />)
 
     await user.click(screen.getByRole('button', { name: 'Set new password' }))
 
     expect(await screen.findByText('Use at least 12 characters.')).toBeTruthy()
     expect(push).not.toHaveBeenCalled()
+  })
+
+  it('leaves a short password to the server while its minimum is unknown, showing its words', async () => {
+    globalThis.fetch = vi.fn(async () =>
+      jsonResponse(400, {
+        status: 400,
+        errors: [{ code: 'password_too_short', param: 'password', message: 'Too short.' }],
+      })
+    )
+    const user = userEvent.setup()
+    render(<ResetPasswordForm resetKey="abc:def" minLength={null} />)
+
+    await user.type(screen.getByLabelText('New password'), 'short')
+    await user.type(screen.getByLabelText('New password again'), 'short')
+    await user.click(screen.getByRole('button', { name: 'Set new password' }))
+
+    expect(await screen.findByText('Too short.')).toBeTruthy()
   })
 
   it('redirects home on a 200 (reset also completed a pending login)', async () => {

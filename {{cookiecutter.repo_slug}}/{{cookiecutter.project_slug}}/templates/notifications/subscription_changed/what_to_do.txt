@@ -1,0 +1,3 @@
+{% raw -%}
+{% load i18n %}{% if variant == "payment_failed" %}{% include "billing/fix_payment.txt" %}{% elif data.access %}{% blocktrans %}There is nothing you need to do.{% endblocktrans %}{% else %}{% blocktrans %}You can subscribe again in the app at any time.{% endblocktrans %}{% endif %}
+{%- endraw %}

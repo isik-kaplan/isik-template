@@ -28,7 +28,8 @@ from {{ cookiecutter.project_slug }}.config import CONFIG
 
 
 KEY = st.sampled_from([*sorted(LOGGABLE), "password", "email", "token"])
-VALUE = st.text(max_size=8)
+# Nothing an address is made of: what becomes of those is test_addresses.py's.
+VALUE = st.text(st.characters(codec="utf-8", exclude_characters="/%?&#"), max_size=8)
 PAIRS = st.dictionaries(KEY, VALUE, max_size=5)
 
 
@@ -83,7 +84,7 @@ def test_a_sentry_event_keeps_only_what_the_access_log_may_say(request_id, data,
         event["request"]["query_string"] = query_string
 
     with pghistory.context(request_id=request_id):
-        scrubbed = scrub_event(event, hint=None)
+        scrubbed = scrub_event(event)
 
     request = scrubbed["request"]
     assert request["data"] == _redacted(data)
@@ -95,7 +96,7 @@ def test_a_sentry_event_keeps_only_what_the_access_log_may_say(request_id, data,
 
 @given(event=st.dictionaries(st.sampled_from(["level", "message"]), VALUE))
 def test_an_event_without_a_request_passes_through(event):
-    assert scrub_event(dict(event), hint=None) == event
+    assert scrub_event(dict(event)) == event
 
 
 BODIES = st.one_of(

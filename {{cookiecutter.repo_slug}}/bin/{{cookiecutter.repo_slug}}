@@ -150,7 +150,7 @@ case "$command" in
     case "${1:-}" in
       ios | android)
         domain="$(read_env {{ cookiecutter.config_prefix }}__DOMAIN)"
-        # The dev stack's own origins, unless already set: see README.md for a device or the Android emulator.
+        # The dev stack's own origins, unless already set: see docs/mobile.md for a device or the Android emulator.
         export EXPO_PUBLIC_API_ORIGIN="${EXPO_PUBLIC_API_ORIGIN:-http://api.$domain}"
         export EXPO_PUBLIC_AUTH_ORIGIN="${EXPO_PUBLIC_AUTH_ORIGIN:-http://auth.$domain}"
         in_dir "$FRONTEND/apps/mobile" npm run "$1"

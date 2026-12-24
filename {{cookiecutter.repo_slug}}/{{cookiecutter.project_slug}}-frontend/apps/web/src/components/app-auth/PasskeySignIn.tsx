@@ -7,13 +7,13 @@ import { useState } from 'react'
 import { Button } from '@/components/base/button'
 
 import { useClientTranslation } from '@/i18n/client'
+import { askForAssertion } from '@/lib/askForAssertion'
 import { authOrigin } from '@/lib/authOrigin'
 import { useAuthAPISubmit } from '@/lib/submit'
 import { tooManyRequestsMessage } from '@/lib/tooManyRequestsMessage'
 
 import { AuthApi } from '@{{ cookiecutter.repo_slug }}/auth-api'
 
-import { askForAssertion } from './MfaChallengeForm'
 import { retryAfterOf } from '@isikk/core'
 import { useBrowserSupportsPasskeys } from '@isikk/core/hooks'
 

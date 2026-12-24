@@ -1,49 +1,12 @@
-import { useEffect, useState } from 'react'
-
 import { Button, ErrorText, Heading, Screen, Text } from '@/components'
 
-import { getApi } from '@/lib/api'
 import { useTranslation } from '@/lib/i18n'
-import { getAuthApi } from '@/lib/session'
-
-import type { components } from '@{{ cookiecutter.repo_slug }}/api'
-
-import { freshIdempotencyKey } from '@isikk/core'
-import { useIsMounted } from '@isikk/core/hooks'
-import { router } from 'expo-router'
-
-type Deletion = components['schemas']['AccountDeletion']
+import { useAccountDeletion } from '@/lib/useAccountDeletion'
 
 /** Asking for the account to be deleted; the backend first sends them off to prove it is them. */
 export default function DeleteAccount() {
   const { t } = useTranslation()
-  const [deletion, setDeletion] = useState<Deletion | undefined>()
-  const [confirming, setConfirming] = useState(false)
-  const [asking, setAsking] = useState(false)
-  const [failed, setFailed] = useState(false)
-  const isMounted = useIsMounted()
-
-  useEffect(() => {
-    getApi()
-      .accountDeletion()
-      .then(({ data }) => {
-        if (isMounted()) setDeletion(data)
-      })
-  }, [isMounted])
-
-  async function ask() {
-    setAsking(true)
-    setFailed(false)
-    const { data } = await getApi().requestAccountDeletion(freshIdempotencyKey()['Idempotency-Key'])
-    if (!data) {
-      setAsking(false)
-      setFailed(true)
-      return
-    }
-    // The session is already over on the server; this forgets its token here too.
-    await getAuthApi().logout()
-    router.replace({ pathname: '/deletion-scheduled', params: { on: data.deletes_at } })
-  }
+  const { deletion, confirming, asking, failed, start, keep, confirm } = useAccountDeletion()
 
   if (!deletion)
     return (
@@ -77,14 +40,14 @@ export default function DeleteAccount() {
             testID="delete-account-confirm"
             labelTestID="delete-account-confirm-label"
             disabled={asking}
-            onPress={ask}
+            onPress={confirm}
             label={t('deleteAccountConfirm')}
           />
           <Button
             testID="delete-account-keep"
             labelTestID="delete-account-keep-label"
             disabled={asking}
-            onPress={() => setConfirming(false)}
+            onPress={keep}
             label={t('deleteAccountKeep')}
           />
         </>
@@ -92,7 +55,7 @@ export default function DeleteAccount() {
         <Button
           testID="delete-account-start"
           labelTestID="delete-account-start-label"
-          onPress={() => setConfirming(true)}
+          onPress={start}
           label={t('deleteAccountStart')}
         />
       )}

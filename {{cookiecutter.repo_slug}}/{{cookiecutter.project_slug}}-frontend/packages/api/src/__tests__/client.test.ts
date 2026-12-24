@@ -1,4 +1,4 @@
-import { Api } from '../client'
+import { Api{% if cookiecutter.data_export != "excluded" %}, dataExportPath{% endif %} } from '../client'
 import { test } from '@fast-check/vitest'
 import { idempotencyKey, ifMatch } from '@isikk/core'
 import fc from 'fast-check'
@@ -157,6 +157,11 @@ describe('Api', () => {
       'GET',
       '/v0/notifications/policies/k1/history/',
     ],
+{%- if cookiecutter.billing != "excluded" %}
+    ['storeEvents', (api: Api) => api.storeEvents({ outcome: 'failed' }), 'GET', '/v0/store-events/?outcome=failed'],
+    ['storeEvent', (api: Api) => api.storeEvent('s1'), 'GET', '/v0/store-events/s1/'],
+    ['retryStoreEvent', (api: Api) => api.retryStoreEvent('s1', KEY), 'POST', '/v0/store-events/s1/retry/'],
+{%- endif %}
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
     [
       'staffPersonalAccessTokens',
@@ -517,6 +522,45 @@ describe('Api', () => {
     expect([ask.method, ask.url]).toEqual(['POST', 'https://api.example.test/v0/users/me/deletion/'])
   })
 
+  it("gives a birth date, says the store's word without one, and has people asked from a day", async () => {
+    const baseFetch = vi.fn<typeof fetch>(async () => new Response('{}', { status: 200 }))
+    const api = new Api('https://api.example.test', { baseFetch })
+    await api.answerAge({ birth_date: '2001-07-03', time_zone: 'UTC' })
+    await api.tooYoungByStore()
+    await api.ageAsking()
+    await api.askAges('2027-02-01', KEY)
+    const sent = await Promise.all(
+      baseFetch.mock.calls.map(async ([input]) => {
+        const request = input as Request
+        return [request.method, new URL(request.url).pathname, await request.text()]
+      })
+    )
+    expect(sent).toEqual([
+      ['POST', '/v0/users/me/age/', '{"birth_date":"2001-07-03","time_zone":"UTC"}'],
+      ['POST', '/v0/users/me/age/store/', ''],
+      ['GET', '/v0/age-asking/', ''],
+      ['POST', '/v0/age-asking/', '{"day":"2027-02-01"}'],
+    ])
+  })
+{%- if cookiecutter.data_export != "excluded" %}
+
+  it("asks for a copy of one's own data, and for somebody else's, where each is kept", async () => {
+    const baseFetch = vi.fn<typeof fetch>(async () => new Response('{}', { status: 200 }))
+    const api = new Api('https://api.example.test', { baseFetch })
+    await api.dataExports()
+    await api.requestDataExport(KEY)
+    await api.dataExportOf('u2')
+    await api.requestDataExportFor('u2', KEY)
+    expect(baseFetch.mock.calls.map(([request]) => [(request as Request).method, (request as Request).url])).toEqual([
+      ['GET', 'https://api.example.test/v0/users/me/data-export/'],
+      ['POST', 'https://api.example.test/v0/users/me/data-export/'],
+      ['GET', 'https://api.example.test/v0/users/u2/data-export/'],
+      ['POST', 'https://api.example.test/v0/users/u2/data-export/'],
+    ])
+    expect(dataExportPath('e1')).toBe('/v0/users/me/data-export/e1/download/')
+  })
+{%- endif %}
+
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
 
   it('sends the token to make as its body, under the idempotency key it was given', async () => {
@@ -554,6 +598,11 @@ describe('Api', () => {
     ['revokeAuthorizedApplication', (api: Api) => api.revokeAuthorizedApplication(7, KEY)],
 {%- endif %}
     ['requestAccountDeletion', (api: Api) => api.requestAccountDeletion(KEY)],
+    ['askAges', (api: Api) => api.askAges(null, KEY)],
+{%- if cookiecutter.data_export != "excluded" %}
+    ['requestDataExport', (api: Api) => api.requestDataExport(KEY)],
+    ['requestDataExportFor', (api: Api) => api.requestDataExportFor('u1', KEY)],
+{%- endif %}
     ['grantFeature', (api: Api) => api.grantFeature({ holder: 'u1', feature: 'webhooks', reference: '' }, KEY)],
     ['revokeFeatureGrant', (api: Api) => api.revokeFeatureGrant('g1', KEY)],
     ['resetSecondFactor', (api: Api) => api.resetSecondFactor('u1', KEY)],

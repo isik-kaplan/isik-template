@@ -14,3 +14,16 @@ class FixedSettingsSerializer(serializers.Serializer):
 {%- endif %}
     app_session_days = serializers.IntegerField(allow_null=True, help_text="0 for until they sign out.")
     offered_languages = serializers.ListField(child=serializers.CharField(), allow_null=True)
+{%- if cookiecutter.profile_photo != "excluded" %}
+    profile_photo = serializers.BooleanField(allow_null=True)
+{%- endif %}
+    delete_inactive = serializers.BooleanField(allow_null=True)
+    inactive_after_days = serializers.IntegerField(allow_null=True)
+    inactive_warning_days = serializers.IntegerField(allow_null=True)
+    minimum_age = serializers.IntegerField(allow_null=True)
+    store_age_check = serializers.BooleanField(allow_null=True)
+{%- if cookiecutter.data_export != "excluded" %}
+    data_export = serializers.BooleanField(allow_null=True)
+    data_export_every_days = serializers.IntegerField(allow_null=True)
+    data_export_keep_days = serializers.IntegerField(allow_null=True)
+{%- endif %}

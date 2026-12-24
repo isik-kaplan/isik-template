@@ -6,6 +6,7 @@ import { look } from '@/theme'
 import { TextButton } from './TextButton'
 import { router } from 'expo-router'
 import { ScrollView, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 type ScreenProps = {
   testID: string
@@ -16,8 +17,10 @@ type ScreenProps = {
 
 export function Screen({ testID, back, children }: ScreenProps) {
   const { t } = useTranslation()
+  // A long screen starts at the very top, where the clock and the camera are: it scrolls below them instead.
+  const below = { marginTop: useSafeAreaInsets().top }
   return (
-    <ScrollView testID={testID} contentContainerStyle={look.screen()} keyboardShouldPersistTaps="handled">
+    <ScrollView testID={testID} style={below} contentContainerStyle={look.screen()} keyboardShouldPersistTaps="handled">
       {back && (
         <View style={look.backBar()}>
           <TextButton testID="back-button" label={t('back')} onPress={() => router.back()} />

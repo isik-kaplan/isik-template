@@ -5,10 +5,9 @@ import pytest
 from django.test import RequestFactory
 {%- endif %}
 
-{%- if cookiecutter.social_login != "excluded" %}
-
+{% if cookiecutter.social_login != "excluded" -%}
 from apps.users.adapters.social_account import SocialAccountAdapter
-{%- endif %}
+{% endif -%}
 from apps.users.models.site_settings import SiteSettings
 from apps.users.models.user import User
 from apps.users.tests.conftest import PASSWORD, signup_names

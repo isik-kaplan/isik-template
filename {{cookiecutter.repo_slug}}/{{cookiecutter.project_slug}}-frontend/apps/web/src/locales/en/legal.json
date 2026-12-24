@@ -24,6 +24,7 @@
   "footerNavLabel": "Legal",
 {%- endraw %}{% endif %}{% raw %}
   "footerStorageNotice": "This site uses only the cookies and storage it needs to sign you in and remember your choices.",
+  "footerStorageNoticeAnalytics": "This site uses cookies and storage to sign you in and remember your choices, and to count visits only if you agree.",
   "footerStorageLink": "Cookies and Storage",
   "whatsNewHeading": "What's new",
   "whatsNewLead": "What each release brings.",
@@ -32,13 +33,58 @@
 
   "storageHeading": "Cookies and Storage",
   "storageIntro": "Everything this site stores in your browser is listed here. Each item is needed to sign you in and keep your account secure, or remembers a choice you made. None of it is used for analytics or advertising.",
+  "storageIntroGoogle": "Everything this site can store in your browser is listed here. Each item is needed to sign you in and keep your account secure, or remembers a choice you made, except the Google Analytics cookies: those count visits, and are set only if you accept them.",
   "storageNameColumn": "Name",
   "storageKindColumn": "Type",
   "storagePurposeColumn": "Purpose",
+  "storageSetByColumn": "Set by",
+  "storageLastsColumn": "Kept for",
   "storageKindCookie": "Cookie",
   "storageKindLocalStorage": "Local storage",
+  "storageKindSessionStorage": "Session storage",
+  "storageKindServiceWorker": "Service worker",
   "storagePurposeSession": "Keeps you signed in between pages.",
   "storagePurposeCsrf": "Protects your account from forged requests made by other sites.",
-  "storagePurposeTheme": "Remembers the light or dark theme you picked."
+{%- endraw %}{% if cookiecutter.impersonation != "excluded" %}{% raw %}
+  "storagePurposeImpersonation": "Marks that support staff are signed in to an account to help its owner. Set only in their own browser.",
+{%- endraw %}{% endif %}{% raw %}
+  "storagePurposeSidebar": "Remembers whether you left the sidebar open or closed.",
+  "storagePurposeTheme": "Remembers the light or dark theme you picked.",
+  "storagePurposeTooYoung": "Remembers that a birth date given here was too young for an account, so another one isn't tried right away. It holds the time, not the date, and is never sent to us.",
+  "storagePurposePendingAct": "Holds what you asked for while you confirm it's you, so it can go on afterwards.",
+  "storagePurposePush": "Shows the notifications you turned on in this browser.",
+  "storagePurposeAnalyticsChoice": "Remembers whether you accepted or rejected Google Analytics, and when.",
+  "storagePurposeGaVisitor": "Tells one browser from another, to count visitors. Set only if you accept.",
+  "storagePurposeGaVisit": "Groups the pages you open into one visit. Set only if you accept.",
+  "storageSetBySite": "This site",
+  "storageSetByGoogle": "Google Analytics",
+  "storageLastsSession": "Two weeks, or until you sign out",
+  "storageLastsYear": "One year",
+{%- endraw %}{% if cookiecutter.impersonation != "excluded" %}{% raw %}
+  "storageLastsBrowser": "Until they stop, or close the browser",
+{%- endraw %}{% endif %}{% raw %}
+  "storageLastsWeek": "One week",
+  "storageLastsDay": "One day",
+  "storageLastsTab": "Until you close the tab",
+  "storageLastsCleared": "Until you clear this site's data",
+  "storageLastsAskedAgain": "Until you clear this site's data; you are asked again after six months",
+  "storageLastsSixMonths": "Six months after your last visit, or until you reject",
+
+  "servicesHeading": "Services this site uses",
+  "servicesIntro": "Run by others or by this site itself, each is sent something when you visit.",
+  "serviceSentSentry": "Reports errors. When something breaks, it is sent what went wrong, which page you were on, with any personal part of its address left out, what you clicked and opened just before, and your browser, language and time zone. It is also told that a visit happened, to work out how many meet an error, and may time how fast pages load. It stores nothing in your browser and doesn't record your screen.",
+  "serviceSentPlausible": "Counts visits. It is sent which page you opened, with any personal part of its address left out, and which site brought you here. From your IP address and browser, which it doesn't keep, it works out your rough location, your kind of device, and a visitor number that changes every day. It stores nothing in your browser.",
+  "serviceSentUmami": "Counts visits. It is sent which page you opened, with any personal part of its address left out, and which site brought you here. From your IP address and browser it works out your rough location, your kind of device, and an anonymous visitor number. It stores nothing in your browser.",
+  "serviceSentGoogle": "Counts visits, only if you accept. Google is then sent which page you opened, with any personal part of its address left out, which site brought you here, details of your browser and device, your IP address, and the numbers in its cookies, which recognise your browser when you come back. Nothing is loaded from Google before you accept.",
+
+  "analyticsBannerLabel": "Analytics cookies",
+  "analyticsBanner": "May we use Google Analytics cookies to count visits? The site works the same either way.",
+  "analyticsAccept": "Accept",
+  "analyticsReject": "Reject",
+  "analyticsChoiceHeading": "Your choice about Google Analytics",
+  "analyticsAccepted": "You accepted Google Analytics cookies.",
+  "analyticsRejected": "You rejected Google Analytics cookies.",
+  "analyticsUnasked": "You haven't chosen yet, so Google Analytics is off.",
+  "analyticsRefused": "Your browser asks sites not to track you, so Google Analytics stays off."
 }
 {%- endraw %}

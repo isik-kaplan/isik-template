@@ -281,6 +281,15 @@ def _second_factor_required_of_nobody():
 
 
 @pytest.fixture(autouse=True, scope="session")
+def _no_age_asked():
+    """Whatever ACCOUNTS__MINIMUM_AGE and ACCOUNTS__STORE_AGE_CHECK say: a test of them sets its own."""
+    from django.test import override_settings
+
+    with override_settings(MINIMUM_AGE=0, STORE_AGE_CHECK=False):
+        yield
+
+
+@pytest.fixture(autouse=True, scope="session")
 def _self_deletion_on():
     """Whatever ACCOUNTS__SELF_DELETION the environment holds: a test of it off asks for the fixture below."""
     from django.test import override_settings
@@ -292,6 +301,38 @@ def _self_deletion_on():
 @pytest.fixture
 def self_deletion_off(settings):
     settings.ACCOUNT_SELF_DELETION = False
+{%- if cookiecutter.profile_photo != "excluded" %}
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _profile_photos_on():
+    """Whatever ACCOUNTS__PROFILE_PHOTO the environment holds: a test of them off asks for the fixture below."""
+    from django.test import override_settings
+
+    with override_settings(PROFILE_PHOTO=True):
+        yield
+
+
+@pytest.fixture
+def profile_photos_off(settings):
+    settings.PROFILE_PHOTO = False
+{%- endif %}
+{%- if cookiecutter.data_export != "excluded" %}
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _data_export_on():
+    """Whatever DATA_EXPORT__* the environment holds: a test of it off asks for the fixture below."""
+    from django.test import override_settings
+
+    with override_settings(DATA_EXPORT=True, DATA_EXPORT_EVERY_DAYS=1, DATA_EXPORT_KEEP_DAYS=7):
+        yield
+
+
+@pytest.fixture
+def data_export_off(settings):
+    settings.DATA_EXPORT = False
+{%- endif %}
 
 
 def declare_switched_tasks(monkeypatch, settings, *, oauth_provider_mode):

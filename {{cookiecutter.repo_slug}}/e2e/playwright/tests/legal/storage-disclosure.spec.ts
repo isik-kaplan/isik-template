@@ -1,12 +1,10 @@
 import { expect, test } from '@playwright/test'
 
 import { login, signUpAndVerify } from '../helpers'
-import { {% if cookiecutter.legal_documents != "excluded" %}legalDocuments, {% endif %}STORAGE_ITEMS{% if cookiecutter.legal_documents != "excluded" %}, pathOf{% endif %} } from '../legal'
+import { disclosedStorage{% if cookiecutter.legal_documents != "excluded" %}, legalDocuments, pathOf{% endif %} } from '../legal'
 
-const DOMAIN = '{{ cookiecutter.domain }}'
-
-// No consent banner holds only while everything stored is disclosed in storage.json as necessary or asked for.
-test('everything a signed-in visit stores in the browser is in the disclosure list', async ({ page, context }) => {
+// What the page lists is what this deployment has on (lib/storageDisclosure.ts): analytics' own items only with it.
+test('everything a signed-in visit stores in the browser is on the page that lists it', async ({ page, context }) => {
   const username = `storage-${Date.now()}`
   const password = 'correct-horse-battery-staple'
   await signUpAndVerify(page, username, `${username}@example.test`, password)
@@ -19,19 +17,32 @@ test('everything a signed-in visit stores in the browser is in the disclosure li
   }
   await page.goto('/profile/details')
   await page.getByRole('button', { name: /Switch to (dark|light) theme/ }).click()
+  // The sidebar's own shortcut, which leaves a cookie saying it is closed.
+  await page.keyboard.press('Control+b')
+  await expect.poll(async () => (await context.cookies()).map(({ name }) => name)).toContain('sidebar_state')
 
-  const disclosed = (kind: string) => STORAGE_ITEMS.filter((item) => item.kind === kind).map((item) => item.name)
-  const cookies = (await context.cookies())
-    .filter(({ domain }) => domain.replace(/^\./, '') === DOMAIN || domain.endsWith(`.${DOMAIN}`))
-    .map(({ name }) => name)
+  // Every domain's: a cookie another company sets through this site needs disclosing as much as the site's own.
+  const cookies = (await context.cookies()).map(({ name }) => name)
   const localStorageKeys = await page.evaluate(() => Object.keys(window.localStorage))
   const sessionStorageKeys = await page.evaluate(() => Object.keys(window.sessionStorage))
 
+  const listed = await disclosedStorage(page)
+  const disclosed = (type: string) => listed.filter((item) => item.type === type).map((item) => item.name)
   expect(cookies.length, 'a signed-in browser holds a session cookie at least').toBeGreaterThan(0)
-  expect(cookies.filter((name) => !disclosed('cookie').includes(name)), 'cookies storage.json leaves out').toEqual([])
+  expect(cookies.filter((name) => !disclosed('Cookie').includes(name)), 'cookies the page leaves out').toEqual([])
   expect(
-    localStorageKeys.filter((name) => !disclosed('localStorage').includes(name)),
-    'local storage keys storage.json leaves out'
+    localStorageKeys.filter((name) => !disclosed('Local storage').includes(name)),
+    'local storage keys the page leaves out'
   ).toEqual([])
-  expect(sessionStorageKeys, 'session storage keys, which storage.json has no kind for yet').toEqual([])
+  expect(
+    sessionStorageKeys.filter((name) => !disclosed('Session storage').includes(name)),
+    'session storage keys the page leaves out'
+  ).toEqual([])
+})
+
+test("What's new answers at its own address, and at the one it had before", async ({ page }) => {
+  await page.goto('/docs/whats-new')
+
+  await expect(page).toHaveURL('/whats-new')
+  await expect(page.getByRole('heading', { level: 1, name: "What's new" })).toBeVisible()
 })

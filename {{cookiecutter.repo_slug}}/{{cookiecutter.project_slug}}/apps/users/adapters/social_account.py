@@ -3,6 +3,7 @@ from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
 from allauth.socialaccount.providers.base.constants import AuthProcess
 from django.conf import settings
 from django.shortcuts import redirect
+from django.utils import timezone
 from isik.django.apps.common.db.orm import with_python_defaults
 
 {% if cookiecutter.legal_documents != "excluded" %}from apps.documents.acceptances import accept_once_saved
@@ -51,7 +52,10 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
 
     def populate_user(self, request, sociallogin, data):
         # The pending signup serializes this unsaved user into the session, which can't encode a db_default.
-        return with_python_defaults(super().populate_user(request, sociallogin, data))
+        user = with_python_defaults(super().populate_user(request, sociallogin, data))
+        # It gives a date's Now() a time too, which allauth reads back out of the session as nothing.
+        user.last_used_on = timezone.localdate()
+        return user
 {%- if cookiecutter.legal_documents != "excluded" %}
 
     def save_user(self, request, sociallogin, form=None):

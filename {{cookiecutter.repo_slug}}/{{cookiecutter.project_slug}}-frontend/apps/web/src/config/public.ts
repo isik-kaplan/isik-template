@@ -20,10 +20,35 @@ const nameRequirement = caster((value: string): NameRequirement => {
   return value as NameRequirement
 })
 
+export const ANALYTICS_TOOLS = ['none', 'plausible', 'umami', 'google'] as const
+
+export type AnalyticsTool = (typeof ANALYTICS_TOOLS)[number]
+
+const analyticsTool = caster((value: string): AnalyticsTool => {
+  if (!(ANALYTICS_TOOLS as readonly string[]).includes(value)) {
+    throw new Error(`ANALYTICS__TOOL is ${JSON.stringify(value)}; it is one of ${ANALYTICS_TOOLS.join(', ')}`)
+  }
+  return value as AnalyticsTool
+})
+
+// Without a scheme it would read as a path on this site, and nothing would say why no visit is counted.
+const analyticsHost = caster((value: string): string => {
+  if (value && !/^https?:\/\/[^/]/.test(value)) {
+    throw new Error(`ANALYTICS__HOST is ${JSON.stringify(value)}; it is an address such as https://stats.example.com`)
+  }
+  return value
+})
+
 // Resolved per-request, not baked at build time - one image serves every environment.
 export const { CONFIG, PublicConfigScript } = publicConfig(
   {
     DOMAIN: string(),
+    // Who counts page views, for which site, and where a self-hosted Plausible or Umami is. No SITE counts nothing.
+    ANALYTICS: {
+      TOOL: analyticsTool({ missingDefault: '{{ cookiecutter.analytics|default("none") }}' }),
+      SITE: string({ missingDefault: '' }),
+      HOST: analyticsHost({ missingDefault: '' }),
+    },
     ACCOUNTS: {
       NAME_REQUIREMENT: nameRequirement({ missingDefault: '{{ cookiecutter.name_requirement }}' }),
 {%- if cookiecutter.phone != "excluded" %}
@@ -48,6 +73,10 @@ export const { CONFIG, PublicConfigScript } = publicConfig(
 {%- if cookiecutter.invitations != "excluded" %}
     // The backend's INVITATIONS__ENABLED: off, the admin's invitations and join links are gone.
     INVITATIONS: { ENABLED: boolean({ missingDefault: {{ "true" if cookiecutter.invitations == "on" else "false" }} }) },
+{%- endif %}
+{%- if cookiecutter.billing != "excluded" %}
+    // The backend's BILLING__ENABLED: off, the admin's store events are gone.
+    BILLING: { ENABLED: boolean({ missingDefault: {{ "true" if cookiecutter.billing == "on" else "false" }} }) },
 {%- endif %}
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
     // The backend's PERSONAL_ACCESS_TOKENS__ENABLED: off, the profile's Tokens and every way to it are gone.

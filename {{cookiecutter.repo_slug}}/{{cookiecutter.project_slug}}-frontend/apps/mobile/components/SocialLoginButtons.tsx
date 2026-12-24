@@ -8,7 +8,6 @@ import { errorsOf, pendingMfaTypes } from '@{{ cookiecutter.repo_slug }}/auth-ap
 
 import { Button } from './Button'
 import { router } from 'expo-router'
-import { Platform } from 'react-native'
 
 type SocialLoginButtonsProps = {
   onError: (message: string) => void
@@ -17,7 +16,6 @@ type SocialLoginButtonsProps = {
   appleEnabled?: boolean
 }
 
-/** Apple's button is iOS-only, the only platform its SDK supports. */
 export function SocialLoginButtons({
   onError,
   googleEnabled = googleSignInEnabled(),
@@ -63,8 +61,8 @@ export function SocialLoginButtons({
       {googleEnabled && (
         <Button testID="google-signin" label={t('socialLoginGoogle')} onPress={() => handle(signInWithGoogle)} />
       )}
-      {appleEnabled && Platform.OS === 'ios' && (
-        <Button testID="apple-signin" label={t('socialLoginApple')} onPress={() => handle(signInWithApple)} />
+      {appleEnabled && (
+        <Button testID="apple-signin" label={t('socialLoginApple')} onPress={() => handle(() => signInWithApple())} />
       )}
     </>
   )

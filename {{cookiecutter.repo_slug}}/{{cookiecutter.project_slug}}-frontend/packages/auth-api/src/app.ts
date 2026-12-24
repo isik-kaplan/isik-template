@@ -277,6 +277,11 @@ export class AppAuthApi {
     return this.client.POST('/v0/app/auth/provider/token', { body: { provider, process: 'connect', token } })
   }
 
+  /** On Android, the token Apple answered the browser with, once: `secret` is what the state was made from. */
+  async appleTokenFromBrowser(answer: { secret: string; code: string }) {
+    return this.client.POST('/v0/app/auth/provider/apple/token', { body: answer })
+  }
+
   /** The nonce the next provider token must carry to prove it is them: the provider_token_reauthenticate flow. */
   async providerReauthenticationNonce() {
     return this.client.POST('/v0/app/auth/provider/reauthenticate/nonce')

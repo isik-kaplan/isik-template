@@ -38,6 +38,10 @@ export type DashboardShellProps = {
   // Where the avatar leads: the person's profile.
   profileHref: string
   userName: string
+{%- if cookiecutter.profile_photo != "excluded" %}
+  // Where their photo is, if they have one.
+  photo?: string
+{%- endif %}
   labels: { navigation: string; toggleSidebar: string; account: string }
   sidebarOpen: boolean
   children: React.ReactNode
@@ -53,6 +57,9 @@ export function DashboardShell({
   app,
   profileHref,
   userName,
+{%- if cookiecutter.profile_photo != "excluded" %}
+  photo,
+{%- endif %}
   labels,
   sidebarOpen,
   children,
@@ -72,6 +79,9 @@ export function DashboardShell({
         segment={segment}
         profileHref={profileHref}
         userName={userName}
+{%- if cookiecutter.profile_photo != "excluded" %}
+        photo={photo}
+{%- endif %}
         accountLabel={labels.account}
         // A narrow screen only, where the sidebar is a drawer with no edge to grab.
         leading={<SidebarTrigger label={labels.toggleSidebar} className="md:hidden" />}

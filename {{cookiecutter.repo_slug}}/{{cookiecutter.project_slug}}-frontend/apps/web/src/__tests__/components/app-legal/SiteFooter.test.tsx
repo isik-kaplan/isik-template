@@ -46,6 +46,15 @@ describe('SiteFooter', () => {
   })
 {%- endif %}
 
+  it('says that visits are counted only for whoever agrees, where analytics asks', () => {
+    render(<SiteFooter{% if cookiecutter.legal_documents != "excluded" %} documents={[]}{% endif %} asksConsent />)
+
+    expect(screen.getByRole('contentinfo').textContent).toBe(
+      'This site uses cookies and storage to sign you in and remember your choices, and to count visits only if you ' +
+        'agree. Cookies and Storage'
+    )
+  })
+
   it.each(['/profile', '/profile/tokens', '/applications/new', '/webhooks'])(
     "is left out under the profile's shell, at %s",
     (path) => {

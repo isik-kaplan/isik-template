@@ -22,6 +22,19 @@ const OPEN = {
 {%- endif %}
   app_session_days: null,
   offered_languages: null,
+{%- if cookiecutter.profile_photo != "excluded" %}
+  profile_photo: null,
+{%- endif %}
+  delete_inactive: null,
+  inactive_after_days: null,
+  inactive_warning_days: null,
+  minimum_age: null,
+  store_age_check: null,
+{%- if cookiecutter.data_export != "excluded" %}
+  data_export: null,
+  data_export_every_days: null,
+  data_export_keep_days: null,
+{%- endif %}
 }
 const SETTINGS = {
   mfa_required: 'off',
@@ -36,10 +49,39 @@ const SETTINGS = {
   // None chosen yet: every language shipped is offered.
   offered_languages: null,
   languages: ['en', 'de', 'tr'],
+{%- if cookiecutter.profile_photo != "excluded" %}
+  profile_photo: true,
+{%- endif %}
+  delete_inactive: false,
+  inactive_after_days: 730,
+  inactive_warning_days: 30,
+  minimum_age: 0,
+  store_age_check: false,
+{%- if cookiecutter.data_export != "excluded" %}
+  data_export: true,
+  data_export_every_days: 1,
+  data_export_keep_days: 7,
+{%- endif %}
   fixed: OPEN,
 } as unknown as Settings
 const ETAG = '"3"'
-const GROUPS = ['Two-factor authentication', 'Deleting accounts'{% if cookiecutter.oauth_provider != "excluded" %}, 'Signing in to other apps'{% endif %}, 'Mobile app', 'Languages']
+const GROUPS = [
+  'Two-factor authentication',
+  'Deleting accounts',
+{%- if cookiecutter.oauth_provider != "excluded" %}
+  'Signing in to other apps',
+{%- endif %}
+  'Mobile app',
+  'Languages',
+{%- if cookiecutter.profile_photo != "excluded" %}
+  'Profile photos',
+{%- endif %}
+  'Accounts nobody uses',
+  'Age',
+{%- if cookiecutter.data_export != "excluded" %}
+  'Downloading your data',
+{%- endif %}
+]
 const FIXED = 'Set in the server configuration.'
 
 // A checkbox's label holds its hint too, so it is found by how it starts.
@@ -181,6 +223,100 @@ describe('SiteSwitchesForm', () => {
 
     expect([control('Days the app stays signed in unused').value, control('Türkçe').checked]).toEqual(['0', false])
     expect([control('Days the app stays signed in unused').disabled, control('Türkçe').disabled]).toEqual([true, true])
+  })
+
+  it.each<[string, string, number | boolean, string, [number, number]?]>([
+{%- if cookiecutter.profile_photo != "excluded" %}
+    [
+      'People may have a profile photo',
+      'profile_photo',
+      false,
+      'Off, the photos already there are hidden, not deleted.',
+    ],
+{%- endif %}
+    [
+      'Delete accounts nobody uses',
+      'delete_inactive',
+      true,
+      'Their people are warned by mail first, and using the account keeps it. Never staff.',
+    ],
+    [
+      'Days unused before an account is deleted',
+      'inactive_after_days',
+      400,
+      'Counted from the last time they used the app or the site.',
+      [90, 3650],
+    ],
+    ['Days of warning before it', 'inactive_warning_days', 14, 'When the mail warning them goes out.', [7, 89]],
+    [
+      'Youngest age for an account',
+      'minimum_age',
+      16,
+      'By the birth date they give at signup. 0 asks nobody.',
+      [0, 25],
+    ],
+    [
+      'Ask the app stores for the age group',
+      'store_age_check',
+      true,
+      'The mobile app asks where the law requires it. Needs an age above.',
+    ],
+{%- if cookiecutter.data_export != "excluded" %}
+    ['People may download their data', 'data_export', false, 'Off, staff may still send somebody theirs.'],
+    [
+      'Days between two exports',
+      'data_export_every_days',
+      3,
+      'How long somebody waits before asking again. 0 lets them ask at any time.',
+      [0, 365],
+    ],
+    [
+      'Days an export can be downloaded',
+      'data_export_keep_days',
+      9,
+      'After that the file is deleted, and they can ask for a new one.',
+      [1, 90],
+    ],
+{%- endif %}
+  ])('lets staff change "%s", within its bounds, and says what it does', async (label, name, value, hint, bounds) => {
+    const sent = answering(200, SETTINGS)
+    render(<SiteSwitchesForm settings={SETTINGS} etag={ETAG} mayChange />)
+
+    expect(screen.getByText(hint)).toBeTruthy()
+    if (bounds) {
+      expect([control(label).min, control(label).max]).toEqual(bounds.map(String))
+      await userEvent.clear(control(label))
+      await userEvent.type(control(label), String(value))
+    } else {
+      expect(control(label).checked).toBe(!value)
+      await userEvent.click(control(label))
+    }
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await (await sent()).json()).toEqual({ [name]: value, mail_the_people_signed_out: false })
+  })
+
+  it.each<[string, string, number | boolean]>([
+{%- if cookiecutter.profile_photo != "excluded" %}
+    ['People may have a profile photo', 'profile_photo', false],
+{%- endif %}
+    ['Delete accounts nobody uses', 'delete_inactive', true],
+    ['Days unused before an account is deleted', 'inactive_after_days', 400],
+    ['Days of warning before it', 'inactive_warning_days', 14],
+    ['Youngest age for an account', 'minimum_age', 16],
+    ['Ask the app stores for the age group', 'store_age_check', true],
+{%- if cookiecutter.data_export != "excluded" %}
+    ['People may download their data', 'data_export', false],
+    ['Days between two exports', 'data_export_every_days', 3],
+    ['Days an export can be downloaded', 'data_export_keep_days', 9],
+{%- endif %}
+  ])('shows "%s" as the server configuration fixes it, greyed out', (label, name, value) => {
+    const settings = { ...SETTINGS, fixed: { ...OPEN, [name]: value } } as Settings
+    render(<SiteSwitchesForm settings={settings} etag={ETAG} mayChange />)
+
+    const found = control(label)
+    expect([found.disabled, found.type === 'checkbox' ? found.checked : Number(found.value)]).toEqual([true, value])
+    expect(screen.getAllByText(FIXED)).toHaveLength(1)
   })
 
   it('clears a day back to at once', async () => {

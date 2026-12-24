@@ -29,7 +29,7 @@ def apple(settings, providers, monkeypatch):
     """Apple registered beside the others; the token its sheet hands back is whatever `claims` holds."""
     monkeypatch.setitem(registry.provider_map, AppleProvider.id, AppleProvider)
     settings.SOCIALACCOUNT_PROVIDERS["apple"] = {"APPS": [{"client_id": "web.id,app.id", "secret": "", "key": ""}]}
-    claims = {"iss": "https://appleid.apple.com", "sub": "a-1", "auth_time": ASKED_AT + 5}
+    claims = {"iss": "https://appleid.apple.com", "aud": "app.id", "sub": "a-1", "auth_time": ASKED_AT + 5}
     monkeypatch.setattr(AppleOAuth2Adapter, "get_verified_identity_data", lambda provider, id_token: dict(claims))
     return claims
 
@@ -77,6 +77,8 @@ def test_a_fresh_token_carrying_the_nonce_proves_it_for_the_next_act(client, pho
         pytest.param({"auth_time": ASKED_AT - 1}, id="signed in before it was asked"),
         pytest.param({"auth_time": None}, id="no auth_time"),
         pytest.param({"sub": "a-2"}, id="an account not linked"),
+        pytest.param({"aud": "web.id"}, id="signed in in a browser"),
+        pytest.param({"aud": None}, id="for nobody"),
     ],
 )
 def test_a_token_that_cannot_vouch_for_them_now_proves_nothing(client, phone, apple, spoil):
@@ -144,6 +146,19 @@ def test_the_phone_is_offered_apple_and_only_apple(alice, apple, rf):
 
     assert flows[proof.PROVIDER_TOKEN_FLOW]["providers"] == [{"id": "apple", "name": "Apple"}]
     assert [provider["id"] for provider in flows[proof.PROVIDER_FLOW]["providers"]] == ["google"]
+
+
+@pytest.mark.django_db
+def test_an_id_alone_could_be_the_browsers_so_it_is_neither_offered_nor_taken(
+    client, alice, phone, apple, rf, settings
+):
+    settings.SOCIALACCOUNT_PROVIDERS["apple"] = {"APPS": [{"client_id": "app.id", "secret": "", "key": ""}]}
+    apple["nonce"] = _ask(client, phone)
+    request = rf.get("/")
+    request.user = alice
+
+    assert proof.PROVIDER_TOKEN_FLOW not in {flow["id"] for flow in proof.ways_to_prove(request)}
+    assert _prove(client, phone).status_code == 400
 
 
 @pytest.mark.django_db

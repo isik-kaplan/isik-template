@@ -34,6 +34,11 @@ vi.mock('@/components/app/DashboardShell', () => ({
     return <div data-testid="inset">{props.children}</div>
   },
 }))
+{%- if cookiecutter.profile_photo != "excluded" %}
+vi.mock('@/lib/photoUrl', () => ({
+  photoUrl: async (photo?: string) => photo && `http://api.example.test${photo}`,
+}))
+{%- endif %}
 const me = vi.fn()
 vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ me }) }))
 
@@ -96,6 +101,18 @@ describe('ProfileShell', () => {
     expect(hrefs).not.toContain('/webhooks')
     expect(screen.getByText('content')).toBeTruthy()
   })
+
+{%- if cookiecutter.profile_photo != "excluded" %}
+
+  it('hands the top bar their photo, where they have one', async () => {
+    render(await ProfileShell({ children: null }))
+    expect(props().photo).toBeUndefined()
+
+    me.mockResolvedValue({ data: { username: 'jane', permissions: [], photo: '/photo?v=1' } })
+    render(await ProfileShell({ children: null }))
+    expect(props().photo).toBe('http://api.example.test/photo?v=1')
+  })
+{%- endif %}
 
   it('names every section and gives each its icon', async () => {
     render(await ProfileShell({ children: null }))

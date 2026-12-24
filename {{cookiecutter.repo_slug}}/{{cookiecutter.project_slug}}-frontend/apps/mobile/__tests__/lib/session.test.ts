@@ -5,6 +5,9 @@ import {
   getAuthApi,
   holdsSession,
   markSecondFactorSetup,
+{%- if cookiecutter.profile_photo != "excluded" or cookiecutter.data_export != "excluded" %}
+  sessionHeaders,
+{%- endif %}
   signedInFetch,
 } from '@/lib/session'
 
@@ -70,6 +73,15 @@ describe('session', () => {
     await createAuthApi('http://auth.example.test').session()
     expect(mockPush).not.toHaveBeenCalled()
     expect(mockReplace).not.toHaveBeenCalled()
+  })
+
+  it('sends a person whose account waits for their birth date to the question', async () => {
+    global.fetch = jest.fn(
+      async () => new Response('{"code": "age_required"}', { status: 403, headers: { 'X-Age-Required': '1' } })
+    ) as unknown as typeof fetch
+    const response = await signedInFetch('http://api.example.test/v0/notifications/')
+    expect(mockReplace.mock.calls).toEqual([['/age']])
+    expect(response.status).toBe(403)
   })
 
   function refuseForSecondFactor() {
@@ -168,6 +180,16 @@ describe('session', () => {
     expect(await holdsSession()).toBe(true)
     expect(await holdsSession()).toBe(false)
   })
+{%- if cookiecutter.profile_photo != "excluded" or cookiecutter.data_export != "excluded" %}
+
+  it('hands an image request the token there, and nothing without one', async () => {
+    stored({ session_token: 'stored-token' })
+    expect(await sessionHeaders()).toEqual({ 'X-Session-Token': 'stored-token' })
+
+    stored({})
+    expect(await sessionHeaders()).toEqual({})
+  })
+{%- endif %}
 {%- if cookiecutter.invitations != "excluded" %}
 
   it('carries an accepted invitation on every request of either API, before there is any session', async () => {

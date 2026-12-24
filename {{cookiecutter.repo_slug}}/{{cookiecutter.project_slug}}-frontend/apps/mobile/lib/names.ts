@@ -32,7 +32,17 @@ export function offeredValues(values: Record<NameField, string>, requirement = n
   >
 }
 
-/** The names a person may still change: every offered one, but a handle only while they have none. */
+{% if cookiecutter.profile_photo != "excluded" %}/** The backend's label(): name, then handle, then address. */
+export function personLabel(person: {
+  first_name?: string
+  last_name?: string
+  username?: string | null
+  email: string
+}): string {
+  return `${person.first_name ?? ''} ${person.last_name ?? ''}`.trim() || person.username || person.email
+}
+
+{% endif %}/** The names a person may still change: every offered one, but a handle only while they have none. */
 export function editableNames(person: { username?: string | null }, requirement = nameRequirement()) {
   return offeredNames(requirement).filter((name) => name !== 'username' || !person.username)
 }

@@ -6,8 +6,8 @@ import {
   FULL_WORLD,
   type Visitor,
   type World,
+  allDownBut,
   backend,
-  placeOf,
   world,
 } from '../../support/backend'
 import { freshDom } from '../../support/dom'
@@ -100,6 +100,7 @@ const asked = fc.record(
     search: repeatable(fc.constantFrom(' ', 'ada', ' ada ')),
     user: repeatable(fc.oneof(fc.constant(''), fc.uuid())),
     owner: repeatable(fc.oneof(fc.constant(''), fc.uuid())),
+    person: repeatable(fc.oneof(fc.constant(''), fc.uuid())),
     impersonator: repeatable(fc.oneof(fc.constant(''), fc.uuid())),
   },
   { requiredKeys: [] }
@@ -192,6 +193,7 @@ const ASKED_ONCE: Given['asked'] = {
   search: ' ada ',
   user: 'u2',
   owner: 'u3',
+  person: 'u2',
   impersonator: 'u1',
 }
 const ASKED_REPEATED: Given['asked'] = {
@@ -206,6 +208,7 @@ const ASKED_REPEATED: Given['asked'] = {
   search: ['ada', 'bo'],
   user: ['u2', 'u3'],
   owner: '',
+  person: ['u2', 'u3'],
   impersonator: ['u1'],
 }
 const VISITORS: Visitor[] = ['anonymous', 'member', 'staff', 'superuser', 'finishing signup', 'owing a factor']
@@ -245,21 +248,23 @@ const CANONICAL: [Given][] = [
 {%- endif %}
   ...(['privacy-policy', 'no-such-document'] as const).map((doc): [Given] => [{ ...BASE, doc }]),
   [{ ...BASE, applications: false }],
+{%- if cookiecutter.data_export != "excluded" and cookiecutter.personal_access_tokens != "excluded" %}
+  // Exports switched off, with one staff prepared still there and with none.
+  [{ ...BASE, w: { ...FULL_WORLD, people: [] } }],
+  [{ ...BASE, w: { ...FULL_WORLD, people: [], tokens: [] } }],
+{%- endif %}
   [{ ...BASE, cookie: false }],
   // Staff granted nothing: they read the admin's lists without acting on what they read.
   [{ ...BASE, visitor: 'staff', w: { ...FULL_WORLD, me: { ...FULL_WORLD.me, permissions: [] } } }],
-  // Every read down but the account's (the fourth route): each staff page past its gate meets a failed read, the
-  // staff pages' own included, which the drawn `down` never reaches.
-  [{ ...BASE, visitor: 'superuser', w: { ...FULL_WORLD, down: [...Array(64).keys()].filter((place) => place !== 3) } }],
+  // Every read down but the account's: each staff page past its gate meets a failed read, the staff pages' own
+  // included, which the drawn `down` never reaches.
+  [{ ...BASE, visitor: 'superuser', w: { ...FULL_WORLD, down: allDownBut('/v0/users/me/') } }],
   // And the declared features with it, so a feature's own page meets its failed grants rather than a 404.
   [
     {
       ...BASE,
       visitor: 'superuser',
-      w: {
-        ...FULL_WORLD,
-        down: [...Array(64).keys()].filter((place) => ![3, placeOf('/v0/feature-grants/declared/')].includes(place)),
-      },
+      w: { ...FULL_WORLD, down: allDownBut('/v0/users/me/', '/v0/feature-grants/declared/') },
     },
   ],
   // Every address-bar field present, once as one value and once repeated, to whoever is asking.

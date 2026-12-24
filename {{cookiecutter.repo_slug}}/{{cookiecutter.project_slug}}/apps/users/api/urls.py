@@ -2,6 +2,8 @@ from django.urls import path
 
 from apps.common.api.routers import AppRouter
 from apps.users.api.viewsets.account_deletion import AccountDeletionViewSet
+from apps.users.api.viewsets.age import AgeViewSet
+from apps.users.api.viewsets.age_asking import AgeAskingViewSet
 from apps.users.api.viewsets.group import GroupViewSet
 {%- if cookiecutter.impersonation != "excluded" %}
 from apps.users.api.viewsets.impersonation import ImpersonationViewSet
@@ -9,6 +11,9 @@ from apps.users.api.viewsets.impersonation import ImpersonationViewSet
 from apps.users.api.viewsets.people_activity import PeopleActivityViewSet
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
 from apps.users.api.viewsets.personal_access_token import PersonalAccessTokenViewSet
+{%- endif %}
+{%- if cookiecutter.profile_photo != "excluded" %}
+from apps.users.api.viewsets.profile_photo import ProfilePhotoViewSet
 {%- endif %}
 from apps.users.api.viewsets.site_settings import SiteSettingsViewSet
 from apps.users.api.viewsets.staff_account_deletion import StaffAccountDeletionViewSet
@@ -27,6 +32,8 @@ app_name = "users"
 router = AppRouter()
 # Ahead of users/, so no route of theirs is tried on it first.
 router.register("users/me", AccountDeletionViewSet, basename=AccountDeletionViewSet.endpoint)
+# Only users/me/age/ and users/me/age/store/, likewise.
+router.register("users", AgeViewSet, basename=AgeViewSet.endpoint)
 # Explicit basename: BaseModelViewSet has no class-level `.queryset` to derive one from.
 # Only users/<id>/second-factor/ and users/reset-second-factors/, which no route of UserViewSet's matches.
 router.register("users", StaffSecondFactorViewSet, basename=StaffSecondFactorViewSet.endpoint)
@@ -34,6 +41,10 @@ router.register("users", StaffSecondFactorViewSet, basename=StaffSecondFactorVie
 router.register("users", PeopleActivityViewSet, basename=PeopleActivityViewSet.endpoint)
 # Only users/<id>/account/ and users/delete-accounts/, likewise.
 router.register("users", StaffAccountDeletionViewSet, basename=StaffAccountDeletionViewSet.endpoint)
+{%- if cookiecutter.profile_photo != "excluded" %}
+# Only users/me/photo/ and users/<id>/photo/, likewise.
+router.register("users", ProfilePhotoViewSet, basename=ProfilePhotoViewSet.endpoint)
+{%- endif %}
 router.register("users", UserViewSet, basename=UserViewSet.endpoint)
 router.register("groups", GroupViewSet, basename=GroupViewSet.endpoint)
 {%- if cookiecutter.impersonation != "excluded" %}
@@ -53,6 +64,11 @@ router.register("support-sessions", StaffSupportSessionViewSet, basename=StaffSu
 
 urlpatterns = [
     *router.urls,
+    path(
+        "age-asking/",
+        AgeAskingViewSet.as_view({"get": "current", "post": "ask"}),
+        name=f"{AgeAskingViewSet.endpoint}-current",
+    ),
     path(
         "site-settings/",
         SiteSettingsViewSet.as_view({"get": "current", "patch": "update_current"}),

@@ -1,7 +1,7 @@
 {% if cookiecutter.social_login == "excluded" -%}
 import { useState } from 'react'
 
-import { Button, ErrorText, Heading, {% if cookiecutter.legal_documents != "excluded" %}LegalConsentNotice, {% endif %}NameFields, Screen, Text, TextField } from '@/components'
+import { BirthDateField, Button, ErrorText, Heading, {% if cookiecutter.legal_documents != "excluded" %}LegalConsentNotice, {% endif %}NameFields, Screen, Text, TextField } from '@/components'
 
 {%- if cookiecutter.invitations != "excluded" %}
 import { InvitedAsNotice } from '@/components/InvitedAsNotice'
@@ -13,6 +13,7 @@ import { phoneOf } from '@/lib/phone'
 import { PHONE } from '@/lib/phoneOption'
 import { getAuthApi } from '@/lib/session'
 import { tooManyRequestsMessage } from '@/lib/tooManyRequests'
+import { useSignupAge } from '@/lib/useSignupAge'
 import { useSignupOpen } from '@/lib/useSignupOpen'
 
 import { errorsOf, hasPendingVerifyEmail, pendingFlow } from '@{{ cookiecutter.repo_slug }}/auth-api/app'
@@ -22,6 +23,7 @@ import { Link, router } from 'expo-router'
 export default function Signup() {
   const { t } = useTranslation()
   const signupOpen = useSignupOpen()
+  const age = useSignupAge()
   const [names, setNames] = useState<Record<NameField, string>>({ first_name: '', last_name: '', username: '' })
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
@@ -31,14 +33,19 @@ export default function Signup() {
   const [verifying, setVerifying] = useState(false)
 
   async function submit() {
+    if (age.missing) {
+      setError(t('birthDateMissing'))
+      return
+    }
     setSubmitting(true)
     setError(undefined)
     try {
+      if (await age.stopped()) return
       const {
         data,
         error: response,
         response: http,
-      } = await getAuthApi().signup({ email, ...phoneOf(phone), password, ...offeredValues(names) })
+      } = await getAuthApi().signup({ email, ...phoneOf(phone), password, ...offeredValues(names), ...age.sent })
       const throttled = tooManyRequestsMessage(t, http)
       if (throttled) {
         setError(throttled)
@@ -57,6 +64,7 @@ export default function Signup() {
         setVerifying(true)
         return
       }
+      if (await age.turnedAway(response)) return
       const authErrors = errorsOf(response)
       setError(authErrors?.[0]?.message ?? t('signupError'))
     } finally {
@@ -118,6 +126,7 @@ export default function Signup() {
             onChangeText={setPhone}
           />
         )}
+        {age.asked && <BirthDateField onChange={age.setBirthDate} />}
         <TextField
           testID="password-input"
           placeholder={t('passwordPlaceholder')}
@@ -146,6 +155,7 @@ import { useState } from 'react'
 
 {% if cookiecutter.legal_documents != "excluded" -%}
 import {
+  BirthDateField,
   Button,
   ErrorText,
   Heading,
@@ -157,7 +167,7 @@ import {
   TextField,
 } from '@/components'
 {% else -%}
-import { Button, ErrorText, Heading, NameFields, Screen, SocialLoginButtons, Text, TextField } from '@/components'
+import { BirthDateField, Button, ErrorText, Heading, NameFields, Screen, SocialLoginButtons, Text, TextField } from '@/components'
 {% endif -%}
 {% if cookiecutter.invitations != "excluded" -%}
 import { InvitedAsNotice } from '@/components/InvitedAsNotice'
@@ -169,6 +179,7 @@ import { PHONE } from '@/lib/phoneOption'
 import { getAuthApi } from '@/lib/session'
 import { passwordsSignIn } from '@/lib/socialProviders'
 import { tooManyRequestsMessage } from '@/lib/tooManyRequests'
+import { useSignupAge } from '@/lib/useSignupAge'
 import { useSignupOpen } from '@/lib/useSignupOpen'
 
 import { errorsOf, hasPendingVerifyEmail, pendingFlow } from '@{{ cookiecutter.repo_slug }}/auth-api/app'
@@ -178,6 +189,7 @@ import { Link, router } from 'expo-router'
 export default function Signup() {
   const { t } = useTranslation()
   const signupOpen = useSignupOpen()
+  const age = useSignupAge()
   const [names, setNames] = useState<Record<NameField, string>>({ first_name: '', last_name: '', username: '' })
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
@@ -187,14 +199,19 @@ export default function Signup() {
   const [verifying, setVerifying] = useState(false)
 
   async function submit() {
+    if (age.missing) {
+      setError(t('birthDateMissing'))
+      return
+    }
     setSubmitting(true)
     setError(undefined)
     try {
+      if (await age.stopped()) return
       const {
         data,
         error: response,
         response: http,
-      } = await getAuthApi().signup({ email, ...phoneOf(phone), password, ...offeredValues(names) })
+      } = await getAuthApi().signup({ email, ...phoneOf(phone), password, ...offeredValues(names), ...age.sent })
       const throttled = tooManyRequestsMessage(t, http)
       if (throttled) {
         setError(throttled)
@@ -213,6 +230,7 @@ export default function Signup() {
         setVerifying(true)
         return
       }
+      if (await age.turnedAway(response)) return
       const authErrors = errorsOf(response)
       setError(authErrors?.[0]?.message ?? t('signupError'))
     } finally {
@@ -275,6 +293,7 @@ export default function Signup() {
               onChangeText={setPhone}
             />
           )}
+          {age.asked && <BirthDateField onChange={age.setBirthDate} />}
           <TextField
             testID="password-input"
             placeholder={t('passwordPlaceholder')}

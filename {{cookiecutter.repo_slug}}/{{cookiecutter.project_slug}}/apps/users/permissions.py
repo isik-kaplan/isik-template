@@ -32,6 +32,16 @@ class Permission(PermissionDeclarations):
         delegatable=False,
         requires=("users:manage:user",),
     )
+{%- if cookiecutter.data_export != "excluded" %}
+
+    # Everything about somebody in one file, though only they can open it. Non-delegatable, like deleting.
+    USERS_EXPORT_USER = PermissionDeclaration(
+        "users:export:user",
+        label="Have a copy of somebody's data prepared for them",
+        delegatable=False,
+        requires=("users:manage:user",),
+    )
+{%- endif %}
 
     # Raising who may sign in signs everybody else out. Non-delegatable: an application could lock the site.
     USERS_MANAGE_SITE_SETTINGS = PermissionDeclaration(
@@ -72,6 +82,23 @@ class Permission(PermissionDeclarations):
         label="Grant and revoke people's features, and force their settings",
         delegatable=False,
     )
+{%- if cookiecutter.billing != "excluded" %}
+
+    # Who pays, and for what. Non-delegatable: an application could read everybody's purchases.
+    BILLING_VIEW_STORE_EVENT = PermissionDeclaration(
+        "billing:view:store_event",
+        label="See what the stores sent about people's purchases",
+        delegatable=False,
+    )
+
+    # Handling an event grants and revokes features, so reading them isn't enough.
+    BILLING_RETRY_STORE_EVENT = PermissionDeclaration(
+        "billing:retry:store_event",
+        label="Retry a store event that failed",
+        delegatable=False,
+        requires=("billing:view:store_event",),
+    )
+{%- endif %}
 {%- if cookiecutter.impersonation != "excluded" %}
 
     # Acting as anybody below you, for support. Non-delegatable: no application or token may ever hold it.

@@ -9,12 +9,18 @@ import { Label } from '@/components/base/label'
 import { useClientTranslation } from '@/i18n/client'
 import { createAuthApi } from '@/lib/apiClients'
 import { authOrigin } from '@/lib/authOrigin'
+import { newPasswordSchema } from '@/lib/newPassword'
 import { useAuthValidatedFormState } from '@/lib/submit'
 
 import { PasswordInput } from './PasswordInput'
 import { z } from 'zod'
 
-export function ChangePasswordForm() {
+export type ChangePasswordFormProps = {
+  /** The shortest password the server takes, when it said. */
+  minLength?: number | null
+}
+
+export function ChangePasswordForm({ minLength }: ChangePasswordFormProps) {
   const { t } = useClientTranslation(['auth'])
   // allauth's param names, not camelCase: toFormErrors groups server errors by the literal param.
   const schema = useMemo(
@@ -22,7 +28,7 @@ export function ChangePasswordForm() {
       z
         .object({
           current_password: z.string().min(1, t('auth:validationPasswordRequired')),
-          new_password: z.string().min(12, t('auth:validationPasswordMinLength')),
+          new_password: newPasswordSchema(t, minLength),
           new_password_again: z.string(),
         })
         // Typed twice, so a slip of the finger doesn't become a password nobody knows.
@@ -30,7 +36,7 @@ export function ChangePasswordForm() {
           message: t('auth:validationPasswordsDiffer'),
           path: ['new_password_again'],
         }),
-    [t]
+    [t, minLength]
   )
   const { formState, formErrors, handleFormStateEvent, setFormState, isSubmitting, submit } = useAuthValidatedFormState(
     schema,

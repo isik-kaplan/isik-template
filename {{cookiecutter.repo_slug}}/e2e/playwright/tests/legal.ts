@@ -1,15 +1,8 @@
-{% if cookiecutter.legal_documents != "excluded" -%}
-import { type APIRequestContext, type Browser, expect } from '@playwright/test'
-{% endif -%}
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { {% if cookiecutter.legal_documents != "excluded" %}type APIRequestContext, type Browser, {% endif %}type Page, expect } from '@playwright/test'
 {%- if cookiecutter.legal_documents != "excluded" %}
 
 import { ADMIN, signInToAdmin } from './helpers'
 {%- endif %}
-
-// The web app's legal folder, mounted read-only.
-const LEGAL = '/legal'
 
 {%- if cookiecutter.legal_documents != "excluded" %}
 
@@ -24,9 +17,18 @@ export async function legalDocuments(request: APIRequestContext): Promise<LegalD
 export const pathOf = (slug: string) => `/docs/legal/${slug}`
 {%- endif %}
 
-export const STORAGE_ITEMS: { name: string; kind: 'cookie' | 'localStorage' }[] = JSON.parse(
-  readFileSync(join(LEGAL, 'storage.json'), 'utf8')
-).items
+/** Each name the Cookies and Storage page lists, with its type: the page itself, since what it lists is what is on. */
+export async function disclosedStorage(page: Page): Promise<{ name: string; type: string }[]> {
+  await page.goto('/docs/storage')
+  const rows = page.getByRole('region', { name: 'Cookies and Storage' }).getByRole('row')
+  await expect(rows.first()).toBeVisible()
+  return rows.evaluateAll((all) =>
+    all.slice(1).map((row) => ({
+      name: row.querySelector('th')?.textContent ?? '',
+      type: row.querySelector('td')?.textContent ?? '',
+    }))
+  )
+}
 
 {%- if cookiecutter.legal_documents != "excluded" %}
 

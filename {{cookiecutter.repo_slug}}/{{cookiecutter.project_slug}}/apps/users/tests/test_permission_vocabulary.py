@@ -6,6 +6,9 @@ def test_the_live_vocabulary_declares_what_exists_today():
         "users:manage:user",
         "users:grant:rights",
         "users:delete:user",
+{%- if cookiecutter.data_export != "excluded" %}
+        "users:export:user",
+{%- endif %}
         "users:manage:site_settings",
         "scheduling:manage:scheduled_task",
 {%- if cookiecutter.legal_documents != "excluded" %}
@@ -15,6 +18,10 @@ def test_the_live_vocabulary_declares_what_exists_today():
         "attachments:manage:attachment",
 {%- endif %}
         "features:grant:feature",
+{%- if cookiecutter.billing != "excluded" %}
+        "billing:view:store_event",
+        "billing:retry:store_event",
+{%- endif %}
 {%- if cookiecutter.webhooks == "staff" %}
         "notifications:manage:webhook_endpoint",
 {%- endif %}
@@ -28,10 +35,19 @@ def test_the_live_vocabulary_declares_what_exists_today():
     }
     assert Permission.USERS_GRANT_RIGHTS.requires == ("users:manage:user",)
     assert Permission.USERS_DELETE_USER.requires == ("users:manage:user",)
+{%- if cookiecutter.data_export != "excluded" %}
+    assert Permission.USERS_EXPORT_USER.requires == ("users:manage:user",)
+{%- endif %}
+{%- if cookiecutter.billing != "excluded" %}
+    assert Permission.BILLING_RETRY_STORE_EVENT.requires == ("billing:view:store_event",)
+{%- endif %}
     # Who may sign in, a task over everybody's data, what signup agrees to and where every notice goes stay with
     # people, never a token.
     assert [str(declaration) for declaration in Permission.declared() if not declaration.delegatable] == [
         "users:delete:user",
+{%- if cookiecutter.data_export != "excluded" %}
+        "users:export:user",
+{%- endif %}
         "users:manage:site_settings",
         "scheduling:manage:scheduled_task",
 {%- if cookiecutter.legal_documents != "excluded" %}
@@ -41,6 +57,10 @@ def test_the_live_vocabulary_declares_what_exists_today():
         "attachments:manage:attachment",
 {%- endif %}
         "features:grant:feature",
+{%- if cookiecutter.billing != "excluded" %}
+        "billing:view:store_event",
+        "billing:retry:store_event",
+{%- endif %}
 {%- if cookiecutter.impersonation != "excluded" %}
         "users:impersonate:user",
 {%- endif %}

@@ -247,14 +247,14 @@ describe('the connected accounts screen', () => {
     )
   })
 
-  it('offers Apple on iOS alone, Google anywhere', async () => {
+  it('offers Apple and Google on either platform', async () => {
     await fc.assert(
       fc.asyncProperty(fc.constantFrom<typeof Platform.OS>('ios', 'android'), async (os) => {
         Platform.OS = os
         serve(() => ok([]))
         const view = await render(<ProfileConnections />)
         expect(screen.getByTestId('connect-google')).toBeTruthy()
-        expect(!!screen.queryByTestId('connect-apple')).toBe(os === 'ios')
+        expect(!!screen.queryByTestId('connect-apple')).toBe(true)
         await view.unmount()
       })
     )

@@ -1,0 +1,3 @@
+{% raw -%}
+{% load i18n %}{% if notice.variant == "payment_failed" %}{% blocktrans %}Your subscription payment failed{% endblocktrans %}{% elif notice.variant == "refunded" %}{% blocktrans %}Your purchase was refunded{% endblocktrans %}{% else %}{% blocktrans %}Your subscription has ended{% endblocktrans %}{% endif %}
+{%- endraw %}

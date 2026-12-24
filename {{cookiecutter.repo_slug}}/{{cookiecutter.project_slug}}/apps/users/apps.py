@@ -11,6 +11,12 @@ class UsersConfig(AppConfig):
         # Imported for their side effects (signal receivers, schema extensions); nothing else imports them.
         import_module("apps.users.receivers")
         import_module("apps.users.account_deletion")
+        import_module("apps.users.inactive_accounts")
+        import_module("apps.users.age")
+        import_module("apps.users.last_use")
+{%- if cookiecutter.profile_photo != "excluded" %}
+        import_module("apps.users.profile_photo")
+{%- endif %}
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
         import_module("apps.users.schema")
 {%- endif %}

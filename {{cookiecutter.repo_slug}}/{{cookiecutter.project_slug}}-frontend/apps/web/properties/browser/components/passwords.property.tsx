@@ -151,6 +151,49 @@ describe('changing a password', () => {
     )
 })
 
+describe('a new password against the shortest the server takes', () => {
+  for (const [known, form] of [
+    [true, 'change'],
+    [true, 'reset'],
+    [false, 'change'],
+    [false, 'reset'],
+  ] as const)
+    // The length asked for and one short of it are the cases that matter, so both are given outright.
+    test.prop([fc.integer({ min: 1, max: 20 }), fc.integer({ min: 0, max: 24 })], {
+      examples: [
+        [12, 12],
+        [12, 11],
+        [1, 0],
+      ],
+    })(
+      `is refused beside the field when it is shorter, and sent whenever ${known ? 'it is not' : 'the length is unknown'}: ${form}`,
+      async (least, length) => {
+        freshDom()
+        const posted = answering(() => json(200, { status: 200 }))
+        const minLength = known ? least : null
+        render(
+          form === 'change' ? (
+            <ChangePasswordForm minLength={minLength} />
+          ) : (
+            <ResetPasswordForm resetKey="a-reset-key" minLength={minLength} />
+          )
+        )
+        const typed = 'a'.repeat(length)
+        if (form === 'change') fireEvent.change(screen.getByLabelText('Current password'), { target: { value: 'old' } })
+        fireEvent.change(screen.getByLabelText('New password'), { target: { value: typed } })
+        fireEvent.change(screen.getByLabelText('New password again'), { target: { value: typed } })
+        fireEvent.click(
+          screen.getByRole('button', { name: form === 'change' ? 'Change password' : 'Set new password' })
+        )
+        if (known && length < least) {
+          const said = `Use at least ${least} ${least === 1 ? 'character' : 'characters'}.`
+          expect(await screen.findByText(said)).toBeTruthy()
+          expect(posted()).toBeUndefined()
+        } else await vi.waitFor(() => expect(posted()).toBeDefined())
+      }
+    )
+})
+
 describe('a new password typed twice', () => {
   for (const form of ['change', 'reset'] as const)
     // Matching twice is one draw in billions, so the agreeing case is given outright.

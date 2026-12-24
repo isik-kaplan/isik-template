@@ -8,9 +8,23 @@ const LIGHT = themeOf('light')
 
 const mockMe = jest.fn()
 const mockUpdateMe = jest.fn()
+{%- if cookiecutter.profile_photo != "excluded" %}
+const mockRemovePhoto = jest.fn()
+{%- endif %}
 jest.mock('@/lib/api', () => ({
+{%- if cookiecutter.profile_photo != "excluded" %}
+  getApi: () => ({
+    me: () => mockMe(),
+    updateMe: (...args: unknown[]) => mockUpdateMe(...args),
+    removePhoto: () => mockRemovePhoto(),
+  }),
+{%- else %}
   getApi: () => ({ me: () => mockMe(), updateMe: (...args: unknown[]) => mockUpdateMe(...args) }),
+{%- endif %}
 }))
+{%- if cookiecutter.profile_photo != "excluded" %}
+jest.mock('@/lib/session', () => ({ sessionHeaders: async () => ({}) }))
+{%- endif %}
 const mockSetLanguage = jest.fn()
 // Two languages, so there is something to choose between whatever this build speaks.
 jest.mock('@/lib/i18n', () => ({
@@ -247,6 +261,32 @@ describe('ProfileDetails', () => {
 
     expect(mockSetLanguage).not.toHaveBeenCalled()
   })
+
+{%- if cookiecutter.profile_photo != "excluded" %}
+
+  it('saves the names against the version a photo just changed left, showing them without it', async () => {
+    process.env.EXPO_PUBLIC_API_ORIGIN = 'http://api.example.test'
+    await opened({ ...ME, photo: '/photo?v=1', photos_on: true })
+    mockRemovePhoto.mockResolvedValue(answer({ ...ME, photo: null, photos_on: true }, 200, '"v2"'))
+    mockUpdateMe.mockResolvedValue(answer(ME))
+
+    await fireEvent.press(screen.getByTestId('profile-photo-remove'))
+    expect(screen.getByText('Add a photo')).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('profile-details-edit'))
+    await fireEvent.press(screen.getByTestId('profile-details-save'))
+
+    expect(mockUpdateMe.mock.calls[0][1]['If-Match']).toBe('"v2"')
+  })
+
+  it('offers no photo while photos are off, or with no version to change it against', async () => {
+    const view = await opened({ ...ME, photos_on: false })
+    expect(screen.queryByTestId('profile-photo')).toBeNull()
+    await view.unmount()
+
+    await opened({ ...ME, photos_on: true }, null)
+    expect(screen.queryByTestId('profile-photo')).toBeNull()
+  })
+{%- endif %}
 
   it('links to the account history', async () => {
     await opened()

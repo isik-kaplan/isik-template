@@ -28,6 +28,7 @@ export default defineConfig({
       'auth:adminPeople',
       'auth:adminScheduledTasks',
       'auth:adminSettings',
+      'auth:adminStoreEvents',
       'auth:adminSupportSessions',
       'auth:adminTokens',
       'auth:adminWebhooks',

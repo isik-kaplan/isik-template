@@ -3,8 +3,9 @@ import PasswordReset from '@/app/auth/password-reset/[key]'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 
 const mockResetPassword = jest.fn()
+const mockConfig = jest.fn()
 jest.mock('@/lib/session', () => ({
-  getAuthApi: () => ({ resetPassword: (...args: unknown[]) => mockResetPassword(...args) }),
+  getAuthApi: () => ({ resetPassword: (...args: unknown[]) => mockResetPassword(...args), config: () => mockConfig() }),
 }))
 
 const mockReplace = jest.fn()
@@ -23,6 +24,8 @@ const answer = (status: number, error?: unknown, headers: Record<string, string>
   response: new Response(null, { status, headers }),
 })
 
+const asking = (length: number | null) => ({ data: { data: { account: { password_min_length: length } } } })
+
 async function typed(password: string, again = password) {
   await render(<PasswordReset />)
   await fireEvent.changeText(screen.getByTestId('password-input'), password)
@@ -31,7 +34,10 @@ async function typed(password: string, again = password) {
 }
 
 describe('PasswordReset', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockConfig.mockResolvedValue(asking(12))
+  })
 
   it('asks for the new password twice, with a way back to log in', async () => {
     await render(<PasswordReset />)
@@ -70,6 +76,16 @@ describe('PasswordReset', () => {
 
     expect(screen.getByTestId('password-reset-error').props.children).toBe(said)
     expect(mockResetPassword).not.toHaveBeenCalled()
+  })
+
+  it('sends a short password while the minimum is unknown, and shows what the server says of it', async () => {
+    mockConfig.mockResolvedValue({ data: undefined })
+    mockResetPassword.mockResolvedValue(answer(400, { errors: [{ message: 'Too short.' }] }))
+
+    await typed('short')
+
+    await waitFor(() => expect(screen.getByTestId('password-reset-error').props.children).toBe('Too short.'))
+    expect(mockResetPassword).toHaveBeenCalledWith('the-key', 'short')
   })
 
   it.each([
