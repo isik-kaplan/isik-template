@@ -265,8 +265,9 @@ def test_an_upgrade_brings_the_templates_own_change_and_keeps_the_projects(bake,
     project = template / "{{cookiecutter.name}}"
     project.mkdir(parents=True)
 
-    def release(version, questions, code):
-        (template / "cookiecutter.json").write_text(questions)
+    def release(version, questions, code, unreleased=""):
+        (template / "cookiecutter.json").write_text(questions.replace("{", f'{{"_template_version": "{version}", ', 1))
+        (template / "CHANGELOG.md").write_text(f"## [Unreleased]\n\n{unreleased}## [{version}] - 2030-01-01\n\n- It.\n")
         (project / ".template-version").write_text(f"{version}\n")
         (project / ".template-answers.json").write_text('{"name": "{{ cookiecutter.name }}"}\n')
         # Random in every generation, as the real one's key is.
@@ -278,10 +279,12 @@ def test_an_upgrade_brings_the_templates_own_change_and_keeps_the_projects(bake,
         )
         git("add", "--all", cwd=template)
         git("commit", "-m", version, cwd=template)
-        git("tag", f"v{version}", cwd=template)
 
     git("init", "-q", cwd=template)
+    release("1.0.0", '{"name": "", "gone": "x"}', "first\n\nsecond\n\nstill wrong\n")
+    # Put right before the next release was begun, so it is part of this one; what comes with a note is not.
     release("1.0.0", '{"name": "", "gone": "x"}', "first\n\nsecond\n\nthird\n")
+    release("1.0.0", '{"name": "", "gone": "x"}', "first\n\nsecond\n\nhalf done\n", unreleased="- Next.\n\n")
     release("1.1.0", '{"name": "", "new": ["a", "b"]}', "first\n\nsecond\n\nthe template's third\n")
 
     ours = tmp_path / "ours"
@@ -312,3 +315,15 @@ def test_an_upgrade_brings_the_templates_own_change_and_keeps_the_projects(bake,
     git("cherry-pick", "--no-commit", "refs/template/1.1.0", cwd=ours)
     assert (ours / "code.txt").read_text() == "our first\n\nsecond\n\nthe template's third\n"
     assert (ours / ".template-version").read_text() == "1.1.0\n"
+
+    missing = subprocess.run(
+        [sys.executable, "scripts/template_upgrade.py", "9.9.9", "--template", str(template)],
+        cwd=ours,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert (missing.returncode, missing.stderr) == (
+        1,
+        "The template has no release 9.9.9: its CHANGELOG.md lists them.\n",
+    )

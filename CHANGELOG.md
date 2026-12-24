@@ -10,6 +10,13 @@ lands.
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-24
+
+### Fixed
+
+- `scripts/template_upgrade.py` finds a release in the template's history. It looked for a git tag, and the template has
+  none.
+
 ## [0.2.0] - 2026-12-24
 
 ### Added

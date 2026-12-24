@@ -36,6 +36,7 @@ NOT_CARRIED = {
 RANDOM_LINE = re.compile(
     r'^[A-Z0-9_]+__OAUTH_PROVIDER__SIGNING_KEY="[^"]*"$', re.MULTILINE
 )
+VERSION = re.compile(r'"_template_version": "([^"]+)"')
 GIT = [
     "git",
     "-c",
@@ -72,8 +73,32 @@ def read_answers(path):
     }
 
 
+def commit_of(release, clone):
+    """The template has no tags. A release is the newest commit of its version with nothing noted for the next one yet."""
+
+    def read(*command):
+        return subprocess.run(
+            ["git", *command], cwd=clone, capture_output=True, text=True
+        ).stdout
+
+    # Not HEAD, which is the release generated last.
+    for candidate in read("rev-list", "origin/HEAD").split():
+        version = VERSION.search(read("show", f"{candidate}:cookiecutter.json"))
+        if version is None or version[1] != release:
+            continue
+        _, _, notes = read("show", f"{candidate}:CHANGELOG.md").partition(
+            "## [Unreleased]\n"
+        )
+        if not notes.partition("\n## [")[0].strip():
+            return candidate
+    sys.exit(f"The template has no release {release}: its CHANGELOG.md lists them.")
+
+
 def generate(clone, release, answers, into):
-    run("git", "checkout", "--quiet", "--force", f"v{release}", cwd=clone)
+    run(
+        *("git", "checkout", "--quiet", "--force", commit_of(release, clone)),
+        cwd=clone,
+    )
     into.mkdir()
     given = [
         f"{name}={str(value).lower() if isinstance(value, bool) else value}"
