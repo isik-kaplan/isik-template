@@ -9,7 +9,7 @@ from hypothesis import strategies as st
 
 import pytest
 from django.core.exceptions import ImproperlyConfigured
-from hypothesis import given
+from hypothesis import example, given
 from hypothesis import strategies as st
 
 from apps.users.social_login import FRESH_SIGN_IN, social_account_providers, social_app
@@ -41,6 +41,8 @@ ISSUERS = st.from_regex(r"[a-z][a-z0-9_-]{0,11}", fullmatch=True)
     # Anything but true or false, in any case, refuses to start.
     fresh=st.none() | st.sampled_from(["true", "false", "True", "FALSE", "yes", ""]),
 )
+@example(issuer="a", client_id="a", secret="b", key="c", certificate_key="d", name=None, server_url=None, fresh=None)
+@example(issuer="a", client_id="a", secret="b", key="c", certificate_key=None, name=None, server_url=None, fresh=None)
 def test_a_providers_app_is_read_from_its_own_environment_keys(
     provider, issuer, client_id, secret, key, certificate_key, name, server_url, fresh
 ):

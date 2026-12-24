@@ -238,6 +238,9 @@ def test_signing_up_through_an_invitation_lets_in_whom_it_names_with_what_it_car
     theirs=st.booleans(),
     used=st.booleans(),
 )
+@example(label="a", expires=-1, max_uses=None, names_issuer=False, theirs=False, used=False)
+@example(label="a", expires=1, max_uses=1, names_issuer=True, theirs=True, used=True)
+@example(label="a", expires=None, max_uses=None, names_issuer=True, theirs=False, used=False)
 def test_a_join_link_is_made_named_used_revoked_and_deleted_only_as_it_allows(
     label, expires, max_uses, names_issuer, theirs, used
 ):
