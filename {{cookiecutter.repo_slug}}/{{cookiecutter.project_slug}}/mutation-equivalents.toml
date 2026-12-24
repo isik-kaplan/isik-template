@@ -368,6 +368,15 @@ reason = """Drops **kwargs from super().initial(request, *args, **kwargs). No mi
 them, and DRF's initial() passes them only to determine_version(), which with no versioning class
 configured returns no version whatever it is given."""
 
+["apps.invitations.api.viewsets.direct_invitation.xǁDirectInvitationViewSetǁinitial__mutmut__640fe4c87393"]
+reason = """Drops *args from super().initial(request, *args, **kwargs). A router hands a view its URL
+captures as keyword arguments only, so args is always empty and the call is the same without it."""
+
+["apps.invitations.api.viewsets.direct_invitation.xǁDirectInvitationViewSetǁinitial__mutmut__ee94b063b1ed"]
+reason = """Drops **kwargs from super().initial(request, *args, **kwargs). No mixin after this one reads
+them, and DRF's initial() passes them only to determine_version(), which with no versioning class
+configured returns no version whatever it is given."""
+
 ["apps.invitations.api.viewsets.direct_invitation.xǁDirectInvitationViewSetǁget_queryset__mutmut__89fa3d695053"]
 reason = """prefetch_related("grants_groups") alone instead of with "grants_permissions". It only decides
 whether each invitation's permissions arrive in one query for the page or one more apiece; what the list

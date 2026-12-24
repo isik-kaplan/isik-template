@@ -10,11 +10,6 @@ lands.
 
 ## [Unreleased]
 
-### Fixed
-
-- The property tests of the web and mobile apps try the rare cases every run. About one run in twenty drew none of some
-  and failed on its coverage.
-
 ## [0.3.0] - 2026-12-24
 
 ### Added
@@ -38,6 +33,8 @@ lands.
 
 ### Fixed
 
+- The property tests of the web and mobile apps try the rare cases every run. About one run in twenty drew none of some
+  and failed on its coverage.
 - `python -m scripts.toolbox.hunt` stops when the tests fail on the unchanged code. It left out the `richtext` folder, so
   every mutant tested through a rich text field counted as killed. CI was never affected.
 - A project without social login, or without legal documents, has the mobile sign-up screen formatted as its own lint asks.

@@ -82,8 +82,7 @@ class DirectInvitationViewSet(WhileInvitationsAreOn, ProvesWhoTheyAre, BaseModel
         if not mail_goes_to_the_console():
             return Response(self.get_serializer(invitation).data, status=status.HTTP_201_CREATED)
         invitation.link = invitation_url(token)
-        answer = IssuedDirectInvitationSerializer(invitation, context=self.get_serializer_context())
-        return Response(answer.data, status=status.HTTP_201_CREATED)
+        return Response(IssuedDirectInvitationSerializer(invitation).data, status=status.HTTP_201_CREATED)
 
     def perform_destroy(self, invitation):
         if invitation.status != DirectInvitation.Status.PENDING:
