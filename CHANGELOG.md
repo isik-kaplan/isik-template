@@ -16,6 +16,14 @@ lands.
 
 - `scripts/template_upgrade.py` finds a release in the template's history. It looked for a git tag, and the template has
   none.
+- An account made by accepting a personal invitation can be deleted. A database rule refused it, which also stopped the
+  nightly clean-up of sign-ups never confirmed. Deploying runs one migration, `invitations.0002`.
+
+### Security
+
+- The page asking whether an application may sign somebody in shows its name, description and permissions as the server
+  knows them (`GET /v0/consent-applications/<client_id>/`). It took them from its own address, so the owner of an
+  approved application could send a link that showed another name.
 
 ## [0.2.0] - 2026-12-24
 

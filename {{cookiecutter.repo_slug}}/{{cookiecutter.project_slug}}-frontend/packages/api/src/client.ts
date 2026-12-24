@@ -691,6 +691,11 @@ export function dataExportPath(id: string): string {
     })
   }
 
+  /** Who a consent page asks about, by client_id. */
+  async consentApplication(clientId: string) {
+    return this.client.GET('/v0/consent-applications/{client_id}/', { params: { path: { client_id: clientId } } })
+  }
+
   async deviceAuthorization(userCode: string) {
     return this.client.GET('/v0/device-authorizations/{user_code}/', { params: { path: { user_code: userCode } } })
   }

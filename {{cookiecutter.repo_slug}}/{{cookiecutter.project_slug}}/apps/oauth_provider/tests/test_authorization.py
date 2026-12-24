@@ -37,9 +37,6 @@ def test_somebody_signed_in_is_asked_on_the_frontends_consent_page(client, provi
     location = urlsplit(response["Location"])
     assert f"{location.scheme}://{location.netloc}{location.path}" == f"{settings.FRONTEND_ORIGIN}/auth/oauth/authorize"
     assert parse_qs(location.query) == {
-        "application_name": ["Acme Notes"],
-        "application_description": ["Notes about the people you work with."],
-        "scopes_descriptions": ['["Who you are", "Your name and username", "Your email address"]'],
         "client_id": [application.client_id],
         "redirect_uri": [REDIRECT_URI],
         "response_type": ["code"],
@@ -145,15 +142,6 @@ def test_a_code_without_its_verifier_buys_nothing(client, provider, application,
     )
 
     assert response.status_code == 400
-
-
-@pytest.mark.django_db
-def test_the_consent_page_is_told_what_a_permission_it_asks_for_lets_it_do(client, provider, application, signed_in):
-    response = _authorize(client, application, scope="openid users:manage:user")
-
-    assert parse_qs(urlsplit(response["Location"]).query)["scopes_descriptions"] == [
-        '["Who you are", "See everybody\'s account, and activate or deactivate them"]'
-    ]
 
 
 @pytest.mark.django_db

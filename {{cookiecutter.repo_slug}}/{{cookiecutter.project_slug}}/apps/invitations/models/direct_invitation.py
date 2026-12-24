@@ -120,11 +120,6 @@ class DirectInvitation(BaseModel):
                 name="one_pending_invitation_per_address",
                 violation_error_message=_("That address already has an invitation waiting. Withdraw it first."),
             ),
-            models.CheckConstraint(
-                condition=~models.Q(status="accepted") | models.Q(accepted_by__isnull=False),
-                name="an_accepted_invitation_names_who_accepted",
-                violation_error_message=_("An accepted invitation records who accepted it."),
-            ),
         ]
         triggers = [
             pgtrigger.FSM(

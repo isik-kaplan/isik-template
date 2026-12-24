@@ -11,8 +11,14 @@ vi.mock('next/navigation', () => ({
   },
 }))
 vi.mock('@/config/public', () => ({ CONFIG: { DOMAIN: '{{ cookiecutter.repo_slug }}.test' } }))
-const getSession = vi.fn()
-vi.mock('@/lib/getSession', () => ({ getLanguage: async () => 'en', getSession: () => getSession() }))
+const requireSession = vi.fn()
+vi.mock('@/lib/getSession', () => ({
+  getLanguage: async () => 'en',
+  requireSession: (login: string) => requireSession(login),
+}))
+const consentApplication = vi.fn()
+const delegatableScopes = vi.fn()
+vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ consentApplication, delegatableScopes }) }))
 vi.mock('@/components/app-auth/ConsentSignOut', () => ({
   ConsentSignOut: ({ name, authorizeUrl }: { name: string; authorizeUrl: string }) => (
     <p>
@@ -22,7 +28,6 @@ vi.mock('@/components/app-auth/ConsentSignOut', () => ({
 }))
 
 const ASKED = {
-  application_name: 'Acme Notes',
   client_id: 'the-client',
   redirect_uri: 'https://client.example.test/callback',
   response_type: 'code',
@@ -42,19 +47,42 @@ async function submitted(name: string) {
 
 describe('OAuthAuthorizePage', () => {
   beforeEach(() => {
-    getSession.mockResolvedValue(null)
+    requireSession.mockResolvedValue({ user: { username: 'al', display: 'alice' } })
+    consentApplication.mockResolvedValue({ data: { name: 'Acme Notes', description: '' } })
+    delegatableScopes.mockResolvedValue({ data: [] })
   })
 
   afterEach(() => {
     document.querySelectorAll('form').forEach((form) => form.remove())
   })
 
-  it.each([{ ...ASKED, application_name: undefined }, { ...ASKED, client_id: undefined }, {}])(
-    'is not found without an application to ask about',
-    async (params) => {
-      await expect(OAuthAuthorizePage({ searchParams: Promise.resolve(params) })).rejects.toThrow('NEXT_NOT_FOUND')
+  it('is not found without an application to ask about', async () => {
+    const params = { ...ASKED, client_id: undefined }
+    await expect(OAuthAuthorizePage({ searchParams: Promise.resolve(params) })).rejects.toThrow('NEXT_NOT_FOUND')
+    expect(requireSession).not.toHaveBeenCalled()
+  })
+
+  it('is not found when the server knows no such application', async () => {
+    consentApplication.mockResolvedValue({ data: undefined })
+    await expect(OAuthAuthorizePage({ searchParams: Promise.resolve(ASKED) })).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+
+  it('believes the server about who asks, never its own address', async () => {
+    const params = {
+      ...ASKED,
+      scope: 'users:manage:user',
+      application_name: 'Your Bank',
+      application_description: 'Entirely safe',
+      scopes_descriptions: '["See nothing"]',
     }
-  )
+    delegatableScopes.mockResolvedValue({ data: [{ name: 'users:manage:user', label: 'Manage people' }] })
+    render(await OAuthAuthorizePage({ searchParams: Promise.resolve(params) }))
+
+    expect(consentApplication).toHaveBeenCalledWith('the-client')
+    expect(document.querySelector('[data-slot="card-title"]')?.textContent).toBe('Sign in to Acme Notes')
+    expect(screen.queryByText(/Your Bank|Entirely safe|See nothing/)).toBeNull()
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Manage people'])
+  })
 
   it('names the application and what it would see, in words', async () => {
     render(await OAuthAuthorizePage({ searchParams: Promise.resolve(ASKED) }))
@@ -112,7 +140,7 @@ describe('OAuthAuthorizePage', () => {
   })
 
   it('reads the first of a repeated field', async () => {
-    const params = { ...ASKED, application_name: ['Acme Notes', 'Evil'], client_id: ['the-client', 'other'] }
+    const params = { ...ASKED, client_id: ['the-client', 'other'] }
     render(await OAuthAuthorizePage({ searchParams: Promise.resolve(params) }))
 
     const { fields } = await submitted('Allow')
@@ -121,36 +149,13 @@ describe('OAuthAuthorizePage', () => {
     expect(fields.client_id).toBe('the-client')
   })
 
-  it("says what the application does, and words a permission it asks for in the backend's words", async () => {
-    const params = {
-      ...ASKED,
-      scope: 'openid users:manage:user',
-      application_description: 'Notes about people',
-      scopes_descriptions: '["Who you are", "Manage people"]',
-    }
+  it('says what the application does, and shows a permission nobody words as it is', async () => {
+    consentApplication.mockResolvedValue({ data: { name: 'Acme Notes', description: 'Notes about people' } })
+    delegatableScopes.mockResolvedValue({ data: undefined })
+    const params = { ...ASKED, scope: 'openid users:manage:user' }
     render(await OAuthAuthorizePage({ searchParams: Promise.resolve(params) }))
 
     expect(screen.getByText('Notes about people')).toBeTruthy()
-    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
-      'Know who you are',
-      'Manage people',
-    ])
-  })
-
-  it.each([
-    ['not JSON at all', '{nope'],
-    ['not a list', '{"0": "Manage people"}'],
-  ])('shows a permission as it is when its words are %s', async (_case, scopes_descriptions) => {
-    const params = { ...ASKED, scope: 'users:manage:user', scopes_descriptions }
-    render(await OAuthAuthorizePage({ searchParams: Promise.resolve(params) }))
-
-    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['users:manage:user'])
-  })
-
-  it('words a scope the backend left out of its list as it is', async () => {
-    const params = { ...ASKED, scope: 'openid users:manage:user', scopes_descriptions: '["Who you are"]' }
-    render(await OAuthAuthorizePage({ searchParams: Promise.resolve(params) }))
-
     expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
       'Know who you are',
       'users:manage:user',
@@ -158,7 +163,6 @@ describe('OAuthAuthorizePage', () => {
   })
 
   it('lets somebody signed in be somebody else, asked the same question again', async () => {
-    getSession.mockResolvedValue({ user: { username: 'al', display: 'alice' } })
     render(await OAuthAuthorizePage({ searchParams: Promise.resolve(ASKED) }))
 
     const again = new URLSearchParams({
@@ -170,16 +174,10 @@ describe('OAuthAuthorizePage', () => {
       code_challenge: 'the-challenge',
       code_challenge_method: 'S256',
     })
-    expect(
-      screen.getByText(`sign alice out, then http://auth.{{ cookiecutter.repo_slug }}.test/o/authorize/?${again.toString()}`)
-    ).toBeTruthy()
-  })
-
-  it('offers nobody signed in to sign out', async () => {
-    render(await OAuthAuthorizePage({ searchParams: Promise.resolve(ASKED) }))
-
-    expect(screen.queryByText(/sign .* out/)).toBeNull()
-    expect(screen.queryByText('Notes about people')).toBeNull()
+    const authorize = `http://auth.{{ cookiecutter.repo_slug }}.test/o/authorize/?${again.toString()}`
+    expect(screen.getByText(`sign alice out, then ${authorize}`)).toBeTruthy()
+    // Nobody signed in is sent to sign in, and from there back to the same question.
+    expect(requireSession).toHaveBeenCalledWith(`/auth/login?next=${encodeURIComponent(authorize)}`)
   })
 
   it('lists nothing when no scope is asked for', async () => {

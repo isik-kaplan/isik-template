@@ -78,6 +78,7 @@ DeviceGrant = get_device_grant_model()
 {%- endif %}
 SUBSCRIPTIONS = api_path("notifications:subscriptions-list")
 USER_CODE = "BCDFGHJK"
+CLIENT_ID = "fuzzed-client-id"
 {%- if cookiecutter.__attachments != "excluded" %}
 ATTACHMENT_ID = "01900000-0000-7000-8000-00000000a771"
 ATTACHMENT_PATH = "attachments/a7/fuzzed.png"
@@ -101,6 +102,7 @@ UNLISTED = {
     "/v0/invitation-tokens/": LINK_TOKEN,
 {%- endif %}
 {%- if cookiecutter.oauth_provider != "excluded" %}
+    "/v0/consent-applications/": CLIENT_ID,
     "/v0/device-authorizations/": USER_CODE,
 {%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
@@ -174,6 +176,8 @@ def caller(client, settings, db):
         user=person, name="Fuzzed", redirect_uris="https://client.example.test/cb", requested_scopes=[]
     )
     services.approve_application(application, [])
+    application.client_id = CLIENT_ID
+    application.save(update_fields=["client_id"])
     AccessToken.objects.create(
         user=person, application=application, token="fuzzed", expires=timezone.now() + timedelta(hours=1)
     )

@@ -18,7 +18,8 @@ or an app that can open a browser and be sent back, and the device code flow (RF
 line that can only show a code. DOT's dynamic client registration, introspection and its own unstyled
 pages are not routed: `apps/oauth_provider/urls.py` names every route DOT ships as served or not, and a DOT
 upgrade that adds or drops one fails startup (`oauth_provider.E002`/`E003`) until somebody decides. DOT's consent screen redirects to `/auth/oauth/authorize`, the frontend's page,
-which posts the answer straight back. A signed-out person goes through the ordinary sign-in first, and
+which posts the answer straight back. That page asks the API who the `client_id` belongs to
+(`/v0/consent-applications/<client_id>/`) and shows nothing its own address claims, since anybody can write a link to it. A signed-out person goes through the ordinary sign-in first, and
 `next` lets sign-in return to that one authorize endpoint and nowhere else off-site.
 
 A device posts its client id to `auth.<domain>/o/device-authorization/`, shows the person the code and

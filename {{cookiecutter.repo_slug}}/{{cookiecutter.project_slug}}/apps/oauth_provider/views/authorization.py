@@ -1,4 +1,3 @@
-import json
 from urllib.parse import urlencode
 
 from django.conf import settings
@@ -53,14 +52,8 @@ class AuthorizationView(_AuthorizationView):
         # DOT renders its error page through here too, with no application to name.
         if "error" in context:
             return self._told(context["error"].error)
-        application = context["application"]
-        params = {
-            "application_name": application.name,
-            "application_description": application.description,
-            "scope": " ".join(context["scopes"]),
-            # The page words the sign-in scopes itself; these are for the permissions.
-            "scopes_descriptions": json.dumps(context["scopes_descriptions"]),
-        }
+        # Nothing about who asks: the page looks that up, since anybody can write this address.
+        params = {"scope": " ".join(context["scopes"])}
         for field in CONSENT_FIELDS:
             value = context.get(field)
             # DOT json-dumps an absent `claims` into the string "null"; a client's own "null" state is kept.

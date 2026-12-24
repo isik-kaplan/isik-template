@@ -974,6 +974,7 @@ function routesFor(w: World, visitor: Visitor, holding: boolean): [RegExp, () =>
     ],
     [/^\/v0\/users\/[^/]+\/history\/$/, () => ({ ...page(w.history, holding), total_pages: w.historyPages })],
     [/^\/v0\/device-authorizations\/[^/]+\/$/, () => w.device],
+    [/^\/v0\/consent-applications\/[^/]+\/$/, () => ({ name: 'Acme', description: w.device ? 'Notes' : '' })],
     [/^\/v0\/users\/[^/]+\/$/, () => w.people[0] ?? me],
     [/^\/v0\/users\/$/, () => page(w.people, holding)],
     [/^\/v0\/oauth-applications\/delegatable-scopes\/$/, () => list(w.scopes)],

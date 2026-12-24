@@ -227,6 +227,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v0/consent-applications/{client_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Who is asking, by client_id: a consent page's own address could claim any name. */
+        get: operations["consent_applications_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v0/device-authorizations/{user_code}/": {
         parameters: {
             query?: never;
@@ -3183,6 +3200,15 @@ export interface components {
             /** @description What it may be - None among them, with its label, where it may be None. */
             choices: components["schemas"]["Choice"][];
         };
+{%- if not (cookiecutter.oauth_provider == "excluded") %}
+        /** @description The application a consent page asks about, as the server knows it. */
+        ConsentApplication: {
+            /** @description What the application is called. */
+            readonly name: string;
+            /** @description What it does, in its owner's words. */
+            readonly description: string;
+        };
+{%- endif %}
 {%- if not (cookiecutter.__attachments == "excluded" or (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded")) %}
         /** @description The version of a document in force, in the language asked for or the nearest one it has. */
         CurrentDocument: {
@@ -7070,6 +7096,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
+    consent_applications_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description What the application presents to sign people in. */
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentApplication"];
                 };
             };
         };

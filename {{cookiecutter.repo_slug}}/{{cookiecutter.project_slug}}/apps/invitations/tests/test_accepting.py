@@ -85,6 +85,17 @@ def test_signing_up_through_an_invitation_grants_what_it_carries(client, headles
     assert client.get(CARRIED).json() == {"carried": False, "email": None}
 
 
+def test_the_account_an_invitation_made_can_be_deleted_and_the_invitation_forgets_it(client, headless, boss):
+    invitation, token = invited(boss)
+    claim(client, token)
+    headless.call("POST", "account:signup", signing_up("new@example.test"))
+
+    User.objects.get(email="new@example.test").delete()
+
+    invitation.refresh_from_db()
+    assert (invitation.status, invitation.accepted_by) == (DirectInvitation.Status.ACCEPTED, None)
+
+
 def test_a_strict_invitation_lets_in_only_its_address(client, headless, boss):
     _, token = invited(boss)
     claim(client, token)

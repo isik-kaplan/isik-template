@@ -414,6 +414,34 @@ def test_only_a_waiting_code_of_an_approved_device_is_shown_or_answered_and_all_
         transaction.set_rollback(True)
 
 
+@pytest.mark.parametrize("case", [*APPROVALS, "for-a-device", "unknown", "nul"])
+@given(name=NAMES)
+def test_a_consent_page_is_told_only_of_an_approved_application_that_signs_in_by_redirect(
+    client, provider, alice, case, name
+):
+    with transaction.atomic():
+        client.force_login(alice)
+        grant_type = DEVICE_GRANT if case == "for-a-device" else Application.GRANT_AUTHORIZATION_CODE
+        with deciding():
+            application = make_application(
+                name=name,
+                description="Notes.",
+                user=alice,
+                authorization_grant_type=grant_type,
+                redirect_uris="" if grant_type == DEVICE_GRANT else oauth.REDIRECT_URI,
+                approval=case if case in APPROVALS else "approved",
+            )
+        client_id = {"unknown": "nobody", "nul": "a\x00b"}.get(case, application.client_id)
+
+        response = client.get(api_path("oauth_provider:consent-applications-detail", client_id))
+
+        if case == "approved":
+            assert response.json() == {"name": application.name, "description": "Notes."}
+        else:
+            assert response.status_code == 404, response.content
+        transaction.set_rollback(True)
+
+
 @pytest.mark.parametrize("approval", [state for state in APPROVALS if state != "disabled"])
 @given(name=NAMES)
 def test_an_application_not_yet_disabled_is_never_deleted_however_the_delete_is_reached(alice, approval, name):

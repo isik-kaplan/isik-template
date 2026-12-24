@@ -567,24 +567,25 @@ describe('a failed provider sign-in', () => {
 {%- endif %}
 
 describe.runIf(hasProvider)('the consent question', () => {
-  // The backend's wording as a list for some scopes, for all, or as nothing usable at all.
-  for (const described of ['["Read people"]', '["Read people", "Change people", "Who you are"]', 'not json', '{}'])
-    test.prop([fc.stringMatching(/^[A-Z][a-z]{2,8}$/), fc.boolean()])(
-      `words each scope as the backend does, else by its name: ${described}`,
-      async (application, signedIn) => {
+  for (const known of [true, false])
+    test.prop([answered, fc.boolean(), fc.subarray(['users:view:user', 'users:manage:user', 'openid'])])(
+      `asks about an application the server knows, whatever the address claims: ${known ? 'known' : 'unknown'}`,
+      async (w, signedIn, scopes) => {
+        // A field named twice in the address counts once, by its first value.
         const asked = {
-          application_name: application,
-          client_id: 'CID',
-          scope: 'users:view:user users:manage:user openid',
-          scopes_descriptions: described,
+          application_name: 'Your Bank',
+          client_id: ['CID', 'OTHER'],
+          scope: scopes.join(' '),
+          state: 'the-state',
         }
-        const served = backend(
-          fc.sample(answered, 1)[0],
-          signedIn ? 'member' : 'anonymous',
-          'everything'
-        ) as unknown as typeof fetch
-        expect(await open(OAuthAuthorizePage, { searchParams: Promise.resolve(asked) }, served)).toBe('shown')
-        expect(screen.getAllByRole('listitem')).toHaveLength(3)
+        const served = without(
+          backend(w, signedIn ? 'member' : 'anonymous', 'everything') as unknown as typeof fetch,
+          known ? null : /consent-applications/
+        )
+        const outcome = await open(OAuthAuthorizePage, { searchParams: Promise.resolve(asked) }, served)
+        expect(outcome === 'shown').toBe(signedIn && known)
+        expect(screen.queryByText(/Your Bank/)).toBeNull()
+        if (outcome === 'shown') expect(screen.queryAllByRole('listitem')).toHaveLength(scopes.length)
       }
     )
 })
