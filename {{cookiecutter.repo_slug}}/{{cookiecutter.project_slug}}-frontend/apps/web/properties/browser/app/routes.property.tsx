@@ -285,6 +285,8 @@ describe('every route', () => {
         const visited = await visit(route, g)
         expect(visited.stopped || visited.markup.length > 0, route.route).toBe(true)
       }
+      // Vitest gives up on a worker that lets nothing else run for a minute, and this can take one.
+      await new Promise((resolve) => setImmediate(resolve))
     }
   )
 
