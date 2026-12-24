@@ -3,7 +3,7 @@ import { AgreementGate } from '@/components/app-legal/AgreementGate'
 import type { DocumentToAgree } from '@/lib/agreements'
 import { ASK_AGAIN_AFTER_MS } from '@/lib/useAgreements'
 
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -85,7 +85,11 @@ beforeEach(() => {
 {%- endif %}
 })
 
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  // Before the mocks go: an effect still to run would find createApi giving nothing.
+  cleanup()
+  vi.restoreAllMocks()
+})
 
 describe('AgreementGate', () => {
   it('asks for every document together, in place of the page', async () => {
