@@ -310,6 +310,12 @@ describe('Api', () => {
       '/v0/authorized-applications/7/',
     ],
     [
+      'consentApplication',
+      (api: Api) => api.consentApplication('the-client'),
+      'GET',
+      '/v0/consent-applications/the-client/',
+    ],
+    [
       'deviceAuthorization',
       (api: Api) => api.deviceAuthorization('BCDF-GHJK'),
       'GET',
