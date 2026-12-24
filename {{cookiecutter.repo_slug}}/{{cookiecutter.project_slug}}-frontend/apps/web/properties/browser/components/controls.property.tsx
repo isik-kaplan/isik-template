@@ -19,6 +19,8 @@ import {
 import { Editor } from '@/components/app/Editor'
 import { SelectFilter } from '@/components/app/Filters/SelectFilter'
 import { Drawer, DrawerContent } from '@/components/base/drawer'
+import { FieldError, refusedBy } from '@/components/base/field-error'
+import { Input } from '@/components/base/input'
 
 {% if cookiecutter.legal_documents != "excluded" -%}
 import { LEGAL_DOCUMENTS } from '@/__tests__/support/legalDocumentList'
@@ -82,6 +84,40 @@ describe('a password field', () => {
       expect(screen.getByRole('button', { name: revealed ? 'Hide password' : 'Show password' })).toBeTruthy()
     }
   )
+})
+
+describe('a refused field', () => {
+  const id = fc.stringMatching(/^[a-z]{1,8}$/)
+  test.prop([id, fc.option(words, { nil: undefined }), fc.option(id, { nil: undefined }), fc.boolean()], {
+    examples: [
+      ['email', 'Required.', undefined, true],
+      ['email', 'Required.', 'hint', false],
+      ['email', undefined, 'hint', true],
+    ],
+  })('is marked and described by its error, after its hint, while there is one', (field, error, hint, own) => {
+    freshDom()
+    // The input's own error line, or one drawn beside it.
+    render(
+      own ? (
+        <Input id={field} aria-label="Field" aria-describedby={hint} errorText={error} />
+      ) : (
+        <>
+          <input id={field} aria-label="Field" {...refusedBy(field, error, hint)} />
+          <FieldError field={field}>{error}</FieldError>
+          <FieldError>{error}</FieldError>
+        </>
+      )
+    )
+
+    const [alert, whole] = screen.queryAllByRole('alert')
+    expect(alert?.textContent).toBe(error)
+    expect(whole?.id).toBe(error === undefined || own ? undefined : '')
+    const input = screen.getByRole('textbox')
+    expect(input.getAttribute('aria-invalid')).toBe(error === undefined ? null : 'true')
+    expect((input.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean)).toEqual(
+      [hint, alert?.id].filter((each) => each !== undefined)
+    )
+  })
 })
 
 describe('edit mode', () => {

@@ -296,6 +296,32 @@ export interface paths {
         trace?: never;
     };
 {%- endif %}
+{%- if not (cookiecutter.legal_documents == "excluded") %}
+    "/v0/document-agreements/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description In the order the documents are shown; empty when there is nothing to ask. Support signed in as somebody is
+         *     never asked, as they can't answer for them.
+         */
+        get: operations["document_agreements_list"];
+        put?: never;
+        /**
+         * @description Agrees to the texts given, all or none, and answers with what is left. One whose version is not in force
+         *     is refused with 409 `not_in_force`: ask for the list again.
+         */
+        post: operations["document_agreements_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+{%- endif %}
 {%- if not (cookiecutter.__attachments == "excluded" or (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded")) %}
     "/v0/document-texts/": {
         parameters: {
@@ -863,7 +889,10 @@ export interface paths {
         /** @description People invited by email, newest first. Staff read; `invitations:issue:invitation` invites and withdraws. */
         get: operations["invitations_list"];
         put?: never;
-        /** @description Invites somebody by email, with what they may do once in; the link goes to them alone. */
+        /**
+         * @description Invites somebody by email, with what they may do once in. The link goes to them alone, or is
+         *     answered once while mail goes to the console.
+         */
         post: operations["invitations_create"];
         delete?: never;
         options?: never;
@@ -3476,7 +3505,7 @@ export interface components {
             auth?: string;
         };
 {%- if not (cookiecutter.invitations == "excluded") %}
-        /** @description An invitation as its issuers see it. Never the token: that goes to the address and nowhere else. */
+        /** @description An invitation as its issuers see it. Never the token, which only the answer to issuing one may carry. */
         DirectInvitation: {
             /**
              * Format: uuid
@@ -3548,6 +3577,20 @@ export interface components {
         /** @enum {string} */
         DirectInvitationStatus: "pending" | "accepted" | "declined";
 {%- endif %}
+{%- if not (cookiecutter.legal_documents == "excluded") %}
+        /** @description The texts somebody agrees to, together. */
+        DocumentAgreementRequest: {
+            /** @description The `text` of each document agreed to. */
+            texts: string[];
+        };
+        /** @description What one version changed, in its writer's words. */
+        DocumentChange: {
+            /** @description The version. */
+            label: string;
+            /** @description What changed in it, as it was written: one text for every language. */
+            note: string;
+        };
+{%- endif %}
 {%- if not (cookiecutter.__attachments == "excluded" or (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded")) %}
         /** @description One draft version's text in one language: the editor's document, or Markdown read into one. */
         DocumentText: {
@@ -3599,6 +3642,36 @@ export interface components {
             /** @description Markdown to read into the body, instead of giving the body itself. */
             markdown?: string;
         };
+{%- if not (cookiecutter.legal_documents == "excluded") %}
+        /** @description A legal document the signed-in person still has to agree to: its version in force, in their language. */
+        DocumentToAgree: {
+            /**
+             * Format: uuid
+             * @description What to send back to agree to it.
+             */
+            text: string;
+            /** @description The document's slug: terms-of-service. */
+            document: string;
+            /** @description Its name, in the request's language. */
+            title: string;
+            /** @description The version in force: 3, or 2.1.0. */
+            label: string;
+            /** @description The language of the text, which may not be the request's. */
+            language: string;
+            /**
+             * Format: date-time
+             * @description When it came into force; null if on publishing.
+             */
+            effective_at: string | null;
+            /** @description What changed since the version they agreed to, newest first; the version in force's alone if they never agreed to any. Empty where nobody wrote what changed. */
+            changes: components["schemas"]["DocumentChange"][];
+            /**
+             * Format: uri
+             * @description The full text on the website: this very version.
+             */
+            page: string;
+        };
+{%- endif %}
         /** @description A labelled version of a legal document: a draft until it's published, frozen from then on. */
         DocumentVersion: {
             /**
@@ -4287,6 +4360,70 @@ export interface components {
             grants_permissions?: components["schemas"]["Permissions"][];
             /** @description Groups accepting puts them in. */
             grants_groups?: string[];
+        };
+        /** @description A new invitation, with its link when no mail takes it to its address. */
+        IssuedDirectInvitation: {
+            /**
+             * Format: uuid
+             * @description Identifies this record. A UUIDv7, so ids sort roughly by when they were created.
+             */
+            readonly id: string;
+            /**
+             * Format: email
+             * @description Where it is sent.
+             */
+            readonly email: string;
+            /**
+             * Format: date-time
+             * @description When it stops working. Empty never lapses.
+             */
+            readonly expires_at: string | null;
+            /** @description Whoever accepts must sign up with the address it was sent to. */
+            readonly strict_to_email: boolean;
+            /**
+             * Grants staff
+             * @description Accepting makes them staff, if the issuer may still grant it.
+             */
+            readonly grants_is_staff: boolean;
+            /**
+             * Grants superuser
+             * @description Accepting makes them a superuser, if the issuer still is one.
+             */
+            readonly grants_is_superuser: boolean;
+            /** @description What accepting grants, as permission names. */
+            readonly grants_permissions: string[];
+            /** @description The groups accepting puts them in. */
+            readonly grants_groups: string[];
+            /**
+             * Format: uuid
+             * @description Who sent it. Empty once that account is gone, and then it grants nothing.
+             */
+            readonly issued_by: string | null;
+            /** @description Who sent it, while their account exists. */
+            readonly issued_by_name: string | null;
+            /** @description Only a pending one can still be accepted or declined. */
+            readonly status: components["schemas"]["DirectInvitationStatus"];
+            /** @description Pending, and past its expiry: it can no longer be used. */
+            readonly expired: boolean;
+            /**
+             * Format: uuid
+             * @description The account it made. Empty once that account is gone.
+             */
+            readonly accepted_by: string | null;
+            /** @description The account accepting made, while it exists. */
+            readonly accepted_by_name: string | null;
+            /**
+             * Format: date-time
+             * @description When the row was created, by the database's clock. Never changes.
+             */
+            readonly created_at: string;
+            /**
+             * Format: date-time
+             * @description When the row last changed, by the database's clock.
+             */
+            readonly updated_at: string;
+            /** @description Only while mail goes to the console: the link to hand over, said this once. */
+            link?: string;
         };
         /** @description A new join link with its token, which no other response carries for a moment-old link. */
         IssuedPublicInvitation: {
@@ -7225,6 +7362,71 @@ export interface operations {
         };
     };
 {%- endif %}
+{%- if not (cookiecutter.legal_documents == "excluded") %}
+    document_agreements_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentToAgree"][];
+                };
+            };
+        };
+    };
+    document_agreements_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentAgreementRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["DocumentAgreementRequest"];
+                "multipart/form-data": components["schemas"]["DocumentAgreementRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentToAgree"][];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyConflict"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
+{%- endif %}
 {%- if not (cookiecutter.__attachments == "excluded" or (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded")) %}
     document_texts_list: {
         parameters: {
@@ -8885,7 +9087,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DirectInvitation"];
+                    "application/json": components["schemas"]["IssuedDirectInvitation"];
                 };
             };
             409: {

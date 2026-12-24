@@ -42,6 +42,31 @@ describe('Api', () => {
     }
   )
 
+{%- if cookiecutter.legal_documents != "excluded" %}
+
+  it('asks what is left to agree to, and agrees, in the language given or as the browser asks', async () => {
+    const baseFetch = vi.fn<typeof fetch>(async () => new Response('[]', { status: 200 }))
+    const api = new Api('https://api.example.test', { baseFetch })
+    await api.documentsToAgree()
+    await api.documentsToAgree('tr')
+    await api.agreeToDocuments(['t1', 't2'], KEY, 'tr')
+
+    const sent = await Promise.all(
+      baseFetch.mock.calls.map(async ([input]) => {
+        const { url, method, headers } = input as Request
+        const body = await (input as Request).text()
+        return { url, method, language: headers.get('Accept-Language'), key: headers.get('Idempotency-Key'), body }
+      })
+    )
+    const url = 'https://api.example.test/v0/document-agreements/'
+    expect(sent).toEqual([
+      { url, method: 'GET', language: null, key: null, body: '' },
+      { url, method: 'GET', language: 'tr', key: null, body: '' },
+      { url, method: 'POST', language: 'tr', key: 'the-key', body: '{"texts":["t1","t2"]}' },
+    ])
+  })
+{%- endif %}
+
   it.each([
 {%- if cookiecutter.oauth_provider != "excluded" %}
     ['oauthApplications', (api: Api) => api.oauthApplications(), 'GET', '/v0/oauth-applications/'],

@@ -45,6 +45,7 @@ export function useMfaChallenge({ types, redirectTo, purpose = 'login' }: MfaCha
   const [usesRecoveryCode, setUsesRecoveryCode] = useState(!types.includes('totp'))
   const [code, setCode] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [codeRefused, setCodeRefused] = useState(false)
   const { isSubmitting, submit } = useAuthAPISubmit()
   const passkeysUsable = useBrowserSupportsPasskeys()
 
@@ -57,14 +58,19 @@ export function useMfaChallenge({ types, redirectTo, purpose = 'login' }: MfaCha
     setUsesRecoveryCode(!usesRecoveryCode)
     setCode('')
     setError(null)
+    setCodeRefused(false)
   }
 
   async function submitCode(event: React.FormEvent) {
     event.preventDefault()
     setError(null)
+    setCodeRefused(false)
     await submit(() => calls.code(new AuthApi(authOrigin()), code.trim()), {
       failure: t('auth:twoFactorError'),
-      setFormErrors: (errors) => setError(Object.values(errors)[0][0]),
+      setFormErrors: (errors) => {
+        setError(Object.values(errors)[0][0])
+        setCodeRefused(true)
+      },
       leavesOnSuccess: true,
       onSuccess: finish,
     })
@@ -72,6 +78,7 @@ export function useMfaChallenge({ types, redirectTo, purpose = 'login' }: MfaCha
 
   async function answerWithPasskey() {
     setError(null)
+    setCodeRefused(false)
     const authApi = new AuthApi(authOrigin())
     const { data, response } = await calls.passkeyOptions(authApi)
     if (response.status === 429) {
@@ -92,6 +99,8 @@ export function useMfaChallenge({ types, redirectTo, purpose = 'login' }: MfaCha
     code,
     setCode,
     error,
+    /** Whether `error` is about the code, rather than a passkey. */
+    codeRefused,
     isSubmitting,
     /** A recovery code is asked for, rather than the authenticator app's. */
     usesRecoveryCode,

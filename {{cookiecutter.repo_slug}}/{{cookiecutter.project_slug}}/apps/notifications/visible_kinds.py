@@ -14,6 +14,9 @@ from apps.notifications.kinds import (
     BILLING_KINDS,
 {%- endif %}
     INACTIVITY_WARNING,
+{%- if cookiecutter.legal_documents != "excluded" %}
+    NEW_LEGAL_VERSION,
+{%- endif %}
 {%- if apps %}
     REVIEWER_KINDS,
 {%- endif %}
@@ -41,6 +44,10 @@ def visible_kinds(request):
     kinds = set(NoticeKindPolicy.objects.exclude(source=Source.RECORDED).values_list("name", flat=True))
     if not delete_inactive():
         kinds -= {INACTIVITY_WARNING}
+{%- if cookiecutter.legal_documents != "excluded" %}
+    # A service mail, with nothing to choose about it.
+    kinds -= {NEW_LEGAL_VERSION}
+{%- endif %}
 {%- if apps %}
     if oauth_provider_mode() == "off":
         kinds -= APPLICATION_KINDS

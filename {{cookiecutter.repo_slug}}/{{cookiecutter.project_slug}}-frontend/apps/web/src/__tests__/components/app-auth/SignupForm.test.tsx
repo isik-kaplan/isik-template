@@ -500,7 +500,7 @@ describe('SignupForm, with an age set', () => {
 
     expect(await screen.findByText('Taken.')).toBeTruthy()
     expect(screen.getByRole('group', { name: 'Date of birth' })).toBeTruthy()
-    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toEqual(['Taken.'])
   })
 
   it('sends it with the time zone, and leaves for the page that says so when too young', async () => {

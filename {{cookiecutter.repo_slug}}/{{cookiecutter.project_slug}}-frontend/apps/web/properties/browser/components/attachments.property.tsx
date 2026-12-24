@@ -9,6 +9,7 @@ import { LibraryPicker } from '@/components/app/LibraryPicker'
 
 import AttachmentPage from '@/app/admin/attachments/[id]/page'
 import AttachmentsPage from '@/app/admin/attachments/page'
+import LibraryPage from '@/app/admin/libraries/[key]/page'
 import LibrariesPage from '@/app/admin/libraries/page'
 {% if cookiecutter.legal_documents != "excluded" -%}
 import { languages } from '@/i18n/config'
@@ -19,7 +20,7 @@ import { freshDom } from '../../support/dom'
 import { requestCookies, requestHeaders, toast } from '../../support/requests'
 import { resolveServerTree } from '../../support/serverTree'
 import { test } from '@fast-check/vitest'
-import { act{% if cookiecutter.legal_documents != "excluded" %}, cleanup{% endif %}, fireEvent, render, screen } from '@testing-library/react'
+import { act{% if cookiecutter.legal_documents != "excluded" %}, cleanup{% endif %}, fireEvent, render, screen, within } from '@testing-library/react'
 import fc from 'fast-check'
 import { describe, expect, vi } from 'vitest'
 
@@ -163,6 +164,14 @@ describe('the attachments pages', () => {
       expect(await open(() => LibrariesPage(), backend(w))).toBe(seen ? 'shown' : 'not found')
       if (seen && w.answered) expect(screen.getByText('Kept')).toBeTruthy()
 
+      for (const key of ['legal', 'gone']) {
+        const library = () =>
+          LibraryPage({ params: Promise.resolve({ key }), searchParams: Promise.resolve({ unused: 'true' }) })
+        const found = seen && w.answered && key === 'legal'
+        expect(await open(library, backend(w))).toBe(found ? 'shown' : 'not found')
+        if (found) for (const each of w.files) expect(screen.getAllByText(each.name).length).toBeGreaterThan(0)
+      }
+
       const asked = w.files[0]?.id ?? 'a9'
       const one = await open(() => AttachmentPage({ params: Promise.resolve({ id: asked }) }), backend(w))
       expect(one).toBe(seen && w.files[0] ? 'shown' : 'not found')
@@ -206,6 +215,18 @@ describe("an attachment's uses", () => {
       expect(await open(() => AttachmentsPage({ searchParams: Promise.resolve({}) }), backend(listed))).toBe('shown')
       expect(screen.getAllByText('In use').length).toBeGreaterThan(0)
       expect(screen.getAllByText(/^Unused since/).length).toBeGreaterThan(0)
+      const library = () =>
+        LibraryPage({ params: Promise.resolve({ key: 'legal' }), searchParams: Promise.resolve({}) })
+      expect(await open(library, backend(listed))).toBe('shown')
+      const rows = within(screen.getByRole('region', { name: 'Files' })).getAllByRole('row')
+      expect(rows.slice(1).map((row) => row.lastElementChild!.textContent!.slice(0, 6))).toEqual(['In use', 'Unused'])
+      // A backend with no files to answer leaves the page standing.
+      const silent = (async (request: Request) =>
+        new URL(request.url).pathname === '/v0/attachments/'
+          ? new Response(null, { status: 500 })
+          : backend(listed)(request)) as unknown as typeof fetch
+      expect(await open(library, silent)).toBe('shown')
+      expect(screen.getByText('No files yet.')).toBeTruthy()
     }
   )
 })

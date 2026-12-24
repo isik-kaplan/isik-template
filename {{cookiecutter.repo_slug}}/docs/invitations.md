@@ -22,6 +22,16 @@ made stay.
 - `invitations:issue:public_invitation` makes, changes and revokes join links.
 - Staff see both lists.
 
+## Without a mail server
+
+While the backend's mail goes to its console (`DEBUG` on, or `{{ cookiecutter.config_prefix }}__EMAIL__BACKEND=console`), nobody gets the mail. The
+admin then shows the invitation's link right after you send it, to copy and hand over yourself. It is shown that once, and
+only there: not in the list, the invitation's page or its history. The mail printed to the backend's logs holds it too, as
+every mail there does. If it is lost, withdraw the invitation and send another.
+
+Whoever signs up through it still has to confirm their address by a mail that only reaches the logs. Set up a mail
+provider before inviting people for real.
+
 ## Inviting from code
 
 ```python
@@ -40,8 +50,8 @@ It raises `InvitationError` for an address that already has an account. The mail
 
 ## Watch out for
 
-- An invitation's token exists only in its mail: the database keeps a digest. If the mail is lost, withdraw the
-  invitation and send another.
+- An invitation's token exists only in its mail, or in the link shown when no mail is sent: the database keeps a
+  digest. If it is lost, withdraw the invitation and send another.
 - By default the person must sign up with the address invited. Unticking that lets whoever holds the link use it.
 - **Nobody** in **Who may sign up** shuts out the invited too.
 - An answered invitation and a used join link are kept, so who let whom in stays known. Revoke a link to shut it.

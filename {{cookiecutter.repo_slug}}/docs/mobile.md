@@ -91,6 +91,11 @@ Emailed password-reset{% if cookiecutter.invitations != "excluded" %}, confirmat
 website and for the build. The same two let the app use the website's passkeys. [SETUP.md](../SETUP.md#10-the-mobile-app)
 says where to find each value.
 
+{% if cookiecutter.oauth_provider != "excluded" -%}
+Links of [other apps signing in](oauth-provider.md#in-the-mobile-app) open in the browser even with the app installed:
+consent is the browser's to give.
+
+{% endif -%}
 ## Building and publishing
 
 `bin/{{ cookiecutter.repo_slug }} publish ios` and `bin/{{ cookiecutter.repo_slug }} publish android` build, sign and upload a release from this
@@ -135,7 +140,11 @@ export default function Languages() {
 ```
 
 Add its words to `{{ cookiecutter.project_slug }}-frontend/apps/mobile/lib/locales/en.json`.
-
+{% if cookiecutter.oauth_provider != "excluded" %}
+The proof screen takes the place of the one that asked for it, which is drawn afresh on the way back. A form that would
+lose what was typed keeps it with `keepDraft` and starts from `takeDraft` (`lib/drafts.ts`); the person presses the
+button again.
+{% endif %}
 ## Watch out for
 
 - Every `EXPO_PUBLIC_` value is fixed when the app is built. Changing the server's setting later changes nothing in an

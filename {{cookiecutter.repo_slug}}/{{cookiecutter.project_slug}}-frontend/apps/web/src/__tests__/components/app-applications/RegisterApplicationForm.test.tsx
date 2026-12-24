@@ -1,6 +1,7 @@
 import { RegisterApplicationForm } from '@/components/app-applications/RegisterApplicationForm'
 
 import { afterProving, returningFrom } from '@/__tests__/support/proving'
+import { refusals } from '@/__tests__/support/refusals'
 
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -113,7 +114,10 @@ describe('RegisterApplicationForm', () => {
 
     expect(screen.getByText('Give the app a name.')).toBeTruthy()
     expect(screen.getByText('Add at least one redirect URI.')).toBeTruthy()
-    expect(uris().getAttribute('aria-invalid')).toBe('true')
+    expect(refusals()).toEqual([
+      ['Give the app a name.', ['application_name']],
+      ['Add at least one redirect URI.', ['application_redirect_uris']],
+    ])
     expect(fetchMock).not.toHaveBeenCalled()
   })
 

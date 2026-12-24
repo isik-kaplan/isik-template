@@ -2,6 +2,7 @@
 
 import { useId, useState } from 'react'
 
+import { FieldError } from '@/components/base/field-error'
 import { Input } from '@/components/base/input'
 import { Label } from '@/components/base/label'
 
@@ -54,11 +55,7 @@ export function BirthDateField({ error, onChange }: { error?: string; onChange: 
           </div>
         ))}
       </div>
-      {error && (
-        <p id={`${id}-error`} role="alert" className="text-destructive text-sm">
-          {error}
-        </p>
-      )}
+      <FieldError field={id}>{error}</FieldError>
     </fieldset>
   )
 }

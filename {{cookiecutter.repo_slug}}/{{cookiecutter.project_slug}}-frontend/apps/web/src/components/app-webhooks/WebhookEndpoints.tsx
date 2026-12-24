@@ -10,6 +10,7 @@ import { EmptyState } from '@/components/app/EmptyState'
 import { SettingsPanel, SettingsRows } from '@/components/app/SettingsPanel'
 import { Badge } from '@/components/base/badge'
 import { Button } from '@/components/base/button'
+import { FieldError, refusedBy } from '@/components/base/field-error'
 import { Input } from '@/components/base/input'
 import { Label } from '@/components/base/label'
 
@@ -191,8 +192,9 @@ export function WebhookEndpoints({
                 scopes={choices}
                 value={formState.kinds}
                 onChange={handleFormStateValue('kinds')}
+                {...refusedBy('webhook_kinds', formErrors?.kinds)}
               />
-              {formErrors?.kinds && <p className="text-sm text-destructive">{formErrors.kinds[0]}</p>}
+              <FieldError field="webhook_kinds">{formErrors?.kinds?.[0]}</FieldError>
             </div>
             <div className="flex justify-end border-t border-border bg-muted/30 px-5 py-3">
               <Button type="submit" disabled={isSubmitting}>

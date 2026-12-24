@@ -129,6 +129,40 @@ describe('InviteForm', () => {
   })
 })
 
+describe('InviteForm, where no mail is sent', () => {
+  it('shows the link to copy, once, and says nothing was sent', async () => {
+    const link = 'https://example.test/auth/invitation/tok'
+    answering(201, { link })
+    render(<InviteForm permissions={PERMISSIONS} />)
+
+    await userEvent.type(screen.getByLabelText('Email address'), 'new@example.test')
+    await userEvent.click(screen.getByRole('button', { name: 'Send invitation' }))
+
+    const box = (await screen.findByRole('textbox', { name: 'Link for new@example.test' })) as HTMLInputElement
+    expect([box.value, box.readOnly]).toEqual([link, true])
+    expect(screen.getByRole('heading', { name: 'No email was sent to new@example.test' })).toBeTruthy()
+    expect(screen.getByRole('status').textContent).toBe(
+      "No email was sent to new@example.testThis server doesn't deliver email. Copy the link and send it yourself: " +
+        'it is shown this once. If it is lost, withdraw the invitation and make another.'
+    )
+    expect(screen.getByRole('link', { name: 'Back to invitations' }).getAttribute('href')).toBe('/invitations')
+    expect(screen.queryByRole('button', { name: 'Send invitation' })).toBeNull()
+    expect(toast.success).not.toHaveBeenCalled()
+    expect(push).not.toHaveBeenCalled()
+  })
+
+  it('goes on to the list when the answer says nothing at all', async () => {
+    const nothing = new Response(null, { status: 201, headers: { 'Content-Length': '0' } })
+    globalThis.fetch = vi.fn(async () => nothing) as never
+    render(<InviteForm permissions={PERMISSIONS} />)
+
+    await userEvent.type(screen.getByLabelText('Email address'), 'new@example.test')
+    await userEvent.click(screen.getByRole('button', { name: 'Send invitation' }))
+
+    expect(push).toHaveBeenCalledWith('/invitations')
+  })
+})
+
 describe('InviteForm, finding a group', () => {
   it('says where the search stands', async () => {
     const answers: ((response: Response) => void)[] = []

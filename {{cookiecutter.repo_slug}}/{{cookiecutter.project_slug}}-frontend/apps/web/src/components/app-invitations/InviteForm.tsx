@@ -22,12 +22,15 @@ import { useAPISubmit } from '@/lib/submit'
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
 
+import { UnsentInvitation } from './UnsentInvitation'
 import { useIdempotencyKey } from '@isikk/core/hooks'
+import { toast } from 'sonner'
 
 type Asked = ApiType<'IssueDirectInvitationRequest'>
 type Flag = 'grants_is_staff' | 'grants_is_superuser'
 
-/** Invites somebody by email with what they may do once in; the backend refuses more than the inviter may grant. */
+/** Invites somebody by email with what they may do once in; the backend refuses more than the inviter may grant. Where no
+ *  mail is sent, the link is shown here, once, instead of going on to the list. */
 export function InviteForm({ permissions }: { permissions: Scope[] }) {
   const { t } = useClientTranslation(['auth'])
   const router = useRouter()
@@ -39,6 +42,7 @@ export function InviteForm({ permissions }: { permissions: Scope[] }) {
   const [flags, setFlags] = useState<Record<Flag, boolean>>({ grants_is_staff: false, grants_is_superuser: false })
   const [granted, setGranted] = useState<string[]>([])
   const [groups, setGroups] = useState<RemoteOption[]>([])
+  const [unsent, setUnsent] = useState<{ email: string; link: string } | null>(null)
 
   // As shown and sent: a superuser is staff too, since the admin lets either in.
   const shown = { ...flags, grants_is_staff: flags.grants_is_staff || flags.grants_is_superuser }
@@ -59,11 +63,13 @@ export function InviteForm({ permissions }: { permissions: Scope[] }) {
   // Resumes on the way back from proving who's sending it, with what was asked then.
   const send = useResumableAct('invitations:send', async (asked: Asked) => {
     await submit(() => createApi(apiOrigin()).invite(asked, inviting.keyFor(asked)), {
-      success: t('auth:invitationSent', { email: asked.email }),
       failure: t('auth:invitationSendError'),
       leavesOnSuccess: true,
-      onSuccess: () => {
+      onSuccess: ({ data }) => {
         inviting.used()
+        // Answered only while mail goes to the backend's console, so nobody was told of it.
+        if (data?.link) return setUnsent({ email: asked.email, link: data.link })
+        toast.success(t('auth:invitationSent', { email: asked.email }))
         router.push('/invitations')
       },
     })
@@ -82,6 +88,8 @@ export function InviteForm({ permissions }: { permissions: Scope[] }) {
     }
     await send(asked)
   }
+
+  if (unsent) return <UnsentInvitation {...unsent} />
 
   return (
     <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-4">

@@ -1,12 +1,24 @@
 {% if cookiecutter.social_login == "excluded" -%}
 import { useState } from 'react'
 
-import { BirthDateField, Button, ErrorText, Heading, {% if cookiecutter.legal_documents != "excluded" %}LegalConsentNotice, {% endif %}NameFields, Screen, Text, TextField } from '@/components'
-
-{%- if cookiecutter.invitations != "excluded" %}
+{% if cookiecutter.legal_documents != "excluded" -%}
+import {
+  BirthDateField,
+  Button,
+  ErrorText,
+  Heading,
+  LegalConsentNotice,
+  NameFields,
+  Screen,
+  Text,
+  TextField,
+} from '@/components'
+{% else -%}
+import { BirthDateField, Button, ErrorText, Heading, NameFields, Screen, Text, TextField } from '@/components'
+{% endif -%}
+{% if cookiecutter.invitations != "excluded" -%}
 import { InvitedAsNotice } from '@/components/InvitedAsNotice'
-{%- endif %}
-
+{% endif %}
 import { useTranslation } from '@/lib/i18n'
 import { type NameField, offeredNames, offeredValues } from '@/lib/names'
 import { phoneOf } from '@/lib/phone'
@@ -167,7 +179,17 @@ import {
   TextField,
 } from '@/components'
 {% else -%}
-import { BirthDateField, Button, ErrorText, Heading, NameFields, Screen, SocialLoginButtons, Text, TextField } from '@/components'
+import {
+  BirthDateField,
+  Button,
+  ErrorText,
+  Heading,
+  NameFields,
+  Screen,
+  SocialLoginButtons,
+  Text,
+  TextField,
+} from '@/components'
 {% endif -%}
 {% if cookiecutter.invitations != "excluded" -%}
 import { InvitedAsNotice } from '@/components/InvitedAsNotice'

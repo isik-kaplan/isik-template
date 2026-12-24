@@ -2,6 +2,7 @@
 
 import type React from 'react'
 
+import { FieldError, refusedBy } from '@/components/base/field-error'
 import { Input } from '@/components/base/input'
 import { Label } from '@/components/base/label'
 
@@ -43,14 +44,14 @@ export function PhoneField({ value, error, onChange }: PhoneFieldProps) {
         type="tel"
         autoComplete="tel"
         placeholder="+14155550123"
-        aria-describedby="phone-hint"
         value={value}
         onChange={onChange}
+        {...refusedBy('phone', error, 'phone-hint')}
       />
       <p id="phone-hint" className="text-muted-foreground text-xs">
         {t('auth:phoneHint')}
       </p>
-      {error && <p className="text-destructive text-sm">{error}</p>}
+      <FieldError field="phone">{error}</FieldError>
     </div>
   )
 }

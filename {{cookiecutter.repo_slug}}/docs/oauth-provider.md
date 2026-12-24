@@ -49,6 +49,20 @@ token can only ever use what both its person holds and they let it have - a supe
 more than it was let have either. The API takes a token only on the actions a viewset names in
 `token_actions`, so a new endpoint is closed to apps until somebody decides otherwise.
 
+{% if cookiecutter.include_mobile -%}
+## In the mobile app
+
+The app's profile has the same lists, while `applications_on` in `users/me` says the provider is on: the apps a person
+let in, the ones they registered (register, change, a new secret, switch off and on, delete), and **Connect a device**,
+where a device's code is typed. The API is the web's own, with the same checks. The code is never read from a link, so
+nobody can send a person straight to a question about a device that isn't theirs. Approving apps stays in the web admin.
+
+Consent for the browser flow stays in the browser, on purpose, even for somebody signed in to the app. The authorize
+endpoint answers to the browser's session, and the app holds a token instead, so answering from the app would need a
+second way to say yes. The code also has to go back to the browser that asked: the address bar shows who is asking, and
+the app has none. Don't add `/auth/oauth` or `/device` to the links the app opens (`LINKED_PATHS`).
+
+{% endif -%}
 ## Opening an endpoint to apps
 
 Name the actions a token may use on the viewset. Everything else on it stays closed to tokens:

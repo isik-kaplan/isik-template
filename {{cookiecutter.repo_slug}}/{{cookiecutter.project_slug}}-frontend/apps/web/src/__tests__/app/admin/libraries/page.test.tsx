@@ -35,7 +35,7 @@ describe('LibrariesPage', () => {
           size: 1536,
         },
         {
-          key: 'open',
+          key: 'open/shared',
           label: 'Open',
           content_types: null,
           max_size: null,
@@ -58,7 +58,7 @@ describe('LibrariesPage', () => {
       within(screen.getByRole('region', { name: 'Libraries' }))
         .getAllByRole('link')
         .map((link) => link.getAttribute('href'))
-    ).toEqual(['/attachments?library=legal', '/attachments?library=open'])
+    ).toEqual(['/libraries/legal', '/libraries/open%2Fshared'])
     expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
       'Library',
       'Takes',
@@ -81,7 +81,7 @@ describe('LibrariesPage', () => {
         'attachments:manage:attachment',
         '1 file, 1.5 kB',
       ],
-      ['Openopen', 'Any typeAny size', 'Kept', 'Anybody', '3 files, 0B'],
+      ['Openopen/shared', 'Any typeAny size', 'Kept', 'Anybody', '3 files, 0B'],
     ])
   })
 

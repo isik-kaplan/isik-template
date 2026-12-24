@@ -1,8 +1,8 @@
 import { headers } from 'next/headers'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { AdminPage } from '@/components/app-admin/AdminPage'
+import { AttachmentLink } from '@/components/app-admin/AttachmentLink'
 import { AttachmentsBulkActions } from '@/components/app-admin/AttachmentsBulkActions'
 import { UploadAttachmentButton } from '@/components/app-admin/UploadAttachmentButton'
 import { BulkSelection, RowBox, SelectAllBox } from '@/components/app/BulkSelection'
@@ -17,15 +17,10 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/compon
 
 import { sUseTranslation } from '@/i18n'
 import { mayManageAttachments, maySeeAttachments } from '@/lib/access'
-import { attachmentUrl } from '@/lib/attachmentUrls'
-import { fileSize, isImage } from '@/lib/attachments'
+import { type AttachmentsQuery, attachmentFilters, fileSize } from '@/lib/attachments'
 import { siblingOrigin } from '@/lib/hosts'
 import { requestOrigin } from '@/lib/requestOrigin'
 import { serverApi } from '@/lib/serverApi'
-
-import type { ApiQuery } from '@{{ cookiecutter.repo_slug }}/api'
-
-type AttachmentsQuery = NonNullable<ApiQuery<'/v0/attachments/'>>
 
 /** Every attached file, for staff: in which libraries, how large, whether anything shows it; holders of the
  *  attachments permission upload more. */
@@ -43,19 +38,7 @@ export default async function AttachmentsPage({ searchParams }: { searchParams: 
       anyLabel: t('auth:attachmentsFilterAny'),
       options: declared.map((library) => ({ value: library.key, label: library.label })),
     }),
-    filtersFor<AttachmentsQuery>().on({
-      name: 'content_type',
-      label: t('auth:attachmentsTypeFilter'),
-      anyLabel: t('auth:attachmentsFilterAny'),
-      options: [{ value: 'image/*', label: t('auth:attachmentsTypeImages') }],
-    }),
-    filtersFor<AttachmentsQuery>().boolean({
-      name: 'unused',
-      label: t('auth:attachmentsUseFilter'),
-      anyLabel: t('auth:attachmentsFilterAny'),
-      yes: t('auth:attachmentsUnused'),
-      no: t('auth:attachmentsInUse'),
-    }),
+    ...attachmentFilters(t),
   ]
   const asked = await searchParams
   const { data } = await api.attachments(pagedQueryFrom(specs, asked))
@@ -107,19 +90,7 @@ export default async function AttachmentsPage({ searchParams }: { searchParams: 
                     </TableCell>
                   )}
                   <TableCell>
-                    <Link href={`/attachments/${attachment.id}`} className="flex items-center gap-3 hover:underline">
-                      {isImage(attachment.content_type) ? (
-                        // eslint-disable-next-line @next/next/no-img-element -- served by the API, sized here.
-                        <img
-                          src={attachmentUrl(files, attachment.id)}
-                          alt=""
-                          className="size-9 shrink-0 border border-border object-cover"
-                        />
-                      ) : (
-                        <span className="size-9 shrink-0 border border-border bg-muted" aria-hidden="true" />
-                      )}
-                      <span className="font-medium">{attachment.name}</span>
-                    </Link>
+                    <AttachmentLink attachment={attachment} files={files} />
                   </TableCell>
                   <TableCell>
                     <span className="flex flex-wrap gap-1">

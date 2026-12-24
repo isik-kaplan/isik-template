@@ -26,10 +26,11 @@ test('slash opens the palette with the caret already in it, and a page is a word
   await openWithSlash(page)
   await expect(palette(page)).toBeFocused()
   await palette(page).fill('people')
+  await expect(page.getByRole('listbox').getByRole('button').first()).toBeVisible()
   await page.keyboard.press('Enter')
 
-  // The admin is a host of its own, which the app's /admin addresses lead to.
-  await expect(page).toHaveURL(`${ADMIN}/people`)
+  // The admin is a host of its own, which the app's /admin addresses lead to: a whole page load on a busy machine.
+  await expect(page).toHaveURL(`${ADMIN}/people`, { timeout: 20_000 })
 })
 
 test('finds a person and narrows by a field the API declares', async ({ page, browser }) => {

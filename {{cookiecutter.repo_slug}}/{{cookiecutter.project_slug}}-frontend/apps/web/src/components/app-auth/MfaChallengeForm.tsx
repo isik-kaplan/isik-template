@@ -1,6 +1,7 @@
 'use client'
 
 import { Button } from '@/components/base/button'
+import { FieldError, refusedBy } from '@/components/base/field-error'
 import { Input } from '@/components/base/input'
 import { Label } from '@/components/base/label'
 import { SegmentedCodeInput } from '@/components/base/segmented-code-input'
@@ -13,6 +14,8 @@ export function MfaChallengeForm(options: MfaChallengeOptions) {
   const { t } = useClientTranslation(['auth'])
   const challenge = useMfaChallenge(options)
   const { code, setCode, error, usesRecoveryCode } = challenge
+  // A refused passkey says nothing of the code beside it.
+  const refused = refusedBy('second-factor', challenge.codeRefused)
 
   return (
     <div className="flex flex-col gap-4">
@@ -28,6 +31,7 @@ export function MfaChallengeForm(options: MfaChallengeOptions) {
               autoFocus
               value={code}
               onChange={(event) => setCode(event.target.value)}
+              {...refused}
             />
           </div>
         ) : (
@@ -40,11 +44,12 @@ export function MfaChallengeForm(options: MfaChallengeOptions) {
               digitLabel={(position, total) => t('auth:codeDigitLabel', { position, total })}
               value={code}
               onChange={setCode}
+              {...refused}
               autoFocus
             />
           </div>
         )}
-        {error && <p className="text-sm text-destructive">{error}</p>}
+        <FieldError field="second-factor">{error}</FieldError>
         <Button type="submit" className="w-full" disabled={!challenge.canSubmitCode}>
           {t('auth:twoFactorSubmit')}
         </Button>

@@ -26,6 +26,9 @@ from apps.common.logging.events import (
     MFA_DISABLED,
     MFA_ENABLED,
     MFA_RESET,
+{%- if cookiecutter.legal_documents != "excluded" %}
+    NEW_LEGAL_VERSION_MAILED,
+{%- endif %}
     PASSKEY_ADDED,
     PASSKEY_REMOVED,
     PASSWORD_CHANGED,
@@ -83,6 +86,9 @@ __all__ = [
     "MFA_DISABLED",
     "MFA_ENABLED",
     "MFA_RESET",
+{%- if cookiecutter.legal_documents != "excluded" %}
+    "NEW_LEGAL_VERSION_MAILED",
+{%- endif %}
     "PASSKEY_ADDED",
     "PASSKEY_REMOVED",
     "PASSWORD_CHANGED",

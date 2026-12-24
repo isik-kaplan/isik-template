@@ -63,6 +63,8 @@ const LINKS = [
 {%- endif %}
 {%- if cookiecutter.oauth_provider != "excluded" %}
   'applications',
+  'registered',
+  'device',
 {%- endif %}
 {%- if cookiecutter.data_export != "excluded" %}
   'data-export',
@@ -87,6 +89,8 @@ const LINKS = [
 {%- endif %}
 {%- if cookiecutter.oauth_provider != "excluded" %}
   'applications',
+  'registered',
+  'device',
 {%- endif %}
 {%- if cookiecutter.data_export != "excluded" %}
   'data-export',

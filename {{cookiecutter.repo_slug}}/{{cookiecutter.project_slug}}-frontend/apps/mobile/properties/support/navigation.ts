@@ -13,8 +13,12 @@ export const routeParams: { current: Record<string, string | undefined> } = { cu
 // What useSegments answers: the route a property puts a layout on.
 export const routeSegments: { current: string[] } = { current: [] }
 
+// What usePathname answers: where in the app somebody is.
+export const routePath: { current: string } = { current: '/home' }
+
 export function forgetNavigation() {
   for (const spy of Object.values(navigation)) spy.mockClear()
   routeParams.current = {}
   routeSegments.current = []
+  routePath.current = '/home'
 }

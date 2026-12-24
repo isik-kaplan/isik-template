@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
 import { Button } from '@/components/base/button'
+import { FieldError } from '@/components/base/field-error'
 
 import { useClientTranslation } from '@/i18n/client'
 import { askForAssertion } from '@/lib/askForAssertion'
@@ -54,7 +55,7 @@ export function PasskeySignIn({ redirectTo }: { redirectTo: string }) {
       <Button variant="outline" className="w-full" onClick={signIn} disabled={isSubmitting}>
         {t('auth:loginWithPasskey')}
       </Button>
-      {error && <p className="text-destructive text-sm">{error}</p>}
+      <FieldError>{error}</FieldError>
     </div>
   )
 }

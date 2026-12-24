@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { SettingsPanel, SettingsPanelBody } from '@/components/app/SettingsPanel'
 import { Badge } from '@/components/base/badge'
 import { Button, buttonVariants } from '@/components/base/button'
+import { FieldError, refusedBy } from '@/components/base/field-error'
 import { SegmentedCodeInput } from '@/components/base/segmented-code-input'
 
 import { useClientTranslation } from '@/i18n/client'
@@ -76,8 +77,9 @@ export function TotpSetup({ secret, ...options }: TotpSetupProps) {
                   digitLabel={(position, total) => t('auth:codeDigitLabel', { position, total })}
                   value={code}
                   onChange={setCode}
+                  {...refusedBy('totp_code', error)}
                 />
-                {error && <p className="text-sm text-destructive">{error}</p>}
+                <FieldError field="totp_code">{error}</FieldError>
               </div>
               <Button type="submit" disabled={!canActivate} className="self-end">
                 {t('auth:totpActivateAction')}

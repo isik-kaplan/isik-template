@@ -1,7 +1,16 @@
+{% if cookiecutter.legal_documents != "excluded" -%}
+export { AgreementGate } from './AgreementGate'
+{% endif -%}
+{% if cookiecutter.oauth_provider != "excluded" -%}
+export { ApplicationFields } from './ApplicationFields'
+{% endif -%}
 export { BirthDateField } from './BirthDateField'
 export { Button } from './Button'
 export { ErrorText } from './ErrorText'
 export { Heading } from './Heading'
+{% if cookiecutter.oauth_provider != "excluded" -%}
+export { IssuedSecret } from './IssuedSecret'
+{% endif -%}
 {% if cookiecutter.legal_documents != "excluded" -%}
 export { LegalConsentNotice } from './LegalConsentNotice'
 {% endif -%}

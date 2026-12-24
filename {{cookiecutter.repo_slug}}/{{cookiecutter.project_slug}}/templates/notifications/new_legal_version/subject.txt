@@ -1,0 +1,3 @@
+{% raw -%}
+{% load i18n %}{% blocktrans with title=data.title %}New version: {{ title }}{% endblocktrans %}
+{%- endraw %}

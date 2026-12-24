@@ -113,12 +113,18 @@ describe('Profile while the server lets no app in', () => {
   it('lists no apps let in, and does while it does', async () => {
     await render(<Profile />)
     expect(screen.queryByTestId('profile-applications-link')).toBeNull()
+    expect(screen.queryByTestId('profile-registered-link')).toBeNull()
+    expect(screen.queryByTestId('profile-device-link')).toBeNull()
     expect(screen.getByTestId('profile-sessions-link')).toBeTruthy()
 
     mockSwitches.mockReturnValue(ON)
     await render(<Profile />)
     await fireEvent.press(screen.getByTestId('profile-applications-link'))
     expect(mockPush).toHaveBeenCalledWith('/profile/applications')
+    await fireEvent.press(screen.getByText('Your apps'))
+    expect(mockPush).toHaveBeenLastCalledWith('/profile/registered')
+    await fireEvent.press(screen.getByText('Connect a device'))
+    expect(mockPush).toHaveBeenLastCalledWith('/profile/device')
   })
 })
 {%- endif %}

@@ -8,7 +8,7 @@ from apps.users.names import label
 
 
 class DirectInvitationSerializer(BaseModelSerializer):
-    """An invitation as its issuers see it. Never the token: that goes to the address and nowhere else."""
+    """An invitation as its issuers see it. Never the token, which only the answer to issuing one may carry."""
 
     grants_permissions = serializers.SerializerMethodField(help_text="What accepting grants, as permission names.")
     issued_by_name = serializers.SerializerMethodField(help_text="Who sent it, while their account exists.")

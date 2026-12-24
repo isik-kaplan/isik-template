@@ -12,18 +12,20 @@ from apps.users.models.user import User
 from {{ cookiecutter.project_slug }}.celery_task import OnCommitTask
 
 
-def unverified_accounts(at):
-    """Signups that never proved their address within the time allauth's link worked for.
+def never_verified():
+    """Signups that never proved their address, so nobody knows it is theirs.
 
-    Verification is mandatory, so none of them could ever sign in; what they do hold is the address, which a
-    later genuine signup for the same mailbox would collide with. Staff and superusers are made rather than
-    signed up, and an account that has signed in at all is somebody's, whatever its addresses say.
+    Staff and superusers are made rather than signed up, and an account that has signed in at all is somebody's,
+    whatever its addresses say.
     """
-    cutoff = at - timedelta(days=app_settings.EMAIL_CONFIRMATION_EXPIRE_DAYS)
     proven = EmailAddress.objects.filter(user=OuterRef("pk"), verified=True)
-    return User.objects.filter(
-        created_at__lt=cutoff, last_login__isnull=True, is_staff=False, is_superuser=False
-    ).exclude(Exists(proven))
+    return User.objects.filter(last_login__isnull=True, is_staff=False, is_superuser=False).exclude(Exists(proven))
+
+
+def unverified_accounts(at):
+    """Those whose link has expired: verification is mandatory, so none could ever sign in, and a later genuine signup
+    for the same mailbox would collide with the address they hold."""
+    return never_verified().filter(created_at__lt=at - timedelta(days=app_settings.EMAIL_CONFIRMATION_EXPIRE_DAYS))
 
 
 @shared_task(name="remove_unverified_accounts", base=OnCommitTask)

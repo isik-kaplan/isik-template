@@ -2,7 +2,8 @@
 # Attachments and the rich text editor
 
 Images kept in libraries, and an editor that puts them in a text. In the admin, **Attachments** lists every image, with
-what shows it, and **Libraries** the places they are kept.
+what shows it, and **Libraries** the places they are kept, each with its rules and
+its files.
 {%- if cookiecutter.legal_documents != "excluded" %} The [legal documents](legal-documents.md) are written with both.{% endif %}
 
 ## Switching it

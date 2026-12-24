@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react'
 import type React from 'react'
 
 import { Button } from '@/components/base/button'
+import { FieldError, refusedBy } from '@/components/base/field-error'
 import { Input } from '@/components/base/input'
 import { Label } from '@/components/base/label'
 
@@ -63,7 +64,7 @@ export function ProveByCodeForm({ recipients, next }: { recipients: Recipient[];
             </Button>
           )
         })}
-        {sendFailed && <p className="text-destructive text-sm">{t('auth:proveCodeSendError')}</p>}
+        {sendFailed && <FieldError>{t('auth:proveCodeSendError')}</FieldError>}
       </div>
     )
   }
@@ -79,10 +80,11 @@ export function ProveByCodeForm({ recipients, next }: { recipients: Recipient[];
           autoComplete="one-time-code"
           value={formState.code}
           onChange={handleFormStateEvent('code')}
+          {...refusedBy('code', formErrors?.code)}
         />
-        {formErrors?.code && <p className="text-destructive text-sm">{formErrors.code[0]}</p>}
+        <FieldError field="code">{formErrors?.code?.[0]}</FieldError>
       </div>
-      {formErrors?.non_field_errors && <p className="text-destructive text-sm">{formErrors.non_field_errors[0]}</p>}
+      <FieldError>{formErrors?.non_field_errors?.[0]}</FieldError>
       <Button type="submit" disabled={isSubmitting}>
         {t('auth:proveCodeSubmit')}
       </Button>

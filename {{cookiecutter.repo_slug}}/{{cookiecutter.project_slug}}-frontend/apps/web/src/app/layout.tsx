@@ -10,6 +10,9 @@ import { AgeBanner } from '@/components/app-auth/AgeBanner'
 import { ImpersonationBanner } from '@/components/app-auth/ImpersonationBanner'
 {% endif -%}
 import { SecondFactorBanner } from '@/components/app-auth/SecondFactorBanner'
+{%- if cookiecutter.legal_documents != "excluded" %}
+import { AgreementGate } from '@/components/app-legal/AgreementGate'
+{%- endif %}
 import { SiteAnalytics } from '@/components/app-legal/SiteAnalytics'
 import { SiteFooter } from '@/components/app-legal/SiteFooter'
 import { SurfaceSync } from '@/components/app/SurfaceSync'
@@ -22,6 +25,9 @@ import { PublicConfigScript } from '@/config/public'
 import { LanguageProvider } from '@/lib/LanguageContext'
 import { SessionProvider } from '@/lib/SessionContext'
 import { mfaIsOn } from '@/lib/access'
+{%- if cookiecutter.legal_documents != "excluded" %}
+import { DUE_NOW } from '@/lib/age'
+{%- endif %}
 import { analytics } from '@/lib/analytics'
 import { getSession, getSessionState } from '@/lib/getSession'
 import { isAdminHost{% if cookiecutter.impersonation != "excluded" %}, siblingOrigin{% endif %} } from '@/lib/hosts'
@@ -30,6 +36,7 @@ import { impersonation } from '@/lib/impersonation'
 {%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
 import { legalDocuments } from '@/lib/legalDocumentList'
+import { legalDocumentsAreOn } from '@/lib/legalDocuments'
 {%- endif %}
 {%- if cookiecutter.impersonation != "excluded" %}
 import { requestOrigin } from '@/lib/requestOrigin'
@@ -65,6 +72,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // Nobody is counted on the admin{% if cookiecutter.impersonation != "excluded" %}, nor support while signed in as somebody{% endif %}.
   const counting = admin{% if cookiecutter.impersonation != "excluded" %} || impersonating{% endif %} ? null : analytics()
 
+{%- if cookiecutter.legal_documents != "excluded" %}
+  // After the birth date, never on the admin{% if cookiecutter.impersonation != "excluded" %}, and never of support signed in as somebody{% endif %}.
+  const agrees ={% if cookiecutter.impersonation != "excluded" %}
+    legalDocumentsAreOn() && !admin && !impersonating{% else %} legalDocumentsAreOn() && !admin{% endif %} && session !== null && session.user.age_due !== DUE_NOW
+{%- endif %}
+
   return (
     <html
       lang={language}
@@ -84,7 +97,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <LanguageProvider language={language} offered={offeredLanguages}>
               <TooltipProvider>
                 <SiteAnalytics analytics={counting} />
+{%- if cookiecutter.legal_documents != "excluded" %}
+                {agrees ? (
+                  <AgreementGate key={session.user.id}>{children}</AgreementGate>
+                ) : (
+                  <div className="flex flex-1 flex-col">{children}</div>
+                )}
+{%- else %}
                 <div className="flex flex-1 flex-col">{children}</div>
+{%- endif %}
                 {!admin && <SiteFooter{% if cookiecutter.legal_documents != "excluded" %} documents={await legalDocuments()}{% endif %} asksConsent={counting?.tool === 'google'} />}
 {%- if cookiecutter.impersonation != "excluded" %}
                 {/* Support signed in as somebody is no one to remind; their own banner holds the spot. */}

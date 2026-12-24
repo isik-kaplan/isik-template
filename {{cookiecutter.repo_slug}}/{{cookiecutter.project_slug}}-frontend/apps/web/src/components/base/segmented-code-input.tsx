@@ -17,6 +17,9 @@ export type SegmentedCodeInputProps = {
   autoFocus?: boolean
   disabled?: boolean
   className?: string
+  /** What `refusedBy` gives: read with the group, and each box marked. */
+  'aria-invalid'?: boolean
+  'aria-describedby'?: string
 }
 
 const DIGIT = /^\d$/
@@ -31,6 +34,8 @@ export function SegmentedCodeInput({
   autoFocus,
   disabled,
   className,
+  'aria-invalid': invalid,
+  'aria-describedby': describedBy,
 }: SegmentedCodeInputProps) {
   const sizes = groups.split('-').map(Number)
   const total = sizes.reduce((sum, size) => sum + size, 0)
@@ -55,7 +60,12 @@ export function SegmentedCodeInput({
   }
 
   return (
-    <div role="group" aria-label={label} className={cn('flex items-center gap-2', className)}>
+    <div
+      role="group"
+      aria-label={label}
+      aria-describedby={describedBy}
+      className={cn('flex items-center gap-2', className)}
+    >
       {/* What a native submit carries - otherwise FormData would find one digit per box. */}
       {name && <input type="hidden" name={name} value={value} />}
       {sizes.map((size, group) => {
@@ -78,6 +88,7 @@ export function SegmentedCodeInput({
                       boxes.current[at] = box
                     }}
                     aria-label={digitLabel(at + 1, total)}
+                    aria-invalid={invalid}
                     // Not number, which drops a leading zero.
                     type="text"
                     inputMode="numeric"

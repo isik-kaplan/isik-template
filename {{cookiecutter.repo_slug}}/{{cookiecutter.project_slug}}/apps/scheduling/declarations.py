@@ -70,6 +70,24 @@ def declare_switched_tasks():
         )
 {%- endif %}
 
+{%- if cookiecutter.legal_documents != "excluded" %}
+
+    if settings.LEGAL_DOCUMENTS_ENABLED:
+        # Each minute, a batch: the pace is what keeps other mail moving, so it isn't staff's to change.
+        scheduled_task(
+            "mail_new_legal_versions",
+            task="mail_new_legal_versions",
+            crontab="* * * * *",
+            staff_may=StaffMay.VIEW | StaffMay.PAUSE | StaffMay.RUN_NOW,
+            on_restart=KEPT,
+            title=_("Mail people about new legal versions"),
+            description=_(
+                "Tells everybody with an account about a newly published version of a legal document, a hundred at a "
+                "time. Finds nothing to do once they all know."
+            ),
+        )
+{%- endif %}
+
     # Under site, the admin may set a day at any time; with none, the task finds nobody to remind.
     if settings.MFA_ENABLED and (settings.MFA_REQUIRED_FROM or settings.MFA_REQUIRED == "site"):
         # Daily: a reminder goes out on the day it's due, whichever hour that is.

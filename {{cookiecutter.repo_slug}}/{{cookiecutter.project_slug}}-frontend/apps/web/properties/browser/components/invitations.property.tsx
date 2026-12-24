@@ -523,19 +523,21 @@ describe('acting on invitations and links', () => {
       fc.subarray([...NAMES]),
       fc.boolean(),
       fc.boolean(),
+      fc.boolean(),
     ],
     {
       // With an expiry and without: a short run can draw only one.
       examples: [
-        ['someone@example.test', false, '2027-03-04', false, false, [], false, true],
-        ['someone@example.test', false, null, false, false, [], false, true],
+        ['someone@example.test', false, '2027-03-04', false, false, [], false, true, false],
+        ['someone@example.test', false, null, false, false, [], false, true, true],
       ],
     }
   )(
-    'invites with exactly what was picked, and leaves for the list once sent',
-    async (email, loose, expires, staff, superuser, picked, grouped, works) => {
+    'invites with exactly what was picked, and leaves for the list once sent or shows the link of one that was not',
+    async (email, loose, expires, staff, superuser, picked, grouped, works, unsent) => {
       freshDom()
-      const sent = vi.fn(async (_request: Request) => json(works ? 201 : 400, {}))
+      const link = 'https://example.test/auth/invitation/tok'
+      const sent = vi.fn(async (_request: Request) => json(works ? 201 : 400, unsent ? { link } : {}))
       vi.stubGlobal('fetch', sent)
       render(<InviteForm permissions={NAMES.map((name) => ({ name, label: name }))} />)
 
@@ -561,8 +563,12 @@ describe('acting on invitations and links', () => {
         grants_permissions: [...picked].sort(),
         grants_groups: grouped ? ['g2'] : [],
       })
-      await waitFor(() => expect(works ? toast.success : toast.error).toHaveBeenCalled())
-      expect(navigation.push.mock.calls).toEqual(works ? [['/invitations']] : [])
+      if (works && unsent) {
+        const box = (await screen.findByRole('textbox', { name: `Link for ${email}` })) as HTMLInputElement
+        expect(box.value).toBe(link)
+        expect(toast.success).not.toHaveBeenCalled()
+      } else await waitFor(() => expect(works ? toast.success : toast.error).toHaveBeenCalled())
+      expect(navigation.push.mock.calls).toEqual(works && !unsent ? [['/invitations']] : [])
     }
   )
 

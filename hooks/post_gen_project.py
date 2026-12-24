@@ -340,6 +340,7 @@ def remove_legal_documents() -> None:
     storage disclosure and its page stay."""
     shutil.rmtree(f"{PROJECT_SLUG}/apps/documents")
     shutil.rmtree(f"{PROJECT_SLUG}/properties/documents")
+    shutil.rmtree(f"{PROJECT_SLUG}/templates/notifications/new_legal_version")
     web = f"{PROJECT_SLUG}-frontend/apps/web/src"
     for screen in ("app/docs/legal", "app/admin/documents"):
         shutil.rmtree(f"{web}/{screen}")
@@ -366,6 +367,18 @@ def remove_legal_documents() -> None:
     os.remove(f"{web}/__tests__/lib/legalDocumentList.test.ts")
     os.remove(f"{web}/__tests__/support/legalDocuments.json")
     os.remove(f"{web}/__tests__/support/legalDocumentList.ts")
+    # What asks people to agree to a new version.
+    for module in (
+        "src/components/app-legal/AgreementGate.tsx",
+        "src/components/app-legal/AgreementQuestion.tsx",
+        "src/__tests__/components/app-legal/AgreementGate.test.tsx",
+        "src/lib/agreements.ts",
+        "src/__tests__/lib/agreements.test.ts",
+        "src/lib/useAgreements.ts",
+        "properties/browser/components/agreements.property.tsx",
+    ):
+        os.remove(f"{PROJECT_SLUG}-frontend/apps/web/{module}")
+    os.remove("e2e/playwright/tests/legal/agreement.spec.ts")
     os.remove("e2e/playwright/tests/legal/legal-pages.spec.ts")
     os.remove("e2e/playwright/tests/admin/legal-editor.spec.ts")
     if INCLUDE_MOBILE:
@@ -380,6 +393,11 @@ def remove_legal_documents() -> None:
             "__tests__/components/LegalConsentNotice.none.test.tsx",
             "__tests__/components/LegalConsentNotice.longer-list.test.tsx",
             "properties/components/legalList.property.tsx",
+            "components/AgreementGate.tsx",
+            "components/AgreementQuestion.tsx",
+            "__tests__/components/AgreementGate.test.tsx",
+            "lib/useAgreements.ts",
+            "properties/components/agreements.property.tsx",
         ):
             os.remove(f"{mobile}/{module}")
         # Its only test left is the documents' switch where phone and social login are excluded too.
@@ -400,6 +418,7 @@ def remove_attachments() -> None:
     for module in (
         "components/app-admin/AttachmentDetailsForm.tsx",
         "components/app-admin/AttachmentLibraries.tsx",
+        "components/app-admin/AttachmentLink.tsx",
         "components/app-admin/AttachmentsBulkActions.tsx",
         "__tests__/components/app-admin/AttachmentsBulkActions.test.tsx",
         "components/app-admin/DeleteAttachmentButton.tsx",
@@ -548,8 +567,25 @@ def main() -> None:
                 "app/(authenticated)/profile/applications.tsx",
                 "__tests__/app/(authenticated)/profile/applications.test.tsx",
                 "properties/app/signedIn/applications.property.tsx",
+                "app/(authenticated)/profile/device.tsx",
+                "__tests__/app/(authenticated)/profile/device.test.tsx",
+                "properties/app/signedIn/device.property.tsx",
+                "properties/app/signedIn/registeredApplications.property.tsx",
+                "components/ApplicationFields.tsx",
+                "components/IssuedSecret.tsx",
+                "components/ScopeChoices.tsx",
+                "lib/applications.ts",
+                "__tests__/lib/applications.test.ts",
+                "lib/drafts.ts",
+                "__tests__/lib/drafts.test.ts",
+                "lib/useDeviceAnswer.ts",
+                "lib/useRegisterApplication.ts",
+                "lib/useRegisteredApplication.ts",
+                "lib/useRegisteredApplications.ts",
             ):
                 os.remove(f"{mobile}/{module}")
+            shutil.rmtree(f"{mobile}/app/(authenticated)/profile/registered")
+            shutil.rmtree(f"{mobile}/__tests__/app/(authenticated)/profile/registered")
         web = f"{PROJECT_SLUG}-frontend/apps/web"
         for screen in (
             "app/applications",

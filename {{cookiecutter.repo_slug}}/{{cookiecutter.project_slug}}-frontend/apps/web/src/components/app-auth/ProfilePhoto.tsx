@@ -6,6 +6,7 @@ import { useRef, useState } from 'react'
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/base/avatar'
 import { Button } from '@/components/base/button'
+import { FieldError } from '@/components/base/field-error'
 
 import { useClientTranslation } from '@/i18n/client'
 import { createApi } from '@/lib/apiClients'
@@ -128,11 +129,7 @@ export function ProfilePhoto({
           )}
         </div>
         <p className="text-sm text-muted-foreground">{t('auth:photoHint')}</p>
-        {problem && (
-          <p role="alert" className="text-sm text-destructive">
-            {problem}
-          </p>
-        )}
+        <FieldError>{problem}</FieldError>
       </div>
     </div>
   )

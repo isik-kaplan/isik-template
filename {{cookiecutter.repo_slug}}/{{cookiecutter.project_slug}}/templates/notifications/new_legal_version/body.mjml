@@ -1,0 +1,10 @@
+{% raw -%}
+{% extends "account/email/base/base.html" %}
+{% load i18n %}
+
+{% block content %}
+        <mj-text>{% blocktrans with title=data.title label=data.label %}Version {{ label }} of the {{ site_name }} {{ title }} is published.{% endblocktrans %} {% if data.in_force_from %}{% blocktrans with date=data.in_force_from %}It is in force from {{ date }}.{% endblocktrans %}{% else %}{% blocktrans %}It is in force now.{% endblocktrans %}{% endif %}</mj-text>
+        {% if data.note %}<mj-text>{% blocktrans %}What changed:{% endblocktrans %}<br />{{ data.note|linebreaksbr }}</mj-text>{% endif %}
+        <mj-button href="{{ data.page }}">{% blocktrans %}Read it{% endblocktrans %}</mj-button>
+{% endblock content %}
+{%- endraw %}

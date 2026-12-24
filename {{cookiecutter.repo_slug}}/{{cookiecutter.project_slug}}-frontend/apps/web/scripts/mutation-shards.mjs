@@ -317,6 +317,7 @@ export const SHARDS = {
     'src/components/app-invitations/JoinLinkActions.tsx',
     'src/components/app-invitations/JoinLinkForm.tsx',
     'src/components/app-invitations/JoinLinkUrl.tsx',
+    'src/components/app-invitations/UnsentInvitation.tsx',
     'src/components/app-invitations/JoinLinksBulkActions.tsx',
     'src/components/app-invitations/WithdrawInvitationButton.tsx',
 {%- endif %}
@@ -379,6 +380,8 @@ export const SHARDS = {
     'src/app/docs/storage/page.tsx',
     'src/app/whats-new/page.tsx',
 {%- if cookiecutter.legal_documents != "excluded" %}
+    'src/components/app-legal/AgreementGate.tsx',
+    'src/components/app-legal/AgreementQuestion.tsx',
     'src/components/app-legal/LegalConsentNotice.tsx',
     'src/components/app-legal/LegalTabsList.tsx',
     'src/components/app-legal/legalDocumentPage.tsx',
@@ -396,10 +399,12 @@ export const SHARDS = {
 {%- if cookiecutter.__attachments != "excluded" %}
     'src/app/admin/attachments/[id]/page.tsx',
     'src/app/admin/attachments/page.tsx',
+    'src/app/admin/libraries/[key]/page.tsx',
     'src/app/admin/libraries/page.tsx',
     'src/components/app-admin/AttachmentDetailsForm.tsx',
     'src/components/app-admin/AttachmentsBulkActions.tsx',
     'src/components/app-admin/AttachmentLibraries.tsx',
+    'src/components/app-admin/AttachmentLink.tsx',
     'src/components/app-admin/DeleteAttachmentButton.tsx',
     'src/components/app-admin/UploadAttachmentButton.tsx',
     'src/components/app/LibraryPicker.tsx',
@@ -413,6 +418,8 @@ export const SHARDS = {
     'src/lib/attachmentUrls.ts',
 {%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
+    'src/lib/agreements.ts',
+    'src/lib/useAgreements.ts',
     'src/lib/legalDocuments.ts',
     'src/lib/legalDocumentList.ts',
 {%- endif %}
@@ -488,6 +495,7 @@ export const SHARDS = {
     'src/components/base/card.tsx',
     'src/components/base/dialog.tsx',
     'src/components/base/drawer.tsx',
+    'src/components/base/field-error.tsx',
     'src/components/base/input.tsx',
     'src/components/base/label.tsx',
     'src/components/base/popover.tsx',

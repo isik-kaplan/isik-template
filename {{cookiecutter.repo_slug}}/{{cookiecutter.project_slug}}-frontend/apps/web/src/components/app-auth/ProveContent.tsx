@@ -51,6 +51,8 @@ export function ProveContent({ flows, next }: ProveContentProps) {
 {%- else -%}
 'use client'
 
+import { FieldError } from '@/components/base/field-error'
+
 import { useClientTranslation } from '@/i18n/client'
 
 import type { components } from '@{{ cookiecutter.repo_slug }}/api'
@@ -109,7 +111,7 @@ export function ProveContent({ flows, next, error, providerAction, callbackUrl }
 
   return (
     <div className="flex flex-col gap-6">
-      {error && <p className="text-destructive text-sm">{t('auth:proveFailed')}</p>}
+      {error && <FieldError>{t('auth:proveFailed')}</FieldError>}
       {flows.length === 0 ? (
         <p className="text-muted-foreground text-sm">{t('auth:proveNoWay')}</p>
       ) : (

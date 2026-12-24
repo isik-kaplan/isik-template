@@ -73,6 +73,21 @@ describe('ForgotPasswordForm', () => {
     await vi.waitFor(() => expect(push).toHaveBeenCalledOnce())
   })
 
+  it('stays usable when the server refuses something other than the address', async () => {
+    globalThis.fetch = vi.fn(async () =>
+      jsonResponse(400, { status: 400, errors: [{ param: 'captcha', code: 'invalid', message: 'Try again.' }] })
+    )
+    const user = userEvent.setup()
+    render(<ForgotPasswordForm />)
+
+    await user.type(screen.getByLabelText('Email'), 'someone@example.com')
+    await user.click(screen.getByRole('button', { name: 'Send reset link' }))
+
+    expect(screen.getByRole('button', { name: 'Send reset link' })).toHaveProperty('disabled', false)
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(push).not.toHaveBeenCalled()
+  })
+
   it('says the link was not sent, and stays put, when the server fails', async () => {
     globalThis.fetch = vi.fn(async () => jsonResponse(500, {}))
     const user = userEvent.setup()

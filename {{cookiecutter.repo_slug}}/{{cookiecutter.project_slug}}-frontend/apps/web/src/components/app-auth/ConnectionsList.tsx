@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/app/EmptyState'
 import { SettingsPanel, SettingsRows } from '@/components/app/SettingsPanel'
 import { Badge } from '@/components/base/badge'
 import { Button } from '@/components/base/button'
+import { FieldError } from '@/components/base/field-error'
 
 import { useClientTranslation } from '@/i18n/client'
 import { createAuthApi } from '@/lib/apiClients'
@@ -92,7 +93,7 @@ export function ConnectionsList({ initialProviders, connectAction, callbackUrl, 
 
   return panel(
     <>
-      {errorMessage && <p className="text-destructive border-b border-border px-5 py-3 text-sm">{errorMessage}</p>}
+      <FieldError className="border-b border-border px-5 py-3">{errorMessage}</FieldError>
       <SettingsRows>
         {providers.map((provider) => {
           const account = connected.find((connectedAccount) => connectedAccount.provider.id === provider.id)

@@ -1,6 +1,7 @@
 """Invitations, as whoever issues, holds and spends one meets them."""
 
 import time
+import uuid
 from datetime import timedelta
 {%- if cookiecutter.social_login != "excluded" %}
 from types import SimpleNamespace
@@ -42,6 +43,7 @@ GRANT, MANAGE, DELETE = (
 )
 ISSUE, LINKS = str(Permission.INVITATIONS_ISSUE_INVITATION), str(Permission.INVITATIONS_ISSUE_PUBLIC_INVITATION)
 GRANTABLE = [GRANT, MANAGE, DELETE]
+CONSOLE = "django.core.mail.backends.console.EmailBackend"
 
 
 def rows(names):
@@ -144,6 +146,41 @@ def test_an_invitation_goes_out_only_carrying_what_its_issuer_may_grant(
             assert answer.json()["grants_permissions"] == sorted(asked)
             assert "/auth/invitation/" in mail.outbox[0].body
         transaction.set_rollback(True)
+
+
+@given(printed=st.booleans(), strict=st.booleans(), again=st.booleans())
+@example(printed=True, strict=True, again=True)
+@example(printed=True, strict=False, again=False)
+@example(printed=False, strict=True, again=True)
+@example(printed=False, strict=True, again=False)
+def test_a_link_is_answered_once_and_only_while_no_mail_is_sent(settings, printed, strict, again):
+    kept = settings.EMAIL_BACKEND
+    settings.EMAIL_BACKEND = CONSOLE if printed else kept
+    try:
+        with transaction.atomic():
+            boss = person("boss@example.test", is_superuser=True, is_staff=True)
+            asked = {"email": "new@example.test", "strict_to_email": strict}
+            key = {"Idempotency-Key": str(uuid.uuid4())}
+            route = api_path("invitations:invitations-list")
+
+            def ask():
+                return proven(boss).post(route, asked, content_type="application/json", headers=key)
+
+            made = ask()
+
+            assert made.status_code == 201
+            assert made.json()["strict_to_email"] is strict
+            assert ("link" in made.json()) == printed
+            if printed:
+                assert find(made.json()["link"].rsplit("/", 1)[1]) == DirectInvitation.objects.get()
+            if again:
+                retried = ask()
+                assert retried.status_code == (409 if printed else 201)
+                assert "link" not in retried.json()
+            assert "link" not in proven(boss).get(route).json()["results"][0]
+            transaction.set_rollback(True)
+    finally:
+        settings.EMAIL_BACKEND = kept
 
 
 def _signup(client, email, handle):

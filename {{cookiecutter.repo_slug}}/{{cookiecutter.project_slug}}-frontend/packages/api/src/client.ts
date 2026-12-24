@@ -528,6 +528,21 @@ export function dataExportPath(id: string): string {
     return this.client.GET('/v0/documents/{key}/', { params: { path: { key }, query: { language } } })
   }
 
+  /** What the signed-in person still has to agree to before going on: usually nothing. `language` is for a client
+   *  signed in by a token, whose saved language the server doesn't read. */
+  async documentsToAgree(language?: string) {
+    return this.client.GET('/v0/document-agreements/', { headers: { 'Accept-Language': language } })
+  }
+
+  /** Agrees to all of `texts` or none, and answers with what is still owed. */
+  async agreeToDocuments(texts: string[], idempotencyKey: IdempotencyKey, language?: string) {
+    return this.client.POST('/v0/document-agreements/', {
+      body: { texts },
+      params: { header: { 'Idempotency-Key': idempotencyKey } },
+      headers: { 'Accept-Language': language },
+    })
+  }
+
   async publishedDocumentVersion(key: string, label: string, language?: string) {
     return this.client.GET('/v0/documents/{key}/versions/{label}/', {
       params: { path: { key, label }, query: { language } },
@@ -714,7 +729,7 @@ export function dataExportPath(id: string): string {
 {%- endif %}
 {%- if cookiecutter.invitations != "excluded" %}
 
-  /** People invited by email. The token goes to their address alone; no answer carries it. */
+  /** People invited by email. Only the answer to inviting may carry the link, while the backend sends no mail. */
   async invitations(query?: ApiQuery<'/v0/invitations/'>) {
     return this.client.GET('/v0/invitations/', { params: { query } })
   }

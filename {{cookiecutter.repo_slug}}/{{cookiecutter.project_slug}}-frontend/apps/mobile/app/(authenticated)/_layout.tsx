@@ -1,5 +1,9 @@
 import { useEffect } from 'react'
 
+{% if cookiecutter.legal_documents != "excluded" -%}
+import { AgreementGate } from '@/components'
+
+{% endif -%}
 import { registerForPush, showPushesWhileOpen } from '@/lib/push'
 import { useAuthenticated } from '@/lib/useAuthenticated'
 
@@ -35,8 +39,13 @@ export default function AuthenticatedLayout() {
     return <Redirect href="/login" />
   }
 
-  return <Slot />
-}
+{% if cookiecutter.legal_documents != "excluded" %}  return (
+    <AgreementGate>
+      <Slot />
+    </AgreementGate>
+  )
+{% else %}  return <Slot />
+{% endif %}}
 
 const styles = StyleSheet.create({
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center' },

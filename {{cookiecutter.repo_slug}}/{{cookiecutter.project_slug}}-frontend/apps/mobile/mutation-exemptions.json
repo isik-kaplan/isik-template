@@ -1,5 +1,38 @@
 {
+{%- if cookiecutter.legal_documents != "excluded" %}
+  "components/AgreementQuestion.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "fe46519c184b",
+      "reason": [
+        "equivalent mutant. An empty dependency list never changes, and neither does a list holding one constant,",
+        "so it runs once either way."
+      ]
+    }
+  ],
+{%- endif %}
 {%- if cookiecutter.oauth_provider != "excluded" %}
+  "app/(authenticated)/profile/registered/[id].tsx": [
+    {
+      "mutator": "LogicalOperator",
+      "fingerprint": "1d862fd7b6b2",
+      "reason": ["equivalent mutant. Both come from the one answer, so they are there together or not at all."]
+    }
+  ],
+  "lib/useRegisterApplication.ts": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "fe46519c184b",
+      "reason": [
+        "equivalent mutant. A constant list never changes between renders, so the effect runs once either way."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "67d1b2a7881c",
+      "reason": ["equivalent mutant. The draft is kept and taken under the one name, and no other screen's is empty."]
+    }
+  ],
   "app/(authenticated)/profile/applications.tsx": [
     {
       "mutator": "ConditionalExpression",

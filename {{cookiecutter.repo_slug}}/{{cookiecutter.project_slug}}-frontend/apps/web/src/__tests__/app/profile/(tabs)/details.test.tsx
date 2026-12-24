@@ -56,6 +56,8 @@ describe('ProfileDetailsPage', () => {
     expect(screen.getByText('history')).toBeTruthy()
     expect(AccountHistory).toHaveBeenCalledWith({ userId: 'u1', asked: { action: 'update' } })
     expect(DeleteAccount).toHaveBeenCalledWith({ deletion: DELETION })
+    // Where the question about legal documents leads.
+    expect(document.getElementById('delete-account')?.textContent).toBe('delete')
   })
 
 {%- if cookiecutter.profile_photo != "excluded" %}

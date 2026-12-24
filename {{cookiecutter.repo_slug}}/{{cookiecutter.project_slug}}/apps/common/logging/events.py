@@ -147,6 +147,13 @@ DATA_EXPORT_DOWNLOADED = declare("data_export.downloaded", logging.INFO, ("user"
 # Staff having a store's event handled again, which may grant or revoke what somebody pays for.
 STORE_EVENT_RETRIED = declare("store_event.retried", logging.WARNING, ("store_event", "staff"), audited=True)
 {%- endif %}
+{%- if cookiecutter.legal_documents != "excluded" %}
+
+# Each batch of people mailed about a new version of a legal document; `finished` with the last.
+NEW_LEGAL_VERSION_MAILED = declare(
+    "documents.new_version_mailed", logging.INFO, ("document", "label", "people", "finished")
+)
+{%- endif %}
 
 # A mail allauth added since apps/notifications/kinds.py was written: sent, but kept nowhere.
 ACCOUNT_MAIL_UNRECORDED = declare("account_mail.unrecorded", logging.WARNING, ("template",))

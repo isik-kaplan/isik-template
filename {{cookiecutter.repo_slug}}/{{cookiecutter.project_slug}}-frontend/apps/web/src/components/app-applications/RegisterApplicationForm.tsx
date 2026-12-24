@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 import type React from 'react'
 
 import { Button } from '@/components/base/button'
+import { FieldError, refusedBy } from '@/components/base/field-error'
 import { Input } from '@/components/base/input'
 import { Label } from '@/components/base/label'
 
@@ -145,11 +146,11 @@ export function RegisterApplicationForm({
               name="redirect_uris"
               rows={2}
               className={FIELD_CLASS}
-              aria-invalid={formErrors?.redirect_uris ? true : undefined}
               value={formState.redirect_uris}
               onChange={handleFormStateEvent('redirect_uris')}
+              {...refusedBy('application_redirect_uris', formErrors?.redirect_uris)}
             />
-            {formErrors?.redirect_uris && <p className="text-sm text-destructive">{formErrors.redirect_uris[0]}</p>}
+            <FieldError field="application_redirect_uris">{formErrors?.redirect_uris?.[0]}</FieldError>
           </div>
         </>
       )}
@@ -159,7 +160,7 @@ export function RegisterApplicationForm({
         value={formState.requested_scopes}
         onChange={handleFormStateValue('requested_scopes')}
       />
-      {formErrors?.non_field_errors && <p className="text-sm text-destructive">{formErrors.non_field_errors[0]}</p>}
+      <FieldError>{formErrors?.non_field_errors?.[0]}</FieldError>
       <Button type="submit" className="self-start" disabled={isSubmitting}>
         {t('auth:registerApplicationSubmit')}
       </Button>

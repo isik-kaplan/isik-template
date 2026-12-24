@@ -23,6 +23,23 @@ const boxes = () => screen.getAllByRole('textbox')
 const held = () => screen.getByRole('status').textContent
 
 describe('SegmentedCodeInput', () => {
+  it('is described as a group and marked box by box when refused', () => {
+    render(
+      <SegmentedCodeInput
+        groups="2"
+        label="Code"
+        digitLabel={digitLabel}
+        value=""
+        onChange={vi.fn()}
+        aria-invalid
+        aria-describedby="code-error"
+      />
+    )
+
+    expect(screen.getByRole('group', { name: 'Code' }).getAttribute('aria-describedby')).toBe('code-error')
+    expect(boxes().map((box) => box.getAttribute('aria-invalid'))).toEqual(['true', 'true'])
+  })
+
   it('draws a box per character of the shape it was given', () => {
     render(<Harness groups="3-3" />)
 

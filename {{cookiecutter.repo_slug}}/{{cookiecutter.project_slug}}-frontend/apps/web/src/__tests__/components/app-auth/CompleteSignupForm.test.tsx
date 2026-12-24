@@ -1,6 +1,7 @@
 import { CompleteSignupForm } from '@/components/app-auth/CompleteSignupForm'
 
 import { NAME_FIELDS, NAME_LABELS, NAME_REQUIRED_MESSAGES, NAME_TABLE, NAME_VALUES } from '@/__tests__/support/names'
+import { refusals } from '@/__tests__/support/refusals'
 import type { NameRequirement } from '@/config/names'
 import type { Phone } from '@/config/phone'
 
@@ -91,6 +92,7 @@ describe('CompleteSignupForm', () => {
     await user.click(screen.getByRole('button', { name: 'Finish signing up' }))
 
     expect(await screen.findByText('Too short.')).toBeTruthy()
+    expect(refusals()).toEqual([['Too short.', ['password']]])
   })
 
   it('sends the typed username and password alongside the fixed email', async () => {
@@ -340,7 +342,7 @@ describe('CompleteSignupForm, with an age set', () => {
 
     expect(await screen.findByText('Taken.')).toBeTruthy()
     expect(screen.getByRole('group', { name: 'Date of birth' })).toBeTruthy()
-    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toEqual(['Taken.'])
   })
 
   it('sends it with the time zone, and leaves for the page that says so when too young', async () => {

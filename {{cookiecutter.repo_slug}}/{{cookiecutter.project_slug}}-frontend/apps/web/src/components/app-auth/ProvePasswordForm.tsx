@@ -6,6 +6,7 @@ import { useMemo } from 'react'
 import type React from 'react'
 
 import { Button } from '@/components/base/button'
+import { FieldError, refusedBy } from '@/components/base/field-error'
 import { Label } from '@/components/base/label'
 
 import { useClientTranslation } from '@/i18n/client'
@@ -44,10 +45,11 @@ export function ProvePasswordForm({ next }: { next: string }) {
           autoComplete="current-password"
           value={formState.password}
           onChange={handleFormStateEvent('password')}
+          {...refusedBy('password', formErrors?.password)}
         />
-        {formErrors?.password && <p className="text-destructive text-sm">{formErrors.password[0]}</p>}
+        <FieldError field="password">{formErrors?.password?.[0]}</FieldError>
       </div>
-      {formErrors?.non_field_errors && <p className="text-destructive text-sm">{formErrors.non_field_errors[0]}</p>}
+      <FieldError>{formErrors?.non_field_errors?.[0]}</FieldError>
       <Button type="submit" disabled={isSubmitting}>
         {t('auth:provePasswordSubmit')}
       </Button>

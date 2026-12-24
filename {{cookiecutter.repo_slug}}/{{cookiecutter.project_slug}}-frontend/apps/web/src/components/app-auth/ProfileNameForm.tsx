@@ -5,6 +5,7 @@ import type React from 'react'
 
 import { ConflictNotice } from '@/components/app/ConflictNotice'
 import { SaveActions, useEditMode } from '@/components/app/EditMode'
+import { FieldError } from '@/components/base/field-error'
 
 import { useClientTranslation } from '@/i18n/client'
 import { createApi } from '@/lib/apiClients'
@@ -52,7 +53,7 @@ export function ProfileNameForm({ user, onSaved }: { user: ProfileUser; onSaved:
   return (
     <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-4">
       <NameFields shown={shown} values={formState} errors={formErrors} onChange={handleFormStateEvent} />
-      {formErrors?.non_field_errors && <p className="text-sm text-destructive">{formErrors.non_field_errors[0]}</p>}
+      <FieldError>{formErrors?.non_field_errors?.[0]}</FieldError>
       <ConflictNotice conflict={conflict} takeTheirs={takeTheirs} keepMine={keepMine} disabled={isSubmitting} />
       <SaveActions isSubmitting={isSubmitting} />
     </form>

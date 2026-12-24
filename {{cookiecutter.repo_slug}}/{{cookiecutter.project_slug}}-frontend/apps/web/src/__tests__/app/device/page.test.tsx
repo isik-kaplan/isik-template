@@ -1,3 +1,4 @@
+import { refusals } from '@/__tests__/support/refusals'
 import DevicePage from '@/app/device/page'
 
 import { render, screen } from '@testing-library/react'
@@ -118,9 +119,8 @@ describe('DevicePage', () => {
     render(await page('BCDFGHJX'))
 
     expect(field().value).toBe('BCDFGHJX')
-    expect(field().getAttribute('aria-invalid')).toBe('true')
-    expect(
-      screen.getByText('That code is wrong, has expired or was already used. Start again on the device.')
-    ).toBeTruthy()
+    expect(refusals()).toEqual([
+      ['That code is wrong, has expired or was already used. Start again on the device.', ['device_code']],
+    ])
   })
 })

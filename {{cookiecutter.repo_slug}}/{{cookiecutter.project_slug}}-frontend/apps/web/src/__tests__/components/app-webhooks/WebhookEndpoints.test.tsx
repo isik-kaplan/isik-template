@@ -160,8 +160,11 @@ describe('WebhookEndpoints', () => {
     await userEvent.type(screen.getByLabelText('URL'), 'not a url')
     await userEvent.click(screen.getByRole('button', { name: 'Add endpoint' }))
 
-    expect(screen.getByText('Enter a full URL, like https://example.com/webhooks.')).toBeTruthy()
-    expect(screen.getByText('Choose at least one kind of notification.')).toBeTruthy()
+    const [url, kinds] = screen.getAllByRole('alert')
+    expect(url.textContent).toBe('Enter a full URL, like https://example.com/webhooks.')
+    expect(screen.getByLabelText('URL').getAttribute('aria-describedby')).toBe(url.id)
+    expect(kinds.textContent).toBe('Choose at least one kind of notification.')
+    expect(document.querySelector('fieldset')!.getAttribute('aria-describedby')).toBe(kinds.id)
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
@@ -173,6 +176,17 @@ describe('WebhookEndpoints', () => {
 
     expect(screen.getByText('Choose at least one kind of notification.')).toBeTruthy()
     expect(screen.queryByText('Enter a full URL, like https://example.com/webhooks.')).toBeNull()
+  })
+
+  it('asks for a URL alone when a kind is chosen', async () => {
+    render(<WebhookEndpoints endpoints={[]} kinds={KINDS} mayChange />)
+
+    await userEvent.click(screen.getByRole('checkbox', { name: /Changes to an account/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Add endpoint' }))
+
+    expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toEqual([
+      'Enter a full URL, like https://example.com/webhooks.',
+    ])
   })
 
   it('registers an endpoint for the kinds ticked, under a key, and shows its secret once', async () => {

@@ -1,9 +1,16 @@
 import AuthenticatedLayout from '@/app/(authenticated)/_layout'
 
-import { render, screen } from '@testing-library/react-native'
+import { render, screen{% if cookiecutter.legal_documents != "excluded" %}, within{% endif %} } from '@testing-library/react-native'
 
 const mockUseAuthenticated = jest.fn()
 jest.mock('@/lib/useAuthenticated', () => ({ useAuthenticated: () => mockUseAuthenticated() }))
+
+{%- if cookiecutter.legal_documents != "excluded" %}
+jest.mock('@/components', () => {
+  const { View } = jest.requireActual('react-native')
+  return { AgreementGate: ({ children }: { children: unknown }) => <View testID="agreement-gate">{children}</View> }
+})
+{%- endif %}
 
 const mockRegisterForPush = jest.fn()
 const mockShowPushesWhileOpen = jest.fn()
@@ -102,9 +109,13 @@ describe('AuthenticatedLayout', () => {
     expect(screen.getByTestId('redirect').props.children).toBe('/login')
   })
 
-  it('renders the nested route when authenticated', async () => {
+  it('renders the nested route when authenticated{% if cookiecutter.legal_documents != "excluded" %}, behind the legal documents to agree to{% endif %}', async () => {
     mockUseAuthenticated.mockReturnValue(true)
     await render(<AuthenticatedLayout />)
+{%- if cookiecutter.legal_documents != "excluded" %}
+    expect(within(screen.getByTestId('agreement-gate')).getByTestId('slot')).toBeTruthy()
+{%- else %}
     expect(screen.getByTestId('slot')).toBeTruthy()
+{%- endif %}
   })
 })

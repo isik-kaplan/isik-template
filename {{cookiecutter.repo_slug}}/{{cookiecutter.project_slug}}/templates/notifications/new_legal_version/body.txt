@@ -1,0 +1,13 @@
+{% raw -%}
+{% extends "account/email/base/base.txt" %}
+{% load i18n %}
+
+{% block content %}
+        {% blocktrans with title=data.title label=data.label %}Version {{ label }} of the {{ site_name }} {{ title }} is published.{% endblocktrans %} {% if data.in_force_from %}{% blocktrans with date=data.in_force_from %}It is in force from {{ date }}.{% endblocktrans %}{% else %}{% blocktrans %}It is in force now.{% endblocktrans %}{% endif %}
+{% if data.note %}
+        {% blocktrans %}What changed:{% endblocktrans %}
+{{ data.note }}
+{% endif %}
+        {{ data.page }}
+{% endblock content %}
+{%- endraw %}

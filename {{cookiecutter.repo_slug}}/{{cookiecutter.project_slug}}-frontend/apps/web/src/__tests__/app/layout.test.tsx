@@ -32,6 +32,11 @@ vi.mock('@/components/app-auth/SecondFactorBanner', () => ({
 vi.mock('@/components/app-auth/AgeBanner', () => ({
   AgeBanner: ({ due }: { due: string }) => <p data-testid="age-banner">{due}</p>,
 }))
+{%- if cookiecutter.legal_documents != "excluded" %}
+vi.mock('@/components/app-legal/AgreementGate', () => ({
+  AgreementGate: ({ children }: { children: React.ReactNode }) => <div data-testid="agreement-gate">{children}</div>,
+}))
+{%- endif %}
 const host = vi.fn(() => 'example.test')
 const page = vi.hoisted(() => ({ current: '/' as string | null }))
 vi.mock('next/headers', () => ({
@@ -148,6 +153,39 @@ describe('RootLayout', () => {
     expect(screen.getByTestId('age-banner').textContent).toBe('2027-01-15')
     expect(screen.queryByTestId('second-factor-banner')).toBeNull()
   })
+
+{%- if cookiecutter.legal_documents != "excluded" %}
+  it.each([
+    [true, 'whoever is signed in', { id: '1' }, 'example.test', true],
+    [true, 'somebody who owes a birth date later', { id: '1', age_due: '2027-01-15' }, 'example.test', true],
+    [false, 'somebody whose birth date comes first', { id: '1', age_due: 'now' }, 'example.test', true],
+    [false, 'nobody signed out', null, 'example.test', true],
+    [false, 'nobody on the admin', { id: '1' }, 'admin.example.test', true],
+    [false, 'nobody while there are no legal documents', { id: '1' }, 'example.test', false],
+  ])('puts the legal documents to agree to before the page (%s): %s', async (asks, _who, user, at, on) => {
+    getSession.mockResolvedValue(user && { user })
+    host.mockReturnValueOnce(at)
+    CONFIG.LEGAL_DOCUMENTS.ENABLED = on
+
+    render(await RootLayout({ children: <p>content</p> }))
+
+    CONFIG.LEGAL_DOCUMENTS.ENABLED = true
+    expect(screen.getByText('content')).toBeTruthy()
+    expect(screen.queryByTestId('agreement-gate')?.textContent).toBe(asks ? 'content' : undefined)
+  })
+{%- if cookiecutter.impersonation != "excluded" %}
+
+  it('has support signed in as somebody agree to nothing for them', async () => {
+    getSession.mockResolvedValue({ user: { id: '1', email: 'j@test.test' } })
+    impersonating.current = { name: 'Jane', by: 'Sam' }
+
+    render(await RootLayout({ children: <p>content</p> }))
+
+    impersonating.current = null
+    expect(screen.queryByTestId('agreement-gate')).toBeNull()
+  })
+{%- endif %}
+{%- endif %}
 
   it('asks nobody else', async () => {
     getSession.mockResolvedValue({ user: { id: '1', email: 'j@test.test' } })

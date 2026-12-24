@@ -184,7 +184,8 @@ describe('ConnectionsList connect-flow errors', () => {
       />
     )
 
-    expect(screen.getByText(message)).toBeTruthy()
+    expect(screen.getByRole('alert').textContent).toBe(message)
+    expect(screen.getByRole('alert').className).toContain('border-b border-border px-5 py-3')
     expect(replace).toHaveBeenCalledWith('/profile/connections')
   })
 

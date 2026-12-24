@@ -6,6 +6,7 @@ import type React from 'react'
 import { type Scope, ScopeChecklist } from '@/components/app-applications/ScopeChecklist'
 import { FIELD_CLASS } from '@/components/app-applications/fieldClass'
 import { Button } from '@/components/base/button'
+import { FieldError } from '@/components/base/field-error'
 import { Input } from '@/components/base/input'
 import { Label } from '@/components/base/label'
 
@@ -112,7 +113,7 @@ export function PersonalAccessTokenForm({
           ))}
         </select>
       </div>
-      {formErrors?.non_field_errors && <p className="text-sm text-destructive">{formErrors.non_field_errors[0]}</p>}
+      <FieldError>{formErrors?.non_field_errors?.[0]}</FieldError>
       <div className="flex gap-2">
         <Button type="submit" disabled={isSubmitting}>
           {t('auth:profileTokensSubmit')}

@@ -1,6 +1,7 @@
 import { EditApplicationForm } from '@/components/app-applications/EditApplicationForm'
 
 import { afterProving, returningFrom } from '@/__tests__/support/proving'
+import { refusals } from '@/__tests__/support/refusals'
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
 
@@ -161,7 +162,10 @@ describe('EditApplicationForm', () => {
 
     expect(screen.getByText('Give the app a name.')).toBeTruthy()
     expect(screen.getByText('Add at least one redirect URI.')).toBeTruthy()
-    expect(uris().getAttribute('aria-invalid')).toBe('true')
+    expect(refusals()).toEqual([
+      ['Give the app a name.', ['application_name']],
+      ['Add at least one redirect URI.', ['application_redirect_uris']],
+    ])
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
@@ -176,6 +180,15 @@ describe('EditApplicationForm', () => {
     expect(screen.getByText('Enter a valid URL.')).toBeTruthy()
     expect(screen.getByText('Not like that.')).toBeTruthy()
     expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it('shows a refusal of one field alone', async () => {
+    globalThis.fetch = vi.fn(async () => jsonResponse(400, { name: ['Taken.'] }))
+    render(<EditApplicationForm application={ACME} etag={ETAG} scopes={SCOPES} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toEqual(['Taken.'])
   })
 
   it('says so in its own words when saving fails with nothing to show', async () => {

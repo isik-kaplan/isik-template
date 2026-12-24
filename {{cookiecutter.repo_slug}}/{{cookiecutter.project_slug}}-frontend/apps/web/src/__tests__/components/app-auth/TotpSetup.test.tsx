@@ -287,7 +287,11 @@ describe('TotpSetup', () => {
     const user = await typeCode('123456')
     await user.click(screen.getByRole('button', { name: 'Turn on' }))
 
-    expect((await screen.findByText('Wrong.')).tagName).toBe('P')
+    const alert = await screen.findByRole('alert')
+    expect([alert.tagName, alert.textContent]).toEqual(['P', 'Wrong.'])
+    const digit = screen.getByLabelText('Digit 1 of 6')
+    expect(digit.getAttribute('aria-invalid')).toBe('true')
+    expect(digit.closest('[role="group"]')!.getAttribute('aria-describedby')).toBe(alert.id)
   })
 
   it('reports a refused turn-off in its own words when the server gives none', async () => {

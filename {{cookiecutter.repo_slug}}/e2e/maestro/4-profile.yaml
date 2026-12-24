@@ -130,3 +130,13 @@ name: Signed in, every profile screen opens, and a changed name is kept
     env:
       LINK: profile-applications-link
       SCREEN: authorized-applications
+- runFlow:
+    file: common/visit.yaml
+    env:
+      LINK: profile-registered-link
+      SCREEN: registered-applications
+- runFlow:
+    file: common/visit.yaml
+    env:
+      LINK: profile-device-link
+      SCREEN: device

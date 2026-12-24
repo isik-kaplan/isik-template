@@ -1,6 +1,7 @@
 'use client'
 
 import { Button } from '@/components/base/button'
+import { FieldError, refusedBy } from '@/components/base/field-error'
 import { Input } from '@/components/base/input'
 import { Label } from '@/components/base/label'
 
@@ -22,8 +23,9 @@ export function ForgotPasswordForm() {
           autoComplete="email"
           value={formState.email}
           onChange={handleFormStateEvent('email')}
+          {...refusedBy('email', formErrors?.email)}
         />
-        {formErrors?.email && <p className="text-destructive text-sm">{formErrors.email[0]}</p>}
+        <FieldError field="email">{formErrors?.email?.[0]}</FieldError>
       </div>
       <Button type="submit" className="w-full" disabled={isSubmitting}>
         {t('auth:forgotPasswordSubmit')}

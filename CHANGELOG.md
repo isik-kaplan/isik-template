@@ -10,6 +10,40 @@ lands.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-24
+
+### Added
+
+- Publishing a new version of a legal document mails every active account once: which document, what changed, a link to
+  that version, and the day it is in force from when that is ahead. Accounts whose address was never confirmed get none.
+- When a new version requires agreement, the website and the app ask everybody who hasn't agreed to it before they go on:
+  one screen with what changed, a link to the full text and one Agree button. People can still sign out, download their
+  data or delete their account without agreeing. The admin never asks. `/v0/document-agreements/` says what somebody
+  still has to agree to and records the answer; no other request is refused, so older apps go on working.
+- The mobile app has the applications a person registered (register, change, a new secret, switch off and on, delete) and
+  lets in a device by the code it shows, while the server lets other apps sign in. Agreeing to a browser sign-in stays in
+  the browser.
+- While mail only goes to the console, sending a personal invitation shows its link once, to copy.
+- Each attachment library has its own page in the admin, with its rules and files.
+
+### Changed
+
+- Form errors are read out by screen readers on the web and in the mobile app, and tied to their field on the web.
+- CI runs the mobile app's mutation tests in four jobs at once, by folder, instead of one that took over an hour.
+
+### Fixed
+
+- `python -m scripts.toolbox.hunt` stops when the tests fail on the unchanged code. It left out the `richtext` folder, so
+  every mutant tested through a rich text field counted as killed. CI was never affected.
+- A project without social login, or without legal documents, has the mobile sign-up screen formatted as its own lint asks.
+- The tests that sign in with an authenticator code no longer fail when a slow run crosses the code's half minute.
+
+### Upgrading
+
+- Run `migrate`. Legal versions already published are not mailed.
+- "People must agree to it again" starts ticked on a new version, and until now nothing acted on it. Accounts that never
+  agreed to a version in force that had it ticked are asked the next time they open the website or the app.
+
 ## [0.2.1] - 2026-12-24
 
 ### Fixed

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
 import { Button } from '@/components/base/button'
+import { FieldError } from '@/components/base/field-error'
 
 import { useClientTranslation } from '@/i18n/client'
 import { authOrigin } from '@/lib/authOrigin'
@@ -43,7 +44,7 @@ export function VerifyEmailButton({ verificationKey }: { verificationKey: string
       <Button onClick={handleClick} className="w-full" disabled={isSubmitting}>
         {t('auth:verifyEmailSubmit')}
       </Button>
-      {error && <p className="text-destructive text-sm">{error}</p>}
+      <FieldError>{error}</FieldError>
     </div>
   )
 }

@@ -477,7 +477,26 @@ jobs:
         working-directory: {{ cookiecutter.project_slug }}-frontend/apps/mobile
         run: npm run test:properties
 
+  mobile-mutation-shards:
+    runs-on: ubuntu-latest
+    outputs:
+      list: {{ '${{' }} steps.shards.outputs.list {{ '}}' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "{{ cookiecutter.node_version }}"
+      - id: shards
+        working-directory: {{ cookiecutter.project_slug }}-frontend/apps/mobile
+        run: echo "list=$(node scripts/mutation-shards.mjs --json)" >> "$GITHUB_OUTPUT"
+
   mobile-mutation:
+    needs: mobile-mutation-shards
+    name: mobile mutation ({{ '${{' }} matrix.shard {{ '}}' }})
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: {{ '${{' }} fromJSON(needs.mobile-mutation-shards.outputs.list) {{ '}}' }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -491,11 +510,13 @@ jobs:
       - run: npm run build:packages
       - name: Run mutation tests
         working-directory: {{ cookiecutter.project_slug }}-frontend/apps/mobile
-        run: npm run test:mutation
+        run: |
+          npx stryker run --mutate "$(node scripts/mutation-shards.mjs {{ '${{' }} matrix.shard {{ '}}' }})"
+          node ../../packages/mutation-check/check-mutants.mjs . --shard {{ '${{' }} matrix.shard {{ '}}' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: stryker-report-mobile
+          name: stryker-report-mobile-{{ '${{' }} matrix.shard {{ '}}' }}
           path: {{ cookiecutter.project_slug }}-frontend/apps/mobile/reports/mutation
           retention-days: 7
 

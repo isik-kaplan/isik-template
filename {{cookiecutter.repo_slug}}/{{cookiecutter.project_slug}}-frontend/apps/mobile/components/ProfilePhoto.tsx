@@ -107,11 +107,7 @@ export function ProfilePhoto({
           onPress={() => void save((version) => getApi().removePhoto(version))}
         />
       ) : null}
-      {problem && (
-        <ErrorText testID="profile-photo-error" accessibilityRole="alert">
-          {problem}
-        </ErrorText>
-      )}
+      {problem && <ErrorText testID="profile-photo-error">{problem}</ErrorText>}
     </View>
   )
 }

@@ -1,3 +1,4 @@
+import uuid
 from datetime import timedelta
 
 import pytest
@@ -7,6 +8,8 @@ from django.db import ProgrammingError
 from django.utils import timezone
 
 from apps.common.links import api_path
+from apps.common.models import IdempotencyClaim
+from apps.invitations.lookup import find
 from apps.invitations.models import DirectInvitation
 from apps.invitations.tests.conftest import a_link, holding, invited
 from apps.users.models.group import Group
@@ -212,3 +215,61 @@ def test_withdrawing_several_needs_the_permission(client, signed_in, boss):
 
     assert _withdraw(client, pending).status_code == 403
     assert DirectInvitation.objects.filter(pk=pending.pk).exists()
+
+
+CONSOLE = "django.core.mail.backends.console.EmailBackend"
+
+
+def _invite(client, **headers):
+    return client.post(INVITATIONS, {"email": "new@example.test"}, content_type="application/json", headers=headers)
+
+
+def test_with_no_mail_sent_the_answer_carries_the_link_and_nothing_else_does(client, issuer, settings, caplog, capsys):
+    settings.EMAIL_BACKEND = CONSOLE
+
+    answer = _invite(client)
+
+    assert answer.status_code == 201
+    row = client.get(INVITATIONS).json()["results"][0]
+    invitation = DirectInvitation.objects.get()
+    link = answer.json()["link"]
+    # Everything a list says, and the link.
+    assert answer.json() == {**row, "link": link}
+    page, token = link.rsplit("/", 1)
+    assert page == f"{settings.FRONTEND_ORIGIN}/auth/invitation"
+    assert find(token) == invitation
+    assert "link" not in client.get(detail(invitation)).json()
+    assert token not in caplog.text
+    # The mail is still printed, where it always was.
+    assert link in capsys.readouterr().out.replace("=\n", "")
+    for model in (IdempotencyClaim, invitation.events.model):
+        assert model.objects.exists()
+        assert token not in str(list(model.objects.values()))
+
+
+def test_with_mail_sent_the_answer_has_no_link(client, issuer):
+    assert "link" not in _invite(client).json()
+
+
+def test_a_link_said_once_is_not_said_to_a_retry(client, issuer, headless, settings):
+    settings.EMAIL_BACKEND = CONSOLE
+    key = {"Idempotency-Key": str(uuid.uuid4())}
+
+    assert _invite(client, **key).status_code == 201
+    headless.prove()
+    again = _invite(client, **key)
+
+    assert (again.status_code, again.json()["code"]) == (409, "idempotency_key_not_replayable")
+    assert DirectInvitation.objects.count() == 1
+
+
+def test_with_mail_sent_a_retry_is_answered_as_the_first_was(client, issuer, headless):
+    key = {"Idempotency-Key": str(uuid.uuid4())}
+    first = _invite(client, **key)
+    headless.prove()
+
+    again = _invite(client, **key)
+
+    assert (again.status_code, again.json()) == (201, first.json())
+    assert again.headers["Idempotent-Replayed"] == "true"
+    assert len(mail.outbox) == 1

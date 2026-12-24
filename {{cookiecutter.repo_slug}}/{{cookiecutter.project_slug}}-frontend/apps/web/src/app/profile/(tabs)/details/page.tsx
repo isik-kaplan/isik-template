@@ -43,7 +43,11 @@ export default async function ProfileDetailsPage({ searchParams }: { searchParam
       {exports && (exports.enabled || exports.exports.length > 0) && <DataExport standing={exports} />}
 {%- endif %}
       {/* Without the API's answer there is nothing true to say about what deleting would do. */}
-      {deletion?.self_deletion && <DeleteAccount deletion={deletion} />}
+      {deletion?.self_deletion && (
+        <div id="delete-account">
+          <DeleteAccount deletion={deletion} />
+        </div>
+      )}
     </div>
   )
 }

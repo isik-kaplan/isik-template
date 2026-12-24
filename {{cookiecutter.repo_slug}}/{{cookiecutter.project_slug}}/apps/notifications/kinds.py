@@ -131,6 +131,17 @@ DELETION_CANCELLED = declare_kind(
     description=_("When signing in cancels your account's deletion."),
     message=_("Signing in cancelled your account's deletion, so it stays."),
 )
+{%- if cookiecutter.legal_documents != "excluded" %}
+# A service mail everybody gets, so it is kept out of the choices people see (apps.notifications.visible_kinds).
+NEW_LEGAL_VERSION = declare_kind(
+    "new_legal_version",
+    audience=Field("user"),
+    channels=sent_on(Policy.MANDATORY, Channel.EMAIL),
+    label=_("New versions of legal documents"),
+    description=_("When a new version of a legal document is published. You can't turn this off."),
+    message=_("Version %(label)s of %(title)s is published."),
+)
+{%- endif %}
 {%- if cookiecutter.data_export != "excluded" %}
 # Mandatory: somebody asked for it, and it can be downloaded for a few days only.
 DATA_EXPORT = declare_kind(

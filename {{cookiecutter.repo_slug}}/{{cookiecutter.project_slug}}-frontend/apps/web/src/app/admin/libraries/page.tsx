@@ -8,10 +8,10 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/compon
 
 import { sUseTranslation } from '@/i18n'
 import { maySeeAttachments } from '@/lib/access'
-import { fileSize } from '@/lib/attachments'
+import { libraryRules } from '@/lib/attachments'
 import { serverApi } from '@/lib/serverApi'
 
-/** The attachment libraries declared in code, for staff: their rules, and what each holds now. Read only. */
+/** The attachment libraries declared in code, for staff: their rules, and what each holds now. */
 export default async function LibrariesPage() {
   const api = await serverApi()
   const { data: me } = await api.me()
@@ -19,7 +19,6 @@ export default async function LibrariesPage() {
   const { t, i18n } = await sUseTranslation(['auth'])
   const { data } = await api.attachmentLibraries()
   const libraries = data ?? []
-  const days = new Intl.NumberFormat(i18n.language, { style: 'unit', unit: 'day', unitDisplay: 'long' })
 
   return (
     <AdminPage title={t('auth:librariesTitle')} description={t('auth:librariesHint')}>
@@ -35,43 +34,33 @@ export default async function LibrariesPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {libraries.map((library) => (
-              <TableRow key={library.key}>
-                <TableCell>
-                  <span className="flex flex-col gap-0.5">
-                    <span className="font-medium">{library.label}</span>
-                    <span className="font-mono text-2xs text-muted-foreground">{library.key}</span>
-                  </span>
-                </TableCell>
-                <TableCell className="whitespace-normal">
-                  <span className="flex flex-col gap-0.5">
-                    <span>{library.content_types?.join(', ') ?? t('auth:librariesAnyType')}</span>
-                    <span className="text-muted-foreground">
-                      {library.max_size === null
-                        ? t('auth:librariesAnySize')
-                        : t('auth:librariesUpTo', { size: fileSize(library.max_size, i18n.language) })}
+            {libraries.map((library) => {
+              const rules = libraryRules(library, t, i18n.language)
+              return (
+                <TableRow key={library.key}>
+                  <TableCell>
+                    <span className="flex flex-col gap-0.5">
+                      <Link
+                        href={`/libraries/${encodeURIComponent(library.key)}`}
+                        className="font-medium hover:underline"
+                      >
+                        {library.label}
+                      </Link>
+                      <span className="font-mono text-2xs text-muted-foreground">{library.key}</span>
                     </span>
-                  </span>
-                </TableCell>
-                <TableCell>
-                  {library.sweep_after === null
-                    ? t('auth:librariesKept')
-                    : t('auth:librariesSweptAfter', { after: days.format(Math.round(library.sweep_after / 86400)) })}
-                </TableCell>
-                <TableCell className="font-mono text-2xs">
-                  {library.add_permission ?? t('auth:librariesAnybody')}
-                </TableCell>
-                <TableCell>
-                  {/* Its files, newest first: the attachments list narrowed to it. */}
-                  <Link
-                    href={`/attachments?library=${encodeURIComponent(library.key)}`}
-                    className="underline-offset-4 hover:underline"
-                  >
-                    {t('auth:librariesHolds', { count: library.files, size: fileSize(library.size, i18n.language) })}
-                  </Link>
-                </TableCell>
-              </TableRow>
-            ))}
+                  </TableCell>
+                  <TableCell className="whitespace-normal">
+                    <span className="flex flex-col gap-0.5">
+                      <span>{rules.types}</span>
+                      <span className="text-muted-foreground">{rules.size}</span>
+                    </span>
+                  </TableCell>
+                  <TableCell>{rules.sweep}</TableCell>
+                  <TableCell className="font-mono text-2xs">{rules.adds}</TableCell>
+                  <TableCell>{rules.holds}</TableCell>
+                </TableRow>
+              )
+            })}
           </TableBody>
         </ListTable>
       </TablePanel>

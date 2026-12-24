@@ -12,7 +12,7 @@ import { themeOf } from '@/theme'
 
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import fc from 'fast-check'
-import { {% if cookiecutter.legal_documents != "excluded" %}Linking, {% endif %}StyleSheet } from 'react-native'
+import { AccessibilityInfo, {% if cookiecutter.legal_documents != "excluded" %}Linking, {% endif %}Platform, StyleSheet } from 'react-native'
 
 const FIELDS: NameField[] = ['first_name', 'last_name', 'username']
 const TEST_IDS = { first_name: 'first-name-input', last_name: 'last-name-input', username: 'username-input' }
@@ -30,6 +30,41 @@ describe('an error', () => {
           await view.unmount()
         }
       )
+    )
+  })
+})
+
+describe('an error, to a screen reader', () => {
+  const os = Platform.OS
+  afterEach(() => {
+    Platform.OS = os
+    jest.restoreAllMocks()
+  })
+
+  it('is announced on iOS alone, where a live region says nothing', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions').mockImplementation(() => {})
+    await fc.assert(
+      fc.asyncProperty(
+        fc.constantFrom<typeof Platform.OS>('ios', 'android'),
+        fc.option(fc.stringMatching(/^[A-Za-z]{1,8}$/), { nil: undefined }),
+        async (platform, message) => {
+          announce.mockClear()
+          Platform.OS = platform
+          const view = await render(<ErrorText testID="error">{message}</ErrorText>)
+          expect(screen.getByTestId('error').props.accessibilityLiveRegion).toBe('assertive')
+          expect(announce.mock.calls).toEqual(
+            platform === 'ios' && message !== undefined ? [[message, { queue: true }]] : []
+          )
+          await view.unmount()
+        }
+      ),
+      {
+        examples: [
+          ['ios', 'Wrong'],
+          ['ios', undefined],
+          ['android', 'Wrong'],
+        ],
+      }
     )
   })
 })

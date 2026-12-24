@@ -2,9 +2,12 @@ import * as React from 'react'
 
 import { cn } from '@/lib/utils'
 
+import { FieldError, refusedBy } from './field-error'
 import { Input as InputPrimitive } from '@base-ui/react/input'
 
 function Input({ className, type, errorText, ...props }: React.ComponentProps<'input'> & { errorText?: string }) {
+  const own = React.useId()
+  const field = props.id ?? own
   return (
     <div className="block w-full">
       <InputPrimitive
@@ -15,8 +18,11 @@ function Input({ className, type, errorText, ...props }: React.ComponentProps<'i
           className
         )}
         {...props}
+        {...(errorText && refusedBy(field, errorText, props['aria-describedby']))}
       />
-      {errorText && <span className="mt-1.5 block text-xs whitespace-pre-line text-destructive">{errorText}</span>}
+      <FieldError field={field} className="mt-1.5 text-xs whitespace-pre-line">
+        {errorText}
+      </FieldError>
     </div>
   )
 }

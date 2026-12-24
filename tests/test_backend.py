@@ -75,5 +75,8 @@ def run_backend_suite(result):
         )  # fmt: skip
         compose("run", "--rm", "--no-deps", "backend", "python", "-m", "pytest")
     finally:
-        subprocess.run(["docker", "compose", "down", "-v"], cwd=project_path, env=env, capture_output=True)
+        # Every profile: a plain down leaves the local storage and its network running.
+        subprocess.run(
+            ["docker", "compose", "--profile", "*", "down", "-v"], cwd=project_path, env=env, capture_output=True
+        )
         _reclaim_ownership(project_path)

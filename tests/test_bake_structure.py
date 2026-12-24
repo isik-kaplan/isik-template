@@ -686,6 +686,10 @@ def test_a_project_generated_without_the_oauth_provider_has_none_of_its_code(coo
         assert not (web / screen).exists(), screen
     assert not (web / "components" / "app-auth" / "ConsentSignOut.tsx").exists()
     assert not (root / "e2e" / "playwright" / "tests" / "auth" / "oauth-provider.spec.ts").exists()
+    mobile = root / f"{slug}-frontend" / "apps" / "mobile"
+    for screen in ("applications.tsx", "device.tsx", "registered"):
+        assert not (mobile / "app" / "(authenticated)" / "profile" / screen).exists(), screen
+    assert not (mobile / "lib" / "applications.ts").exists()
     assert (web / "components" / "app-applications" / "ScopeChecklist.tsx").exists()
     assert (root / slug / "apps" / "tokens" / "models" / "personal_access_token.py").exists()
     settings = (root / slug / slug / "settings.py").read_text()
@@ -901,6 +905,17 @@ def test_a_project_generated_without_legal_documents_has_no_documents_app_and_ke
         assert (web / "src" / kept).is_file(), kept
     assert not (root / "e2e" / "playwright" / "tests" / "legal" / "legal-pages.spec.ts").exists()
     assert not (root / f"{slug}-frontend" / "apps" / "mobile" / "lib" / "legalDocuments.ts").exists()
+    asking = [
+        path.relative_to(root)
+        for folder in (root / f"{slug}-frontend", root / "e2e")
+        for path in folder.rglob("*")
+        if path.is_file()
+        and path.suffix in {".ts", ".tsx", ".json", ".mjs"}
+        # The words a report may name are the same in every project.
+        and path.name not in {"schema.ts", "addresses.ts"}
+        and any(word in path.read_text() for word in ("AgreementGate", "useAgreements", "document-agreements"))
+    ]
+    assert asking == []
     settings = (root / slug / slug / "settings.py").read_text()
     assert "apps.documents" not in settings and "LEGAL_DOCUMENTS" not in settings
     assert "apps.attachments.apps.AttachmentsConfig" in settings

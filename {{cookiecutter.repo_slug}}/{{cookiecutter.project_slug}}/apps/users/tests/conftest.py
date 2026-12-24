@@ -1,7 +1,10 @@
 import json
+import time
+from types import SimpleNamespace
 
 import pytest
 from allauth.account.models import EmailAddress
+from allauth.mfa.totp.internal import auth as totp
 {%- if cookiecutter.social_login != "excluded" %}
 from allauth.socialaccount.adapter import get_adapter
 from allauth.socialaccount.models import SocialAccount, SocialLogin
@@ -34,6 +37,13 @@ CALLBACK_URL = "https://auth.example.test/callback"
 # allauth turns away a login by an account with no number and texts one whose number is unverified.
 SIGNS_IN = {"phone": "+14155550101", "phone_verified": True}
 {%- endif %}
+
+
+@pytest.fixture(autouse=True)
+def held_totp_clock(monkeypatch):
+    """An authenticator code expires at the turn of its half minute, which a slow run can cross mid-test."""
+    now = time.time()
+    monkeypatch.setattr(totp, "time", SimpleNamespace(time=lambda: now))
 
 
 def signup_names(handle):

@@ -1,9 +1,10 @@
 from unittest.mock import patch
 
+import pytest
 from django.conf import settings
 from django.test import RequestFactory
 
-from apps.common.email import mjml_template, notice_email_context, text_template
+from apps.common.email import mail_goes_to_the_console, mjml_template, notice_email_context, text_template
 
 
 def test_mjml_template_adds_site_name_and_the_stored_domain():
@@ -57,3 +58,10 @@ def test_a_mail_names_the_product_as_it_is_configured_now(settings):
 
 def test_notice_mails_get_the_same_site_name_and_domain():
     assert notice_email_context(None, None) == {"site_name": settings.PROJECT_NAME, "site_url": settings.PARENT_HOST}
+
+
+@pytest.mark.parametrize("backend, printed", [("console", True), ("smtp", False), ("locmem", False)])
+def test_mail_is_only_printed_by_the_console_backend(settings, backend, printed):
+    settings.EMAIL_BACKEND = f"django.core.mail.backends.{backend}.EmailBackend"
+
+    assert mail_goes_to_the_console() is printed

@@ -32,6 +32,7 @@ COPIED = (
     "scripts",
     "templates",
     "locale",
+    "richtext",
     "conftest.py",
     "manage.py",
     "pyproject.toml",
@@ -121,6 +122,9 @@ def main(argv=None):
         slots = queue.Queue()
         for slot in range(jobs):
             slots.put(slot)
+        # No mutant: tests that fail anyway would score every one of them killed.
+        if names and run_one("", options.tests, slots, workdir, timeout)[1]:
+            raise SystemExit("the tests fail on the unchanged code, so no verdict is possible")
         with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
             futures = [pool.submit(run_one, name, options.tests, slots, workdir, timeout) for name in names]
             for done, future in enumerate(concurrent.futures.as_completed(futures), 1):

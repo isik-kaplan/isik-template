@@ -1,5 +1,7 @@
 import { MfaChallengeForm } from '@/components/app-auth/MfaChallengeForm'
 
+import { refusals } from '@/__tests__/support/refusals'
+
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
@@ -93,6 +95,7 @@ describe('MfaChallengeForm', () => {
     render(<MfaChallengeForm types={['totp']} redirectTo="/" />)
 
     expect(screen.getByRole('button', { name: 'Verify' })).toHaveProperty('disabled', true)
+    expect(document.querySelector('[aria-invalid]')).toBeNull()
   })
 
   it('shows a wrong code where it was typed and stays put', async () => {
@@ -254,6 +257,8 @@ describe('MfaChallengeForm', () => {
     await user.click(screen.getByRole('button', { name: 'Use a passkey' }))
 
     expect(await screen.findByText('Not that one.')).toBeTruthy()
+    // It says nothing of the code beside it.
+    expect(refusals()).toEqual([['Not that one.', []]])
     expect(push).not.toHaveBeenCalled()
   })
 
@@ -297,12 +302,14 @@ describe('MfaChallengeForm', () => {
     await user.type(screen.getByLabelText('Recovery code'), 'nope')
     await user.click(screen.getByRole('button', { name: 'Verify' }))
     await screen.findByText('Incorrect code.')
+    expect(refusals()).toEqual([['Incorrect code.', ['recovery-code']]])
 
     let finish: (response: Response) => void = () => {}
     globalThis.fetch = vi.fn(() => new Promise<Response>((resolve) => (finish = resolve))) as typeof fetch
     await user.click(screen.getByRole('button', { name: 'Use a passkey' }))
 
     expect(screen.queryByText('Incorrect code.')).toBeNull()
+    expect(screen.getByLabelText('Recovery code').hasAttribute('aria-invalid')).toBe(false)
     await act(async () => finish(jsonResponse(409, { status: 409 })))
   })
 
@@ -347,6 +354,30 @@ describe('MfaChallengeForm', () => {
     await user.keyboard('000000')
     await user.click(screen.getByRole('button', { name: 'Verify' }))
 
-    expect((await screen.findByText('Incorrect code.')).tagName).toBe('P')
+    const alert = await screen.findByRole('alert')
+    expect([alert.tagName, alert.textContent]).toEqual(['P', 'Incorrect code.'])
+    const digit = () => screen.getByLabelText('Digit 1 of 6')
+    expect(digit().getAttribute('aria-invalid')).toBe('true')
+    expect(digit().closest('[role="group"]')!.getAttribute('aria-describedby')).toBe(alert.id)
+
+    // The next try starts unmarked, however long its answer takes.
+    let finish: (response: Response) => void = () => {}
+    globalThis.fetch = vi.fn(() => new Promise<Response>((resolve) => (finish = resolve))) as typeof fetch
+    await user.click(screen.getByRole('button', { name: 'Verify' }))
+    expect(digit().hasAttribute('aria-invalid')).toBe(false)
+    await act(async () => finish(jsonResponse(409, { status: 409 })))
+  })
+
+  it('leaves the other kind of code unmarked after switching from a refused one', async () => {
+    serve(on('POST', AUTHENTICATE, 400, INCORRECT))
+    const user = userEvent.setup()
+    render(<MfaChallengeForm types={['totp', 'recovery_codes']} redirectTo="/" />)
+    await user.keyboard('000000')
+    await user.click(screen.getByRole('button', { name: 'Verify' }))
+    await screen.findByText('Incorrect code.')
+
+    await user.click(screen.getByRole('button', { name: 'Use a recovery code instead' }))
+
+    expect(screen.getByLabelText('Recovery code').hasAttribute('aria-invalid')).toBe(false)
   })
 })

@@ -20,11 +20,14 @@ export function ScopeChecklist({
   scopes,
   value,
   onChange,
+  'aria-describedby': describedBy,
 }: {
   legend: string
   scopes: Scope[]
   value: string[]
   onChange: (value: string[]) => void
+  /** The error the choice was refused for. */
+  'aria-describedby'?: string
 }) {
   const { t } = useClientTranslation(['auth'])
   if (scopes.length === 0) return null
@@ -69,7 +72,7 @@ export function ScopeChecklist({
   )
 
   return (
-    <fieldset className="flex flex-col gap-3">
+    <fieldset className="flex flex-col gap-3" aria-describedby={describedBy}>
       <legend className="mb-1 text-sm font-medium">{legend}</legend>
       {grouped
         ? [...areas].map(([area, members]) => (

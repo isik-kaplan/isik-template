@@ -12,7 +12,8 @@ def invitation_url(token):
 
 
 def send_direct_invitation(invitation, *, token, invited_by):
-    """The only way the token leaves: the mailbox is both the channel and the proof."""
+    """The only way the token leaves while mail is delivered; printed to the console, its issuer is answered with the
+    link instead."""
     AccountAdapter().send_mail(
         TEMPLATE,
         invitation.email,

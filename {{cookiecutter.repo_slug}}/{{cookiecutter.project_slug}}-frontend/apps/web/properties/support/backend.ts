@@ -1056,6 +1056,9 @@ function routesFor(w: World, visitor: Visitor, holding: boolean): [RegExp, () =>
     [/^\/v0\/store-events\/[^/]+\/$/, () => STAFF_WORLD.storeEvents[w.groups.length ? 0 : 1]],
     [/^\/v0\/store-events\/$/, () => page(STAFF_WORLD.storeEvents, holding)],
 {%- endif %}
+{%- if cookiecutter.legal_documents != "excluded" %}
+    [/^\/v0\/document-agreements\/$/, () => list([])],
+{%- endif %}
   ]
 }
 
