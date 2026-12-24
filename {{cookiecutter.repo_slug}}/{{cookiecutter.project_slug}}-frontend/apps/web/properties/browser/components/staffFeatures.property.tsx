@@ -31,6 +31,7 @@ const grant = fc.record({
   expires_at: fc.constantFrom(null, '2027-01-01T00:00:00Z'),
   status: fc.constantFrom('active' as const, 'revoked' as const),
 })
+type Grant = typeof grant extends fc.Arbitrary<infer G> ? G : never
 const setting = fc.record({
   name: fc.constantFrom('a', 'b'),
   label: fc.constant('A setting'),
@@ -58,6 +59,12 @@ describe("a person's features", () => {
         [[{ id: 'g1', feature: 'webhooks', source: 'staff', expires_at: null, status: 'active' }], true, true],
         // A grant with no end, which only a refused one draws.
         [[], true, false],
+        // Every source by its name.
+        ...(['trial', {% if cookiecutter.billing != "excluded" %}'revenuecat', {% endif %}'invoice'] as const).map((source): [Grant[], boolean, boolean] => [
+          [{ id: 'g1', feature: 'webhooks', source, expires_at: null, status: 'active' }],
+          false,
+          true,
+        ]),
       ],
     }
   )('list each grant, and grant or revoke where allowed, saying how that went', async (grants, mayGrant, ok) => {

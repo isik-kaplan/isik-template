@@ -37,12 +37,16 @@ const doc = (text: string) => ({ type: 'doc', content: [{ type: 'paragraph', con
 {%- if cookiecutter.legal_documents != "excluded" %}
 
 describe('a new draft', () => {
-  test.prop([
-    fc.option(fc.constantFrom('1', '1.4.0'), { nil: null }),
-    fc.option(fc.constantFrom('2', '3'), { nil: null }),
-    fc.boolean(),
-    fc.constantFrom(201, 400),
-  ])(
+  test.prop(
+    [
+      fc.option(fc.constantFrom('1', '1.4.0'), { nil: null }),
+      fc.option(fc.constantFrom('2', '3'), { nil: null }),
+      fc.boolean(),
+      fc.constantFrom(201, 400),
+    ],
+    // One whose label is typed in: about one run in a hundred draws none.
+    { examples: [['1.4.0', null, false, 201]] }
+  )(
     'is started from the version given, else empty, labelled as its document says, and opened once it exists',
     async (fromVersion, nextLabel, reaccept, status) => {
       freshDom()

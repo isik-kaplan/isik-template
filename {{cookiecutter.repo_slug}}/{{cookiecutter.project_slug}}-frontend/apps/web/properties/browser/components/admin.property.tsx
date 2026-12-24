@@ -579,6 +579,7 @@ describe('the switches the environment may hand to the site', () => {
     examples: [
       [allOpen, true, '2027-03-04', 200],
       [allOpen, true, '', 412],
+      [{ ...allOpen, mfa_required: 'apps.users.rules.admins' }, true, '', 200],
     ],
   })(
     'open only what the server left to the site, and send only what was changed of that',

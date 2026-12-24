@@ -68,6 +68,7 @@ describe('a screen that needs a feature', () => {
         examples: [
           [['held', 'unreachable'], true, true],
           [['not held', 'held'], true, false],
+          [['not held'], true, false],
           [['not held'], false, false],
           [['unreachable', 'unreachable', 'held'], true, false],
         ],

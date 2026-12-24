@@ -250,34 +250,32 @@ describe('the command palette', () => {
     else fireEvent.keyDown(document.body, { key: 'K', ctrlKey: true })
   }
 
-  test.prop([fc.constantFrom('button' as const, 'slash' as const, 'chord' as const)])(
-    'opens from its button, from / and from Ctrl+K',
-    async (how) => {
-      freshDom()
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async () => new Response('{}', { status: 503 }))
-      )
-      render(<CommandPalette />)
-      openWith(how)
-      expect(await screen.findByRole('dialog')).toBeTruthy()
-    }
-  )
+  test.prop([fc.constantFrom('button' as const, 'slash' as const, 'chord' as const)], {
+    examples: [['button'], ['slash'], ['chord']],
+  })('opens from its button, from / and from Ctrl+K', async (how) => {
+    freshDom()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('{}', { status: 503 }))
+    )
+    render(<CommandPalette />)
+    openWith(how)
+    expect(await screen.findByRole('dialog')).toBeTruthy()
+  })
 
-  test.prop([fc.constantFrom('INPUT', 'TEXTAREA', 'SELECT', 'editable')])(
-    'takes / as a character while somebody is typing',
-    (where) => {
-      freshDom()
-      render(<CommandPalette />)
-      const target = where === 'editable' ? document.createElement('div') : document.createElement(where.toLowerCase())
-      // jsdom has no contentEditable; a browser reports it on the element itself.
-      if (where === 'editable') Object.defineProperty(target, 'isContentEditable', { value: true })
-      document.body.appendChild(target)
-      fireEvent.keyDown(target, { key: '/' })
-      expect(screen.queryByRole('dialog')).toBeNull()
-      target.remove()
-    }
-  )
+  test.prop([fc.constantFrom('INPUT', 'TEXTAREA', 'SELECT', 'editable')], {
+    examples: [['INPUT'], ['TEXTAREA'], ['SELECT'], ['editable']],
+  })('takes / as a character while somebody is typing', (where) => {
+    freshDom()
+    render(<CommandPalette />)
+    const target = where === 'editable' ? document.createElement('div') : document.createElement(where.toLowerCase())
+    // jsdom has no contentEditable; a browser reports it on the element itself.
+    if (where === 'editable') Object.defineProperty(target, 'isContentEditable', { value: true })
+    document.body.appendChild(target)
+    fireEvent.keyDown(target, { key: '/' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    target.remove()
+  })
 
   // Every read answering: this is about what is searched, not about a read that failed.
   test.prop([

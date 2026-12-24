@@ -149,7 +149,7 @@ describe('the invitations admin', () => {
             status,
             expired: at === 3,
             expires_at: null,
-            grants_is_staff: false,
+            grants_is_staff: status === 'declined',
             grants_is_superuser: false,
             grants_permissions: [],
             // One with groups too: a short run can miss them.

@@ -35,8 +35,8 @@ describe('the legal consent notice', () => {
         )
         await view.unmount()
       }),
-      // A bake with no documents, pinned: an empty list is one draw in many.
-      { examples: [[[]]] }
+      // No documents, and each way of joining several: single draws in many.
+      { examples: [[[]], [['terms', 'privacy']], [['terms', 'privacy', 'refund']]] }
     )
   })
 })

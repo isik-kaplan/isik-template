@@ -17,7 +17,7 @@ import { languages } from '@/i18n/config'
 import { fileSize } from '@/lib/attachments'
 
 import { freshDom } from '../../support/dom'
-import { requestCookies, requestHeaders, toast } from '../../support/requests'
+import { navigation, requestCookies, requestHeaders, toast } from '../../support/requests'
 import { resolveServerTree } from '../../support/serverTree'
 import { test } from '@fast-check/vitest'
 import { act{% if cookiecutter.legal_documents != "excluded" %}, cleanup{% endif %}, fireEvent, render, screen, within } from '@testing-library/react'
@@ -147,7 +147,7 @@ const ODD = {
 }
 
 describe('the attachments pages', () => {
-  test.prop([world], { examples: [[ODD]] })(
+  test.prop([world], { examples: [[ODD], [{ ...ODD, answered: false }]] })(
     'show staff every file, one file, and the libraries; nobody else anything',
     async (w) => {
       const seen = w.staff || w.manages
@@ -243,6 +243,7 @@ describe('managing an attachment', () => {
     examples: [
       [200, true, ['legal'], true],
       [200, true, [], false],
+      [412, true, ['legal'], true],
     ],
   })(
     'uploads, renames, moves between libraries and deletes, saying how each went',
@@ -286,6 +287,7 @@ describe('managing an attachment', () => {
         await vi.waitFor(() => expect(sent.mock.calls.length).toBeGreaterThan(1))
         // An accepted save says so and reads the page again.
         if (status < 300) await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith('Saved.'))
+        if (status === 412) await vi.waitFor(() => expect(navigation.refresh).toHaveBeenCalled())
         toast.success.mockClear()
         const moves = [
           ...screen.queryAllByRole('button', { name: 'Remove' }),

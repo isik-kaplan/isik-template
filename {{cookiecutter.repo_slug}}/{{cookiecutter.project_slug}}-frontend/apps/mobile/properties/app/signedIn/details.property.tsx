@@ -36,9 +36,7 @@ const account = fc.record(
   },
   { requiredKeys: ['id', 'email', 'username', 'language'] }
 )
-{%- if cookiecutter.profile_photo != "excluded" %}
 const EXAMPLE = { id: 'u1', email: 'jane@example.test', username: null, language: '' as const }
-{%- endif %}
 const version = fc.stringMatching(/^"[a-z0-9]{1,8}"$/)
 
 /** The account read, and the save's answer: the account as saved, or a refusal by status. */
@@ -155,7 +153,9 @@ describe('the account details screen', () => {
         await fireEvent.press(screen.getByTestId('profile-details-cancel'))
         expect(screen.getByTestId('profile-details-first-name').props.children).toBe(me.first_name || 'Not set')
         await view.unmount()
-      })
+      }),
+      // Changed elsewhere meanwhile, which about one run in a hundred never draws.
+      { examples: [[EXAMPLE, '"v1"', 412]] }
     )
   })
 

@@ -10,6 +10,11 @@ lands.
 
 ## [Unreleased]
 
+### Fixed
+
+- The property tests of the web and mobile apps try the rare cases every run. About one run in twenty drew none of some
+  and failed on its coverage.
+
 ## [0.3.0] - 2026-12-24
 
 ### Added
