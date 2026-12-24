@@ -80,7 +80,13 @@ describe('the home screen', () => {
           expect(calls.at(-1)).toMatchObject({ method: 'DELETE', path: '/v0/app/auth/session' })
           await view.unmount()
         }
-      )
+      ),
+      // Each of them, whatever the seed draws.
+      {
+        examples: (['no phone kept', 'forgotten', 'already gone', 'unreachable', 'aborted'] as const).map(
+          (device): [typeof device, string] => [device, '7f3c1c1e-6d0b-4c56-9a53-0d9f0a1b2c3d']
+        ),
+      }
     )
   })
 

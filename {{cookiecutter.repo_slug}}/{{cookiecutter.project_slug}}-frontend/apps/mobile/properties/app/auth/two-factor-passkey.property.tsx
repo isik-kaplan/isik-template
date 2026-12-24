@@ -172,7 +172,9 @@ describe('the two-factor screen, with a passkey', () => {
         // Gone before the sheet answered, it sends nothing further.
         if (late === 'sheet' || late === 'failed sheet')
           expect(sent.filter(({ method }) => method === 'POST')).toEqual([])
-      })
+      }),
+      // Each of them, whatever the seed draws.
+      { examples: [['session'], ['challenge'], ['sheet'], ['answer'], ['failed sheet']] }
     )
   })
 })

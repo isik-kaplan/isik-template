@@ -180,7 +180,9 @@ describe('signing in with a passkey alone', () => {
         expect(navigation.replace).not.toHaveBeenCalled()
         expect(onError).not.toHaveBeenCalled()
         if (late !== 'answer') expect(sent.filter(({ method }) => method === 'POST')).toEqual([])
-      })
+      }),
+      // Each of them, whatever the seed draws.
+      { examples: [['config'], ['options'], ['sheet'], ['failed sheet'], ['answer']] }
     )
   })
 })

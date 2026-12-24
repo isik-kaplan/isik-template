@@ -176,7 +176,9 @@ describe('the tokens screen', () => {
         answer.release(json(503, {}))
         await new Promise((settle) => setTimeout(settle, 0))
         expect(screen.queryByTestId('tokens-error')).toBeNull()
-      })
+      }),
+      // Each of them, whatever the seed draws.
+      { examples: [['unread'], ['list'], ['make'], ['delete']] }
     )
   })
 })
