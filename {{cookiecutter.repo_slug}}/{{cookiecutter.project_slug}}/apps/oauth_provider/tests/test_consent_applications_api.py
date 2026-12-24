@@ -23,7 +23,7 @@ def test_nobody_signed_out_is_told_who_asks(client, provider, application):
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("client_id", ["nobody", "a%00b"])
-def test_an_unknown_application_is_not_found(client, provider, signed_in, client_id):
+def test_an_unknown_application_is_not_found(client, provider, application, signed_in, client_id):
     path = api_path("oauth_provider:consent-applications-detail", "CID").replace("CID", client_id)
 
     assert client.get(path).status_code == 404
