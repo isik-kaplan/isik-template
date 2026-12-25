@@ -2,7 +2,7 @@ import type { Translate } from '@/i18n/config'
 import disclosure from '@/legal/storage.json'
 import type { Analytics } from '@/lib/analytics'
 
-/** The disclosure's page, a tab beside the legal documents. */
+/** The disclosure's page, linked beside the legal documents. */
 export const STORAGE_PAGE = '/docs/storage'
 
 export function storageKindLabels(t: Translate) {
@@ -26,6 +26,7 @@ export function storagePurposeLabels(t: Translate) {
     pendingAct: t('legal:storagePurposePendingAct'),
     tooYoung: t('legal:storagePurposeTooYoung'),
     push: t('legal:storagePurposePush'),
+    storageOff: t('legal:storagePurposeStorageOff'),
     analyticsChoice: t('legal:storagePurposeAnalyticsChoice'),
     gaVisitor: t('legal:storagePurposeGaVisitor'),
     gaVisit: t('legal:storagePurposeGaVisit'),
@@ -58,6 +59,9 @@ export type StorageItem = {
   purpose: keyof ReturnType<typeof storagePurposeLabels>
   setBy: keyof ReturnType<typeof storageSetByLabels>
   lasts: keyof ReturnType<typeof storageLastsLabels>
+  /** How a visitor turns it off on the page; without, the site needs it. What `keep` names is asked of mayKeep()
+   *  before each write. */
+  choice?: 'keep' | 'analytics' | 'push'
   /** What has to be on for it to be set at all; always listed without. */
   onlyWith?: 'google' | 'minimumAge'{% if cookiecutter.impersonation != "excluded" %} | 'impersonation'{% endif %}
 }

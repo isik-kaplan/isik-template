@@ -12,12 +12,12 @@ vi.mock('next/headers', () => ({
   headers: async () => new Headers({ host: 'example.test', 'x-forwarded-proto': 'https' }),
 }))
 vi.mock('next/navigation', () => ({
+  usePathname: () => '/docs/legal/terms-of-service',
   notFound: () => {
     throw new Error('NOT_FOUND')
   },
 }))
 
-const API = 'https://api.example.test'
 const read = (label: string, fields: object = {}) => ({
   data: {
     key: 'terms-of-service',
@@ -46,7 +46,7 @@ describe('DocumentVersionPage', () => {
     expect(currentDocument).toHaveBeenCalledExactlyOnceWith('terms-of-service', 'en')
     expect(publishedDocumentVersion).not.toHaveBeenCalled()
     expect(screen.getByText('Version 3 text.')).toBeTruthy()
-    expect(screen.getByText('Version 3, in force since March 1, 2026.')).toBeTruthy()
+    expect(screen.getByText('In force since March 1, 2026.')).toBeTruthy()
     expect(screen.queryByText(/kept at this address/)).toBeNull()
   })
 
@@ -61,10 +61,6 @@ describe('DocumentVersionPage', () => {
     )
     expect(screen.getByRole('link', { name: 'Read the version in force' }).getAttribute('href')).toBe(
       '/docs/legal/terms-of-service'
-    )
-    // Its downloads are its own.
-    expect(screen.getByRole('link', { name: 'Markdown' }).getAttribute('href')).toBe(
-      `${API}/v0/documents/terms-of-service/versions/1/download/?language=en&as=md`
     )
   })
 
@@ -85,17 +81,11 @@ describe('DocumentVersionPage', () => {
     expect(screen.getByRole('link', { name: 'Read the version in force' })).toBeTruthy()
   })
 
-  it('shows a version labelled with dots, its links keeping the label', async () => {
+  it('shows a version labelled with dots', async () => {
     render(await page('v2.1.0-rc.1'))
 
     expect(publishedDocumentVersion).toHaveBeenCalledWith('terms-of-service', '2.1.0-rc.1', 'en')
     expect(screen.getByText('Version 2.1.0-rc.1, in force from March 1, 2026.')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Link to this version' }).getAttribute('href')).toBe(
-      '/docs/legal/terms-of-service/v2.1.0-rc.1'
-    )
-    expect(screen.getByRole('link', { name: 'Plain text' }).getAttribute('href')).toBe(
-      `${API}/v0/documents/terms-of-service/versions/2.1.0-rc.1/download/?language=en&as=txt`
-    )
   })
 
   it.each(['v9', 'v0', 'v2.1'])(

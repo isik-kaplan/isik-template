@@ -13,6 +13,8 @@ import {
   useSidebar,
 } from '@/components/base/sidebar'
 
+import { chooseToKeep } from '@/lib/storageChoices'
+
 import { fireEvent, render, renderHook, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -92,6 +94,16 @@ describe('Sidebar on a wide screen', () => {
     const rail = screen.getByRole('button', { name: 'Edge' })
     expect(rail.getAttribute('title')).toBe('Edge')
     expect(rail.tabIndex).toBe(-1)
+  })
+
+  it('collapses without remembering it where the visitor said not to', () => {
+    chooseToKeep('sidebar_state', false)
+    render(<Shell />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Toggle' }))
+    expect(sidebar().dataset.state).toBe('collapsed')
+    expect(document.cookie).not.toContain('sidebar_state')
+    chooseToKeep('sidebar_state', true)
   })
 
   it('collapses to its icons from the trigger, the edge or the keyboard, and remembers which', () => {

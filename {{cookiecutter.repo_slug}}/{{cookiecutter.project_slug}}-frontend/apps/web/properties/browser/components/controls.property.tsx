@@ -5,7 +5,7 @@ import { PasswordInput } from '@/components/app-auth/PasswordInput'
 import { SocialLoginButtons } from '@/components/app-auth/SocialLoginButtons'
 {%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
-import { LegalTabsList } from '@/components/app-legal/LegalTabsList'
+import { LegalBar } from '@/components/app-legal/LegalBar'
 {%- endif %}
 import { BulkActions, BulkSelection, RowBox, SelectAllBox } from '@/components/app/BulkSelection'
 import {
@@ -235,24 +235,44 @@ describe("the profile's sections", () => {
 {%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
 
-describe('the legal tabs', () => {
-  // Each document's page, then the storage list's, in the order the tabs show them.
+describe('the bar over a legal page', () => {
+  // Each document's page, then the storage list's, in the order it links them.
   const PAGES = [...LEGAL_DOCUMENTS.map(({ key }) => legalHref(key)), STORAGE_PAGE]
-  test.prop([fc.option(fc.constantFrom(...PAGES), { nil: null }), fc.nat()])(
-    'mark the page shown, none off one, and go to the one chosen',
-    async (here, pick) => {
+  test.prop([fc.option(fc.constantFrom(...PAGES), { nil: null })])(
+    'links every page and marks the one shown',
+    (here) => {
       freshDom()
-      navigation.push.mockClear()
       navigation.pathname = here ?? '/docs/legal'
-      render(<LegalTabsList documents={LEGAL_DOCUMENTS} />)
-      const tabs = screen.getAllByRole('tab')
-      expect(tabs.filter((tab) => tab.getAttribute('aria-selected') === 'true').length).toBe(here ? 1 : 0)
-      const chosen = PAGES[pick % PAGES.length]
-      fireEvent.click(tabs[pick % tabs.length])
-      await settle()
-      if (chosen !== here) expect(navigation.push).toHaveBeenCalledWith(chosen)
+      render(<LegalBar documents={LEGAL_DOCUMENTS} headings={[]} />)
+      const links = screen.getAllByRole('link')
+      expect(links.map((link) => link.getAttribute('href'))).toEqual(PAGES)
+      const marked = links.filter((link) => link.getAttribute('aria-current') === 'page')
+      expect(marked.map((link) => link.getAttribute('href'))).toEqual(here ? [here] : [])
     }
   )
+
+  test.prop([fc.array(fc.integer({ min: -500, max: 900 }), { minLength: 1, maxLength: 5 })], {
+    examples: [[[121, 400]], [[-10, 120, 121]]],
+  })('names the last part scrolled past it, or the first before any is', (drawn) => {
+    freshDom()
+    // Down the page, as headings are.
+    const tops = [...drawn].sort((one, other) => one - other)
+    const place = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      return { top: tops[Number(this.id.slice(1))] } as DOMRect
+    })
+    const headings = tops.map((_, at) => ({ level: 2 as const, text: `Part ${at}`, id: `p${at}` }))
+    render(
+      <>
+        {headings.map(({ id }) => (
+          <p key={id} id={id} />
+        ))}
+        <LegalBar documents={LEGAL_DOCUMENTS} headings={headings} />
+      </>
+    )
+    const read = Math.max(tops.filter((top) => top <= 120).length - 1, 0)
+    expect(screen.getByRole('button').textContent).toBe(`Part ${read}`)
+    place.mockRestore()
+  })
 })
 {%- endif %}
 {%- if cookiecutter.social_login != "excluded" %}

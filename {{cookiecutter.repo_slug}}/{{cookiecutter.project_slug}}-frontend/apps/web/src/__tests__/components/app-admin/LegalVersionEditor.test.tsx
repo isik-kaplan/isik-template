@@ -173,8 +173,8 @@ describe('LegalVersionEditor', () => {
   it('opens each language on its saved text, or on an empty document where it has none', () => {
     editor()
 
-    expect(screen.getByTestId('Text in en').textContent).toBe(JSON.stringify(EN.body.doc))
-    expect(screen.getByTestId('Text in tr').textContent).toBe(
+    expect(screen.getByTestId('Text in English').textContent).toBe(JSON.stringify(EN.body.doc))
+    expect(screen.getByTestId('Text in Türkçe').textContent).toBe(
       JSON.stringify({ type: 'doc', content: [{ type: 'paragraph' }] })
     )
   })
@@ -183,7 +183,7 @@ describe('LegalVersionEditor', () => {
     const fetchMock = answering()
     editor()
 
-    await userEvent.click(screen.getByRole('button', { name: 'change Text in en' }))
+    await userEvent.click(screen.getByRole('button', { name: 'change Text in English' }))
     await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
 
     expect(await sent(fetchMock)).toEqual({
@@ -199,7 +199,7 @@ describe('LegalVersionEditor', () => {
   it('keeps what was typed after a save of their own, and saves it again against the new version of the text', async () => {
     const fetchMock = answering()
     const view = editor()
-    await userEvent.click(screen.getByRole('button', { name: 'change Text in en' }))
+    await userEvent.click(screen.getByRole('button', { name: 'change Text in English' }))
     await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
 
     // The refresh that save asked for lands with the text as saved, under a new etag, while they go on writing.
@@ -211,7 +211,7 @@ describe('LegalVersionEditor', () => {
     view.rerender(
       <LegalVersionEditor version={VERSION} etag='"v1-1"' texts={texts} languages={['en', 'tr']} mayManage />
     )
-    expect(screen.getByTestId('Text in en').textContent).toBe(JSON.stringify({ type: 'doc', content: [] }))
+    expect(screen.getByTestId('Text in English').textContent).toBe(JSON.stringify({ type: 'doc', content: [] }))
 
     fetchMock.mockClear()
     await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
@@ -227,8 +227,8 @@ describe('LegalVersionEditor', () => {
       {}
     )
     const view = editor()
-    await userEvent.click(screen.getByRole('button', { name: 'ready Text in en' }))
-    await userEvent.click(screen.getByRole('button', { name: 'change Text in en' }))
+    await userEvent.click(screen.getByRole('button', { name: 'ready Text in English' }))
+    await userEvent.click(screen.getByRole('button', { name: 'change Text in English' }))
     await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
     await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[1])
     await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
@@ -242,10 +242,10 @@ describe('LegalVersionEditor', () => {
     view.rerender(
       <LegalVersionEditor version={version} etag='"v1-2"' texts={texts} languages={['en', 'tr']} mayManage />
     )
-    expect(screen.getByTestId('Text in en').textContent).toBe(JSON.stringify(theirs))
-    expect(reloaded['Text in en']).toEqual(theirs)
+    expect(screen.getByTestId('Text in English').textContent).toBe(JSON.stringify(theirs))
+    expect(reloaded['Text in English']).toEqual(theirs)
     // Each language from its own text: Turkish has none, so it opens empty.
-    expect(screen.getByTestId('Text in tr').textContent).toBe(
+    expect(screen.getByTestId('Text in Türkçe').textContent).toBe(
       JSON.stringify({ type: 'doc', content: [{ type: 'paragraph' }] })
     )
     // Their version cleared the note, so it shows empty rather than what was open.
@@ -264,7 +264,7 @@ describe('LegalVersionEditor', () => {
     view.rerender(
       <LegalVersionEditor version={version} etag='"v1-3"' texts={later} languages={['en', 'tr']} mayManage />
     )
-    expect(screen.getByTestId('Text in en').textContent).toBe(JSON.stringify(theirs))
+    expect(screen.getByTestId('Text in English').textContent).toBe(JSON.stringify(theirs))
   })
 
   it('starts the text of a language the version has none in', async () => {
@@ -323,12 +323,12 @@ describe('LegalVersionEditor', () => {
   it('reads pasted Markdown into a text, once there is some, and shows what the server read', async () => {
     const fetchMock = answering({ id: 't9', body: READ })
     editor()
-    await userEvent.click(screen.getByRole('button', { name: 'ready Text in en' }))
+    await userEvent.click(screen.getByRole('button', { name: 'ready Text in English' }))
     await userEvent.click(screen.getAllByRole('button', { name: 'Import Markdown' })[0])
     const read = await screen.findByRole('button', { name: 'Read Markdown' })
     expect(read.hasAttribute('disabled')).toBe(true)
 
-    const box = screen.getByLabelText('Or read Markdown into the en text') as HTMLTextAreaElement
+    const box = screen.getByLabelText('Or read Markdown into the English text') as HTMLTextAreaElement
     fireEvent.change(box, { target: { value: '# Terms' } })
     expect(box.value).toBe('# Terms')
     await userEvent.click(read)
@@ -336,18 +336,18 @@ describe('LegalVersionEditor', () => {
     expect(JSON.parse((await sent(fetchMock)).body!)).toEqual({ markdown: '# Terms' })
     // Read and saved: the dialog shuts on the text it filled.
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Import Markdown' })).toBeNull())
-    expect(reloaded['Text in en']).toEqual(READ.doc)
-    expect(screen.getByTestId('Text in en').textContent).toBe(JSON.stringify(READ.doc))
+    expect(reloaded['Text in English']).toEqual(READ.doc)
+    expect(screen.getByTestId('Text in English').textContent).toBe(JSON.stringify(READ.doc))
   })
 
   it('shows what was read even before the editor said it was ready', async () => {
     answering({ id: 't9', body: READ })
     editor()
     await userEvent.click(screen.getAllByRole('button', { name: 'Import Markdown' })[0])
-    fireEvent.change(screen.getByLabelText('Or read Markdown into the en text'), { target: { value: '# Terms' } })
+    fireEvent.change(screen.getByLabelText('Or read Markdown into the English text'), { target: { value: '# Terms' } })
     await userEvent.click(screen.getByRole('button', { name: 'Read Markdown' }))
 
-    await waitFor(() => expect(screen.getByTestId('Text in en').textContent).toBe(JSON.stringify(READ.doc)))
+    await waitFor(() => expect(screen.getByTestId('Text in English').textContent).toBe(JSON.stringify(READ.doc)))
     expect(screen.queryByRole('dialog', { name: 'Import Markdown' })).toBeNull()
   })
 
@@ -355,7 +355,7 @@ describe('LegalVersionEditor', () => {
     answering({ detail: 'No.' }, 400)
     editor()
     await userEvent.click(screen.getAllByRole('button', { name: 'Import Markdown' })[0])
-    fireEvent.change(screen.getByLabelText('Or read Markdown into the en text'), { target: { value: '# Terms' } })
+    fireEvent.change(screen.getByLabelText('Or read Markdown into the English text'), { target: { value: '# Terms' } })
     await userEvent.click(screen.getByRole('button', { name: 'Read Markdown' }))
 
     await waitFor(() => expect(toast.error).toHaveBeenCalled())
@@ -423,7 +423,7 @@ describe('LegalVersionEditor', () => {
 
   // Each thing to change, with the Save that keeps it: a text's comes first, the version's own after both texts'.
   const CHANGES: [string, () => Promise<void>, number][] = [
-    ['a text', () => userEvent.click(screen.getByRole('button', { name: 'change Text in en' })), 0],
+    ['a text', () => userEvent.click(screen.getByRole('button', { name: 'change Text in English' })), 0],
     ['the note', () => userEvent.type(screen.getByLabelText('What changed'), '!'), 1],
     [
       'the date',
@@ -477,9 +477,9 @@ describe('LegalVersionEditor', () => {
   it('still publishes nothing once Markdown failed to replace what was changed', async () => {
     answering({ detail: 'No.' }, 400)
     editor()
-    await userEvent.click(screen.getByRole('button', { name: 'change Text in en' }))
+    await userEvent.click(screen.getByRole('button', { name: 'change Text in English' }))
     await userEvent.click(screen.getAllByRole('button', { name: 'Import Markdown' })[0])
-    await userEvent.type(screen.getByLabelText('Or read Markdown into the en text'), '# Terms')
+    await userEvent.type(screen.getByLabelText('Or read Markdown into the English text'), '# Terms')
     await userEvent.click(screen.getByRole('button', { name: 'Read Markdown' }))
     await waitFor(() => expect(toast.error).toHaveBeenCalled())
     await userEvent.keyboard('{Escape}')
@@ -491,9 +491,9 @@ describe('LegalVersionEditor', () => {
     let answer!: (response: Response) => void
     globalThis.fetch = vi.fn(() => new Promise<Response>((resolve) => (answer = resolve)))
     editor()
-    await userEvent.click(screen.getByRole('button', { name: 'change Text in en' }))
+    await userEvent.click(screen.getByRole('button', { name: 'change Text in English' }))
     await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
-    await userEvent.click(screen.getByRole('button', { name: 'change Text in en' }))
+    await userEvent.click(screen.getByRole('button', { name: 'change Text in English' }))
     answer(new Response('{}'))
 
     await waitFor(() => expect(toast.success).toHaveBeenCalled())
@@ -503,9 +503,9 @@ describe('LegalVersionEditor', () => {
   it('publishes once Markdown read into the text took the place of what was changed', async () => {
     answering({ ...EN, body: READ })
     editor()
-    await userEvent.click(screen.getByRole('button', { name: 'change Text in en' }))
+    await userEvent.click(screen.getByRole('button', { name: 'change Text in English' }))
     await userEvent.click(screen.getAllByRole('button', { name: 'Import Markdown' })[0])
-    await userEvent.type(screen.getByLabelText('Or read Markdown into the en text'), '# Terms')
+    await userEvent.type(screen.getByLabelText('Or read Markdown into the English text'), '# Terms')
     await userEvent.click(screen.getByRole('button', { name: 'Read Markdown' }))
 
     await waitFor(() => expect(publish()).toHaveProperty('disabled', false))
@@ -514,7 +514,7 @@ describe('LegalVersionEditor', () => {
   it("publishes once somebody else's version took the place of what was changed", async () => {
     answering({ detail: 'Changed.' }, 412)
     const view = editor()
-    await userEvent.click(screen.getByRole('button', { name: 'change Text in en' }))
+    await userEvent.click(screen.getByRole('button', { name: 'change Text in English' }))
     await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
     expect(publish()).toHaveProperty('disabled', true)
 
@@ -530,12 +530,14 @@ describe('LegalVersionEditor', () => {
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['English', 'Türkçe'])
     expect(screen.getByRole('tab', { name: 'English' }).getAttribute('aria-selected')).toBe('true')
     // Both kept mounted, so a tab switched away from keeps what was typed in it.
-    expect(screen.getByTestId('Text in tr')).toBeTruthy()
+    expect(screen.getByTestId('Text in Türkçe')).toBeTruthy()
     const version = screen.getByRole('complementary', { name: 'This version' })
     expect(version.querySelector('h2')?.textContent).toBe('This version')
     expect((screen.getByLabelText(/In force from/) as HTMLInputElement).value).toBe('')
     await userEvent.click(screen.getAllByRole('button', { name: 'Import Markdown' })[0])
-    expect(((await screen.findByLabelText('Or read Markdown into the en text')) as HTMLTextAreaElement).value).toBe('')
+    expect(
+      ((await screen.findByLabelText('Or read Markdown into the English text')) as HTMLTextAreaElement).value
+    ).toBe('')
     expect(screen.getByRole('dialog', { name: 'Import Markdown' })).toBeTruthy()
   })
 
@@ -553,7 +555,9 @@ describe('LegalVersionEditor', () => {
     editor()
     await userEvent.click(screen.getAllByRole('button', { name: 'Import Markdown' })[0])
 
-    fireEvent.change(await screen.findByLabelText('Or read Markdown into the en text'), { target: { value: '   ' } })
+    fireEvent.change(await screen.findByLabelText('Or read Markdown into the English text'), {
+      target: { value: '   ' },
+    })
 
     expect(screen.getByRole('button', { name: 'Read Markdown' }).hasAttribute('disabled')).toBe(true)
   })
@@ -616,7 +620,7 @@ describe('LegalVersionEditor', () => {
     answering({ id: 'a1' }, 201)
     editor()
 
-    await userEvent.click(screen.getByRole('button', { name: 'upload Text in en' }))
+    await userEvent.click(screen.getByRole('button', { name: 'upload Text in English' }))
 
     expect(uploaded).toEqual({ id: 'a1', url: attachmentUrl(apiOrigin(), 'a1') })
   })
@@ -627,8 +631,8 @@ describe('LegalVersionEditor', () => {
     const append = vi.spyOn(FormData.prototype, 'append')
     editor()
 
-    await userEvent.click(screen.getByRole('button', { name: 'upload Text in en' }))
-    await userEvent.click(screen.getByRole('button', { name: 'upload Text in en' }))
+    await userEvent.click(screen.getByRole('button', { name: 'upload Text in English' }))
+    await userEvent.click(screen.getByRole('button', { name: 'upload Text in English' }))
 
     const [first, second] = (fetchMock.mock.calls as unknown as [Request][]).map(([request]) => request)
     expect([first.method, new URL(first.url).pathname]).toEqual(['POST', '/v0/attachments/'])
@@ -648,8 +652,8 @@ describe('LegalVersionEditor', () => {
     const fetchMock = answering({}, 400)
     editor()
 
-    await userEvent.click(screen.getByRole('button', { name: 'upload Text in en' }))
-    await userEvent.click(screen.getByRole('button', { name: 'upload another Text in en' }))
+    await userEvent.click(screen.getByRole('button', { name: 'upload Text in English' }))
+    await userEvent.click(screen.getByRole('button', { name: 'upload another Text in English' }))
 
     const [first, second] = (fetchMock.mock.calls as unknown as [Request][]).map(([request]) => request)
     expect(second.headers.get('Idempotency-Key')).not.toBe(first.headers.get('Idempotency-Key'))
@@ -659,7 +663,7 @@ describe('LegalVersionEditor', () => {
     answering({}, 400)
     editor()
 
-    await userEvent.click(screen.getByRole('button', { name: 'upload Text in en' }))
+    await userEvent.click(screen.getByRole('button', { name: 'upload Text in English' }))
 
     expect(uploaded).toBeNull()
   })
@@ -685,21 +689,21 @@ describe('LegalVersionEditor', () => {
       expect.stringContaining('bg-secondary'),
       expect.stringContaining('hover:bg-muted'),
     ])
-    expect(screen.queryByTestId('Preview of the text in en')).toBeNull()
+    expect(screen.queryByTestId('Preview of the text in English')).toBeNull()
 
-    await userEvent.click(screen.getByRole('button', { name: 'change Text in en' }))
+    await userEvent.click(screen.getByRole('button', { name: 'change Text in English' }))
     await userEvent.click(preview)
 
     expect([write.getAttribute('aria-pressed'), preview.getAttribute('aria-pressed')]).toEqual(['false', 'true'])
-    expect(screen.getByTestId('Preview of the text in en').textContent).toBe('{"type":"doc","content":[]}')
-    expect(screen.queryByRole('button', { name: 'change Preview of the text in en' })).toBeNull()
+    expect(screen.getByTestId('Preview of the text in English').textContent).toBe('{"type":"doc","content":[]}')
+    expect(screen.queryByRole('button', { name: 'change Preview of the text in English' })).toBeNull()
     expect(preview.className).toContain('bg-secondary')
     // The editor stays mounted, hidden.
-    expect(screen.getByTestId('Text in en').closest('[hidden]')).not.toBeNull()
+    expect(screen.getByTestId('Text in English').closest('[hidden]')).not.toBeNull()
 
     await userEvent.click(write)
-    expect(screen.queryByTestId('Preview of the text in en')).toBeNull()
-    expect(screen.getByTestId('Text in en').closest('[hidden]')).toBeNull()
+    expect(screen.queryByTestId('Preview of the text in English')).toBeNull()
+    expect(screen.getByTestId('Text in English').closest('[hidden]')).toBeNull()
   })
 
   it("finds images in the legal texts' own libraries alone, searched and paged, served from the API", async () => {
@@ -713,7 +717,7 @@ describe('LegalVersionEditor', () => {
     })
     editor()
 
-    await userEvent.click(screen.getByRole('button', { name: 'pick Text in en' }))
+    await userEvent.click(screen.getByRole('button', { name: 'pick Text in English' }))
 
     const url = new URL((fetchMock.mock.calls[0] as unknown as [Request])[0].url)
     expect([url.pathname, url.searchParams.get('content_type'), url.searchParams.get('search')]).toEqual([
@@ -735,7 +739,7 @@ describe('LegalVersionEditor', () => {
     const fetchMock = answering({ total_pages: 1, results: [] })
     editor()
 
-    await userEvent.click(screen.getByRole('button', { name: 'browse Text in en' }))
+    await userEvent.click(screen.getByRole('button', { name: 'browse Text in English' }))
 
     expect(new URL((fetchMock.mock.calls[0] as unknown as [Request])[0].url).searchParams.has('search')).toBe(false)
   })
@@ -744,7 +748,7 @@ describe('LegalVersionEditor', () => {
     answering({}, 500)
     editor()
 
-    await userEvent.click(screen.getByRole('button', { name: 'pick Text in en' }))
+    await userEvent.click(screen.getByRole('button', { name: 'pick Text in English' }))
 
     expect(picked).toEqual({ images: [], pages: 0 })
   })
@@ -752,19 +756,19 @@ describe('LegalVersionEditor', () => {
   it('offers no picking from the library to somebody who may not change the text', () => {
     editor({ mayManage: false })
 
-    expect(screen.queryByRole('button', { name: 'pick Text in en' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'pick Text in English' })).toBeNull()
   })
 
   it('shows what the texts name as saved, and one put in since, in every language and the preview', async () => {
     const user = userEvent.setup()
     editor()
-    expect(screen.getByText('shown in Text in en: Privacy Policy')).toBeTruthy()
+    expect(screen.getByText('shown in Text in English: Privacy Policy')).toBeTruthy()
 
-    await user.click(screen.getByRole('button', { name: 'refer Text in en' }))
+    await user.click(screen.getByRole('button', { name: 'refer Text in English' }))
 
-    expect(screen.getByText('shown in Text in en: Privacy Policy, Cookies')).toBeTruthy()
+    expect(screen.getByText('shown in Text in English: Privacy Policy, Cookies')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Preview' }))
-    expect(screen.getByText('shown in Preview of the text in en: Privacy Policy, Cookies')).toBeTruthy()
+    expect(screen.getByText('shown in Preview of the text in English: Privacy Policy, Cookies')).toBeTruthy()
   })
 
   it('gives the text being written what it may name, and nothing to name to whoever may not write', () => {
@@ -773,10 +777,10 @@ describe('LegalVersionEditor', () => {
     ]
     const texts = [{ text: { ...EN, variables }, etag: '"t1-1"' }] as unknown as Props['texts']
     const { unmount } = editor({ texts })
-    expect(screen.getByText('names in Text in en: company')).toBeTruthy()
+    expect(screen.getByText('names in Text in English: company')).toBeTruthy()
     unmount()
 
     editor({ mayManage: false, texts })
-    expect(screen.queryByText(/^names in Text in en/)).toBeNull()
+    expect(screen.queryByText(/^names in Text in English/)).toBeNull()
   })
 })

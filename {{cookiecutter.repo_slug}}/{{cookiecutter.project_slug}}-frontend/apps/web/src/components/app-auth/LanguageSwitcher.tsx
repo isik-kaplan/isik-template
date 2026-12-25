@@ -9,14 +9,10 @@ import type { Language } from '@/i18n/config'
 import { useLanguage, useOfferedLanguages } from '@/lib/LanguageContext'
 import { createApi } from '@/lib/apiClients'
 import { apiOrigin } from '@/lib/apiOrigin'
+import { languageName } from '@/lib/languageName'
 
 import { anyVersion } from '@isikk/core'
 import { useIdempotencyKey } from '@isikk/core/hooks'
-
-// String(), not "?? code": .of() only returns undefined with fallback: "none".
-function displayName(code: Language): string {
-  return String(new Intl.DisplayNames([code], { type: 'language' }).of(code))
-}
 
 export function LanguageSwitcher() {
   const router = useRouter()
@@ -54,7 +50,7 @@ export function LanguageSwitcher() {
       <SelectContent>
         {languages.map((code) => (
           <SelectItem key={code} value={code}>
-            {displayName(code)}
+            {languageName(code)}
           </SelectItem>
         ))}
       </SelectContent>

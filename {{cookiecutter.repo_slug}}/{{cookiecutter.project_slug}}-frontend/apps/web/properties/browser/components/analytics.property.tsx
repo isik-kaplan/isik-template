@@ -302,8 +302,9 @@ describe('the storage disclosure', () => {
         storageItems(disclosed).map(({ name }) => name)
       )
       for (const row of rows) {
-        const cells = [...row.querySelectorAll('td')].map((cell) => cell.textContent ?? '')
-        expect(cells).toHaveLength(4)
+        const [allowed, ...cells] = [...row.querySelectorAll('td')].map((cell) => cell.textContent ?? '')
+        expect(['', 'Needed', 'Not used']).toContain(allowed)
+        expect(cells).toHaveLength(2)
         expect(cells.every((cell) => cell.length > 0)).toBe(true)
       }
       expect(screen.queryByText(/None of it is used for analytics/) === null).toBe(

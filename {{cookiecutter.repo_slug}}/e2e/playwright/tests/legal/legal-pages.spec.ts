@@ -9,19 +9,20 @@ test('every legal document is one footer click away, and shows its text or says 
   for (const { key: slug } of documents) {
     const path = pathOf(slug)
     await page.goto('/')
-    const link = page.getByRole('navigation', { name: 'Legal' }).locator(`a[href="${path}"]`)
+    const link = page.getByRole('navigation', { name: 'Legal', exact: true }).locator(`a[href="${path}"]`)
     const title = (await link.textContent()) ?? ''
     await link.click()
 
     await expect(page).toHaveURL(path)
-    await expect(page.getByRole('tab', { name: title })).toHaveAttribute('aria-selected', 'true')
-    await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeAttached()
+    const pages = page.getByRole('navigation', { name: 'Legal documents' })
+    await expect(pages.getByRole('link', { name: title })).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible()
     // Another test may have published one already; either way the page answers.
     await expect(page.getByRole('article').or(page.getByText("This document hasn't been added yet"))).toBeVisible()
   }
 })
 
-test("the footer's cookie line leads to the storage list, a tab beside the documents", async ({ page }) => {
+test("the footer's cookie line leads to the storage list, linked beside the documents", async ({ page }) => {
   const documents = await legalDocuments(page.request)
   test.skip(documents.length === 0, 'the bake chose no documents')
 
@@ -29,9 +30,10 @@ test("the footer's cookie line leads to the storage list, a tab beside the docum
   await page.getByRole('contentinfo').getByRole('link', { name: 'Cookies and Storage' }).click()
 
   await expect(page).toHaveURL('/docs/storage')
-  await expect(page.getByRole('tab', { name: 'Cookies and Storage' })).toHaveAttribute('aria-selected', 'true')
+  const pages = page.getByRole('navigation', { name: 'Legal documents' })
+  await expect(pages.getByRole('link', { name: 'Cookies and Storage' })).toHaveAttribute('aria-current', 'page')
   await expect(page.getByRole('rowheader', { name: 'sessionid' })).toBeVisible()
-  await page.getByRole('tab', { name: documents[0].title }).click()
+  await pages.getByRole('link', { name: documents[0].title }).click()
   await expect(page).toHaveURL(pathOf(documents[0].key))
 })
 
@@ -54,21 +56,23 @@ test('a slug no document has is a 404', async ({ page }) => {
   await expect(page.getByText('Page not found')).toBeVisible()
 })
 
-test('a version published in the admin is what the page shows, and downloads as Markdown', async ({ page, browser }) => {
+test('a version published in the admin is what the page shows, its contents behind a button that stays in view', async ({ page, browser }) => {
   const documents = await legalDocuments(page.request)
   test.skip(documents.length === 0, 'the bake chose no documents')
   const [{ key: slug }] = documents
   const path = pathOf(slug)
   const title = `Published ${Date.now()}`
-  await publishDocument(browser, slug, title)
+  const words = 'Some words to read. '.repeat(400)
+  await publishDocument(browser, slug, title, undefined, `## First part\n\n${words}\n\n## Second part\n\n${words}`)
 
   await page.goto(path)
   await expect(page.getByRole('article').getByRole('heading', { name: title })).toBeVisible()
-  await expect(page.getByText(/^Version \d+, in force since /)).toBeVisible()
-  const href = await page.getByRole('link', { name: 'Markdown' }).getAttribute('href')
-  const download = await page.request.get(href!)
-  expect(download.status()).toBe(200)
-  expect(await download.text()).toContain(`# ${title}`)
+  await expect(page.getByText(/^In force since /)).toBeVisible()
+  await page.getByRole('button', { name: 'On this page: First part' }).click()
+  await page.getByRole('navigation', { name: 'On this page' }).getByRole('link', { name: 'Second part' }).click()
+  await expect(page).toHaveURL(`${path}#second-part`)
+  await expect(page.getByRole('button', { name: 'On this page: Second part' })).toBeInViewport()
+  await expect(page.getByRole('heading', { name: 'Second part' })).toBeInViewport()
 })
 
 test('signing up records which version of each document the new account agreed to', async ({ page, browser }) => {
@@ -89,6 +93,6 @@ test('signing up records which version of each document the new account agreed t
   const [{ id }] = (await found.json()).results
   await admin.goto(`${ADMIN}/people/${id}`)
   const agreed = admin.getByText('Agreed to').locator('xpath=following-sibling::span[1]')
-  await expect(agreed).toContainText(/version \d+ \(en\)/)
+  await expect(agreed).toContainText(/version \d+ \(English\)/)
   await admin.context().close()
 })

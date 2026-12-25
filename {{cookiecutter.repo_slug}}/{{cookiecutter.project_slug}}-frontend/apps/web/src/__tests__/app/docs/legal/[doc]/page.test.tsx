@@ -1,7 +1,7 @@
 import { LEGAL_DOCUMENTS } from '@/__tests__/support/legalDocumentList'
 import DocumentPage, { generateMetadata } from '@/app/docs/legal/[doc]/page'
 
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const CONFIG = vi.hoisted(() => ({ LEGAL_DOCUMENTS: { ENABLED: true }, DOMAIN: 'example.test' }))
@@ -15,6 +15,7 @@ vi.mock('next/headers', () => ({
 }))
 // notFound() interrupts rendering in real Next.js; thrown here too, so nothing after it can run.
 vi.mock('next/navigation', () => ({
+  usePathname: () => '/docs/legal/terms-of-service',
   notFound: () => {
     throw new Error('NOT_FOUND')
   },
@@ -61,43 +62,36 @@ describe('DocumentPage', () => {
     }
   )
 
-  it('says which version it is and since when, from its date or else from when it was published', async () => {
+  it('says since when it is in force, from its date or else from when it was published', async () => {
     currentDocument.mockResolvedValue(current())
     const { unmount } = await pageFor('terms-of-service')
-    expect(screen.getByText('Version 3, in force since March 1, 2026.')).toBeTruthy()
+    expect(screen.getByText('In force since March 1, 2026.')).toBeTruthy()
     unmount()
 
     currentDocument.mockResolvedValue(current({ effective_at: '2026-04-02T12:00:00Z' }))
     await pageFor('terms-of-service')
-    expect(screen.getByText('Version 3, in force since April 2, 2026.')).toBeTruthy()
+    expect(screen.getByText('In force since April 2, 2026.')).toBeTruthy()
   })
 
-  it('lists what is on the page beside the text, and links to this version for good', async () => {
+  it('links the other documents and lists what is on the page, each entry landing on its heading', async () => {
     currentDocument.mockResolvedValue(
       current({ markdown: '# Terms\n\n## 1\\. Your account\n\ntext\n\n### Your data\n\n## 2\\. Ending' })
     )
 
     await pageFor('terms-of-service')
 
-    const contents = screen.getByRole('navigation', { name: 'On this page' })
-    expect(
-      Array.from(contents.querySelectorAll('li')).map((item) => [
-        item.textContent,
-        item.querySelector('a')!.getAttribute('href'),
-        item.className,
-      ])
-    ).toEqual([
-      ['1. Your account', '#1-your-account', 'pl-3'],
-      ['Your data', '#your-data', 'pl-6'],
-      ['2. Ending', '#2-ending', 'pl-3'],
+    expect(screen.getByRole('navigation', { name: 'Legal documents' }).querySelectorAll('a')).toHaveLength(3)
+    fireEvent.click(screen.getByRole('button', { name: /^On this page: / }))
+    const contents = await screen.findByRole('navigation', { name: 'On this page' })
+    expect(Array.from(contents.querySelectorAll('a')).map((link) => link.getAttribute('href'))).toEqual([
+      '#1-your-account',
+      '#your-data',
+      '#2-ending',
     ])
-    // Each entry lands on its heading.
-    expect(screen.getByRole('heading', { name: '1. Your account' }).id).toBe('1-your-account')
-    const version = screen.getByRole('region', { name: 'This version' })
-    expect(version.textContent).toContain('Version 3, in force since March 1, 2026.')
-    expect(screen.getByRole('link', { name: 'Link to this version' }).getAttribute('href')).toBe(
-      '/docs/legal/terms-of-service/v3'
-    )
+    const heading = screen.getByText('1. Your account', { selector: 'h2' })
+    expect(heading.id).toBe('1-your-account')
+    // Clear of the bar, on a phone and wider.
+    expect(heading.closest('article')!.className).toMatch(/:scroll-mt-\d+ sm:\S+:scroll-mt-\d+/)
   })
 
   it('lists no contents for a text without headings', async () => {
@@ -105,21 +99,20 @@ describe('DocumentPage', () => {
 
     await pageFor('terms-of-service')
 
-    expect(screen.queryByRole('navigation', { name: 'On this page' })).toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
   })
 
-  it('offers the version as Markdown and as plain text, in the language shown', async () => {
-    currentDocument.mockResolvedValue(current())
+  it.each([
+    ['# Terms of Service\n\nBody.', ['Terms of Service']],
+    ['# Terms of Use\n\nBody.', ['Terms of Service', 'Terms of Use']],
+    ['Before.\n\n# Terms of Service\n\nBody.', ['Terms of Service', 'Terms of Service']],
+  ])('says its title once, whether or not the text opens with it: %j', async (markdown, titles) => {
+    currentDocument.mockResolvedValue(current({ markdown }))
 
     await pageFor('terms-of-service')
 
-    const downloads = screen.getByRole('navigation', { name: 'Download this version' })
-    expect(
-      Array.from(downloads.querySelectorAll('a')).map((link) => [link.textContent, link.getAttribute('href')])
-    ).toEqual([
-      ['Markdown', `${API}/v0/documents/terms-of-service/versions/3/download/?language=en&as=md`],
-      ['Plain text', `${API}/v0/documents/terms-of-service/versions/3/download/?language=en&as=txt`],
-    ])
+    expect(screen.getAllByRole('heading', { level: 1 }).map((heading) => heading.textContent)).toEqual(titles)
+    expect(screen.getByText('Body.')).toBeTruthy()
   })
 
   it("shows an attachment's image from the API, and leaves other links as they are", async () => {
@@ -142,7 +135,8 @@ describe('DocumentPage', () => {
     expect(screen.getByText("This document hasn't been added yet")).toBeTruthy()
     expect(screen.getByText('Its text will appear here once it has been published.')).toBeTruthy()
     expect(screen.queryByRole('article')).toBeNull()
-    expect(screen.queryByRole('navigation', { name: 'Download this version' })).toBeNull()
+    expect(screen.queryByText(/In force since/)).toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
     expect(screen.getByRole('heading', { level: 1, name: 'Terms of Service' })).toBeTruthy()
   })
 

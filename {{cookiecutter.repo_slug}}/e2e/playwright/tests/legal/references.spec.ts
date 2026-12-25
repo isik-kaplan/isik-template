@@ -15,7 +15,7 @@ test('a document named in another text is found on typing @, links there, and sa
 
   const admin = await signInToAdmin(browser)
   await startDraft(admin, naming.key, `Naming ${Date.now()}`)
-  const body = admin.getByRole('textbox', { name: 'Text in en' })
+  const body = admin.getByRole('textbox', { name: 'Text in English' })
   await body.press('ControlOrMeta+End')
   await body.pressSequentially(` See @${named.title.slice(0, 4)}`)
   // By its title, which no column of the table holds.

@@ -17,7 +17,7 @@ import { sUseTranslation } from '@/i18n'
 import { mayRetryStoreEvents, maySeeStoreEvents } from '@/lib/access'
 import { personLabel } from '@/lib/names'
 import { serverApi } from '@/lib/serverApi'
-import { EVENT_TYPES, OUTCOMES, outcomeOf } from '@/lib/storeEvents'
+import { OUTCOMES, outcomeOf } from '@/lib/storeEvents'
 
 import type { ApiQuery } from '@{{ cookiecutter.repo_slug }}/api'
 
@@ -30,8 +30,11 @@ export default async function StoreEventsPage({ searchParams }: { searchParams: 
   if (!me || !maySeeStoreEvents(me)) notFound()
   const { t, i18n } = await sUseTranslation(['auth'])
   const asked = await searchParams
-  // The picked person's name, so the filter reads as a person rather than an id.
-  const person = typeof asked.person === 'string' && asked.person ? (await api.user(asked.person)).data : undefined
+  const [{ data: types }, person] = await Promise.all([
+    api.storeEventTypes(),
+    // The picked person's name, so the filter reads as a person rather than an id.
+    typeof asked.person === 'string' && asked.person ? api.user(asked.person).then(({ data }) => data) : undefined,
+  ])
   const specs = [
     filtersFor<EventsQuery>().search({
       name: 'search',
@@ -48,7 +51,7 @@ export default async function StoreEventsPage({ searchParams }: { searchParams: 
       name: 'event_type',
       label: t('auth:storeEventsColumnType'),
       anyLabel: t('auth:storeEventsAnyType'),
-      options: EVENT_TYPES.map((type) => ({ value: type, label: type })),
+      options: (types ?? []).map(({ name, label }) => ({ value: name, label })),
     }),
     filtersFor<EventsQuery>().remote({
       name: 'person',
@@ -94,7 +97,7 @@ export default async function StoreEventsPage({ searchParams }: { searchParams: 
                     </Link>
                   </TableCell>
                   <TableCell>{event.source}</TableCell>
-                  <TableCell className="font-mono text-2xs">{event.event_type}</TableCell>
+                  <TableCell>{event.event_type_label}</TableCell>
                   <TableCell>
                     {event.person ? (
                       <Link href={`/people/${event.person}`} className="hover:underline">

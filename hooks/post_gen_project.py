@@ -347,7 +347,7 @@ def remove_legal_documents() -> None:
         shutil.rmtree(f"{web}/__tests__/{screen}")
     for module in (
         "components/app-legal/LegalConsentNotice",
-        "components/app-legal/LegalTabsList",
+        "components/app-legal/LegalBar",
         "components/app-admin/LegalVersionEditor",
         "components/app-admin/NewDraftButton",
     ):

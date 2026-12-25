@@ -74,7 +74,7 @@ describe('DocumentsPage', () => {
       within(terms)
         .getAllByRole('row')
         .map((row) => row.textContent)
-    ).toEqual(['VersionStatusLanguages', 'Version 2DraftNo text yet', 'Version 1PublishedAgree againen, tr'])
+    ).toEqual(['VersionStatusLanguages', 'Version 2DraftNo text yet', 'Version 1PublishedAgree againEnglish, Türkçe'])
     expect(within(terms).getByRole('link', { name: 'Version 2' }).getAttribute('href')).toBe('/documents/v2')
     const privacy = screen.getByRole('region', { name: 'Privacy Policy' })
     expect(within(privacy).getByText('No versions yet.')).toBeTruthy()

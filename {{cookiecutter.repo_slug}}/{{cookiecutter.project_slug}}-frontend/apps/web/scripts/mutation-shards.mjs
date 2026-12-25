@@ -141,6 +141,7 @@ export const SHARDS = {
 {%- endif %}
     'src/config/names.ts',
     'src/config/phone.ts',
+    'src/lib/languageName.ts',
     'src/lib/names.ts',
     'src/lib/newPassword.ts',
     'src/lib/phone.ts',
@@ -384,7 +385,7 @@ export const SHARDS = {
     'src/components/app-legal/AgreementGate.tsx',
     'src/components/app-legal/AgreementQuestion.tsx',
     'src/components/app-legal/LegalConsentNotice.tsx',
-    'src/components/app-legal/LegalTabsList.tsx',
+    'src/components/app-legal/LegalBar.tsx',
     'src/components/app-legal/legalDocumentPage.tsx',
     'src/app/docs/legal/[doc]/[version]/page.tsx',
     'src/lib/markdownHeadings.ts',
@@ -393,6 +394,8 @@ export const SHARDS = {
     'src/components/app-legal/SiteAnalytics.tsx',
     'src/components/app-legal/SiteFooter.tsx',
     'src/components/app/SurfaceSync.tsx',
+    'src/components/app-legal/LegalPaper.tsx',
+    'src/components/app-legal/StorageAllowed.tsx',
     'src/components/app-legal/StorageDisclosure.tsx',
 {%- if cookiecutter.legal_documents != "excluded" %}
     'src/components/app-admin/LegalVersionEditor.tsx',
@@ -427,6 +430,7 @@ export const SHARDS = {
 {%- endif %}
     'src/lib/analytics.ts',
     'src/lib/analyticsChoice.ts',
+    'src/lib/storageChoices.ts',
     'src/lib/analyticsView.ts',
     'src/lib/countView.ts',
     'src/lib/googleAnalytics.ts',
@@ -474,6 +478,7 @@ export const SHARDS = {
     'src/components/app/ResourcePaginator.tsx',
     'src/components/app/SessionWatcher.tsx',
     'src/components/app/ThemeToggle.tsx',
+    'src/components/app/ForgottenTheme.tsx',
     'src/components/app/DetailPanel.tsx',
     'src/components/app/EmptyState.tsx',
     'src/components/app/ListTable.tsx',

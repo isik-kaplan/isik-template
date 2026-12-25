@@ -27,16 +27,16 @@ test('staff save a text, change it and save it again, then save it in a second l
     await expect(text).toContainText(words)
   }
 
-  await save('en', 'First words.', 'POST')
-  await save('en', 'Second words.', 'PATCH')
-  await save('en', 'Third words.', 'PATCH')
+  await save('English', 'First words.', 'POST')
+  await save('English', 'Second words.', 'PATCH')
+  await save('English', 'Third words.', 'PATCH')
   await page.getByRole('tab', { name: 'Türkçe' }).click()
-  await save('tr', 'Birinci.', 'POST')
-  await save('tr', 'İkinci.', 'PATCH')
+  await save('Türkçe', 'Birinci.', 'POST')
+  await save('Türkçe', 'İkinci.', 'PATCH')
 
   // Kept, not only shown: a fresh load reads both back from the server.
   await page.reload()
-  await expect(page.getByRole('textbox', { name: 'Text in en' })).toContainText('Third words.')
+  await expect(page.getByRole('textbox', { name: 'Text in English' })).toContainText('Third words.')
   await page.getByRole('tab', { name: 'Türkçe' }).click()
-  await expect(page.getByRole('textbox', { name: 'Text in tr' })).toContainText('İkinci.')
+  await expect(page.getByRole('textbox', { name: 'Text in Türkçe' })).toContainText('İkinci.')
 })

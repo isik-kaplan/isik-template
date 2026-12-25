@@ -11,6 +11,7 @@ import { Input } from '@/components/base/input'
 import { useClientTranslation } from '@/i18n/client'
 import { createApi } from '@/lib/apiClients'
 import { apiOrigin } from '@/lib/apiOrigin'
+import { languageName } from '@/lib/languageName'
 import { useResumableAct } from '@/lib/pendingAct'
 import { useAPISubmit } from '@/lib/submit'
 
@@ -142,7 +143,6 @@ export function SiteSwitchesForm({
       'offered_languages',
       settings.languages.filter((each) => (each === code ? on : values.offered_languages.includes(each)))
     )
-  const languageName = (code: string) => String(new Intl.DisplayNames([code], { type: 'language' }).of(code))
 
   const fixedNote = (name: keyof Switches) =>
     fixed[name] !== null && <span className="text-xs text-muted-foreground">{t('auth:settingsFixed')}</span>

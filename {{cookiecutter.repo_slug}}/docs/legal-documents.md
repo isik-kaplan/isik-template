@@ -25,8 +25,10 @@ the Tiptap editor's own JSON.
 
 Staff read them in the admin's **Legal documents**; `documents:manage:legal` drafts, publishes (optionally
 ahead of an "in force from" date) and deletes drafts. Each document's page shows the version in force, falling back
-to English, offers every published version as a Markdown or plain-text download, and says a document has not been
-added yet while nothing is published. The footer links every document; signup (password{% if cookiecutter.social_login != "excluded" %} or social{% endif %}{% if cookiecutter.include_mobile %}, web and mobile{% endif %})
+to English, on a sheet with a bar that stays in view: a menu of what is on the page, and the other documents. It says a
+document has not been added yet while nothing is published. Every published version keeps an address of its own,
+`/docs/legal/<slug>/v<label>`, and downloads as Markdown or plain text from
+`GET /v0/documents/<slug>/versions/<label>/download/`, which no page links. The footer links every document; signup (password{% if cookiecutter.social_login != "excluded" %} or social{% endif %}{% if cookiecutter.include_mobile %}, web and mobile{% endif %})
 says continuing means agreeing to them, and records an `Acceptance` of each version in force, in the language read.
 No legal text ships: [SETUP.md](../SETUP.md#7-legal-documents) covers writing it.
 

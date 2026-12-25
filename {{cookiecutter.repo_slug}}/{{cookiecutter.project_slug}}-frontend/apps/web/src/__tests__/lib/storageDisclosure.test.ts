@@ -16,7 +16,7 @@ import { describe, expect, it } from 'vitest'
 const GOOGLE: Analytics = { tool: 'google', site: 'G-AB12G-3', host: 'https://www.googletagmanager.com' }
 const PLAUSIBLE: Analytics = { tool: 'plausible', site: 'example.test', host: 'https://plausible.io' }
 const UMAMI: Analytics = { tool: 'umami', site: 'id', host: 'https://gateway.umami.is' }
-const ALWAYS = ['sessionid', 'csrftoken', 'sidebar_state', 'theme', 'pending-act', 'push-sw.js']
+const ALWAYS = ['sessionid', 'csrftoken', 'sidebar_state', 'theme', 'pending-act', 'push-sw.js', 'storage-off']
 const GOOGLES = ['analytics-choice', '_ga', '_ga_AB12G-3']
 
 const names = (disclosed: Parameters<typeof storageItems>[0]) => storageItems(disclosed).map(({ name }) => name)
@@ -42,6 +42,16 @@ describe('STORAGE_ITEMS', () => {
 })
 
 describe('storageItems', () => {
+  it('lets a visitor turn off what the site works without, and nothing else', () => {
+    expect(STORAGE_ITEMS.filter(({ choice }) => choice).map(({ name, choice }) => [name, choice])).toEqual([
+      ['sidebar_state', 'keep'],
+      ['theme', 'keep'],
+      ['push-sw.js', 'push'],
+      ['_ga', 'analytics'],
+      ['_ga_<id>', 'analytics'],
+    ])
+  })
+
   it.each([null, PLAUSIBLE, UMAMI])(
     'lists only what is always there, with nothing or a cookieless tool on',
     (analytics) => {
@@ -68,7 +78,7 @@ describe('storageItems', () => {
 describe('the note of somebody too young', () => {
   it('is listed only while an age is asked', () => {
     const on = names({ analytics: null, minimumAge: true{% if cookiecutter.impersonation != "excluded" %}, impersonation: false{% endif %} })
-    expect(on).toEqual([...ALWAYS.slice(0, 5), 'too-young', 'push-sw.js'])
+    expect(on).toEqual([...ALWAYS.slice(0, 5), 'too-young', 'push-sw.js', 'storage-off'])
   })
 })
 
@@ -110,6 +120,7 @@ describe('labels', () => {
       pendingAct: 'legal:storagePurposePendingAct',
       tooYoung: 'legal:storagePurposeTooYoung',
       push: 'legal:storagePurposePush',
+      storageOff: 'legal:storagePurposeStorageOff',
       analyticsChoice: 'legal:storagePurposeAnalyticsChoice',
       gaVisitor: 'legal:storagePurposeGaVisitor',
       gaVisit: 'legal:storagePurposeGaVisit',

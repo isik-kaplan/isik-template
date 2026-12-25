@@ -25,6 +25,7 @@ const FAILED = {
   id: 's1',
   source: 'revenuecat',
   event_type: 'RENEWAL',
+  event_type_label: 'Renewal',
   outcome: 'failed',
   person: 'u2',
   person_label: 'Bob B',
@@ -61,7 +62,7 @@ describe('StoreEventPage', () => {
     // A long line breaks and a long payload scrolls, instead of widening the page.
     for (const block of document.querySelectorAll('pre'))
       expect(block.className.split(' ')).toEqual(expect.arrayContaining(['overflow-auto', 'whitespace-pre-wrap']))
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('RENEWAL')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Renewal')
     expect(screen.getByRole('link', { name: 'Back to store events' }).getAttribute('href')).toBe('/store-events')
     expect(screen.getByText('Failed')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'retry s1' })).toBeTruthy()
@@ -87,6 +88,7 @@ describe('StoreEventPage', () => {
       person_label: null,
       event_id: null,
       event_type: '',
+      event_type_label: '',
       processed_at: null,
       last_error: '',
     }

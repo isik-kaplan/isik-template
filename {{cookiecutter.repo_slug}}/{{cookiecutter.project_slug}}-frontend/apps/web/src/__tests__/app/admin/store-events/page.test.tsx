@@ -1,5 +1,4 @@
 import StoreEventsPage from '@/app/admin/store-events/page'
-import { EVENT_TYPES } from '@/lib/storeEvents'
 
 import { render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -28,8 +27,9 @@ vi.mock('@/components/app/ResourcePaginator', () => ({
 }))
 const me = vi.fn()
 const storeEvents = vi.fn()
+const storeEventTypes = vi.fn()
 const user = vi.fn(async () => ({ data: { id: 'u2', email: 'bob@x.test', first_name: 'Bob', last_name: 'B' } }))
-vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ me, storeEvents, user }) }))
+vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ me, storeEvents, storeEventTypes, user }) }))
 
 const SEES = { is_staff: true, is_superuser: false, permissions: ['billing:view:store_event'] }
 const RETRIES = { ...SEES, permissions: [...SEES.permissions, 'billing:retry:store_event'] }
@@ -37,6 +37,7 @@ const row = (id: string, outcome: string, person: string | null) => ({
   id,
   source: 'revenuecat',
   event_type: 'RENEWAL',
+  event_type_label: 'Renewal',
   outcome,
   person,
   person_label: person && 'Bob B',
@@ -61,6 +62,7 @@ describe('StoreEventsPage', () => {
     vi.clearAllMocks()
     CONFIG.BILLING.ENABLED = true
     me.mockResolvedValue({ data: RETRIES })
+    storeEventTypes.mockResolvedValue({ data: [{ name: 'TRANSFER', label: 'Transfer to another account' }] })
     storeEvents.mockResolvedValue({
       data: {
         total_pages: 3,
@@ -79,9 +81,9 @@ describe('StoreEventsPage', () => {
     expect(screen.getByRole('region', { name: 'Store events' })).toBeTruthy()
     expect(headers()).toEqual(['Received', 'Source', 'Type', 'Person', 'Outcome', ''])
     expect(rows()).toEqual([
-      [WHEN, 'revenuecat', 'RENEWAL', 'Bob B', 'Failed', 'retry s1'],
-      [WHEN, 'revenuecat', 'RENEWAL', 'Nobody known', 'Waiting', ''],
-      [WHEN, 'revenuecat', 'RENEWAL', 'Nobody known', 'Handled', ''],
+      [WHEN, 'revenuecat', 'Renewal', 'Bob B', 'Failed', 'retry s1'],
+      [WHEN, 'revenuecat', 'Renewal', 'Nobody known', 'Waiting', ''],
+      [WHEN, 'revenuecat', 'Renewal', 'Nobody known', 'Handled', ''],
     ])
     expect(screen.getAllByRole('link', { name: WHEN }).map((link) => link.getAttribute('href'))).toEqual([
       '/store-events/s1',
@@ -98,7 +100,7 @@ describe('StoreEventsPage', () => {
     render(await page())
 
     expect(headers()).toEqual(['Received', 'Source', 'Type', 'Person', 'Outcome'])
-    expect(rows()[0]).toEqual([WHEN, 'revenuecat', 'RENEWAL', 'Bob B', 'Failed'])
+    expect(rows()[0]).toEqual([WHEN, 'revenuecat', 'Renewal', 'Bob B', 'Failed'])
     expect(screen.queryByText('retry s1')).toBeNull()
   })
 
@@ -131,7 +133,7 @@ describe('StoreEventsPage', () => {
         name: 'event_type',
         label: 'Type',
         anyLabel: 'Any type',
-        options: EVENT_TYPES.map((type) => ({ value: type, label: type })),
+        options: [{ value: 'TRANSFER', label: 'Transfer to another account' }],
       },
       {
         name: 'person',
@@ -163,9 +165,11 @@ describe('StoreEventsPage', () => {
 
   it('says so when there are none, none match, or the backend answers nothing', async () => {
     storeEvents.mockResolvedValue({ data: undefined })
+    storeEventTypes.mockResolvedValue({ data: undefined })
 
     const { unmount } = render(await page())
     expect(screen.getByText('No store has sent anything yet.')).toBeTruthy()
+    expect(JSON.parse(screen.getByTestId('filters').textContent!)[2].options).toEqual([])
     expect(screen.getByText('pages 0')).toBeTruthy()
     unmount()
     render(await page({ outcome: 'failed' }))

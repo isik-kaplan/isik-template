@@ -16,6 +16,7 @@ import { sUseTranslation } from '@/i18n'
 import { languages } from '@/i18n/config'
 import { mayManageDocuments, maySeeDocuments } from '@/lib/access'
 import { siblingOrigin } from '@/lib/hosts'
+import { languageName } from '@/lib/languageName'
 import { legalDocument } from '@/lib/legalDocumentList'
 import { requestOrigin } from '@/lib/requestOrigin'
 import { serverApi } from '@/lib/serverApi'
@@ -98,7 +99,7 @@ export default async function DocumentVersionPage({ params }: { params: Promise<
                     {`${text.title} · ${t('auth:documentsVersionLabel', { label: text.label })}`}
                   </Link>
                 </TableCell>
-                <TableCell>{text.language}</TableCell>
+                <TableCell>{languageName(text.language)}</TableCell>
                 <TableCell>
                   {text.status === 'draft' ? t('auth:documentsDraftBadge') : t('auth:documentsPublishedBadge')}
                 </TableCell>

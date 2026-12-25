@@ -8,6 +8,7 @@ import { Button } from '@/components/base/button'
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/base/drawer'
 
 import { useIsMobile } from '@/hooks/use-mobile'
+import { mayKeep } from '@/lib/storageChoices'
 import { cn } from '@/lib/utils'
 
 import { mergeProps } from '@base-ui/react/merge-props'
@@ -54,7 +55,8 @@ export function SidebarProvider({
       return
     }
     // Remembered so the server renders it the same way next time (lib/sidebarState.ts).
-    document.cookie = `${SIDEBAR_COOKIE_NAME}=${!open}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
+    if (mayKeep(SIDEBAR_COOKIE_NAME))
+      document.cookie = `${SIDEBAR_COOKIE_NAME}=${!open}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
     setOpen(!open)
   }, [isMobile, open])
 

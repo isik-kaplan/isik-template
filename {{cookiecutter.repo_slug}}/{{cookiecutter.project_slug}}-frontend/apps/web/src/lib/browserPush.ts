@@ -47,6 +47,13 @@ export async function turnOffBrowserPush(): Promise<void> {
   await api.forgetDeviceByToken({ platform: 'web', token }).catch(() => undefined)
 }
 
+/** Turns pushes off here and takes the worker out of the browser too. */
+export async function removeBrowserPush(): Promise<void> {
+  const registration = await worker()
+  await turnOffBrowserPush()
+  await registration?.unregister()
+}
+
 /** Before signing out, so the next person here doesn't get this one's pushes. Never stops the sign-out. */
 export async function forgetBrowserPush(): Promise<void> {
   await turnOffBrowserPush().catch(() => undefined)

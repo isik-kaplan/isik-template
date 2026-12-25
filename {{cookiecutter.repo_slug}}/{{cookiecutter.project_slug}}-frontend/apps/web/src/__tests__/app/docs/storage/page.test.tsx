@@ -1,4 +1,7 @@
 import StoragePage, { generateMetadata } from '@/app/docs/storage/page'
+{%- if cookiecutter.legal_documents != "excluded" %}
+import { legalDocuments } from '@/lib/legalDocumentList'
+{%- endif %}
 
 import { render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -12,7 +15,11 @@ const CONFIG = vi.hoisted(() => ({
   DOMAIN: 'example.test',
   ANALYTICS: { TOOL: 'none', SITE: '', HOST: '' },
   IMPERSONATION: { ENABLED: false },
+{%- if cookiecutter.legal_documents != "excluded" %}
+  LEGAL_DOCUMENTS: { ENABLED: true },
+{%- endif %}
 }))
+vi.mock('next/navigation', () => ({ usePathname: () => '/docs/storage' }))
 vi.mock('@/config/public', () => ({ CONFIG }))
 
 afterEach(() => {
@@ -67,6 +74,20 @@ describe('StoragePage', () => {
     expect(shown()).toContain('too-young')
     expect(screen.getByRole('row', { name: /^too-young/ }).textContent).toContain('is never sent to us.')
   })
+
+{%- if cookiecutter.legal_documents != "excluded" %}
+
+  it('links the documents along its top, and has no bar with none to link', async () => {
+    const { unmount } = render(await StoragePage())
+    expect(screen.getByRole('navigation', { name: 'Legal documents' }).querySelectorAll('a')).toHaveLength(3)
+    expect(screen.queryByRole('button', { name: /On this page/ })).toBeNull()
+    unmount()
+
+    vi.mocked(legalDocuments).mockResolvedValueOnce([])
+    render(await StoragePage())
+    expect(screen.queryByRole('navigation')).toBeNull()
+  })
+{%- endif %}
 
   it('is titled for the browser tab', async () => {
     expect(await generateMetadata()).toEqual({ title: 'Cookies and Storage' })

@@ -24,7 +24,8 @@ const json = (status: number, body: unknown) =>
 const event = fc.record({
   id: fc.uuid(),
   source: fc.constant('revenuecat'),
-  event_type: fc.constantFrom('RENEWAL', ''),
+  event_type: fc.constant('RENEWAL'),
+  event_type_label: fc.constantFrom('Renewal', ''),
   outcome: fc.constantFrom('handled' as const, 'waiting' as const, 'failed' as const),
   person: fc.option(fc.uuid(), { nil: null }),
   person_label: fc.constant('Bob B'),
@@ -40,6 +41,7 @@ const FULL = {
   id: '00000000-0000-4000-8000-000000000001',
   source: 'revenuecat',
   event_type: 'RENEWAL',
+  event_type_label: 'Renewal',
   outcome: 'failed' as const,
   person: '00000000-0000-4000-8000-000000000002',
   person_label: 'Bob B',
@@ -51,7 +53,15 @@ const FULL = {
   last_error: 'No such product.',
   payload: { event: { id: 'e-1' } },
 }
-const BARE = { ...FULL, event_type: '', person: null, event_id: null, processed_at: null, last_error: '' }
+const BARE = {
+  ...FULL,
+  event_type: '',
+  event_type_label: '',
+  person: null,
+  event_id: null,
+  processed_at: null,
+  last_error: '',
+}
 const asker = fc.record({ superuser: fc.boolean(), permissions: fc.subarray([SEE, RETRY]), on: fc.boolean() })
 const HOLDER = { superuser: false, permissions: [SEE, RETRY], on: true }
 
@@ -62,7 +72,8 @@ async function open(page: (props: never) => unknown, props: object, who: unknown
   vi.stubGlobal('fetch', async (input: Request) => {
     const path = new URL(input.url).pathname
     // Anything else is somebody: the asker, or the person picked.
-    const body = { '/v0/store-events/': listed, '/v0/store-events/x/': one }[path]
+    const types = listed && [{ name: 'RENEWAL', label: 'Renewal' }]
+    const body = { '/v0/store-events/': listed, '/v0/store-events/types/': types, '/v0/store-events/x/': one }[path]
     if (path.startsWith('/v0/store-events/') && body === undefined) return json(503, {})
     return json(200, body ?? who)
   })
@@ -117,7 +128,7 @@ describe('the store events', () => {
         expect(screen.queryByText('Finished') !== null).toBe(each.processed_at !== null)
         expect(screen.queryByText('Event id') !== null).toBe(each.event_id !== null)
         expect(screen.queryByText('Nobody known') !== null).toBe(each.person === null)
-        expect(screen.getByRole('heading', { level: 1 }).textContent).toContain(each.event_type || 'Store event')
+        expect(screen.getByRole('heading', { level: 1 }).textContent).toContain(each.event_type_label || 'Store event')
       }
       CONFIG.BILLING.ENABLED = true
     }

@@ -12,8 +12,22 @@
       "onlyWith": "impersonation"
     },
 {%- endif %}
-    { "name": "sidebar_state", "kind": "cookie", "purpose": "sidebar", "setBy": "site", "lasts": "week" },
-    { "name": "theme", "kind": "localStorage", "purpose": "theme", "setBy": "site", "lasts": "cleared" },
+    {
+      "name": "sidebar_state",
+      "kind": "cookie",
+      "purpose": "sidebar",
+      "setBy": "site",
+      "lasts": "week",
+      "choice": "keep"
+    },
+    {
+      "name": "theme",
+      "kind": "localStorage",
+      "purpose": "theme",
+      "setBy": "site",
+      "lasts": "cleared",
+      "choice": "keep"
+    },
     { "name": "pending-act", "kind": "sessionStorage", "purpose": "pendingAct", "setBy": "site", "lasts": "tab" },
     {
       "name": "too-young",
@@ -23,7 +37,15 @@
       "lasts": "day",
       "onlyWith": "minimumAge"
     },
-    { "name": "push-sw.js", "kind": "serviceWorker", "purpose": "push", "setBy": "site", "lasts": "cleared" },
+    {
+      "name": "push-sw.js",
+      "kind": "serviceWorker",
+      "purpose": "push",
+      "setBy": "site",
+      "lasts": "cleared",
+      "choice": "push"
+    },
+    { "name": "storage-off", "kind": "localStorage", "purpose": "storageOff", "setBy": "site", "lasts": "cleared" },
     {
       "name": "analytics-choice",
       "kind": "localStorage",
@@ -38,7 +60,8 @@
       "purpose": "gaVisitor",
       "setBy": "google",
       "lasts": "sixMonths",
-      "onlyWith": "google"
+      "onlyWith": "google",
+      "choice": "analytics"
     },
     {
       "name": "_ga_<id>",
@@ -46,7 +69,8 @@
       "purpose": "gaVisit",
       "setBy": "google",
       "lasts": "sixMonths",
-      "onlyWith": "google"
+      "onlyWith": "google",
+      "choice": "analytics"
     }
   ]
 }

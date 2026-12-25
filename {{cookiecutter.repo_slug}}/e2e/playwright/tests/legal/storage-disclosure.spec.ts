@@ -38,6 +38,16 @@ test('everything a signed-in visit stores in the browser is on the page that lis
     sessionStorageKeys.filter((name) => !disclosed('Session storage').includes(name)),
     'session storage keys the page leaves out'
   ).toEqual([])
+
+  // Unticked, both are deleted and stay away however often the theme and the sidebar change.
+  await expect(page.getByRole('checkbox', { name: 'Allow sessionid' })).toBeDisabled()
+  await page.getByRole('checkbox', { name: 'Allow theme' }).uncheck()
+  await page.getByRole('checkbox', { name: 'Allow sidebar_state' }).uncheck()
+  await page.goto('/profile/details')
+  await page.getByRole('button', { name: /Switch to (dark|light) theme/ }).click()
+  await page.keyboard.press('Control+b')
+  expect(await page.evaluate(() => Object.keys(window.localStorage))).toEqual(['storage-off'])
+  expect((await context.cookies()).map(({ name }) => name)).not.toContain('sidebar_state')
 })
 
 test("What's new answers at its own address, and at the one it had before", async ({ page }) => {

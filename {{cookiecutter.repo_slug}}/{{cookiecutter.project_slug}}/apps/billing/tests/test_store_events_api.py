@@ -15,6 +15,7 @@ from apps.users.permissions import Permission
 
 
 EVENTS = api_path("billing:store-events-list")
+TYPES = api_path("billing:store-events-types")
 RECEIVED = datetime(2031, 1, 1, 12, tzinfo=UTC)
 SEE = "You cannot see what the stores sent."
 RETRY = "You cannot retry a store event."
@@ -80,6 +81,7 @@ def test_they_are_listed_newest_first_with_whom_each_is_about_and_what_became_of
             "id": str(newer.pk),
             "source": "revenuecat",
             "event_type": "CANCELLATION",
+            "event_type_label": "Cancellation",
             "outcome": "handled",
             "person": str(bob.pk),
             "person_label": "Bob Stone",
@@ -89,6 +91,7 @@ def test_they_are_listed_newest_first_with_whom_each_is_about_and_what_became_of
             "id": str(older.pk),
             "source": "revenuecat",
             "event_type": "RENEWAL",
+            "event_type_label": "Renewal",
             "outcome": "failed",
             "person": None,
             "person_label": None,
@@ -116,6 +119,7 @@ def test_one_in_full_says_how_handling_it_went_and_leaves_the_payloads_secrets_o
         "id": str(event.pk),
         "source": "revenuecat",
         "event_type": "RENEWAL",
+        "event_type_label": "Renewal",
         "outcome": "waiting",
         "person": str(bob.pk),
         "person_label": "Bob Stone",
@@ -161,6 +165,32 @@ def test_they_are_filtered_and_searched(client, looking, asked, found):
 
 
 @pytest.mark.django_db
+def test_the_types_a_store_may_send_are_listed_with_how_staff_read_them(client, looking):
+    assert client.get(TYPES).json() == [
+        {"name": "INITIAL_PURCHASE", "label": "Initial purchase"},
+        {"name": "RENEWAL", "label": "Renewal"},
+        {"name": "CANCELLATION", "label": "Cancellation"},
+        {"name": "UNCANCELLATION", "label": "Cancellation undone"},
+        {"name": "NON_RENEWING_PURCHASE", "label": "One-time purchase"},
+        {"name": "SUBSCRIPTION_PAUSED", "label": "Subscription paused"},
+        {"name": "SUBSCRIPTION_EXTENDED", "label": "Subscription extended"},
+        {"name": "EXPIRATION", "label": "Expiration"},
+        {"name": "BILLING_ISSUE", "label": "Billing issue"},
+        {"name": "PRODUCT_CHANGE", "label": "Product change"},
+        {"name": "TRANSFER", "label": "Transfer to another account"},
+        {"name": "TEST", "label": "Test"},
+    ]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("kind", ["VIRTUAL_CURRENCY_TRANSACTION", ""])
+def test_a_type_the_store_has_added_since_reads_as_it_was_sent(client, looking, kind):
+    event = _event(kind=kind)
+
+    assert client.get(_detail(event)).json()["event_type_label"] == kind
+
+
+@pytest.mark.django_db
 def test_an_outcome_there_is_none_of_is_refused(client, looking):
     assert client.get(EVENTS, {"outcome": "lost"}).status_code == 400
 
@@ -201,7 +231,7 @@ def test_nobody_without_the_permission_reads_or_retries_any_staff_included(clien
     User.objects.filter(pk=signed_in.pk).update(is_staff=staff)
     event = _event(state=EventState.ABANDONED)
 
-    for response in (client.get(EVENTS), client.get(_detail(event)), client.post(_retry(event))):
+    for response in (client.get(EVENTS), client.get(TYPES), client.get(_detail(event)), client.post(_retry(event))):
         assert (response.status_code, response.json()["detail"]) == (403, SEE)
     event.refresh_from_db()
     assert event.state == EventState.ABANDONED
@@ -288,7 +318,7 @@ def test_none_is_made_here(client, retrying):
 def test_switched_off_there_are_none_to_read_or_retry(client, retrying, billing_off):
     event = _event(state=EventState.ABANDONED)
 
-    for response in (client.get(EVENTS), client.get(_detail(event)), client.post(_retry(event))):
+    for response in (client.get(EVENTS), client.get(TYPES), client.get(_detail(event)), client.post(_retry(event))):
         assert response.status_code == 404
     event.refresh_from_db()
     assert event.state == EventState.ABANDONED

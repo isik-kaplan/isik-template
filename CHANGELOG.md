@@ -10,6 +10,37 @@ lands.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-25
+
+### Added
+
+- `GET /v0/store-events/types/` lists the types of event a store may send with a readable name each, and an event
+  carries its own as `event_type_label`.
+- Cookies and Storage has a checkbox on each row. The theme, the sidebar, notifications and Google Analytics can be
+  unticked, which deletes what is stored and stops storing it; what the site needs is ticked for good.
+- A legal page's bar opens a list of what is on the page, names the part being read, and stays in view.
+
+### Changed
+
+- The legal pages and Cookies and Storage are a sheet of paper on the canvas, their title at the top, with the other
+  documents linked in the bar rather than in tabs. A text that opens with the document's own title shows it once.
+- The admin names a document's languages in full, "English" rather than "en": in the list of versions, on a document's
+  page and in what a person agreed to.
+- The admin's store events show a type by name, "Initial purchase" rather than `INITIAL_PURCHASE`, in the list, the
+  filter and an event's title. The names live in `apps/billing/event_types.py`.
+
+### Removed
+
+- The legal page's version number, its "Link to this version" and its Markdown and plain-text links. Each version's
+  address and the downloads themselves stay.
+
+### Upgrading
+
+- With colours of your own, check the sheet against what is behind it: it takes `--card`, the page behind it
+  `--canvas` and the bar `--muted`, in `globals.css`.
+- With items of your own in `storage.json`, choose which a visitor may turn off: those take `"choice": "keep"`, and the
+  code storing them asks `mayKeep()` first. See `docs/cookies.md`. The rest show as needed.
+
 ## [0.5.0] - 2026-12-25
 
 ### Added

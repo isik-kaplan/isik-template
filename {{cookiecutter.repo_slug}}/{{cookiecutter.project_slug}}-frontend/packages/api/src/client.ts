@@ -1053,6 +1053,11 @@ export function dataExportPath(id: string): string {
     return this.client.GET('/v0/store-events/', { params: { query } })
   }
 
+  /** Every type of event a store may send, and how staff read each. */
+  async storeEventTypes() {
+    return this.client.GET('/v0/store-events/types/')
+  }
+
   async storeEvent(id: string) {
     return this.client.GET('/v0/store-events/{id}/', { params: { path: { id } } })
   }

@@ -15,6 +15,7 @@ import { AgreementGate } from '@/components/app-legal/AgreementGate'
 {%- endif %}
 import { SiteAnalytics } from '@/components/app-legal/SiteAnalytics'
 import { SiteFooter } from '@/components/app-legal/SiteFooter'
+import { ForgottenTheme } from '@/components/app/ForgottenTheme'
 import { SurfaceSync } from '@/components/app/SurfaceSync'
 import { Toaster } from '@/components/base/sonner'
 import { TooltipProvider } from '@/components/base/tooltip'
@@ -93,6 +94,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <SurfaceSync admin={admin} />
         <PublicConfigScript />
         <ThemeProvider attribute="data-theme" defaultTheme="system" enableSystem>
+          <ForgottenTheme />
           <SessionProvider session={session}>
             <LanguageProvider language={language} offered={offeredLanguages}>
               <TooltipProvider>

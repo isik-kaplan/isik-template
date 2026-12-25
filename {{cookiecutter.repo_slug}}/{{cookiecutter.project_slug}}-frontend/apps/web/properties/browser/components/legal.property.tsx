@@ -6,6 +6,7 @@ import { RichTextEditor } from '@/components/app/RichTextEditor'
 {%- if cookiecutter.legal_documents != "excluded" %}
 
 import { languages } from '@/i18n/config'
+import { languageName } from '@/lib/languageName'
 {%- endif %}
 
 import { freshDom } from '../../support/dom'
@@ -177,7 +178,7 @@ describe("a legal document's version", () => {
         if (act === 'save text') fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
         if (act === 'read markdown') {
           fireEvent.click(screen.getAllByRole('button', { name: 'Import Markdown' })[0])
-          fireEvent.change(await screen.findByLabelText(`Or read Markdown into the ${first} text`), {
+          fireEvent.change(await screen.findByLabelText(`Or read Markdown into the ${languageName(first)} text`), {
             target: { value: typed },
           })
           fireEvent.click(screen.getByRole('button', { name: 'Read Markdown' }))
@@ -374,7 +375,7 @@ describe("a legal document's variables", () => {
       const insert = within(shelf).getByRole('button', { name: 'Company name' })
       if (!insert) return
       const surface = await vi.waitFor(() => {
-        const found = screen.getByRole('textbox', { name: `Text in ${languages[0]}` })
+        const found = screen.getByRole('textbox', { name: `Text in ${languageName(languages[0])}` })
         expect(found.getAttribute('contenteditable')).toBe('true')
         return found
       })
@@ -416,7 +417,7 @@ describe('a document named in a legal text', () => {
         mayManage
       />
     )
-    const surface = await screen.findByRole('textbox', { name: `Text in ${languages[0]}` })
+    const surface = await screen.findByRole('textbox', { name: `Text in ${languageName(languages[0])}` })
     // The kinds are read as the editor opens, and typing means nothing before them.
     await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
     // Tiptap leaves its editor on the element, which jsdom can't type into.

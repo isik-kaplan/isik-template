@@ -1,6 +1,14 @@
 import { BrowserPushPanel } from '@/components/app-auth/BrowserPushPanel'
+import { StorageAllowed } from '@/components/app-legal/StorageAllowed'
 
-import { browserPushState, forgetBrowserPush, renewBrowserPush, turnOnBrowserPush } from '@/lib/browserPush'
+import {
+  browserPushState,
+  forgetBrowserPush,
+  removeBrowserPush,
+  renewBrowserPush,
+  turnOnBrowserPush,
+} from '@/lib/browserPush'
+import { STORAGE_ITEMS } from '@/lib/storageDisclosure'
 
 import { freshDom } from '../../support/dom'
 import { toast } from '../../support/requests'
@@ -8,6 +16,8 @@ import { test } from '@fast-check/vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import fc from 'fast-check'
 import { describe, expect, vi } from 'vitest'
+
+const PUSH = STORAGE_ITEMS.find(({ choice }) => choice === 'push')!
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -73,6 +83,7 @@ function stateOf(permission: string, held: World['held']) {
 function install(w: World) {
   const unsubscribed: string[] = []
   const subscribedWith: string[] = []
+  const unregister = vi.fn(async () => true)
   let current = w.held
   const subscription = (held: { endpoint: string; key: Uint8Array | null }) => ({
     endpoint: held.endpoint,
@@ -99,7 +110,10 @@ function install(w: World) {
   vi.unstubAllGlobals()
   if (w.supported) {
     vi.stubGlobal('navigator', {
-      serviceWorker: { getRegistration: async () => ({ pushManager }), register: async () => ({ pushManager }) },
+      serviceWorker: {
+        getRegistration: async () => ({ pushManager, unregister }),
+        register: async () => ({ pushManager }),
+      },
     })
     vi.stubGlobal('PushManager', function PushManager() {})
     vi.stubGlobal('Notification', notification)
@@ -122,7 +136,7 @@ function install(w: World) {
     sent.mock.calls
       .map(([input]) => input as Request)
       .filter((request) => request.method === method && new URL(request.url).pathname.endsWith(ending))
-  return { unsubscribed, subscribedWith, asked }
+  return { unsubscribed, subscribedWith, asked, unregister }
 }
 
 describe('browser push', () => {
@@ -158,6 +172,24 @@ describe('browser push', () => {
       const token = kept ? w.held?.endpoint : 'https://push.example/new'
       expect(posted).toEqual(allowed ? [{ platform: 'web', token, p256dh: 'p', auth: 'a' }] : [])
       expect(state).toBe(allowed ? 'on' : stateOf(w.answer, w.held))
+    }
+  )
+
+  test.prop([world], { examples: CORNERS })(
+    'unticked on the storage page, it is off and its worker gone, and the box says so',
+    async (w) => {
+      freshDom()
+      const browser = install(w)
+      const on = w.supported && stateOf(w.permission, w.held) === 'on'
+      render(<StorageAllowed item={PUSH} />)
+      const box = screen.getByRole<HTMLInputElement>('checkbox')
+      await vi.waitFor(() => expect([box.checked, box.disabled]).toEqual([on, !on]))
+      if (on) {
+        fireEvent.click(box)
+        await vi.waitFor(() => expect(box.checked).toBe(false))
+        expect(browser.unsubscribed).toEqual([w.held!.endpoint])
+        expect(browser.unregister).toHaveBeenCalledOnce()
+      } else await expect(removeBrowserPush()).resolves.toBeUndefined()
     }
   )
 

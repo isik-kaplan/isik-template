@@ -835,6 +835,7 @@ const STAFF_WORLD = {
       id: 's1',
       source: 'revenuecat',
       event_type: 'RENEWAL',
+      event_type_label: 'Renewal',
       outcome: 'failed',
       person: 'u2',
       person_label: 'Bea',
@@ -850,6 +851,7 @@ const STAFF_WORLD = {
       id: 's2',
       source: 'revenuecat',
       event_type: '',
+      event_type_label: '',
       outcome: 'waiting',
       person: null,
       person_label: null,
@@ -1069,6 +1071,7 @@ function routesFor(w: World, visitor: Visitor, holding: boolean): [RegExp, () =>
     [/^\/v0\/support-sessions\/[^/]+\/history\/$/, () => page(w.history, holding)],
     [/^\/v0\/support-sessions\/[^/]+\/$/, () => STAFF_WORLD.supportSessions[w.groups.length ? 0 : 1]],
 {%- if cookiecutter.billing != "excluded" %}
+    [/^\/v0\/store-events\/types\/$/, () => [{ name: 'RENEWAL', label: 'Renewal' }]],
     [/^\/v0\/store-events\/[^/]+\/$/, () => STAFF_WORLD.storeEvents[w.groups.length ? 0 : 1]],
     [/^\/v0\/store-events\/$/, () => page(STAFF_WORLD.storeEvents, holding)],
 {%- endif %}

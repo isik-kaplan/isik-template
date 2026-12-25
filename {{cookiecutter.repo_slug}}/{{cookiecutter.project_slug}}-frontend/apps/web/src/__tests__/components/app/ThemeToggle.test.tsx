@@ -1,5 +1,7 @@
 import { ThemeToggle } from '@/components/app/ThemeToggle'
 
+import { chooseToKeep } from '@/lib/storageChoices'
+
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
@@ -44,5 +46,19 @@ describe('ThemeToggle', () => {
     await user.click(screen.getByRole('button'))
 
     expect(setTheme).toHaveBeenCalledWith('light')
+  })
+
+  it('leaves the theme stored, unless the visitor said not to keep it', async () => {
+    // As next-themes does.
+    setTheme.mockImplementation((theme: string) => window.localStorage.setItem('theme', theme))
+    render(<ThemeToggle />)
+
+    await userEvent.click(screen.getByRole('button'))
+    expect(window.localStorage.getItem('theme')).toBe('light')
+
+    chooseToKeep('theme', false)
+    await userEvent.click(screen.getByRole('button'))
+    expect(window.localStorage.getItem('theme')).toBeNull()
+    window.localStorage.clear()
   })
 })

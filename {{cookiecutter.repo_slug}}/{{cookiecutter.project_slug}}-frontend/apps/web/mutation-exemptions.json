@@ -1358,22 +1358,6 @@
         "equivalent mutant. Every t() call here names its full 'legal:key', so this array only matters for an",
         "unprefixed lookup - none of them are."
       ]
-    },
-    {
-      "mutator": "ArrayDeclaration",
-      "fingerprint": "ac86270514c4",
-      "reason": [
-        "equivalent mutant. The headings are read only in the branch drawn when there is a current text, where they",
-        "come from markdownHeadings; the fallback array is never read, whatever it holds."
-      ]
-    },
-    {
-      "mutator": "ConditionalExpression",
-      "fingerprint": "a4f343fffd97",
-      "reason": [
-        "equivalent mutant. With no label asked for, inForce is null too, so inForce !== label is already false;",
-        "the label !== null half only spares the comparison."
-      ]
     }
   ],
 {%- endif %}
@@ -2994,7 +2978,7 @@
       ]
     }
   ],
-  "src/components/app-legal/LegalTabsList.tsx": [
+  "src/components/app-legal/LegalBar.tsx": [
     {
       "mutator": "ArrayDeclaration",
       "fingerprint": "a0664b395a5a",
@@ -3009,6 +2993,38 @@
       "reason": [
         "equivalent mutant. Every t() call here names its full 'legal:key', so this array only matters for an",
         "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "a0664b395a5a",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'legal:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "a0664b395a5a",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'legal:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "ObjectLiteral",
+      "fingerprint": "f685db2b06d3",
+      "reason": [
+        "equivalent mutant. passive only tells the browser that the listener never stops the scroll, which it doesn't:",
+        "what the page does is the same."
+      ]
+    },
+    {
+      "mutator": "BooleanLiteral",
+      "fingerprint": "f685db2b06d3",
+      "reason": [
+        "equivalent mutant. passive only tells the browser that the listener never stops the scroll, which it doesn't:",
+        "what the page does is the same."
       ]
     }
   ],
@@ -3065,6 +3081,92 @@
         "equivalent mutant. Every t() call here names its full 'legal:key', so this array only matters for an",
         "unprefixed lookup - none of them are."
       ]
+    }
+  ],
+  "src/components/app-legal/StorageAllowed.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "a0664b395a5a",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'legal:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "a0664b395a5a",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'legal:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "a0664b395a5a",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'legal:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "a0664b395a5a",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'legal:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "a0664b395a5a",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'legal:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "a0664b395a5a",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'legal:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "a0664b395a5a",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'legal:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "a0664b395a5a",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'legal:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "ArrowFunction",
+      "fingerprint": "49042438683c",
+      "reason": ["equivalent mutant. React takes nothing to undo as well as a function that undoes nothing."]
+    },
+    {
+      "mutator": "ArrowFunction",
+      "fingerprint": "e36c2a39b77c",
+      "reason": ["equivalent mutant. Read only as !answers, for which undefined is false too."]
+    },
+    {
+      "mutator": "OptionalChaining",
+      "fingerprint": "1ae8562c3a90",
+      "reason": ["equivalent mutant. Only a box fixed by its note has no onChange, and a disabled box never changes."]
+    },
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "77ccaa94aac7",
+      "reason": ["equivalent mutant. A dependency that never changes runs the effect once, as none does."]
     }
   ],
   "src/components/app-legal/StorageDisclosure.tsx": [
@@ -3204,6 +3306,13 @@
         "equivalent mutant. The renewal effect reads nothing from render, so a constant dependency runs it once,",
         "exactly as an empty list does."
       ]
+    }
+  ],
+  "src/components/app/ForgottenTheme.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "fe46519c184b",
+      "reason": ["equivalent mutant. A dependency that never changes runs the effect once, as none does."]
     }
   ],
   "src/components/app/ThemeToggle.tsx": [

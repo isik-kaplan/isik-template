@@ -260,12 +260,14 @@ describe('a legal document at a version', () => {
           maxLength: 4,
         }
       ),
+      // Whether the text opens with the document's own name, which the page says already.
+      fc.boolean(),
     ],
     {
       // A version asked for by label while nothing is in force, one heading twice (its anchor numbered), and one
       // under another: the draws reach each only sometimes.
       examples: [
-        ['v1', null, []],
+        ['v1', null, [], true],
         [
           'latest',
           '1',
@@ -274,16 +276,17 @@ describe('a legal document at a version', () => {
             { level: '##', text: 'One' },
             { level: '###', text: 'Two' },
           ],
+          false,
         ],
       ],
     }
   )(
     'shows the version asked for with its contents beside it, says when it is not the one in force, or is not found',
-    async (version, inForce, headings) => {
+    async (version, inForce, headings, titled) => {
       legal.inForce = inForce
       // A code block's lines are never headings, however they start.
       legal.markdown = [
-        '# Title',
+        `# ${titled ? LEGAL_DOCUMENTS[0].title : 'Another title'}`,
         '```',
         '## Not one',
         '```',
@@ -309,13 +312,21 @@ describe('a legal document at a version', () => {
         cleanup()
         return
       }
-      // Each second- and third-level heading listed beside the text, linking to its own anchor.
-      const listed = screen.queryByRole('navigation', { name: 'On this page' })
-      expect(listed === null).toBe(headings.length === 0)
-      if (listed) {
-        for (const link of Array.from(listed.querySelectorAll('a'))) {
+      expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(titled ? 1 : 2)
+      // Each second- and third-level heading listed behind the button, linking to its own anchor, until one is chosen.
+      const contents = screen.queryByRole('button', { name: /^On this page/ })
+      expect(contents === null).toBe(headings.length === 0)
+      if (contents) {
+        fireEvent.click(contents)
+        const links = Array.from(
+          (await screen.findByRole('navigation', { name: 'On this page' })).querySelectorAll('a')
+        )
+        expect(links).toHaveLength(headings.length)
+        for (const link of links) {
           expect(document.getElementById(link.getAttribute('href')!.slice(1))).not.toBeNull()
         }
+        fireEvent.click(links[0])
+        await vi.waitFor(() => expect(contents.getAttribute('aria-expanded')).toBe('false'))
       }
       // An earlier or upcoming version says so, and points to the one in force.
       expect(screen.queryByRole('link', { name: 'Read the version in force' }) !== null).toBe(

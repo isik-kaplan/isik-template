@@ -16,7 +16,7 @@ export const API_WORDS: readonly string[] = [
   'retry', 'revoke', 'rotate-secret', 'run', 'scheduled-tasks', 'scopes', 'search', 'second-factor', 'session',
   'sessions', 'set-active', 'settings', 'signup', 'site-settings', 'staff-personal-access-tokens',
   'staff-webhook-deliveries', 'staff-webhook-endpoints', 'store', 'store-events', 'subscriptions', 'support-sessions',
-  'token', 'totp', 'unpark', 'users', 'v0', 'verify', 'versions', 'web-push-key', 'webauthn', 'withdraw',
+  'token', 'totp', 'types', 'unpark', 'users', 'v0', 'verify', 'versions', 'web-push-key', 'webauthn', 'withdraw',
 ]
 
 /** What stands for a part of an address that isn't one of its fixed words: a key, a code, an id. */

@@ -16,6 +16,7 @@ import { useClientTranslation } from '@/i18n/client'
 import { createApi } from '@/lib/apiClients'
 import { apiOrigin } from '@/lib/apiOrigin'
 import { attachmentUrl } from '@/lib/attachmentUrls'
+import { languageName } from '@/lib/languageName'
 import { useAPISubmit } from '@/lib/submit'
 
 import { type ApiType, etagOf } from '@{{ cookiecutter.repo_slug }}/api'
@@ -50,11 +51,6 @@ function docsOf(languages: string[], texts: { text: Text }[]): Record<string, JS
   return Object.fromEntries(
     languages.map((language) => [language, docOf(texts.find((entry) => entry.text.language === language)?.text.body)])
   )
-}
-
-// A language named in itself, as the language switcher names it: English, Türkçe.
-function languageName(code: string): string {
-  return String(new Intl.DisplayNames([code], { type: 'language' }).of(code))
 }
 
 /** A version's texts, a tab per language over a page each, and the version itself beside them; while a draft, the
@@ -261,7 +257,7 @@ export function LegalVersionEditor({
               <RichTextEditor
                 content={docs[language]}
                 editable={false}
-                label={t('auth:documentsPreviewLabel', { language })}
+                label={t('auth:documentsPreviewLabel', { language: languageName(language) })}
                 variables={variables}
                 references={references}
               />
@@ -271,7 +267,7 @@ export function LegalVersionEditor({
               <RichTextEditor
                 content={docs[language]}
                 editable={mayManage}
-                label={t('auth:documentsTextLabel', { language })}
+                label={t('auth:documentsTextLabel', { language: languageName(language) })}
                 onChange={(doc) => {
                   setDocs((current) => ({ ...current, [language]: doc }))
                   mark(language, true)
@@ -301,7 +297,9 @@ export function LegalVersionEditor({
                           <DialogHeader>
                             <DialogTitle>{t('auth:documentsImportOpen')}</DialogTitle>
                           </DialogHeader>
-                          <Label htmlFor={`markdown_${language}`}>{t('auth:documentsImportLabel', { language })}</Label>
+                          <Label htmlFor={`markdown_${language}`}>
+                            {t('auth:documentsImportLabel', { language: languageName(language) })}
+                          </Label>
                           <textarea
                             id={`markdown_${language}`}
                             className="min-h-48 border border-border bg-transparent p-3 font-mono text-sm"

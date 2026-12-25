@@ -1,6 +1,10 @@
 import type { Metadata } from 'next'
 import { headers } from 'next/headers'
 
+{% if cookiecutter.legal_documents != "excluded" -%}
+import { LegalBar } from '@/components/app-legal/LegalBar'
+{% endif -%}
+import { LegalPaper } from '@/components/app-legal/LegalPaper'
 import { StorageDisclosure } from '@/components/app-legal/StorageDisclosure'
 
 {% if cookiecutter.impersonation != "excluded" -%}
@@ -9,6 +13,9 @@ import { CONFIG } from '@/config/public'
 import { sUseTranslation } from '@/i18n'
 import { analytics } from '@/lib/analytics'
 import { isAdminHost } from '@/lib/hosts'
+{%- if cookiecutter.legal_documents != "excluded" %}
+import { legalDocuments } from '@/lib/legalDocumentList'
+{%- endif %}
 import { minimumAge } from '@/lib/signupOpen'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -20,6 +27,9 @@ export async function generateMetadata(): Promise<Metadata> {
  *  site that sets cookies says so whether or not it publishes a privacy policy. */
 export default async function StoragePage() {
   const { t } = await sUseTranslation(['legal'])
+{%- if cookiecutter.legal_documents != "excluded" %}
+  const documents = await legalDocuments()
+{%- endif %}
   const disclosed = {
     // The admin's host serves this page too, and nothing is counted there.
     analytics: isAdminHost((await headers()).get('host')) ? null : analytics(),
@@ -32,9 +42,16 @@ export default async function StoragePage() {
   }
 
   return (
-    <>
-      <h1 className="sr-only">{t('legal:storageHeading')}</h1>
+{%- if cookiecutter.legal_documents != "excluded" %}
+    <LegalPaper
+      // With no documents, this is the only page: a bar with one link says nothing.
+      bar={documents.length > 0 && <LegalBar documents={documents} headings={[]} />}
+      title={t('legal:storageHeading')}
+    >
+{%- else %}
+    <LegalPaper title={t('legal:storageHeading')}>
+{%- endif %}
       <StorageDisclosure disclosed={disclosed} />
-    </>
+    </LegalPaper>
   )
 }

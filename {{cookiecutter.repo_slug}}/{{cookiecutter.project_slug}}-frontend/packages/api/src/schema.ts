@@ -2380,6 +2380,25 @@ export interface paths {
         trace?: never;
     };
 {%- endif %}
+{%- if cookiecutter.billing != "excluded" %}
+    "/v0/store-events/types/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every type of event a store may send, and how staff read each. */
+        get: operations["store_events_types_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+{%- endif %}
 {%- if not (cookiecutter.billing == "excluded") %}
     "/v0/subscriptions/": {
         parameters: {
@@ -6485,6 +6504,8 @@ export interface components {
             readonly source: string;
             /** @description What kind of event the sender says it is. */
             readonly event_type: string;
+            /** @description How staff read its type. */
+            readonly event_type_label: string;
             /** @description Handled, still waiting to be, or given up on. */
             readonly outcome: components["schemas"]["Outcome"];
             /**
@@ -6511,6 +6532,8 @@ export interface components {
             readonly source: string;
             /** @description What kind of event the sender says it is. */
             readonly event_type: string;
+            /** @description How staff read its type. */
+            readonly event_type_label: string;
             /** @description Handled, still waiting to be, or given up on. */
             readonly outcome: components["schemas"]["Outcome"];
             /**
@@ -6549,6 +6572,15 @@ export interface components {
             readonly last_error: string;
             /** @description What the store sent, its secrets left out. */
             readonly payload: unknown;
+        };
+{%- endif %}
+{%- if cookiecutter.billing != "excluded" %}
+        /** @description A type of event a store may send, and how staff read it. */
+        StoreEventType: {
+            /** @description The type, as the store sends it and the list filters by it. */
+            readonly name: string;
+            /** @description How staff read it. */
+            readonly label: string;
         };
 {%- endif %}
 {%- if not (cookiecutter.billing == "excluded") %}
@@ -13020,6 +13052,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
+{%- endif %}
+{%- if cookiecutter.billing != "excluded" %}
+    store_events_types_list: {
+        parameters: {
+            query?: {
+                event_type?: string;
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                outcome?: "failed" | "handled" | "waiting";
+                person?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreEventType"][];
                 };
             };
         };

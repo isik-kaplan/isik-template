@@ -10,14 +10,14 @@ const NOTHING: Disclosed = { analytics: null, sentry: false{% if cookiecutter.im
 const GOOGLE: Analytics = { tool: 'google', site: 'G-AB12', host: 'https://www.googletagmanager.com' }
 const PLAUSIBLE: Analytics = { tool: 'plausible', site: 'example.test', host: 'https://plausible.io' }
 
-const regions = () => screen.getAllByRole('region').map((region) => within(region).getByRole('heading').textContent)
+const headings = () => screen.queryAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
 
 describe('StorageDisclosure', () => {
-  it('is one section, named by its heading, while nothing optional is on', () => {
+  it('is one section, named as the page is, while nothing optional is on', () => {
     render(<StorageDisclosure disclosed={NOTHING} />)
 
     expect(screen.getByRole('region', { name: 'Cookies and Storage' })).toBeTruthy()
-    expect(regions()).toEqual(['Cookies and Storage'])
+    expect(headings()).toEqual([])
     expect(screen.getByText(/None of it is used for analytics or advertising/)).toBeTruthy()
   })
 
@@ -25,7 +25,7 @@ describe('StorageDisclosure', () => {
     render(<StorageDisclosure disclosed={NOTHING} />)
 
     const headers = screen.getAllByRole('columnheader').map((header) => header.textContent)
-    expect(headers).toEqual(['Name', 'Type', 'Purpose', 'Set by', 'Kept for'])
+    expect(headers).toEqual(['Name', 'Allowed', 'Purpose', 'Kept for'])
     const rows = screen.getAllByRole('row').slice(1)
     expect(rows.map((row) => within(row).getByRole('rowheader').textContent)).toEqual(
       storageItems(NOTHING).map(({ name }) => name)
@@ -34,8 +34,12 @@ describe('StorageDisclosure', () => {
       within(rows[0])
         .getAllByRole('cell')
         .map((cell) => cell.textContent)
-    ).toEqual(['Cookie', 'Keeps you signed in between pages.', 'This site', 'Two weeks, or until you sign out'])
-    expect(screen.getByText('Local storage')).toBeTruthy()
+    ).toEqual([
+      'Needed',
+      'Keeps you signed in between pages.Cookie, set by this site',
+      'Two weeks, or until you sign out',
+    ])
+    expect(screen.getAllByText('Local storage, set by this site')).toHaveLength(2)
   })
 
   it("drops the claim that nothing is analytics once Google's cookies may be, and offers the choice", () => {
@@ -43,7 +47,7 @@ describe('StorageDisclosure', () => {
 
     expect(screen.queryByText(/None of it is used for analytics/)).toBeNull()
     expect(screen.getByText(/those count visits, and are set only if you accept them/)).toBeTruthy()
-    expect(regions()).toEqual(['Cookies and Storage', 'Your choice about Google Analytics', 'Services this site uses'])
+    expect(headings()).toEqual(['Your choice about Google Analytics', 'Services this site uses'])
     expect(screen.getByRole('region', { name: 'Your choice about Google Analytics' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Accept' })).toBeTruthy()
     expect(screen.getByRole('rowheader', { name: '_ga_AB12' })).toBeTruthy()
@@ -52,7 +56,7 @@ describe('StorageDisclosure', () => {
   it('says what a cookieless tool and Sentry are sent, with nothing to choose', () => {
     render(<StorageDisclosure disclosed={Object.assign({}, NOTHING, { analytics: PLAUSIBLE, sentry: true })} />)
 
-    expect(regions()).toEqual(['Cookies and Storage', 'Services this site uses'])
+    expect(headings()).toEqual(['Services this site uses'])
     expect(screen.getByText(/None of it is used for analytics or advertising/)).toBeTruthy()
     const services = screen.getByRole('region', { name: 'Services this site uses' })
     expect(

@@ -190,6 +190,7 @@ describe('Api', () => {
     ],
 {%- if cookiecutter.billing != "excluded" %}
     ['storeEvents', (api: Api) => api.storeEvents({ outcome: 'failed' }), 'GET', '/v0/store-events/?outcome=failed'],
+    ['storeEventTypes', (api: Api) => api.storeEventTypes(), 'GET', '/v0/store-events/types/'],
     ['storeEvent', (api: Api) => api.storeEvent('s1'), 'GET', '/v0/store-events/s1/'],
     ['retryStoreEvent', (api: Api) => api.retryStoreEvent('s1', KEY), 'POST', '/v0/store-events/s1/retry/'],
 {%- endif %}

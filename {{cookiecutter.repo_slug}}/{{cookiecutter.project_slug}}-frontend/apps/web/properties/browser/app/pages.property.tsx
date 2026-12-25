@@ -414,8 +414,8 @@ describe('a legal document', () => {
         legal !== 'unwritten'
       )
       // Looked for by place, not words: a language still untranslated has the notices empty. A written one says
-      // which version it is beside the text, and one in another language says so above it too.
-      expect(document.querySelectorAll('#legal-this-version + p, article > p.border-l-2')).toHaveLength(
+      // since when it is in force under its title, and one in another language says so above it too.
+      expect(document.querySelectorAll('header > p, article > p.border-l-2')).toHaveLength(
         { unwritten: 0, translated: 1, 'in another language': 2 }[legal]
       )
     }

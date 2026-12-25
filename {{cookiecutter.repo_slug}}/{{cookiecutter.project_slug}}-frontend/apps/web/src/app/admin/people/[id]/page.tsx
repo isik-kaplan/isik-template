@@ -33,7 +33,8 @@ import { sUseTranslation } from '@/i18n'
 {% endfor %}} from '@/lib/access'
 {% endif %}{% if cookiecutter.data_export != "excluded" %}import { isBeingPrepared, standingOf } from '@/lib/dataExport'
 {% endif %}{% if cookiecutter.impersonation != "excluded" %}import { siblingOrigin } from '@/lib/hosts'
-{% endif %}{% if cookiecutter.legal_documents != "excluded" %}import { legalDocuments } from '@/lib/legalDocumentList'
+{% endif %}{% if cookiecutter.legal_documents != "excluded" %}import { languageName } from '@/lib/languageName'
+import { legalDocuments } from '@/lib/legalDocumentList'
 {% endif %}import { personLabel } from '@/lib/names'
 {%- if cookiecutter.profile_photo != "excluded" %}
 import { photoUrl } from '@/lib/photoUrl'
@@ -178,7 +179,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                   {t('auth:peopleTermsAcceptance', {
                     document: titles.get(acceptance.document) ?? acceptance.document,
                     label: acceptance.label,
-                    language: acceptance.language,
+                    language: languageName(acceptance.language),
                     when: acceptance.accepted_at,
                   })}
                 </li>

@@ -28,7 +28,7 @@ export default async function StoreEventPage({ params }: { params: Promise<{ id:
 
   return (
     <AdminPage
-      title={event.event_type || t('auth:storeEventsUntyped')}
+      title={event.event_type_label || t('auth:storeEventsUntyped')}
       back={back}
       badge={<Badge variant={outcome.variant}>{outcome.label}</Badge>}
       actions={mayRetryStoreEvents(me) && event.outcome === 'failed' && <RetryStoreEventButton id={event.id} />}

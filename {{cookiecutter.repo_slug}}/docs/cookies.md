@@ -4,6 +4,10 @@
 `apps/web/src/legal/storage.json` and what is switched on. The footer links it. Out of the box all of it is needed for
 signing in or remembers a choice the visitor made, so it is disclosed and nobody is asked: there is no banner.
 
+Each row has an **Allowed** checkbox. What the site can't work without is ticked for good. The theme, the sidebar,
+notifications and Google Analytics can be unticked: what was stored is deleted, and isn't stored again. It holds for one
+browser and one address, so the admin has its own.
+
 ## Counting visits
 
 `{{ cookiecutter.config_prefix }}__ANALYTICS__TOOL` is `none`, `plausible`, `umami` or `google`, `{{ cookiecutter.analytics }}` here by default. It counts nothing until
@@ -32,6 +36,8 @@ with accept and reject offered equally, and starts Google only once accepted.
 
 - Keep the choice as `apps/web/src/lib/analyticsChoice.ts` does, and load the script only once it is given.
 - Let people change their mind on `/docs/storage`, and remove what the refused tool had set, as `forgetGoogle()` does.
+- Anything of the site's own that it works without can be left to the visitor: give it `"choice": "keep"` in
+  `storage.json`, and ask `mayKeep(name)` from `apps/web/src/lib/storageChoices.ts` before each write.
 - List each new item in `storage.json` with its purpose, and name the service and what it receives in the privacy policy.
 
 ## Watch out for

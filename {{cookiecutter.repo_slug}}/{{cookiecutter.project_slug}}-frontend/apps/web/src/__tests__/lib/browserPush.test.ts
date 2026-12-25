@@ -2,6 +2,7 @@ import {
   browserPushState,
   browserPushSupported,
   forgetBrowserPush,
+  removeBrowserPush,
   renewBrowserPush,
   turnOffBrowserPush,
   turnOnBrowserPush,
@@ -100,6 +101,25 @@ describe('browserPush', () => {
       p256dh: 'p',
       auth: 'a',
     })
+  })
+
+  it('is removed with its worker, on the backend too', async () => {
+    subscribed = subscriptionOf('https://push.example/a')
+    const unregister = vi.fn(async () => true)
+    serviceWorker.getRegistration.mockResolvedValueOnce({ pushManager, unregister } as never)
+
+    await removeBrowserPush()
+
+    expect(api.forgetDeviceByToken).toHaveBeenCalledWith({ platform: 'web', token: 'https://push.example/a' })
+    expect(unregister).toHaveBeenCalledOnce()
+  })
+
+  it('has nothing to remove with no worker registered', async () => {
+    serviceWorker.getRegistration.mockResolvedValue(undefined)
+
+    await expect(removeBrowserPush()).resolves.toBeUndefined()
+    expect(api.forgetDeviceByToken).not.toHaveBeenCalled()
+    serviceWorker.getRegistration.mockResolvedValue({ pushManager })
   })
 
   it('registers no subscription that leaves its keys out, and says so', async () => {

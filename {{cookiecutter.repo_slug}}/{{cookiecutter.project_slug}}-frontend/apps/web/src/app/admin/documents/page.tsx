@@ -10,6 +10,7 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/compon
 
 import { sUseTranslation } from '@/i18n'
 import { mayManageDocuments, maySeeDocuments } from '@/lib/access'
+import { languageName } from '@/lib/languageName'
 import { legalDocuments } from '@/lib/legalDocumentList'
 import { serverApi } from '@/lib/serverApi'
 
@@ -71,7 +72,8 @@ export default async function DocumentsPage() {
                       </div>
                     </TableCell>
                     <TableCell>
-                      {version.texts.map(({ language }) => language).join(', ') || t('auth:documentsNoLanguages')}
+                      {version.texts.map(({ language }) => languageName(language)).join(', ') ||
+                        t('auth:documentsNoLanguages')}
                     </TableCell>
                   </TableRow>
                 ))}

@@ -349,8 +349,8 @@ describe('PersonPage', () => {
 
     const agreed = screen.getByText('Agreed to').nextElementSibling!
     expect(Array.from(agreed.querySelectorAll('li')).map((item) => item.textContent)).toEqual([
-      'Terms of Service, version 2 (en), at 2026-01-02T00:00:00Z',
-      'retired-document, version 1.0.0 (tr), at 2025-01-02T00:00:00Z',
+      'Terms of Service, version 2 (English), at 2026-01-02T00:00:00Z',
+      'retired-document, version 1.0.0 (Türkçe), at 2025-01-02T00:00:00Z',
     ])
   })
 {%- endif %}

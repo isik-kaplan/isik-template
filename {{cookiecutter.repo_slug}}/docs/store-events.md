@@ -4,6 +4,9 @@ What the stores sent about people's purchases, in the admin's **Store events**: 
 whether it was handled, is waiting or failed. An event's page shows its attempts, its last error and what the store sent,
 with the secrets left out.
 
+The types and the names staff read them by are `StoreEventType` in `apps/billing/event_types.py`; one the store has added
+since shows as it was sent. `GET /v0/store-events/types/` lists them, for a filter.
+
 ## Who sees them
 
 They exist while `{{ cookiecutter.config_prefix }}__BILLING__ENABLED` is on. Being staff isn't enough, since a purchase says who pays

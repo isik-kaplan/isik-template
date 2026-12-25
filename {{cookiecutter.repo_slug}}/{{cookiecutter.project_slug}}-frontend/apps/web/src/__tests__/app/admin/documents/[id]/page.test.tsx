@@ -90,8 +90,8 @@ describe('DocumentVersionPage', () => {
             .map((cell) => cell.textContent)
         )
     ).toEqual([
-      ['Privacy Policy · Version 3', 'en', 'Published'],
-      ['Privacy Policy · Version 4', 'tr', 'Draft'],
+      ['Privacy Policy · Version 3', 'English', 'Published'],
+      ['Privacy Policy · Version 4', 'Türkçe', 'Draft'],
     ])
     expect(complaints.mock.calls.map(String).filter((said) => said.includes('same key'))).toEqual([])
     complaints.mockRestore()

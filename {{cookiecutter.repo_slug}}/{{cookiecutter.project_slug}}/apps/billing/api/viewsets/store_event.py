@@ -13,7 +13,9 @@ from apps.billing.api.permissions.may_retry_store_events import MayRetryStoreEve
 from apps.billing.api.permissions.may_see_store_events import MaySeeStoreEvents
 from apps.billing.api.serializers.store_event import StoreEventSerializer
 from apps.billing.api.serializers.store_event_detail import StoreEventDetailSerializer
+from apps.billing.api.serializers.store_event_type import StoreEventTypeSerializer
 from apps.billing.api.switch import WhileBillingIsOn
+from apps.billing.event_types import StoreEventType
 from apps.billing.models import InboundEvent
 from apps.billing.outcomes import STATES, StoreEventOutcome
 from apps.billing.people import about, with_people
@@ -64,6 +66,13 @@ class StoreEventViewSet(WhileBillingIsOn, BaseModelViewSet):
     def create(self, request, *args, **kwargs):
         """Refused: an event comes from its store's webhook alone."""
         raise MethodNotAllowed(request.method)
+
+    @extend_schema(responses=StoreEventTypeSerializer(many=True))
+    @action(detail=False, methods=["get"], pagination_class=None)
+    def types(self, request):
+        """Every type of event a store may send, and how staff read each."""
+        types = [{"name": name, "label": label} for name, label in StoreEventType.choices]
+        return Response(StoreEventTypeSerializer(types, many=True).data)
 
     @extend_schema(request=None, responses=StoreEventDetailSerializer)
     @action(detail=True, methods=["post"])
