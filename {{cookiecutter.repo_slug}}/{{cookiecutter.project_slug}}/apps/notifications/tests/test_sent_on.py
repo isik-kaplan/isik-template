@@ -16,3 +16,10 @@ def test_a_kind_is_sent_on_the_channels_it_names_never_elsewhere_and_always_to_a
         "push": Policy.NEVER,
         "webhook": Policy.MANDATORY,
     }
+
+
+def test_staff_may_set_any_policy_on_the_channels_named_and_on_no_other():
+    assert kinds.staff_may_set(Channel.INBOX, Channel.PUSH) == {
+        Channel.INBOX: list(Policy),
+        Channel.PUSH: list(Policy),
+    }
