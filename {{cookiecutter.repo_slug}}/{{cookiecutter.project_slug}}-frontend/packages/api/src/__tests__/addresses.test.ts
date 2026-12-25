@@ -39,6 +39,7 @@ describe('text', () => {
     [`auth/invitation/${KEY}.js`, 'auth/invitation/:id'],
     [`/auth/invitation/${KEY}/${KEY}.js`, '/auth/invitation/:id/:id'],
     [`app://auth/invitation/${KEY}.js`, 'app://auth/invitation/:id'],
+    [`://${KEY}.js`, '://:id'],
     // The API's.
     [
       `GET https://api.example.test/v0/invitation-tokens/${KEY}/claim/ 500`,

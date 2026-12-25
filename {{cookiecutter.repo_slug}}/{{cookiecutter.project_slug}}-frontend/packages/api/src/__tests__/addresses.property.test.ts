@@ -8,12 +8,15 @@ const { text, value, envelope } = addressScrubber(PAGES)
 
 // Nothing an address's own words could contain, so finding it anywhere is a leak.
 const secret = fc.stringMatching(/^[A-Za-z0-9_:.~-]{8,40}$/).map((key) => `K3Y${key}`)
+// A file under a path nobody listed is kept: it can't be told from a script's own.
+const FILE = /\.(?:[cm]?[jt]sx?|map|css|bundle|jsbundle|hbc|node)[\d:]*$/i
 const path = fc
   .tuple(
     fc.constantFrom('/auth/invitation/', '/auth/password-reset/', '/v0/invitation-tokens/', '/v0/users/', '/nowhere/'),
     secret,
     fc.constantFrom('', '/', '/claim/', '/more')
   )
+  .filter(([before, key, after]) => before !== '/nowhere/' || after !== '' || !FILE.test(key))
   .map(([before, key, after]) => `${before}${key}${after}`)
 const origin = fc.constantFrom('', 'https://example.test', 'http://api.example.test:8000', 'http://K3Y:K3Y@x.test')
 const query = fc.oneof(

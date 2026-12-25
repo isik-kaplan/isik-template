@@ -71,7 +71,8 @@ export function addressScrubber(pages: readonly string[]) {
     }
     // A route may follow its slash or a bracket, (auth/invitation/..., and begin with neither: auth/invitation/...
     const isRoot = (part: string) => roots.has(part.replace(/^.*[^\w-]/s, ''))
-    if (FILE.test(rest) && !isRoot(head) && !isRoot(rest.split('/').find(Boolean) as string))
+    // With no scheme before its ://, it is no script's either, whatever it ends in.
+    if (FILE.test(rest) && scheme !== '://' && !isRoot(head) && !isRoot(rest.split('/').find(Boolean) as string))
       return `${said}${scheme}${rest}`
     if (scheme) return `${said}${scheme}${hide(rest)}`
     // text/plain, Europe/Istanbul and next/dist are no addresses: one starts at its slash, or passes a page's root.
