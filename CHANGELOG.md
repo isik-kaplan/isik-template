@@ -17,6 +17,8 @@ lands.
 - A text naming many legal documents reads their versions together, not one document after another, and so does the
   list of a version's texts with what each belongs to.
 - The export's own test no longer fails now and then over the order of two events of the same moment.
+- A project's tests now notice any change to when the nightly repair of references runs, and to what staff may do to
+  it.
 
 ## [0.4.0] - 2026-12-25
 
