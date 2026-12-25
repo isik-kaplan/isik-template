@@ -3,7 +3,7 @@ import { AgreementGate } from '@/components/app-legal/AgreementGate'
 import type { DocumentToAgree } from '@/lib/agreements'
 import { ASK_AGAIN_AFTER_MS } from '@/lib/useAgreements'
 
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -63,8 +63,9 @@ async function opened(owed: DocumentToAgree[] = [TERMS, PRIVACY]) {
   documentsToAgree.mockResolvedValueOnce(answered(200, owed))
   const view = render(gate())
   await screen.findByRole('heading', { level: 1 })
-  // Its effects may still be to run.
-  await settled()
+  // What else there is has been asked for, answered, and that answer shown.
+  await vi.waitFor(() => expect(me).toHaveBeenCalled())
+  await act(settled)
   return view
 }
 

@@ -149,7 +149,8 @@ describe('BulkSelection', () => {
     finish()
     await waitFor(() => expect(screen.queryByRole('toolbar')).toBeNull())
 
-    fireEvent.click(box('Pick b'))
+    // The list is hidden from everybody but the dialog until that has closed.
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Pick b' }))
     fireEvent.click(screen.getByRole('button', { name: 'Deactivate' }))
     expect(screen.getAllByRole('button', { name: 'Deactivate' }).at(-1)!.hasAttribute('disabled')).toBe(false)
   })
