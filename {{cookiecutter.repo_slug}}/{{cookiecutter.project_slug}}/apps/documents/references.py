@@ -1,5 +1,5 @@
 from django.conf import settings
-from django.db.models import Q
+from django.db.models import Q, prefetch_related_objects
 from django.utils.translation import gettext_lazy as _
 from isik.django.apps.common.db.richtext.references import Link, Reference, Show, referenceable
 
@@ -37,6 +37,12 @@ class DocumentReference(Reference):
         if not settings.LEGAL_DOCUMENTS_ENABLED:
             return Document.objects.none()
         return Document.objects.filter(key__in=[document.slug for document in legal_documents()])
+
+    def resolve(self, ids):
+        documents = super().resolve(ids)
+        # Together, as the shows that freeze each read their document's versions.
+        prefetch_related_objects(list(documents.values()), "versions")
+        return documents
 
     def matching(self, rows, q):
         # The title is declared in code, so the database can't search it.

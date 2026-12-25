@@ -185,10 +185,11 @@ def test_their_account_its_history_and_their_rights(alice, bob):
             "age_asked_from": None,
         }
     ]
-    history = sorted(topics["users.userevent"], key=lambda event: event["pgh_created_at"])
+    history = topics["users.userevent"]
     assert {event["pgh_label"] for event in history} == {"insert", "update"}
-    assert {key: history[-1][key] for key in account} == account
-    assert set(history[0]) == {"pgh_created_at", "pgh_label", *account}
+    # Not by their times: a test's own transaction gives every event the same one.
+    assert account in [{key: event[key] for key in account} for event in history if event["pgh_label"] == "update"]
+    assert all(set(event) == {"pgh_created_at", "pgh_label", *account} for event in history)
     membership = alice.groups.through.objects.get(user=alice)
     assert topics["users.usergroup"] == [{"group": "Editors", "since": moment(membership.created_at)}]
     (right,) = topics["users.userpermission"]

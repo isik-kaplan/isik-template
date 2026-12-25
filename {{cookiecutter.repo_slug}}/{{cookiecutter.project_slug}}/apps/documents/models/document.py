@@ -1,9 +1,9 @@
 from django.conf import settings
 from django.db import models
-from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from isik.django.apps.documents import bases
+from isik.django.apps.documents.choices import Status
 
 from apps.documents.declarations import legal_document
 
@@ -43,9 +43,15 @@ class Document(bases.AbstractDocument):
 
     def versions_in_force(self):
         """The published versions whose date has come, lowest label first: one may be published ahead of it."""
-        in_force = Q(effective_at__isnull=True) | Q(effective_at__lte=timezone.now())
+        now = timezone.now()
+        # Sorted out here, not by the database, so versions fetched for many documents at once are used.
+        in_force = [
+            version
+            for version in self.versions.all()
+            if version.status == Status.PUBLISHED and (version.effective_at is None or version.effective_at <= now)
+        ]
         scheme = self.version_scheme()
-        return sorted(self.published_versions().filter(in_force), key=lambda version: scheme.sort_key(version.label))
+        return sorted(in_force, key=lambda version: scheme.sort_key(version.label))
 
     def current_version(self):
         """The one labelled highest of those in force."""

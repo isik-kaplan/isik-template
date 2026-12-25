@@ -20,6 +20,9 @@ class DocumentTextViewSet(WhileLegalDocumentsAreOn, BaseModelViewSet):
     filterset_fields = ["version", "language"]
     ordering = ["language"]
 
+    def get_queryset(self):
+        return super().get_queryset().select_related("version__document")
+
     def perform_destroy(self, text):
         if text.version.status != Status.DRAFT:
             raise ValidationError(_("A published version's texts can't change."))

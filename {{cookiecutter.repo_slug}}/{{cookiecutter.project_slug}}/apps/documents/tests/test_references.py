@@ -9,10 +9,12 @@ from django.test.utils import CaptureQueriesContext
 from isik.django.apps.common.db.richtext import references as referencing
 
 from apps.common.links import api_path
+from apps.documents import declarations
+from apps.documents.declarations import LegalDocument
 from apps.documents.models.document import Document
 from apps.documents.models.document_text import DocumentText
 from apps.documents.references import DocumentReference
-from apps.documents.tests.conftest import published
+from apps.documents.tests.conftest import published, tiptap
 
 
 pytestmark = pytest.mark.django_db
@@ -213,6 +215,40 @@ def test_more_texts_naming_it_take_no_more_queries(client, looking, privacy):
         _terms(privacy, "latest")
         with CaptureQueriesContext(connection) as asked:
             client.get(address)
+        counts.append(len(asked))
+
+    # The first read may fill caches, content types say.
+    assert counts[1] == counts[2]
+
+
+@pytest.mark.parametrize("show", ["latest", "published", "version"])
+def test_a_text_naming_more_documents_takes_no_more_queries(signed_in, monkeypatch, show):
+    slugs = [f"document-{number}" for number in range(4)]
+    declared = {slug: LegalDocument(slug, slug) for slug in slugs}
+    monkeypatch.setattr(declarations, "LegalDocuments", type("Many", (), declared))
+    rows = [published(key=slug).document for slug in slugs]
+    draft = rows[0].new_draft()
+    field = DocumentText._meta.get_field("body")
+    counts = []
+    for some in (rows[:1], rows):
+        nodes = [node for row in some for node in _naming(row, show)["doc"]["content"]]
+        body = {"format": "tiptap", "doc": {"type": "doc", "content": nodes}}
+        text = DocumentText(version=draft, language="en", body=body)
+        with CaptureQueriesContext(connection) as asked:
+            seen = field.resolved_references(text, signed_in)
+        assert [each["href"] is not None for each in seen] == [True] * len(some)
+        counts.append(len(asked))
+
+    assert counts[0] == counts[1]
+
+
+def test_more_texts_in_the_list_take_no_more_queries(client, looking, privacy):
+    draft = privacy.new_draft()
+    counts = []
+    for language in ("en", "de", "fr"):
+        draft.texts.create(language=language, body=tiptap("Nothing named."))
+        with CaptureQueriesContext(connection) as asked:
+            client.get(api_path("documents:document-texts-list"), {"version": str(draft.pk)})
         counts.append(len(asked))
 
     # The first read may fill caches, content types say.

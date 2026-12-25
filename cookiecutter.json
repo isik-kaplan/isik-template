@@ -52,7 +52,7 @@
   "analytics": ["none", "plausible", "umami", "google"],
   "isik_version": "0.80.0",
   "isikk_core_version": "0.35.0",
-  "_template_version": "0.4.0",
+  "_template_version": "0.4.1",
   "_copy_without_render": [
     "*/e2e/authentik-blueprints/*",
     "*/packages/brand/icon.png"

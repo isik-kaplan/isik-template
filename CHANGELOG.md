@@ -10,6 +10,14 @@ lands.
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-25
+
+### Fixed
+
+- A text naming many legal documents reads their versions together, not one document after another, and so does the
+  list of a version's texts with what each belongs to.
+- The export's own test no longer fails now and then over the order of two events of the same moment.
+
 ## [0.4.0] - 2026-12-25
 
 ### Added
