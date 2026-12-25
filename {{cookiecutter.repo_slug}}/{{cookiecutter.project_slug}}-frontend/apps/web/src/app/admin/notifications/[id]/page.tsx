@@ -3,11 +3,12 @@ import { notFound } from 'next/navigation'
 import { AdminPage } from '@/components/app-admin/AdminPage'
 import { HistoryTable } from '@/components/app-admin/HistoryTable'
 import { ChannelTags } from '@/components/app-admin/NoticeChannels'
+import { NoticePolicyForm } from '@/components/app-admin/NoticePolicyForm'
 import { DetailPanel, DetailRow } from '@/components/app/DetailPanel'
 import { Badge } from '@/components/base/badge'
 
 import { sUseTranslation } from '@/i18n'
-import { isStaff } from '@/lib/access'
+import { mayChangeNoticePolicies, maySeeNoticePolicies } from '@/lib/access'
 import { serverApi } from '@/lib/serverApi'
 
 /** One notification kind: who gets it on each channel, what writes it, and every change to its policy. */
@@ -15,7 +16,7 @@ export default async function NotificationKindPage({ params }: { params: Promise
   const { id } = await params
   const api = await serverApi()
   const { data: me } = await api.me()
-  if (!me || !isStaff(me)) notFound()
+  if (!me || !maySeeNoticePolicies(me)) notFound()
   const [{ data: kind }, { data: history }] = await Promise.all([
     api.noticeKindPolicy(id),
     api.noticeKindPolicyHistory(id),
@@ -39,13 +40,16 @@ export default async function NotificationKindPage({ params }: { params: Promise
   return (
     <AdminPage title={kind.label} description={recorded ? undefined : kind.description} back={back}>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <HistoryTable
-          events={history ?? []}
-          title={t('auth:adminHistoryTitle')}
-          empty={t('auth:adminHistoryEmpty')}
-          actions={actions}
-          language={i18n.language}
-        />
+        <div className="flex min-w-0 flex-col gap-6">
+          {mayChangeNoticePolicies(me) && kind.changeable.length > 0 && <NoticePolicyForm kind={kind} />}
+          <HistoryTable
+            events={history ?? []}
+            title={t('auth:adminHistoryTitle')}
+            empty={t('auth:adminHistoryEmpty')}
+            actions={actions}
+            language={i18n.language}
+          />
+        </div>
         <DetailPanel>
           {/* A recorded mail's description is its template: code, like the name. */}
           <DetailRow label={t('auth:noticeName')}>

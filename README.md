@@ -7,8 +7,8 @@ established across several prior Django + Next.js projects built the same way.
 
 Releases are versioned: [CHANGELOG.md](CHANGELOG.md) says what each brings and what it asks of a project taking it, and a
 generated project's `.template-version` names the one it came from. To release, move Unreleased's notes under the new
-version, set it in `pyproject.toml` and `cookiecutter.json` (`_template_version`), and tag the commit `vX.Y.Z` once CI
-is green; `tests/test_versioning.py` fails while the three disagree.
+version and set it in `pyproject.toml` and `cookiecutter.json` (`_template_version`); `tests/test_versioning.py` fails
+while the three disagree. The commit is the release: there are no tags.
 
 Stack: Django + django-hosts + django-allauth (headless) + drf-spectacular + django-pghistory/
 pgtrigger + Celery/RabbitMQ and Garage (optional), Next.js + shadcn/ui (optionally an Expo/React Native app alongside it),

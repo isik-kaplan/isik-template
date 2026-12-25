@@ -10,6 +10,9 @@ vi.mock('next/navigation', () => ({
   },
 }))
 vi.mock('@/components/app-admin/AdminPage', async () => ({ AdminPage: (await import('../../shell')).TestAdminPage }))
+vi.mock('@/components/app-admin/NoticePolicyForm', () => ({
+  NoticePolicyForm: ({ kind }: { kind: { name: string } }) => <p>Changes {kind.name}</p>,
+}))
 const me = vi.fn()
 const noticeKindPolicy = vi.fn()
 const noticeKindPolicyHistory = vi.fn()
@@ -21,6 +24,7 @@ const KIND = {
   label: 'Changes to your account',
   description: 'Password and email changes.',
   channels: { inbox: 'mandatory', email: 'default_off' },
+  changeable: [] as object[],
   source: 'trigger',
 }
 const CHANGED = {
@@ -64,6 +68,19 @@ describe('NotificationKindPage', () => {
     const [row] = within(screen.getByRole('region', { name: 'History' })).getAllByRole('row')
     expect(within(row).getAllByRole('cell')[1].textContent).toBe('channels')
     expect(actions()).toEqual(['Changed', 'Created', 'Deleted'])
+  })
+
+  it.each([
+    ['a holder of the permission, where the code allows it', ['notifications:manage:notice_policy'], true, true],
+    ['nobody where the code allows nothing', ['notifications:manage:notice_policy'], false, false],
+    ['nobody without the permission', [], true, false],
+  ])('offers a change to %s', async (_case, permissions, changeable, offered) => {
+    me.mockResolvedValue({ data: { is_staff: true, is_superuser: false, permissions } })
+    noticeKindPolicy.mockResolvedValue({ data: { ...KIND, changeable: changeable ? [{}] : [] } })
+
+    render(await page())
+
+    expect(screen.queryByText('Changes account_changed') !== null).toBe(offered)
   })
 
   it('names the application as what writes a kind it sends itself', async () => {

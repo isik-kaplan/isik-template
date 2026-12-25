@@ -785,6 +785,8 @@ def main() -> None:
             "apps/users/impersonation",
             "apps/users/history_actor",
             "apps/users/api/permissions/may_impersonate",
+            # Only the support sessions are staff's alone to read.
+            "apps/users/api/permissions/staff_only",
             "apps/users/api/serializers/support_session",
             "apps/users/api/serializers/impersonator",
             "apps/users/api/serializers/impersonation_start",
@@ -948,8 +950,6 @@ def main() -> None:
     # Staff read everybody's endpoints, and only a superuser changes somebody else's.
     if WEBHOOKS != "users":
         os.remove(f"{notification_api}/permissions/staff_read_superusers_change.py")
-    if WEBHOOKS == "excluded":
-        shutil.rmtree(f"{notification_api}/permissions")
 
     translation_files, web_namespaces = scaffold_translation_files()
     if EXTRA_LANGUAGES:

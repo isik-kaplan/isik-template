@@ -377,6 +377,20 @@ export function dataExportPath(id: string): string {
     return this.client.GET('/v0/notifications/policies/{id}/history/', { params: { path: { id } } })
   }
 
+  /** Null as the policy puts back what the code says. */
+  async setNoticeChannelPolicy(
+    id: string,
+    data: NonNullable<
+      paths['/v0/notifications/policies/{id}/channel/']['post']['requestBody']
+    >['content']['application/json'],
+    idempotencyKey: IdempotencyKey
+  ) {
+    return this.client.POST('/v0/notifications/policies/{id}/channel/', {
+      body: data,
+      params: { path: { id }, header: { 'Idempotency-Key': idempotencyKey } },
+    })
+  }
+
   async siteSettings() {
     return this.client.GET('/v0/site-settings/')
   }

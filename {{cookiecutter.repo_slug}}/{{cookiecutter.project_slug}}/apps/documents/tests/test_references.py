@@ -242,11 +242,13 @@ def test_a_text_naming_more_documents_takes_no_more_queries(signed_in, monkeypat
     assert counts[0] == counts[1]
 
 
-def test_more_texts_in_the_list_take_no_more_queries(client, looking, privacy):
-    draft = privacy.new_draft()
+@pytest.mark.parametrize("shows", [(), ("latest",), ("published", "version")])
+def test_more_texts_in_the_list_take_no_more_queries(client, looking, privacy, shows):
+    published(key="privacy-policy")
+    draft = Document.objects.get_or_create(key="terms-of-service")[0].new_draft()
     counts = []
     for language in ("en", "de", "fr"):
-        draft.texts.create(language=language, body=tiptap("Nothing named."))
+        draft.texts.create(language=language, body=_naming(privacy, *shows) if shows else tiptap("Nothing named."))
         with CaptureQueriesContext(connection) as asked:
             client.get(api_path("documents:document-texts-list"), {"version": str(draft.pk)})
         counts.append(len(asked))

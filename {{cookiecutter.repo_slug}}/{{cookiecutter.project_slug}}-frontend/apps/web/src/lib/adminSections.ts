@@ -1,7 +1,6 @@
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
 
 import {
-  isStaff,
 {%- if cookiecutter.oauth_provider != "excluded" %}
   mayReviewApplications,
 {%- endif %}
@@ -22,6 +21,7 @@ import {
   maySeeInvitations,
   maySeeJoinLinks,
 {%- endif %}
+  maySeeNoticePolicies,
   maySeePeople,
   maySeeScheduledTasks,
   maySeeSiteSettings,
@@ -90,7 +90,7 @@ export function adminSections(me: Me): AdminSection[] {
     maySeeAttachments(me) && { href: '/attachments', labelKey: 'auth:adminAttachments', group: 'content' },
     maySeeAttachments(me) && { href: '/libraries', labelKey: 'auth:adminLibraries', group: 'content' },
 {%- endif %}
-    isStaff(me) && { href: '/notifications', labelKey: 'auth:adminNotifications', group: 'content' },
+    maySeeNoticePolicies(me) && { href: '/notifications', labelKey: 'auth:adminNotifications', group: 'content' },
     maySeeScheduledTasks(me) && { href: '/scheduled-tasks', labelKey: 'auth:adminScheduledTasks', group: 'system' },
 {%- if cookiecutter.webhooks != "excluded" %}
     maySeeEveryWebhook(me) && { href: '/webhooks', labelKey: 'auth:adminWebhooks', group: 'system' },

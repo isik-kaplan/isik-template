@@ -8,9 +8,10 @@ superuser holds them all; anybody else holds what was granted. Granting follows 
 `users:grant:rights` grant anything at all. Groups (`apps.users.models.Group`, the project's own rather than
 `auth.Group`) give everybody in them their permissions; putting somebody in one is a grant of what it gives.
 
-Being staff is a rank for reading, not for changing: staff see the site settings, the scheduled tasks{% if cookiecutter.webhooks == "staff" %} and the
-webhook endpoints{% endif %}, and a change takes `users:manage:site_settings`, `scheduling:manage:scheduled_task`{% if cookiecutter.webhooks == "staff" %} or
-`notifications:manage:webhook_endpoint`{% endif %}. None of these can be handed to a token.{% if cookiecutter.billing != "excluded" %} Store events are the
+Being staff is a rank for reading, not for changing. Staff see the site settings, the scheduled tasks{% if cookiecutter.webhooks == "staff" %}, the
+webhook endpoints{% endif %} and the kinds of notification. A change takes a permission of its own:
+`users:manage:site_settings`, `scheduling:manage:scheduled_task`{% if cookiecutter.webhooks == "staff" %}, `notifications:manage:webhook_endpoint`{% endif %} and
+`notifications:manage:notice_policy`. None of these can be handed to a token.{% if cookiecutter.billing != "excluded" %} Store events are the
 exception to reading by rank: they say who pays for what, so staff need `billing:view:store_event` to see them.{% endif %}
 
 ## Adding one

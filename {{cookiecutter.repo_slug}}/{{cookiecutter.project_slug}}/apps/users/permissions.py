@@ -108,6 +108,13 @@ class Permission(PermissionDeclarations):
         delegatable=False,
     )
 {%- endif %}
+
+    # Reaches everybody, and may override what they chose. Non-delegatable, like the settings.
+    NOTIFICATIONS_MANAGE_NOTICE_POLICY = PermissionDeclaration(
+        "notifications:manage:notice_policy",
+        label="Change who gets each kind of notification, and where",
+        delegatable=False,
+    )
 {%- if cookiecutter.webhooks == "staff" %}
 
     # Every notice the deployment sends goes where these point. Non-delegatable: an application could take them all.

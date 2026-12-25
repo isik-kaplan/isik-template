@@ -10,6 +10,24 @@ lands.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-25
+
+### Added
+
+- Staff can change who gets a notification, on the kind's own page in the admin: always, on unless turned off, off
+  unless turned on, or never, for each channel. The code says which kinds and channels allow it, with `admin_may_set`;
+  security, account deletion and legal notices don't. It takes the new `notifications:manage:notice_policy` permission,
+  a deploy keeps the choice, and the page shows who changed what.
+
+### Changed
+
+- A list of rich texts reads everything its texts name together, not text after text. isik is 0.81.0.
+
+### Upgrading
+
+- Take migration `notifications/0004_staff_set_notice_policies` and run `migrate`.
+- A kind of your own stays as the code says until you add `admin_may_set` to it: see `docs/notifications.md`.
+
 ## [0.4.1] - 2026-12-25
 
 ### Fixed

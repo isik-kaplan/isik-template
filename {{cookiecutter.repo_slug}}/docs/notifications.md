@@ -32,6 +32,10 @@ its rules in the admin's **Notifications**.
   source=STAFF, reason=...)` locks it on or off; the person sees it locked, and why, and is told by the
   mandatory `notification_settings_forced`. `release_subscription(...)` gives them their own choice back.
 
+- **Staff can change who gets a kind**, on the channels its declaration names in `admin_may_set`: always, on unless
+  turned off, off unless turned on, or never. The kind's page in the admin does it, for holders of
+  `notifications:manage:notice_policy`. A deploy keeps their choice; "Back to the default" undoes it.
+
 ## Push
 
 **To phones**, push goes straight to APNs and FCM over HTTP/2, with no SDK or middleman: set
@@ -70,6 +74,15 @@ it happens, and run `migrate`, which gives the kind its row:
 raise_notice(REPORT_READY, snapshot={"user": str(report.owner_id), "name": report.name})
 ```
 
+To let staff change who gets it, add the channels they may change it on:
+
+```python
+    admin_may_set=staff_may_set(Channel.INBOX, Channel.EMAIL, Channel.PUSH),
+```
+
+`staff_may_set` allows every policy; name the policies yourself to allow fewer:
+`admin_may_set={Channel.EMAIL: [Policy.DEFAULT_ON, Policy.DEFAULT_OFF]}`. Leave it out and nobody can change the kind.
+
 The label, description and message are rendered in the request's language. `/v0/notifications/kinds/` lists every kind
 with what the caller gets of it and whether they may change it, and every inbox item carries its sentence, so a client
 needs no text of its own for either.
@@ -78,5 +91,7 @@ needs no text of its own for either.
 
 - The snapshot is what the notice says forever. Put in it what the text needs, not a row to look up later.
 - `Policy.MANDATORY` can't be turned off. Keep it for security and for what somebody must know.
+- Don't let staff change a kind whose description says it can't be turned off; a test refuses it. Never allow
+  `Policy.MANDATORY` for marketing: people must be able to refuse it.
 - Fan-out, the reaper (retries due, stranded deliveries) and pruning are [scheduled tasks](background-jobs.md) of
   isik's; `apps/scheduling/declarations.py` changes any. With no `scheduler` running, nothing is sent.

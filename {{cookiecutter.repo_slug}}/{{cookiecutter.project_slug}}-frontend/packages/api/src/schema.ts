@@ -1473,8 +1473,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description Every notification kind and its channel policies, for staff, and what changed on each. Read only: the kinds are
-         *     declared in code.
+         * @description Every notification kind and its channel policies, for staff, and what changed on each. The kinds are declared in
+         *     code; holders of `notifications:manage:notice_policy` change a channel's policy where the declaration lets them.
          */
         get: operations["notifications_policies_list"];
         put?: never;
@@ -1493,12 +1493,29 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description Every notification kind and its channel policies, for staff, and what changed on each. Read only: the kinds are
-         *     declared in code.
+         * @description Every notification kind and its channel policies, for staff, and what changed on each. The kinds are declared in
+         *     code; holders of `notifications:manage:notice_policy` change a channel's policy where the declaration lets them.
          */
         get: operations["notifications_policies_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/notifications/policies/{id}/channel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Who gets this kind on one channel from now on, or back to what the code says. */
+        post: operations["notifications_policies_channel_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3216,6 +3233,20 @@ export interface components {
             email: string | null;
         };
 {%- endif %}
+        /** @description Who gets a kind on one channel from now on; null puts back what the code says. */
+        ChannelPolicyRequestRequest: {
+            channel: string;
+            policy: components["schemas"]["Policy"] | null;
+        };
+        /** @description A channel whose policy staff may change. */
+        ChannelSetting: {
+            channel: string;
+            /** @description Who gets it now. */
+            policy: components["schemas"]["Policy"];
+            /** @description What the code says. */
+            declared: components["schemas"]["Policy"];
+            allowed: components["schemas"]["Policy"][];
+        };
         /** @description What a person gets of a kind on one channel, and what they may do about it. */
         ChannelState: {
             /** @description Who gets it here by default - never: it isn't available on this channel. */
@@ -4645,6 +4676,7 @@ export interface components {
             readonly description: string;
             /** @description Each channel the kind is declared on, and who gets it there: everyone its audience names, opted-out aside, only the opted-in, or no one. */
             readonly channels: unknown;
+            readonly changeable: components["schemas"]["ChannelSetting"][];
             /** @description What writes the kind's notices: a trigger, the application, or record_email(). */
             readonly source: components["schemas"]["NoticeKindPolicySource"];
             /** @description Whether the kind still writes notices. A retired kind writes no more. */
@@ -5614,7 +5646,7 @@ export interface components {
             readonly requires: string[];
         };
         /** @enum {string} */
-        Permissions: {% if cookiecutter.__attachments != "excluded" %}"attachments:manage:attachment" | {% endif %}{% if cookiecutter.billing != "excluded" %}"billing:retry:store_event" | {% endif %}{% if cookiecutter.billing != "excluded" %}"billing:view:store_event" | {% endif %}{% if cookiecutter.legal_documents != "excluded" %}"documents:manage:legal" | {% endif %}"features:grant:feature" | {% if cookiecutter.invitations != "excluded" %}"invitations:issue:invitation" | {% endif %}{% if cookiecutter.invitations != "excluded" %}"invitations:issue:public_invitation" | {% endif %}{% if cookiecutter.webhooks == "staff" %}"notifications:manage:webhook_endpoint" | {% endif %}"scheduling:manage:scheduled_task" | "users:delete:user" | {% if cookiecutter.data_export != "excluded" %}"users:export:user" | {% endif %}"users:grant:rights" | {% if cookiecutter.impersonation != "excluded" %}"users:impersonate:user" | {% endif %}"users:manage:site_settings" | "users:manage:user";
+        Permissions: {% if cookiecutter.__attachments != "excluded" %}"attachments:manage:attachment" | {% endif %}{% if cookiecutter.billing != "excluded" %}"billing:retry:store_event" | {% endif %}{% if cookiecutter.billing != "excluded" %}"billing:view:store_event" | {% endif %}{% if cookiecutter.legal_documents != "excluded" %}"documents:manage:legal" | {% endif %}"features:grant:feature" | {% if cookiecutter.invitations != "excluded" %}"invitations:issue:invitation" | {% endif %}{% if cookiecutter.invitations != "excluded" %}"invitations:issue:public_invitation" | {% endif %}"notifications:manage:notice_policy" | {% if cookiecutter.webhooks == "staff" %}"notifications:manage:webhook_endpoint" | {% endif %}"scheduling:manage:scheduled_task" | "users:delete:user" | {% if cookiecutter.data_export != "excluded" %}"users:export:user" | {% endif %}"users:grant:rights" | {% if cookiecutter.impersonation != "excluded" %}"users:impersonate:user" | {% endif %}"users:manage:site_settings" | "users:manage:user";
 {%- if cookiecutter.data_export != "excluded" %}
         /** @description How a person's exports stand, for staff: never what is in one. */
         PersonDataExport: {
@@ -10725,6 +10757,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NoticeKindPolicy"];
+                };
+            };
+        };
+    };
+    notifications_policies_channel_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChannelPolicyRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ChannelPolicyRequestRequest"];
+                "multipart/form-data": components["schemas"]["ChannelPolicyRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticeKindPolicy"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
                 };
             };
         };

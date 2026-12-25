@@ -32,6 +32,12 @@ def sent_on(policy, *channels):
     return {channel: on(channel) for channel in conf.setting("CHANNELS")}
 
 
+def staff_may_set(*channels):
+    """For `admin_may_set`: staff may set the kind to any policy on `channels`. Name only channels it has words for, and
+    never offer MANDATORY for marketing, which people must be able to refuse."""
+    return {channel: list(Policy) for channel in channels}
+
+
 # Names people typed stay off lock screens and Apple's and Google's servers: a push says what kind of thing
 # happened, and the app shows the rest.
 PRIVATE_PUSH = PushContent(private=True, badge=True)
@@ -204,6 +210,7 @@ SUBSCRIPTION_CHANGED = declare_kind(
     variants=("payment_failed", "ended", "refunded"),
     audience=Field("user"),
     channels=sent_on(Policy.DEFAULT_ON, Channel.INBOX, Channel.EMAIL, Channel.PUSH),
+    admin_may_set=staff_may_set(Channel.INBOX, Channel.EMAIL, Channel.PUSH),
     push=PushContent(badge=True),
     label=_("Problems with your subscription"),
     description=_("When a payment fails, your subscription ends or a purchase is refunded."),
@@ -213,6 +220,7 @@ TRIAL_ENDING = declare_kind(
     "trial_ending",
     audience=StillOnTrial("user"),
     channels=sent_on(Policy.DEFAULT_ON, Channel.INBOX, Channel.EMAIL, Channel.PUSH),
+    admin_may_set=staff_may_set(Channel.INBOX, Channel.EMAIL, Channel.PUSH),
     # Not kept for a phone that is off: it would turn up after the trial has ended.
     push=PushContent(badge=True, ttl=timedelta(hours=6)),
     label=_("Your free trial ending"),
@@ -249,6 +257,8 @@ ACCOUNT_CHANGED = declare_kind(
     variants=tuple(ACCOUNT_CHANGES),
     audience=Field("user"),
     channels=sent_on(Policy.DEFAULT_ON, Channel.INBOX, Channel.PUSH),
+    # Not email: allauth mails these itself.
+    admin_may_set=staff_may_set(Channel.INBOX, Channel.PUSH),
     push=PushContent(badge=True),
     label=_("Changes to your account, in your inbox"),
     description=_("Password, email, two-factor and sign-in provider changes."),

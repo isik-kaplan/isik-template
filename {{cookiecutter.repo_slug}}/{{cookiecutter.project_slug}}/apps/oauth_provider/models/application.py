@@ -16,6 +16,7 @@ from apps.notifications.kinds import (
     OWNER_CHANNELS,
     PRIVATE_PUSH,
     sent_on,
+    staff_may_set,
 )
 
 
@@ -30,6 +31,7 @@ from apps.notifications.kinds import (
     snapshot=["user", "name", "approval"],
     audience=Field("user"),
     channels=sent_on(Policy.DEFAULT_ON, *OWNER_CHANNELS),
+    admin_may_set=staff_may_set(Channel.INBOX, Channel.EMAIL, Channel.PUSH),
     push=PRIVATE_PUSH,
 )
 # The other reviewers, so a withdrawal is known beyond whoever made it. DEFAULT_ON: watching every application is a
@@ -44,6 +46,7 @@ from apps.notifications.kinds import (
     snapshot=["name", "approval"],
     audience=Reviewers(),
     channels=sent_on(Policy.DEFAULT_ON, Channel.INBOX, Channel.EMAIL, Channel.PUSH),
+    admin_may_set=staff_may_set(Channel.INBOX, Channel.EMAIL, Channel.PUSH),
     push=PRIVATE_PUSH,
 )
 class Application(VersionedModel, AbstractApplication):

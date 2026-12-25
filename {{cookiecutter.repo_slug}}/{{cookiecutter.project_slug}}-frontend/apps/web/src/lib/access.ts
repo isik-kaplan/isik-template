@@ -113,6 +113,16 @@ export function mayRunScheduledTasks(me: Me): boolean {
   return me.is_superuser || me.permissions.includes('scheduling:manage:scheduled_task')
 }
 
+/** Holders of `notifications:manage:notice_policy` - the backend's MayManageNoticePolicies, for a change. */
+export function mayChangeNoticePolicies(me: Me): boolean {
+  return me.is_superuser || me.permissions.includes('notifications:manage:notice_policy')
+}
+
+/** Staff see the kinds without the permission to change who gets them. */
+export function maySeeNoticePolicies(me: Me): boolean {
+  return me.is_staff || mayChangeNoticePolicies(me)
+}
+
 /** Staff see the tasks without the permission to act on them. */
 export function maySeeScheduledTasks(me: Me): boolean {
   return me.is_staff || mayRunScheduledTasks(me)
@@ -153,11 +163,13 @@ export function maySeeFeatures(me: Me): boolean {
 export function mayGrantFeatures(me: Me): boolean {
   return me.is_superuser || me.permissions.includes('features:grant:feature')
 }
+{%- if cookiecutter.personal_access_tokens != "excluded" or cookiecutter.impersonation != "excluded" or cookiecutter.webhooks == "users" %}
 
-/** Staff and superusers - the backend's StaffOnly, which the notification policies and support sessions use. */
+/** Staff and superusers. */
 export function isStaff(me: Me): boolean {
   return me.is_staff || me.is_superuser
 }
+{%- endif %}
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
 
 /** Staff, and whoever manages accounts, while there are tokens - the backend's MayRevokeTokens, for reading. */
@@ -197,6 +209,7 @@ export function mayEnterAdmin(me: Me): boolean {
     mayReviewApplications(me) ||
     maySeeSiteSettings(me) ||
     maySeeScheduledTasks(me) ||
+    maySeeNoticePolicies(me) ||
 {%- if cookiecutter.legal_documents != "excluded" %}
     maySeeDocuments(me) ||
 {%- endif %}

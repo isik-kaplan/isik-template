@@ -1,6 +1,7 @@
 import {
   applicationsAreOn,
   mayChangeGroups,
+  mayChangeNoticePolicies,
   mayChangeSiteSettings,
 {%- if cookiecutter.webhooks != "excluded" %}
   mayChangeWebhooks,
@@ -37,6 +38,7 @@ import {
 {%- if cookiecutter.webhooks != "excluded" %}
   maySeeEveryWebhook,
 {%- endif %}
+  maySeeNoticePolicies,
   maySeePeople,
   maySeeScheduledTasks,
   maySeeSiteSettings,
@@ -118,6 +120,16 @@ describe('access', () => {
     expect(maySeeSiteSettings(me({ is_staff: true }))).toBe(true)
     expect(maySeeSiteSettings(me({ permissions: ['users:manage:site_settings'] }))).toBe(true)
     expect(maySeeSiteSettings(me({ permissions: ['users:manage:user'] }))).toBe(false)
+  })
+
+  it('has superusers and holders of notifications:manage:notice_policy change who gets a notice, and staff only see it', () => {
+    expect(mayChangeNoticePolicies(me({ is_superuser: true }))).toBe(true)
+    expect(mayChangeNoticePolicies(me({ permissions: ['notifications:manage:notice_policy'] }))).toBe(true)
+    expect(mayChangeNoticePolicies(me({ is_staff: true }))).toBe(false)
+    expect(maySeeNoticePolicies(me({ is_staff: true }))).toBe(true)
+    expect(maySeeNoticePolicies(me({ is_superuser: true }))).toBe(true)
+    expect(maySeeNoticePolicies(me({ permissions: ['notifications:manage:notice_policy'] }))).toBe(true)
+    expect(maySeeNoticePolicies(me({ permissions: ['users:manage:user'] }))).toBe(false)
   })
 
   it('has superusers and holders of scheduling:manage:scheduled_task run the tasks, and staff only see them', () => {
@@ -218,6 +230,7 @@ describe('access', () => {
     expect(mayEnterAdmin(me({ permissions: ['users:manage:user'] }))).toBe(true)
     expect(mayEnterAdmin(me({ permissions: ['users:manage:site_settings'] }))).toBe(true)
     expect(mayEnterAdmin(me({ permissions: ['scheduling:manage:scheduled_task'] }))).toBe(true)
+    expect(mayEnterAdmin(me({ permissions: ['notifications:manage:notice_policy'] }))).toBe(true)
 {%- if cookiecutter.legal_documents != "excluded" %}
     expect(mayEnterAdmin(me({ permissions: ['documents:manage:legal'] }))).toBe(true)
 {%- endif %}

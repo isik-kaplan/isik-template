@@ -286,6 +286,7 @@ export const SHARDS = {
     'src/app/admin/scheduled-tasks/[name]/page.tsx',
     'src/components/app-admin/HistoryTable.tsx',
     'src/components/app-admin/NoticeChannels.tsx',
+    'src/components/app-admin/NoticePolicyForm.tsx',
     'src/components/app-admin/GrantFeatureDialog.tsx',
     'src/components/app-admin/PersonFeatures.tsx',
     'src/components/app-admin/PersonSettings.tsx',

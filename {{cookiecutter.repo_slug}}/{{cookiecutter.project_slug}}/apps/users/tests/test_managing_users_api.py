@@ -279,6 +279,12 @@ def test_every_permission_there_is_to_grant_is_listed_with_what_it_does(client, 
             "requires": [],
         },
 {%- endif %}
+        {
+            "name": "notifications:manage:notice_policy",
+            "label": "Change who gets each kind of notification, and where",
+            "delegatable": False,
+            "requires": [],
+        },
 {%- if cookiecutter.webhooks == "staff" %}
         {
             "name": "notifications:manage:webhook_endpoint",

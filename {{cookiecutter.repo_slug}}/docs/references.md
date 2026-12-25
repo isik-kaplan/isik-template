@@ -36,7 +36,8 @@ Then list it on each field that takes it: `RichTextField(references=["document",
   `matching(rows, q)` to search what no column holds.
 - **What is shown.** Each of `shows` is a function of the row, giving a text or a `Link`. The first is what a pick puts in.
   In a field with `snapshot_when` each freezes with the text, unless it says `frozen=False`.
-- **Without a query for each.** A text's references of one kind are fetched together. If a show reads something related,
+- **Without a query for each.** A text's references of one kind are fetched together, and so are those of every text in
+  a list the API answers with. If a show reads something related,
   an order's customer say, fetch that along: override `resolve(ids)` and call `prefetch_related_objects` on the rows it
   returns.
 - **How it is typed.** `mention` is one opening, one with a closing, or several of either. `@` when left out.

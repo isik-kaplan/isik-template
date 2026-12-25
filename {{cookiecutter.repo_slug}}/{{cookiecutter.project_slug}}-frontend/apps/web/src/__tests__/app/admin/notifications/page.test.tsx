@@ -46,7 +46,7 @@ describe('NotificationPoliciesPage', () => {
 
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Notifications')
     expect(screen.getByTestId('description').textContent).toBe(
-      "Every kind of notification and who gets it on each channel. They're declared in code, so this is read only."
+      'Every kind of notification and who gets it on each channel. Some can be changed: open one to see which.'
     )
     const panel = screen.getByRole('region', { name: 'Notifications' })
     expect(
@@ -99,6 +99,16 @@ describe('NotificationPoliciesPage', () => {
 
     // Both lists, the app's and the sign-in mail's, say so.
     expect(screen.getAllByText('No kinds are declared.')).toHaveLength(2)
+  })
+
+  it('is there for a holder of the permission who is not staff', async () => {
+    me.mockResolvedValue({
+      data: { is_staff: false, is_superuser: false, permissions: ['notifications:manage:notice_policy'] },
+    })
+
+    render(await NotificationPoliciesPage())
+
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Notifications')
   })
 
   it('is not found for somebody not staff', async () => {

@@ -10,7 +10,7 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/compon
 
 import { sUseTranslation } from '@/i18n'
 import type { Translate } from '@/i18n/config'
-import { isStaff } from '@/lib/access'
+import { maySeeNoticePolicies } from '@/lib/access'
 import { serverApi } from '@/lib/serverApi'
 
 function Kinds({ kinds, recorded, t }: { kinds: NoticeKind[]; recorded: boolean; t: Translate }) {
@@ -52,11 +52,11 @@ function Kinds({ kinds, recorded, t }: { kinds: NoticeKind[]; recorded: boolean;
 }
 
 /** Every notification kind for staff: the ones this app sends, by their channel policies, and apart from them the
- *  sign-in mail allauth sends itself and the app only records. Declared in code, so only read here. */
+ *  sign-in mail allauth sends itself and the app only records. Each kind's own page changes what its declaration lets staff change. */
 export default async function NotificationPoliciesPage() {
   const api = await serverApi()
   const { data: me } = await api.me()
-  if (!me || !isStaff(me)) notFound()
+  if (!me || !maySeeNoticePolicies(me)) notFound()
   const { t } = await sUseTranslation(['auth'])
   const { data } = await api.noticeKindPolicies()
   const kinds = data ?? []

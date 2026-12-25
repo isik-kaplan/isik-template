@@ -157,6 +157,12 @@ describe('Api', () => {
     ['featureChanges', (api: Api) => api.featureChanges('pro'), 'GET', '/v0/feature-changes/?feature=pro'],
     ['featureChanges', (api: Api) => api.featureChanges(), 'GET', '/v0/feature-changes/'],
     [
+      'setNoticeChannelPolicy',
+      (api: Api) => api.setNoticeChannelPolicy('k1', { channel: 'inbox', policy: 'never' }, KEY),
+      'POST',
+      '/v0/notifications/policies/k1/channel/',
+    ],
+    [
       'changeFeature',
       (api: Api) => api.changeFeature({ feature: 'pro', offered: true }, KEY),
       'POST',
@@ -643,6 +649,7 @@ describe('Api', () => {
       (api: Api) => api.forceFeatureSetting({ holder: 'u1', name: 'n', value: 1, reason: 'r' }, KEY),
     ],
     ['releaseFeatureSetting', (api: Api) => api.releaseFeatureSetting({ holder: 'u1', name: 'n' }, KEY)],
+    ['setNoticeChannelPolicy', (api: Api) => api.setNoticeChannelPolicy('k1', { channel: 'inbox', policy: null }, KEY)],
     ['changeFeature', (api: Api) => api.changeFeature({ feature: 'pro', offered: true }, KEY)],
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
     ['revokeStaffPersonalAccessToken', (api: Api) => api.revokeStaffPersonalAccessToken('t1', KEY)],
