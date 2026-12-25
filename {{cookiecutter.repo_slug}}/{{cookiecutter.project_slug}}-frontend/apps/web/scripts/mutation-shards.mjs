@@ -408,6 +408,7 @@ export const SHARDS = {
     'src/components/app-admin/DeleteAttachmentButton.tsx',
     'src/components/app-admin/UploadAttachmentButton.tsx',
     'src/components/app/LibraryPicker.tsx',
+    'src/components/app/ReferenceChip.tsx',
     'src/components/app/VariableChip.tsx',
     'src/lib/attachments.ts',
 {%- endif %}

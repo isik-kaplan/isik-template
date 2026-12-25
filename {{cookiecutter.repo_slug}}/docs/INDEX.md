@@ -84,6 +84,7 @@ checklist before launch.
 
 {% if cookiecutter.__attachments != "excluded" -%}
 - [Attachments and the rich text editor](attachments.md)
+- [References in a text](references.md)
 {% endif -%}
 {% if cookiecutter.legal_documents != "excluded" -%}
 - [Legal documents](legal-documents.md)

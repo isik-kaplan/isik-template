@@ -85,7 +85,7 @@ describe('a group', () => {
       }
     )
 
-  test.prop([name, answer])(
+  test.prop([name, answer], { examples: [['staff', 200]] })(
     'is deleted against the version read, and left for the list only once gone',
     async (named, status) => {
       freshDom()

@@ -15,7 +15,7 @@ from rest_framework.exceptions import ValidationError
 
 from apps.common.api.request_policies import RecentlyProvedWhoTheyAre
 from apps.common.api.token_actions import takes_a_token
-from apps.common.email import notice_email_context
+from apps.common.email import mail_goes_to_the_console, notice_email_context
 from apps.common.triggers import BuiltTrigger
 from apps.users.models.user import User
 from apps.users.permissions import Permission
@@ -32,6 +32,13 @@ def test_a_token_takes_only_the_actions_named_for_it(action, allowed):
 
 def test_notice_mail_names_the_site_by_its_stored_domain(settings):
     assert notice_email_context(None, None) == {"site_name": settings.PROJECT_NAME, "site_url": settings.PARENT_HOST}
+
+
+@pytest.mark.parametrize("backend", ["console", "smtp", "locmem"])
+def test_mail_goes_nowhere_only_where_it_is_printed(settings, backend):
+    settings.EMAIL_BACKEND = f"django.core.mail.backends.{backend}.EmailBackend"
+
+    assert mail_goes_to_the_console() is (backend == "console")
 
 
 def test_a_built_trigger_s_body_is_what_its_build_makes_of_the_model():

@@ -412,6 +412,23 @@ export interface paths {
         patch: operations["document_versions_partial_update"];
         trace?: never;
     };
+    "/v0/document-versions/{id}/named-in/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The legal texts naming this version's document, newest version first. */
+        get: operations["document_versions_named_in_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v0/document-versions/{id}/publish/": {
         parameters: {
             query?: never;
@@ -1807,6 +1824,59 @@ export interface paths {
         };
         /** @description What the signed-in person may give a token: the delegatable permissions they hold. */
         get: operations["personal_access_tokens_scopes_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+{%- endif %}
+{%- if cookiecutter.__attachments != "excluded" %}
+    "/v0/references/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What the asking user may name in a rich text field: its kinds, a search of them, and each way to show one. */
+        get: operations["references_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/references/{kind}/{target}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What the asking user may name in a rich text field: its kinds, a search of them, and each way to show one. */
+        get: operations["references_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/references/search/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What the asking user may name in a rich text field: its kinds, a search of them, and each way to show one. */
+        get: operations["references_search_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3609,6 +3679,8 @@ export interface components {
             body?: unknown;
             /** @description What the body may name, each with its value or where it comes from. */
             readonly variables: components["schemas"]["RichTextVariable"][];
+            /** @description The documents the body names, each as you may see it: its text and where it links. */
+            readonly references: components["schemas"]["RichTextReference"][];
             /**
              * Format: date-time
              * @description When the row was created, by the database's clock. Never changes.
@@ -4519,6 +4591,22 @@ export interface components {
             marked: number;
         };
 {%- if not (cookiecutter.__attachments == "excluded" or (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded")) %}
+        /** @description A text that names the document, by the version it belongs to. */
+        NamingText: {
+            /**
+             * Format: uuid
+             * @description The version the text is one of.
+             */
+            version: string;
+            /** @description The title of the document naming it. */
+            title: string;
+            /** @description The label of the version naming it. */
+            label: string;
+            /** @description The text's language. */
+            language: string;
+            /** @description Whether that version is a draft or published. */
+            status: components["schemas"]["DocumentVersionStatus"];
+        };
         /** @description The label a document's next draft takes unless it's given one. */
         NextLabel: {
             /** @description The document's slug. */
@@ -5722,6 +5810,59 @@ export interface components {
             email?: string;
             phone?: string;
         };
+{%- if cookiecutter.__attachments != "excluded" %}
+        ReferenceFilter: {
+            /** @description Passed to a search as <kind>.<name>. */
+            name: string;
+            label: string;
+        };
+        ReferenceGroup: {
+            kind: string;
+            label: string;
+            shows: components["schemas"]["ReferenceShow"][];
+            results: components["schemas"]["ReferenceOption"][];
+            /** @description The cursor of the next page - null for none. */
+            next: string | null;
+        };
+        ReferenceKind: {
+            kind: string;
+            label: string;
+            mentions: components["schemas"]["ReferenceMention"][];
+            /** @description The first is the default. */
+            shows: components["schemas"]["ReferenceShow"][];
+            filters: components["schemas"]["ReferenceFilter"][];
+        };
+        ReferenceMention: {
+            /** @description What opens the picker. */
+            opens: string;
+            /** @description What closes it - null for nothing. */
+            closes: string | null;
+        };
+        ReferenceOption: {
+            id: string;
+            text: string;
+            /** @description Telling it apart from another of the same text. */
+            hint?: string;
+        };
+        ReferenceSearch: {
+            groups: components["schemas"]["ReferenceGroup"][];
+        };
+        ReferenceShow: {
+            key: string;
+            label: string;
+        };
+        ReferenceShown: {
+            key: string;
+            label: string;
+            /** @description Null where it has nothing to show yet. */
+            text: string | null;
+            /** @description Where it links - null for no link. */
+            href: string | null;
+        };
+        ReferenceTarget: {
+            shows: components["schemas"]["ReferenceShown"][];
+        };
+{%- endif %}
         /** @description A release and what it brings, as the people who use it see it. */
         ReleaseNotes: {
             /** @description MAJOR.MINOR.PATCH. */
@@ -5789,6 +5930,30 @@ export interface components {
         };
 {%- endif %}
 {%- if not (cookiecutter.__attachments == "excluded" or (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded")) %}
+        RichTextReference: {
+            kind: string;
+            id: string;
+            /** @description The way it's shown. */
+            show: string;
+            /** @description What to show. */
+            text: string;
+            /** @description Where it links - null for no link. */
+            href: string | null;
+            /** @description Whether the reader may not see what it names. */
+            hidden: boolean;
+        };
+        RichTextReferenceRequest: {
+            kind: string;
+            id: string;
+            /** @description The way it's shown. */
+            show: string;
+            /** @description What to show. */
+            text: string;
+            /** @description Where it links - null for no link. */
+            href: string | null;
+            /** @description Whether the reader may not see what it names. */
+            hidden: boolean;
+        };
         RichTextVariable: {
             /** @description The name a document shows it by. */
             name: string;
@@ -7951,6 +8116,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PreconditionRequired"];
+                };
+            };
+        };
+    };
+    document_versions_named_in_list: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NamingText"][];
                 };
             };
         };
@@ -11542,6 +11733,85 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DelegatableScope"][];
+                };
+            };
+        };
+    };
+{%- endif %}
+{%- if cookiecutter.__attachments != "excluded" %}
+    references_list: {
+        parameters: {
+            query: {
+                /** @description The rich text field, app_label.Model.field. */
+                field: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceKind"][];
+                };
+            };
+        };
+    };
+    references_retrieve: {
+        parameters: {
+            query: {
+                /** @description The rich text field, app_label.Model.field. */
+                field: string;
+            };
+            header?: never;
+            path: {
+                /** @description The reference's kind. */
+                kind: string;
+                /** @description The row's id. */
+                target: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceTarget"];
+                };
+            };
+        };
+    };
+    references_search_retrieve: {
+        parameters: {
+            query: {
+                /** @description The page after - with exactly one kind. */
+                cursor?: string;
+                /** @description The rich text field, app_label.Model.field. */
+                field: string;
+                /** @description The kinds to search - unset, every one. */
+                kind?: string[];
+                /** @description What to search for. */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceSearch"];
                 };
             };
         };

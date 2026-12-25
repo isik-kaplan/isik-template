@@ -24,6 +24,7 @@ urlpatterns = [
     path("", include("apps.scheduling.api.urls")),
 {%- if cookiecutter.__attachments != "excluded" %}
     path("", include("apps.attachments.api.urls")),
+    path("", include("apps.references.api.urls")),
 {%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
     path("", include("apps.documents.api.urls")),

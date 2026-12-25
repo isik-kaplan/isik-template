@@ -18,6 +18,8 @@ from apps.attachments import tasks
 from apps.attachments.images import image_type
 from apps.attachments.libraries import SHARED
 from apps.common.links import api_path
+from apps.references.models.reference_use import ReferenceUse
+from apps.references.tasks import repair_reference_uses
 from apps.users.models.user import User
 from apps.users.permissions import Permission
 from conftest import declare_switched_tasks
@@ -88,3 +90,9 @@ def test_attachments_answer_and_are_swept_only_while_they_are_on(writer, setting
         assert (writer.get(api_path("attachments:attachment-libraries-list")).status_code == 200) is on
         declare_switched_tasks(monkeypatch, settings, oauth_provider_mode="off")
         assert ("sweep_unused_attachments" in declared_tasks()) is on
+
+
+def test_a_repair_with_nothing_named_records_nothing():
+    repair_reference_uses()
+
+    assert not ReferenceUse.objects.exists()

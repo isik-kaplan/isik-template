@@ -16,7 +16,7 @@
     "richtext:schema": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/tiptap-schema.ts"
   },
   "dependencies": {
-    "next": "^16.0.0",
+    "next": "^16.5.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "@{{ cookiecutter.repo_slug }}/api": "*",

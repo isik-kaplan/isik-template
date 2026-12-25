@@ -91,6 +91,9 @@ def test_what_holds_nothing_of_theirs_is_said_to():
         "oauth2_provider.Grant",
         "oauth2_provider.IDToken",
 {%- endif %}
+{%- if cookiecutter.__attachments != "excluded" %}
+        "references.ReferenceUse",
+{%- endif %}
     }
 
 

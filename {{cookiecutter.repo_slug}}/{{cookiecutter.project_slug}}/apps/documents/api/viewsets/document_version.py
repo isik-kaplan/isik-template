@@ -1,6 +1,7 @@
 from django.utils.translation import gettext_lazy as _
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from isik.django.apps.documents.choices import Status
+from isik.django.apps.references.uses import holders_of, uses_of
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
@@ -9,8 +10,10 @@ from apps.common.api.viewsets import BaseModelViewSet
 from apps.documents.api.legal_switch import WhileLegalDocumentsAreOn
 from apps.documents.api.permissions.may_manage_documents import MayManageDocuments
 from apps.documents.api.serializers.document_version import DocumentVersionSerializer
+from apps.documents.api.serializers.naming_text import NamingTextSerializer
 from apps.documents.api.serializers.next_label import NextLabelSerializer
 from apps.documents.models.document import Document
+from apps.documents.models.document_text import DocumentText
 from apps.documents.models.document_version import DocumentVersion
 
 
@@ -53,6 +56,15 @@ class DocumentVersionViewSet(WhileLegalDocumentsAreOn, BaseModelViewSet):
             raise ValidationError(_("A version with no text has nothing to publish."))
         version.publish()
         return Response(self.get_serializer(version).data)
+
+    @extend_schema(responses=NamingTextSerializer(many=True))
+    @action(detail=True, methods=["get"], url_path="named-in", pagination_class=None, filter_backends=[])
+    def named_in(self, request, pk=None):
+        """The legal texts naming this version's document, newest version first."""
+        naming = [holder for _use, holder in holders_of(uses_of(self.get_object().document))]
+        texts = DocumentText.objects.filter(pk__in=[each.pk for each in naming if isinstance(each, DocumentText)])
+        texts = texts.select_related("version__document").order_by("-version_id", "language")
+        return Response(NamingTextSerializer(texts, many=True).data)
 
     @extend_schema(
         parameters=[OpenApiParameter("document", str, required=True, description="The document, by its slug.")],

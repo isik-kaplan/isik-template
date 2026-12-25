@@ -135,8 +135,9 @@ INSTALLED_APPS = [
 {%- endif %}
     "isik.django.apps.scheduling",
 {%- if cookiecutter.__attachments != "excluded" %}
-    # isik's mechanisms again; the tables are apps.attachments'{% if cookiecutter.legal_documents != "excluded" %} and apps.documents'{% endif %}.
+    # isik's mechanisms again; the tables are apps.attachments', apps.references'{% if cookiecutter.legal_documents != "excluded" %} and apps.documents'{% endif %}.
     "isik.django.apps.attachments",
+    "isik.django.apps.references",
 {%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
     "isik.django.apps.documents",
@@ -173,6 +174,7 @@ INSTALLED_APPS = [
     "apps.scheduling.apps.SchedulingConfig",
 {%- if cookiecutter.__attachments != "excluded" %}
     "apps.attachments.apps.AttachmentsConfig",
+    "apps.references.apps.ReferencesConfig",
 {%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
     "apps.documents.apps.DocumentsConfig",
@@ -663,13 +665,17 @@ ISIK = {
 {%- if cookiecutter.__attachments != "excluded" %}
         # Written by the web app's scripts/tiptap-schema.ts from the editor's own extensions; a pre-commit hook and CI
         # fail when the two disagree.
-        "RICHTEXT": {"SCHEMA_PATH": str(BASE_DIR / "richtext" / "tiptap-schema.json")},
+        "RICHTEXT": {
+            "SCHEMA_PATH": str(BASE_DIR / "richtext" / "tiptap-schema.json"),
+            "REFERENCES": "apps.references.declarations",
+        },
         "ATTACHMENTS": {
             "ATTACHMENT_MODEL": "attachments.Attachment",
             "MEMBERSHIP_MODEL": "attachments.AttachmentMembership",
             "USE_MODEL": "attachments.AttachmentUse",
             "LIBRARIES": "apps.attachments.libraries",
         },
+        "REFERENCES": {"USE_MODEL": "references.ReferenceUse"},
 {%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
         "DOCUMENTS": {

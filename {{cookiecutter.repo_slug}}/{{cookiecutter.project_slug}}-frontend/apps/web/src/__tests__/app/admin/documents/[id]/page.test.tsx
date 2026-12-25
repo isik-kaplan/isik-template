@@ -1,7 +1,7 @@
 import DocumentVersionPage from '@/app/admin/documents/[id]/page'
 import { languages } from '@/i18n/config'
 
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/getSession', () => ({ getLanguage: async () => 'en' }))
@@ -22,7 +22,8 @@ vi.mock('@/components/app-admin/LegalVersionEditor', () => ({
 const me = vi.fn()
 const documentVersion = vi.fn()
 const documentText = vi.fn()
-vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ me, documentVersion, documentText }) }))
+const documentNamedIn = vi.fn()
+vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ me, documentVersion, documentText, documentNamedIn }) }))
 
 const read = (data: unknown, etag: string) => ({ data, response: new Response(null, { headers: { ETag: etag } }) })
 const VERSION = {
@@ -41,6 +42,7 @@ describe('DocumentVersionPage', () => {
     me.mockResolvedValue({ data: { is_staff: true, is_superuser: false, permissions: ['documents:manage:legal'] } })
     documentVersion.mockResolvedValue(read(VERSION, '"v2-1"'))
     documentText.mockResolvedValue(read({ id: 't1', language: 'en' }, '"t1-1"'))
+    documentNamedIn.mockResolvedValue({ data: [] })
   })
 
   it('opens the version under its document and label, each text with its own version tag', async () => {
@@ -48,7 +50,7 @@ describe('DocumentVersionPage', () => {
 
     expect(documentVersion).toHaveBeenCalledWith('v2')
     expect(documentText).toHaveBeenCalledWith('t1')
-    expect(screen.getByRole('heading').textContent).toBe('Terms of Service · Version 2')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Terms of Service · Version 2')
     expect(screen.getByRole('link', { name: 'All legal documents' }).getAttribute('href')).toBe('/documents')
     // Where it stands, beside its name; a draft is on no page of the site yet.
     expect(screen.getByText('Draft').className).toContain('border-border')
@@ -59,6 +61,55 @@ describe('DocumentVersionPage', () => {
       languages: [...languages],
       mayManage: true,
     })
+  })
+
+  it('lists each text naming the document, linked to its version', async () => {
+    const complaints = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    documentNamedIn.mockResolvedValue({
+      data: [
+        { version: 'p1', title: 'Privacy Policy', label: '3', language: 'en', status: 'published' },
+        { version: 'p2', title: 'Privacy Policy', label: '4', language: 'tr', status: 'draft' },
+      ],
+    })
+    render(await page())
+
+    expect(documentNamedIn).toHaveBeenCalledWith('v2')
+    const panel = within(screen.getByRole('region', { name: 'Named in' }))
+    expect(panel.getAllByRole('columnheader').map((each) => each.textContent)).toEqual([
+      'Document',
+      'Language',
+      'Status',
+    ])
+    expect(
+      panel
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) =>
+          within(row)
+            .getAllByRole('cell')
+            .map((cell) => cell.textContent)
+        )
+    ).toEqual([
+      ['Privacy Policy · Version 3', 'en', 'Published'],
+      ['Privacy Policy · Version 4', 'tr', 'Draft'],
+    ])
+    expect(complaints.mock.calls.map(String).filter((said) => said.includes('same key'))).toEqual([])
+    complaints.mockRestore()
+    expect(panel.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/documents/p1',
+      '/documents/p2',
+    ])
+    expect(panel.getAllByRole('link')[0].className).toContain('hover:underline')
+  })
+
+  it('says so when no text names it, and when the list could not be read', async () => {
+    const { unmount } = render(await page())
+    expect(screen.getByText('No text names this document.')).toBeTruthy()
+    unmount()
+
+    documentNamedIn.mockResolvedValue({ data: undefined })
+    render(await page())
+    expect(screen.getByText('No text names this document.')).toBeTruthy()
   })
 
   it('lets nobody change a published version, nor staff without the permission a draft', async () => {

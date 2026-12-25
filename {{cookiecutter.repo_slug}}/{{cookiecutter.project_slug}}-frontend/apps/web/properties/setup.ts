@@ -10,10 +10,11 @@ vi.mock('@/lib/legalDocumentList', async () => (await import('@/__tests__/suppor
 // next/font is compiled by Next, never run, so every test stands in for the fonts it would build.
 vi.mock('@/app/fonts', () => ({ geist: { variable: 'geist-font' }, newsreader: { variable: 'newsreader-font' } }))
 
-// 25 runs for a developer and for CI alike: a number that differs between the two is one nobody can
-// reason about, and a counterexample found only in a deeper run is one the gate never had.
+// 50 runs for a developer and for CI alike: a number that differs between the two is one nobody can
+// reason about, and a counterexample found only in a deeper run is one the gate never had. At 25, about one run of
+// the suite in twenty drew none of some case and fell short of 100% coverage.
 // FC_SEED replays one seed across the whole suite, to check the coverage gate holds whatever the draws.
-fc.configureGlobal({ numRuns: 25, ...(process.env.FC_SEED ? { seed: Number(process.env.FC_SEED) } : {}) })
+fc.configureGlobal({ numRuns: 50, ...(process.env.FC_SEED ? { seed: Number(process.env.FC_SEED) } : {}) })
 
 {% if cookiecutter.social_login != "excluded" -%}
 // Whatever SOCIAL_LOGIN__ONLY and __ENABLED the environment holds; a test without passwords mocks @/lib/passwords.
@@ -92,7 +93,7 @@ vi.mock('next/navigation', async (original) => {
   }
 })
 
-// Once per property: fast-check runs all 25 examples inside one test, so an example starts holding
+// Once per property: fast-check runs all 50 examples inside one test, so an example starts holding
 // whatever the one before it left. A property that needs a clean holder resets it at the top of its predicate.
 beforeEach(async () => {
   const { requestHeaders, requestCookies, navigation, toast } = await import('./support/requests')

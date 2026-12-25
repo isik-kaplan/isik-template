@@ -499,6 +499,14 @@ describe('the legal documents in the admin', () => {
         without(superuser, /^\/v0\/document-texts\//)
       )
     ).toBe('not found')
+    // Which texts name it is no part of the version: the page opens without the list.
+    expect(
+      await open(
+        DocumentVersionPage,
+        { params: Promise.resolve({ id: version.id }) },
+        without(superuser, /\/named-in\/$/)
+      )
+    ).toBe('shown')
   })
 })
 {%- endif %}

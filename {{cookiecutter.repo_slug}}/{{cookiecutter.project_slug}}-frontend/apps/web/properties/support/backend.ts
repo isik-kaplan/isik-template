@@ -1004,6 +1004,17 @@ function routesFor(w: World, visitor: Visitor, holding: boolean): [RegExp, () =>
       /^\/v0\/document-versions\/next-label\/$/,
       () => ({ document: 'terms-of-service', next_label: w.legalVersions.length % 2 ? null : '2' }),
     ],
+    [
+      /^\/v0\/document-versions\/[^/]+\/named-in\/$/,
+      () =>
+        w.legalVersions.map(({ id, label, status }) => ({
+          version: id,
+          title: 'Privacy Policy',
+          label,
+          language: 'en',
+          status,
+        })),
+    ],
     [/^\/v0\/document-versions\/[^/]+\/$/, () => w.legalVersions[0] ?? fc.sample(legalVersion, 1)[0]],
     [/^\/v0\/document-versions\/$/, () => page(w.legalVersions, holding)],
     [/^\/v0\/document-texts\/[^/]+\/$/, () => w.legalText],

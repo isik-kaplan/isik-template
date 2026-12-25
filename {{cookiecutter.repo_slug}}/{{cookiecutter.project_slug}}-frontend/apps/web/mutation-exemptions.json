@@ -1620,7 +1620,49 @@
   ],
 {%- endif %}
 {%- if cookiecutter.__attachments != "excluded" %}
+  "src/components/app/ReferenceChip.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "daff836f0cba",
+      "reason": [
+        "equivalent mutant. A chip looks its reference up by kind, id and show; a string in the list has none of",
+        "them, so none is found, as in an empty list."
+      ]
+    }
+  ],
   "src/components/app/RichTextEditor.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "6f6e43157a4c",
+      "reason": [
+        "equivalent mutant. Tiptap sorts what it is given by each extension's type, and a string has none, so a string",
+        "among the extensions is dropped and the editor is the same."
+      ]
+    },
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "6c8b6e098171",
+      "reason": [
+        "equivalent mutant. Without references the chips look one up by kind, id and show; a string in the list has",
+        "none of them, so none is found, as in an empty list."
+      ]
+    },
     {
       "mutator": "ConditionalExpression",
       "fingerprint": "954e28975b96",

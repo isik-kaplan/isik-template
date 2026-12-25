@@ -40,13 +40,14 @@ class DocumentText(bases.AbstractDocumentText):
                 "document_link",
                 label=_("Document link"),
                 # Where anybody reads it on the website, whichever version is in force.
-                value=lambda text: (
-                    f"{settings.FRONTEND_ORIGIN}/docs/{text.version.document.kind}/{text.version.document.key}"
-                ),
+                value=lambda text: text.version.document.page,
                 source="version.document.key",
                 snapshot=True,
             ),
         ],
+        references=["document"],
+        # A title it names is written in the text's own language, whoever saves it.
+        language=lambda text: text.language,
         snapshot_when=lambda text: text.version.status == Status.PUBLISHED,
     )
 

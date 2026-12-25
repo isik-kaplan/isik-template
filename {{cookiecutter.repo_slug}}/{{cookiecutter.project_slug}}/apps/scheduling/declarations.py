@@ -68,6 +68,16 @@ def declare_switched_tasks():
             title=_("Sweep unused attachments"),
             description=_("Deletes uploaded images that no draft or document uses any more."),
         )
+    # Daily: a text changed past its model's save, or an action that failed, is set right within a day.
+    scheduled_task(
+        "repair_reference_uses",
+        task="repair_reference_uses",
+        crontab="30 3 * * *",
+        staff_may=HOUSEKEEPING,
+        on_restart=KEPT,
+        title=_("Repair references"),
+        description=_("Corrects the record of which texts name what, and runs again whatever failed when one did."),
+    )
 {%- endif %}
 
 {%- if cookiecutter.legal_documents != "excluded" %}

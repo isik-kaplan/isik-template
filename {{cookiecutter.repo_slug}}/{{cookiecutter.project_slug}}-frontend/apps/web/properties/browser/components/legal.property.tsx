@@ -13,8 +13,11 @@ import { freshDom } from '../../support/dom'
 import { NOT_FOUND, calls, navigation, toast } from '../../support/requests'
 {%- endif %}
 import { test } from '@fast-check/vitest'
-import { fireEvent, render, screen{% if cookiecutter.legal_documents != "excluded" %}, within{% endif %} } from '@testing-library/react'
+import { {% if cookiecutter.legal_documents != "excluded" %}act, {% endif %}fireEvent, render, screen{% if cookiecutter.legal_documents != "excluded" %}, within{% endif %} } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+{% if cookiecutter.legal_documents != "excluded" -%}
+import type { Editor } from '@tiptap/core'
+{% endif -%}
 import fc from 'fast-check'
 import { describe, expect, vi } from 'vitest'
 
@@ -25,9 +28,15 @@ const json = (status: number, body: unknown) =>
     headers: { 'Content-Type': 'application/json' },
   })
 
+// The editor asks what a text may name as it opens, which is no act of the person's: answered apart, with nothing.
+const besideReferences = (sent: (request: Request) => Promise<Response>) => async (request: Request) =>
+  new URL(request.url).pathname.startsWith('/v0/references/')
+    ? new Response('[]', { headers: { 'Content-Type': 'application/json' } })
+    : sent(request)
+
 const answering = (status: number, body: unknown = {}) => {
   const sent = vi.fn(async () => json(status, body))
-  vi.stubGlobal('fetch', sent)
+  vi.stubGlobal('fetch', besideReferences(sent))
   return sent
 }
 
@@ -97,7 +106,13 @@ describe("a legal document's version", () => {
         const mayManage = act !== 'nothing'
         freshDom()
         const texts = languagesWritten.map((language, index) => ({
-          text: { id: `t${index}`, version: 'v1', language, body: { format: 'tiptap', doc: doc(typed) } },
+          text: {
+            id: `t${index}`,
+            version: 'v1',
+            language,
+            body: { format: 'tiptap', doc: doc(typed) },
+            references: [],
+          },
           etag: `"t${index}"`,
         }))
         const version = {
@@ -134,9 +149,13 @@ describe("a legal document's version", () => {
         }
         const first = languages[0]
         expect((screen.getByLabelText('What changed') as HTMLInputElement).value).toBe(note ?? '')
-        fireEvent.change(screen.getByLabelText('What changed'), { target: { value: typed } })
-        fireEvent.change(screen.getByLabelText(/In force from/), { target: { value: date } })
-        if (!reaccept) fireEvent.click(screen.getByLabelText('People must agree to it again'))
+        const change = () => {
+          fireEvent.change(screen.getByLabelText('What changed'), { target: { value: typed } })
+          fireEvent.change(screen.getByLabelText(/In force from/), { target: { value: date } })
+          if (!reaccept) fireEvent.click(screen.getByLabelText('People must agree to it again'))
+        }
+        // What isn't saved holds publishing back.
+        if (act !== 'publish') change()
         if (act === 'upload') {
           await vi.waitFor(() => expect(screen.getAllByLabelText('Add image')).toHaveLength(languages.length))
           fireEvent.change(screen.getAllByLabelText('Add image')[0], {
@@ -172,6 +191,9 @@ describe("a legal document's version", () => {
             return
           }
           fireEvent.click(screen.getByRole('button', { name: 'Publish' }))
+          change()
+          const isChanged = typed !== (note ?? '') || date !== '' || !reaccept
+          expect(screen.queryByText(/^Save your changes first/) !== null).toBe(isChanged)
         }
         if (act === 'delete') fireEvent.click(screen.getByRole('button', { name: 'Delete draft' }))
         await vi.waitFor(() => expect(sent).toHaveBeenCalled())
@@ -245,7 +267,7 @@ describe("a legal document's new text, saved twice before the page is read again
           headers: { 'Content-Type': 'application/json', ...(tagged ? { ETag: `"t9-${made}"` } : {}) },
         })
       })
-      vi.stubGlobal('fetch', sent)
+      vi.stubGlobal('fetch', besideReferences(sent))
       const version = { ...DRAFT, note: typed }
       render(
         <LegalVersionEditor
@@ -321,6 +343,7 @@ describe("a legal document's variables", () => {
             language: languages[0],
             body: { format: 'tiptap', doc: doc('Hi') },
             variables: [variable],
+            references: [],
           },
           etag: '"t0"',
         },
@@ -362,6 +385,46 @@ describe("a legal document's variables", () => {
       expect(await screen.findByRole('dialog')).toBeTruthy()
     }
   )
+})
+
+class SignalLess extends Request {
+  constructor(input: RequestInfo | URL, init?: RequestInit) {
+    super(input, { ...init, signal: undefined })
+  }
+}
+
+describe('a document named in a legal text', () => {
+  test.prop([word, word])('reads as it does now once picked, though the text was not saved yet', async (title, now) => {
+    freshDom()
+    const shows = [{ key: 'latest', label: 'Link' }]
+    const kind = { kind: 'document', label: 'Document', shows }
+    const answers: Record<string, unknown> = {
+      '/v0/references/': [{ ...kind, mentions: [{ opens: '@', closes: null }], filters: [] }],
+      '/v0/references/search/': { groups: [{ ...kind, results: [{ id: 'd1', text: title }], next: null }] },
+    }
+    // What is left: how the one picked is shown.
+    const target = { shows: [{ ...shows[0], text: now, href: 'https://example.test/docs/legal/x' }] }
+    vi.stubGlobal('fetch', async (request: Request) => json(200, answers[new URL(request.url).pathname] ?? target))
+    // Node's Request refuses the signal jsdom makes, so the search would fail before it is asked.
+    vi.stubGlobal('Request', SignalLess)
+    render(
+      <LegalVersionEditor
+        version={DRAFT as never}
+        etag='"v1"'
+        texts={[] as never}
+        languages={[...languages]}
+        mayManage
+      />
+    )
+    const surface = await screen.findByRole('textbox', { name: `Text in ${languages[0]}` })
+    // The kinds are read as the editor opens, and typing means nothing before them.
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
+    // Tiptap leaves its editor on the element, which jsdom can't type into.
+    const { view } = (surface as unknown as { editor: Editor }).editor
+    act(() => view.dispatch(view.state.tr.insertText('@')))
+    fireEvent.mouseDown(await screen.findByRole('option', { name: new RegExp(title) }))
+    await vi.waitFor(() => expect(surface.querySelector('[data-reference]')?.textContent).toBe(now))
+  })
 })
 {%- endif %}
 

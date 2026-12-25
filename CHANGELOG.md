@@ -10,6 +10,41 @@ lands.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-25
+
+### Added
+
+- A rich text can name something else in the app. Typing `@` searches for it; the text then shows it as it is today, with
+  a link. The legal documents can name each other, as the latest version, the version in force on publishing or that
+  version's number; the last two freeze when the text is published. The admin says under "Named in" which texts name a
+  document.
+- `@referenceable` makes a model of your own something a text can name: who finds it, how it is typed, each way to show
+  it, and what happens when it is named. `docs/references.md` explains it. `/v0/references/` is the search behind it.
+- `repair_reference_uses` runs every night: it corrects the record of which texts name what, and runs again whatever
+  failed when one did.
+
+### Changed
+
+- isik 0.80.0 and `@isikk/core` 0.35.0.
+- Next.js 16.5 at least: 16.0.0 to 16.4.4 have known security holes. A new project already got a fixed one.
+- The property tests of the web and mobile apps draw 50 cases each, not 25, so a run no longer falls short of 100%
+  coverage by chance.
+- `/v0/documents/` gives a document's text, and its Markdown, text and JSON downloads, with each reference as the reader
+  may see it.
+
+### Fixed
+
+- A legal version can't be published while something on its page isn't saved. It went out without the unsaved text, and
+  a published version can't be changed.
+- A project without invitations reaches 100% in its backend property tests again.
+
+### Upgrading
+
+- Run `migrate`: `references.0001` adds the table of which texts name what.
+- Run `npm install` in the frontend and check that its lock file has Next.js 16.5.0 or later.
+- An editor of your own that builds on `lib/richTextExtensions.ts` gets references too. After changing the extensions,
+  run `npm run richtext:schema`, as before.
+
 ## [0.3.0] - 2026-12-24
 
 ### Added

@@ -5,6 +5,7 @@ import { LegalVersionEditor } from '@/components/app-admin/LegalVersionEditor'
 import { apiOrigin } from '@/lib/apiOrigin'
 import { attachmentUrl } from '@/lib/attachmentUrls'
 
+import type { ResolvedReference } from '@isikk/core/richtext/references'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
@@ -33,6 +34,7 @@ vi.mock('@/components/app/RichTextEditor', () => ({
     actions,
     onReady,
     variables,
+    references,
   }: {
     label: string
     content: unknown
@@ -43,8 +45,15 @@ vi.mock('@/components/app/RichTextEditor', () => ({
     actions?: React.ReactNode
     onReady?: (editor: unknown) => void
     variables?: { name: string }[]
+    references: { resolved: ResolvedReference[]; onNamed: (reference: ResolvedReference) => void }
   }) => (
     <div>
+      <p>
+        shown in {label}: {references.resolved.map((each) => each.text).join(', ')}
+      </p>
+      {editable && (
+        <button onClick={() => references.onNamed({ ...PRIVACY, id: 'd2', text: 'Cookies' })}>refer {label}</button>
+      )}
       {variables && (
         <p>
           names in {label}: {variables.map((each) => each.name).join(', ')}
@@ -70,6 +79,15 @@ vi.mock('@/components/app/RichTextEditor', () => ({
   ),
 }))
 
+const PRIVACY = {
+  kind: 'document',
+  id: 'd1',
+  show: 'latest',
+  text: 'Privacy Policy',
+  href: 'https://app.test/docs/legal/privacy-policy',
+  hidden: false,
+}
+
 type Props = Parameters<typeof LegalVersionEditor>[0]
 const VERSION = {
   id: 'v1',
@@ -86,6 +104,7 @@ const EN = {
   version: 'v1',
   language: 'en',
   body: { format: 'tiptap', doc: { type: 'doc', content: [{ type: 'paragraph' }] } },
+  references: [PRIVACY],
 }
 const TEXTS = [{ text: EN, etag: '"t1-1"' }] as unknown as Props['texts']
 
@@ -402,6 +421,109 @@ describe('LegalVersionEditor', () => {
     expect(refresh).toHaveBeenCalled()
   })
 
+  // Each thing to change, with the Save that keeps it: a text's comes first, the version's own after both texts'.
+  const CHANGES: [string, () => Promise<void>, number][] = [
+    ['a text', () => userEvent.click(screen.getByRole('button', { name: 'change Text in en' })), 0],
+    ['the note', () => userEvent.type(screen.getByLabelText('What changed'), '!'), 1],
+    [
+      'the date',
+      async () =>
+        void fireEvent.change(screen.getByLabelText(/In force from/), { target: { value: '2027-01-01T10:00' } }),
+      1,
+    ],
+    ['whether people agree again', () => userEvent.click(screen.getByLabelText('People must agree to it again')), 1],
+  ]
+  const publish = () => screen.getByRole('button', { name: 'Publish' })
+  const WAITS = "Save your changes first. A published version can't be changed."
+
+  it.each(CHANGES)('publishes nothing while %s is changed and not saved, and says why', async (_what, change, save) => {
+    answering()
+    editor()
+    expect(
+      [publish()].map((button) => [button.hasAttribute('disabled'), button.getAttribute('aria-describedby')])
+    ).toEqual([[false, null]])
+
+    await change()
+    expect(publish()).toHaveProperty('disabled', true)
+    expect(document.getElementById(publish().getAttribute('aria-describedby')!)?.textContent).toBe(WAITS)
+
+    await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[save])
+    expect(publish()).toHaveProperty('disabled', false)
+    expect(screen.queryByText(WAITS)).toBeNull()
+  })
+
+  it.each(CHANGES)('still publishes nothing once saving %s failed', async (_what, change, save) => {
+    answering({ detail: 'No.' }, 400)
+    editor()
+    await change()
+    await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[save])
+
+    expect(toast.error).toHaveBeenCalled()
+    expect(publish()).toHaveProperty('disabled', true)
+  })
+
+  it.each(CHANGES)('publishes once %s is saved at the second try', async (_what, change, save) => {
+    answeringInTurn({ body: { detail: 'No.' }, status: 400 }, {})
+    editor()
+    await change()
+    await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[save])
+    expect(publish()).toHaveProperty('disabled', true)
+
+    await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[save])
+
+    await waitFor(() => expect(publish()).toHaveProperty('disabled', false))
+  })
+
+  it('still publishes nothing once Markdown failed to replace what was changed', async () => {
+    answering({ detail: 'No.' }, 400)
+    editor()
+    await userEvent.click(screen.getByRole('button', { name: 'change Text in en' }))
+    await userEvent.click(screen.getAllByRole('button', { name: 'Import Markdown' })[0])
+    await userEvent.type(screen.getByLabelText('Or read Markdown into the en text'), '# Terms')
+    await userEvent.click(screen.getByRole('button', { name: 'Read Markdown' }))
+    await waitFor(() => expect(toast.error).toHaveBeenCalled())
+    await userEvent.keyboard('{Escape}')
+
+    await waitFor(() => expect(publish()).toHaveProperty('disabled', true))
+  })
+
+  it('waits for what was typed while a save was under way too', async () => {
+    let answer!: (response: Response) => void
+    globalThis.fetch = vi.fn(() => new Promise<Response>((resolve) => (answer = resolve)))
+    editor()
+    await userEvent.click(screen.getByRole('button', { name: 'change Text in en' }))
+    await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
+    await userEvent.click(screen.getByRole('button', { name: 'change Text in en' }))
+    answer(new Response('{}'))
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalled())
+    expect(publish()).toHaveProperty('disabled', true)
+  })
+
+  it('publishes once Markdown read into the text took the place of what was changed', async () => {
+    answering({ ...EN, body: READ })
+    editor()
+    await userEvent.click(screen.getByRole('button', { name: 'change Text in en' }))
+    await userEvent.click(screen.getAllByRole('button', { name: 'Import Markdown' })[0])
+    await userEvent.type(screen.getByLabelText('Or read Markdown into the en text'), '# Terms')
+    await userEvent.click(screen.getByRole('button', { name: 'Read Markdown' }))
+
+    await waitFor(() => expect(publish()).toHaveProperty('disabled', false))
+  })
+
+  it("publishes once somebody else's version took the place of what was changed", async () => {
+    answering({ detail: 'Changed.' }, 412)
+    const view = editor()
+    await userEvent.click(screen.getByRole('button', { name: 'change Text in en' }))
+    await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
+    expect(publish()).toHaveProperty('disabled', true)
+
+    view.rerender(
+      <LegalVersionEditor version={VERSION} etag='"v1-2"' texts={TEXTS} languages={['en', 'tr']} mayManage />
+    )
+    expect(publish()).toHaveProperty('disabled', false)
+  })
+
   it('tabs each language by its own name, opens on the first, and opens the Markdown box and the date empty', async () => {
     editor()
 
@@ -514,11 +636,7 @@ describe('LegalVersionEditor', () => {
       append.mock.calls.slice(0, 3).map(([name, value]) => [name, typeof value === 'string' ? value : 'file'])
     ).toEqual([
       ['file', 'file'],
-{%- if cookiecutter.legal_documents != "none" %}
       ['libraries', 'legal'],
-{%- else %}
-      ['libraries', 'shared'],
-{%- endif %}
       ['field', 'documents.DocumentText.body'],
     ])
     expect(first.headers.get('Idempotency-Key')).toBeTruthy()
@@ -607,9 +725,7 @@ describe('LegalVersionEditor', () => {
     expect(picked).toEqual({
       images: [
         { id: 'a1', name: 'logo.png', alt: 'Logo', libraries: ['shared'], url: attachmentUrl(apiOrigin(), 'a1') },
-{%- if cookiecutter.legal_documents != "none" %}
         { id: 'a3', name: 'seal.png', alt: '', libraries: ['brand', 'legal'], url: attachmentUrl(apiOrigin(), 'a3') },
-{%- endif %}
       ],
       pages: 3,
     })
@@ -637,6 +753,18 @@ describe('LegalVersionEditor', () => {
     editor({ mayManage: false })
 
     expect(screen.queryByRole('button', { name: 'pick Text in en' })).toBeNull()
+  })
+
+  it('shows what the texts name as saved, and one put in since, in every language and the preview', async () => {
+    const user = userEvent.setup()
+    editor()
+    expect(screen.getByText('shown in Text in en: Privacy Policy')).toBeTruthy()
+
+    await user.click(screen.getByRole('button', { name: 'refer Text in en' }))
+
+    expect(screen.getByText('shown in Text in en: Privacy Policy, Cookies')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Preview' }))
+    expect(screen.getByText('shown in Preview of the text in en: Privacy Policy, Cookies')).toBeTruthy()
   })
 
   it('gives the text being written what it may name, and nothing to name to whoever may not write', () => {

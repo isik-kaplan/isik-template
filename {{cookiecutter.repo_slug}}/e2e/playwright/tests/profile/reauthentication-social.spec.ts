@@ -72,7 +72,8 @@ test('somebody with no password proves it at their provider, and can set a passw
   await page.getByLabel('New password', { exact: true }).fill('a-password-set-by-email')
   await page.getByLabel('New password again').fill('a-password-set-by-email')
   await page.getByRole('button', { name: 'Set new password' }).click()
-  await expect(page).not.toHaveURL(/password-reset/)
+  // Until it has loaded: the next line's own visit there would cut it off.
+  await page.waitForURL(/\/auth\/login/)
 
   // A new password ends the old sessions; the account now proves the ordinary way.
   await login(page, IDENTITY_EMAIL, 'a-password-set-by-email')

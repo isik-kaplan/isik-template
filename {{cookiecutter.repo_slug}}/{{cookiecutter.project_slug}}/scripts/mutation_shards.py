@@ -47,7 +47,7 @@ SHARDS = {
     "oauth_provider": ["apps/oauth_provider/*"],
     "common_logging": ["apps/common/logging/*", "apps/common/management/*"],
     "common": ["apps/common/*"],
-    "documents": ["apps/documents/*", "apps/attachments/*"],
+    "documents": ["apps/documents/*", "apps/attachments/*", "apps/references/*"],
     "notifications": ["apps/features/*", "apps/notifications/*"],
     "rest": ["*"],
 }

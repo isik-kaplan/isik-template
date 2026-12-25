@@ -1,6 +1,5 @@
 from urllib.parse import quote
 
-from django.conf import settings
 from django.db import models, transaction
 from django.utils.translation import gettext_lazy as _
 from isik.django.apps.common.db import track_events
@@ -27,8 +26,7 @@ class DocumentVersion(bases.AbstractDocumentVersion):
     def page(self):
         """Where anybody reads this very version on the website, whichever is in force."""
         # The v is the web app's: app/docs/legal/[doc]/[version] serves v3, or latest, and nothing else.
-        document = f"{settings.FRONTEND_ORIGIN}/docs/{self.document.kind}/{self.document.key}"
-        return f"{document}/v{quote(self.label, safe='')}"
+        return f"{self.document.page}/v{quote(self.label, safe='')}"
 
     def publish(self):
         """Everybody is mailed about it from then on, a batch at a time (apps.documents.tasks)."""

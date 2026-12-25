@@ -28,7 +28,7 @@ export default defineConfig({
     ],
     globals: false,
     unstubGlobals: true,
-    // Each test is 25 examples rather than one, and a sweep renders every route in each of them.
+    // Each test is 50 examples rather than one, and a sweep renders every route in each of them.
     testTimeout: 120_000,
     hookTimeout: 45_000,
     setupFiles: ['./properties/setup.ts'],

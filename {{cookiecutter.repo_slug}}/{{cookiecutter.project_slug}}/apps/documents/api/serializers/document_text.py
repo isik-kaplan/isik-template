@@ -1,8 +1,8 @@
 from django.conf import settings
-from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils.translation import gettext_lazy as _
 from isik.django.apps.common.db.richtext.drf import (
     RichTextModelSerializerMixin,
+    RichTextReferencesField,
     RichTextSerializerField,
     RichTextVariablesField,
 )
@@ -25,6 +25,9 @@ class DocumentTextSerializer(RichTextModelSerializerMixin, BaseModelSerializer):
     variables = RichTextVariablesField(
         "body", help_text="What the body may name, each with its value or where it comes from."
     )
+    references = RichTextReferencesField(
+        "body", help_text="The documents the body names, each as you may see it: its text and where it links."
+    )
     markdown = serializers.CharField(
         write_only=True,
         required=False,
@@ -34,7 +37,17 @@ class DocumentTextSerializer(RichTextModelSerializerMixin, BaseModelSerializer):
 
     class Meta:
         model = DocumentText
-        fields = ["id", "version", "language", "body", "variables", "markdown", "created_at", "updated_at"]
+        fields = [
+            "id",
+            "version",
+            "language",
+            "body",
+            "variables",
+            "references",
+            "markdown",
+            "created_at",
+            "updated_at",
+        ]
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
@@ -50,10 +63,9 @@ class DocumentTextSerializer(RichTextModelSerializerMixin, BaseModelSerializer):
         if markdown is not None:
             # Markdown the schema can't hold, an HTML block say, is the writer's to fix: a 400, not a 500.
             try:
-                attrs["body"] = field.from_markdown(markdown)
-                field.validate(attrs["body"], None)
-            except DjangoValidationError as refused:
-                raise serializers.ValidationError({"markdown": refused.messages}) from refused
+                attrs["body"] = self.fields["body"].run_validation(field.from_markdown(markdown))
+            except serializers.ValidationError as refused:
+                raise serializers.ValidationError({"markdown": refused.detail}) from refused
         elif not self.instance and "body" not in attrs:
             raise serializers.ValidationError({"body": _("Give the body or Markdown.")})
         return attrs

@@ -22,10 +22,14 @@ import { type ApiType, etagOf } from '@{{ cookiecutter.repo_slug }}/api'
 
 import { useIdempotencyKey } from '@isikk/core/hooks'
 import { emptyRichText, isRichText } from '@isikk/core/richtext'
+import type { ResolvedReference } from '@isikk/core/richtext/references'
 import type { Editor, JSONContent } from '@tiptap/core'
 
 // The libraries the text's field takes from (apps.attachments.libraries); uploads go into the first.
-const TEXT_LIBRARIES = [{% if cookiecutter.legal_documents != "none" %}'legal', {% endif %}'shared']
+const TEXT_LIBRARIES = ['legal', 'shared']
+
+// The field every text is written in, as the API names one.
+const TEXT_FIELD = 'documents.DocumentText.body'
 
 type Version = ApiType<'DocumentVersion'>
 type Text = ApiType<'DocumentText'>
@@ -79,6 +83,13 @@ export function LegalVersionEditor({
   const byLanguage = Object.fromEntries(texts.map((entry) => [entry.text.language, entry]))
   // Every text of a version names the same variables, so any saved one says what they are.
   const variables = (texts.find((entry) => entry.text.variables?.length)?.text.variables ?? []) as RichTextVariable[]
+  // What the texts name, as saved, and what was put in since.
+  const [named, setNamed] = useState<ResolvedReference[]>([])
+  const references = {
+    find: createApi(apiOrigin()).references(TEXT_FIELD),
+    resolved: [...texts.flatMap((entry) => entry.text.references), ...named],
+    onNamed: (reference: ResolvedReference) => setNamed((current) => [...current, reference]),
+  }
   const [writing, setWriting] = useState(languages[0])
   const editors = useRef<Record<string, Editor>>({})
   const [docs, setDocs] = useState<Record<string, JSONContent>>(() => docsOf(languages, texts))
@@ -89,6 +100,11 @@ export function LegalVersionEditor({
   const [note, setNote] = useState(version.note ?? '')
   const [effectiveAt, setEffectiveAt] = useState(localInput(version.effective_at))
   const [reaccept, setReaccept] = useState(version.requires_reacceptance)
+  // What was changed since it was saved: a language's text, or the version's own details. Publishing waits for it, as a
+  // published version can't change and what wasn't saved would be left out of it.
+  const [unsaved, setUnsaved] = useState<Record<string, boolean>>({})
+  const mark = (what: string, changed: boolean) => setUnsaved((current) => ({ ...current, [what]: changed }))
+  const isUnsaved = Object.values(unsaved).some(Boolean)
   // Each text as this page's own last save left it, so a save made before the refresh lands goes on from there
   // rather than creating it again or sending the etag it had before.
   const saved = useRef<Record<string, { id: string; etag: string }>>({})
@@ -121,6 +137,8 @@ export function LegalVersionEditor({
     setNote(version.note ?? '')
     setEffectiveAt(localInput(version.effective_at))
     setReaccept(version.requires_reacceptance)
+    // After the editors took theirs, which each said was a change.
+    setUnsaved({})
   }, [etag, texts, languages, version])
   const settled = {
     success: t('auth:documentsSaved'),
@@ -134,7 +152,7 @@ export function LegalVersionEditor({
 
   // Into the text's own library, for its own field; the same file sent again after a lost answer is one upload.
   async function uploadImage(file: File) {
-    const into = { libraries: [TEXT_LIBRARIES[0]], field: 'documents.DocumentText.body' }
+    const into = { libraries: [TEXT_LIBRARIES[0]], field: TEXT_FIELD }
     const key = uploading.keyFor({ name: file.name, size: file.size, modified: file.lastModified })
     const { data } = await api().uploadAttachment(file, into, key)
     if (!data) return null
@@ -161,26 +179,29 @@ export function LegalVersionEditor({
         const doc = docOf(answer.data.body)
         setDocs((current) => ({ ...current, [language]: doc }))
         editors.current[language]?.commands.setContent(doc)
+        mark(language, false)
       }
       return remember(language)(answer)
     }
+    // From here on, so what is typed while the save is under way still counts.
+    if ('body' in changes) mark(language, false)
     const known = byLanguage[language]
     const existing = saved.current[language] ?? (known && { id: known.text.id, etag: known.etag })
-    if (existing) {
-      return await submit(
-        (headers) =>
-          api()
-            .updateDocumentText(existing.id, changes, { ...headers, ...saving.headerFor(changes) })
-            .then(took),
-        { ...settled, etag: existing.etag, onSuccess: refreshed(saving) }
-      )
-    } else {
-      const created = { version: version.id, language: language as Text['language'], ...changes }
-      return await submit(() => api().createDocumentText(created, saving.keyFor(created)).then(took), {
-        ...settled,
-        onSuccess: refreshed(saving),
-      })
-    }
+    const created = { version: version.id, language: language as Text['language'], ...changes }
+    const isSaved = existing
+      ? await submit(
+          (headers) =>
+            api()
+              .updateDocumentText(existing.id, changes, { ...headers, ...saving.headerFor(changes) })
+              .then(took),
+          { ...settled, etag: existing.etag, onSuccess: refreshed(saving) }
+        )
+      : await submit(() => api().createDocumentText(created, saving.keyFor(created)).then(took), {
+          ...settled,
+          onSuccess: refreshed(saving),
+        })
+    if (!isSaved && 'body' in changes) mark(language, true)
+    return isSaved
   }
 
   async function saveVersion() {
@@ -189,7 +210,8 @@ export function LegalVersionEditor({
       effective_at: effectiveAt ? new Date(effectiveAt).toISOString() : null,
       requires_reacceptance: reaccept,
     }
-    await submit(
+    mark('version', false)
+    const isSaved = await submit(
       (headers) =>
         api()
           .updateDocumentVersion(version.id, changes, { ...headers, ...saving.headerFor(changes) })
@@ -199,6 +221,7 @@ export function LegalVersionEditor({
           }),
       { ...settled, etag: versionEtag(), onSuccess: refreshed(saving) }
     )
+    if (!isSaved) mark('version', true)
   }
 
   return (
@@ -240,6 +263,7 @@ export function LegalVersionEditor({
                 editable={false}
                 label={t('auth:documentsPreviewLabel', { language })}
                 variables={variables}
+                references={references}
               />
             )}
             {/* Hidden rather than unmounted, so the undo history outlasts a look at the preview. */}
@@ -248,10 +272,14 @@ export function LegalVersionEditor({
                 content={docs[language]}
                 editable={mayManage}
                 label={t('auth:documentsTextLabel', { language })}
-                onChange={(doc) => setDocs((current) => ({ ...current, [language]: doc }))}
+                onChange={(doc) => {
+                  setDocs((current) => ({ ...current, [language]: doc }))
+                  mark(language, true)
+                }}
                 uploadImage={mayManage ? uploadImage : undefined}
                 pickImage={mayManage ? findLibraryImages : undefined}
                 variables={mayManage ? variables : undefined}
+                references={references}
                 onReady={
                   mayManage
                     ? (editor) => {
@@ -321,7 +349,10 @@ export function LegalVersionEditor({
               id="version_note"
               value={note}
               disabled={!mayManage}
-              onChange={(event) => setNote(event.target.value)}
+              onChange={(event) => {
+                setNote(event.target.value)
+                mark('version', true)
+              }}
             />
           </div>
           <div className="flex flex-col gap-2">
@@ -331,7 +362,10 @@ export function LegalVersionEditor({
               type="datetime-local"
               value={effectiveAt}
               disabled={!mayManage}
-              onChange={(event) => setEffectiveAt(event.target.value)}
+              onChange={(event) => {
+                setEffectiveAt(event.target.value)
+                mark('version', true)
+              }}
             />
           </div>
           <label className="flex items-start gap-2 text-sm">
@@ -340,7 +374,10 @@ export function LegalVersionEditor({
               className="mt-1"
               checked={reaccept}
               disabled={!mayManage}
-              onChange={(event) => setReaccept(event.target.checked)}
+              onChange={(event) => {
+                setReaccept(event.target.checked)
+                mark('version', true)
+              }}
             />
             {t('auth:documentsReacceptanceField')}
           </label>
@@ -351,7 +388,8 @@ export function LegalVersionEditor({
               </Button>
               <div className="flex flex-col gap-2 border-t border-border pt-4">
                 <Button
-                  disabled={isSubmitting || texts.length === 0}
+                  disabled={isSubmitting || texts.length === 0 || isUnsaved}
+                  aria-describedby={isUnsaved ? 'publish_waits' : undefined}
                   onClick={() =>
                     submit(
                       (headers) =>
@@ -368,6 +406,11 @@ export function LegalVersionEditor({
                 >
                   {t('auth:documentsPublish')}
                 </Button>
+                {isUnsaved && (
+                  <p id="publish_waits" className="text-xs text-muted-foreground">
+                    {t('auth:documentsPublishWaits')}
+                  </p>
+                )}
                 <Button
                   variant="destructive"
                   disabled={isSubmitting}

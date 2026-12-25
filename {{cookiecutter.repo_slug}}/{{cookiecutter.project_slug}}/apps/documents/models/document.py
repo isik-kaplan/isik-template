@@ -1,8 +1,11 @@
+from django.conf import settings
 from django.db import models
 from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from isik.django.apps.documents import bases
+
+from apps.documents.declarations import legal_document
 
 
 class Document(bases.AbstractDocument):
@@ -26,6 +29,17 @@ class Document(bases.AbstractDocument):
         db_table = "documents_document"
         verbose_name = _("document")
         verbose_name_plural = _("documents")
+
+    @property
+    def title(self):
+        """As declared, in the active language; its key once it's no longer declared."""
+        declared = legal_document(self.key)
+        return str(declared.title) if declared else self.key
+
+    @property
+    def page(self):
+        """Where anybody reads it on the website, whichever version is in force."""
+        return f"{settings.FRONTEND_ORIGIN}/docs/{self.kind}/{self.key}"
 
     def versions_in_force(self):
         """The published versions whose date has come, lowest label first: one may be published ahead of it."""

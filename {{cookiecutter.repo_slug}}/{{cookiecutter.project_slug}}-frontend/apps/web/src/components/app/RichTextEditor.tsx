@@ -21,6 +21,12 @@ import {
 
 import { type FindLibraryImages, LibraryPicker } from '@/components/app/LibraryPicker'
 import {
+  ReferenceChip,
+  ReferenceSuggestions,
+  ReferencesContext,
+  type RichTextReferences,
+} from '@/components/app/ReferenceChip'
+import {
   type Asking,
   type RichTextVariable,
   VariableChip,
@@ -35,6 +41,8 @@ import { useClientTranslation } from '@/i18n/client'
 import { richTextExtensions } from '@/lib/richTextExtensions'
 import { cn } from '@/lib/utils'
 
+import { type ReferenceAsking, ReferencePicker } from '@isikk/core/richtext/picker'
+import { createReferenceSearch } from '@isikk/core/richtext/references'
 import type { Editor, JSONContent } from '@tiptap/core'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 
@@ -71,6 +79,7 @@ export function RichTextEditor({
   actions,
   className,
   variables,
+  references,
   onReady = () => {},
 }: {
   content: JSONContent
@@ -84,6 +93,8 @@ export function RichTextEditor({
   className?: string
   // What the field may name, with values: shown on each chip, offered above the text and on typing two braces.
   variables?: RichTextVariable[]
+  // The rows it may name, searched where one's opening is typed: @ for a document.
+  references?: RichTextReferences
   // The editor once it exists, for a page that puts content in from outside it.
   onReady?: (editor: Editor) => void
 }) {
@@ -118,11 +129,20 @@ export function RichTextEditor({
 
   const [asking, setAsking] = useState<Asking | null>(null)
   const naming = editable && Boolean(variables?.length)
+  const [referring, setReferring] = useState<ReferenceAsking | null>(null)
+  // One for the editor's whole life, as the picker keeps what it searched.
+  const [search] = useState(() => (editable && references ? createReferenceSearch(references.find) : null))
   const editor = useEditor({
     extensions: [
-      ...richTextExtensions.map((each) => (each.name === 'variable' ? VariableChip : each)),
+      ...richTextExtensions.map((each) => {
+        if (each.name === 'variable') return VariableChip
+        return each.name === 'reference' ? ReferenceChip : each
+      }),
       // Only where there is something to name: elsewhere two braces are just text.
       ...(naming ? [variableSuggestion(setAsking)] : []),
+      ...(references
+        ? [ReferencePicker.configure({ search, onAsking: setReferring, onResolved: references.onNamed })]
+        : []),
     ],
     content,
     editable,
@@ -239,8 +259,11 @@ export function RichTextEditor({
       )}
       {/* Afresh for each query, so the first match is the one marked. */}
       {asking && <VariableSuggestions key={asking.query} asking={asking} variables={variables!} />}
+      {referring && search && editor && <ReferenceSuggestions asking={referring} search={search} editor={editor} />}
       <VariablesContext.Provider value={variables ?? []}>
-        <EditorContent editor={editor} />
+        <ReferencesContext.Provider value={references?.resolved ?? []}>
+          <EditorContent editor={editor} />
+        </ReferencesContext.Provider>
       </VariablesContext.Provider>
       {actions && (
         <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border px-4 py-3">{actions}</div>

@@ -3,6 +3,14 @@ import { createOpenApiClient } from './httpClient'
 import type { components, paths } from './schema'
 import type { ApiQuery } from './typeHelpers'
 import { type IdempotencyKey, type Keyed, type Versioned, createDjangoFetch } from '@isikk/core'
+{%- if cookiecutter.__attachments != "excluded" %}
+import type {
+  ReferenceGroup,
+  ReferenceKind,
+  ReferenceSearchRequest,
+  ReferenceShown,
+} from '@isikk/core/richtext/references'
+{%- endif %}
 
 export type ApiOptions = {
   csrfCookieName?: string
@@ -553,6 +561,11 @@ export function dataExportPath(id: string): string {
     return this.client.GET('/v0/document-versions/{id}/', { params: { path: { id } } })
   }
 
+  /** The legal texts that name this version's document. */
+  async documentNamedIn(id: string) {
+    return this.client.GET('/v0/document-versions/{id}/named-in/', { params: { path: { id } } })
+  }
+
   async documentText(id: string) {
     return this.client.GET('/v0/document-texts/{id}/', { params: { path: { id } } })
   }
@@ -692,6 +705,34 @@ export function dataExportPath(id: string): string {
 
   async attachmentLibraries() {
     return this.client.GET('/v0/attachment-libraries/')
+  }
+
+  /** What a rich text field may name, for its editor's picker: the shapes @isikk/core's createReferenceSearch takes.
+   *  Each throws on a refusal, which the picker offers to try again. */
+  references(field: string) {
+    const answered = <T>({ data, response }: { data?: unknown; response: Response }): T => {
+      if (data === undefined) throw new Error(`The reference search answered ${response.status}.`)
+      return data as T
+    }
+    return {
+      kinds: async () =>
+        answered<ReferenceKind[]>(await this.client.GET('/v0/references/', { params: { query: { field } } })),
+      search: async ({ query, kinds, cursor, filters, signal }: ReferenceSearchRequest) => {
+        const narrowed = Object.entries(filters).flatMap(([kind, values]) =>
+          Object.entries(values).map(([name, value]) => [`${kind}.${name}`, value])
+        )
+        const asked = { field, q: query, kind: kinds, ...(cursor && { cursor }), ...Object.fromEntries(narrowed) }
+        return answered<{ groups: ReferenceGroup[] }>(
+          await this.client.GET('/v0/references/search/', { params: { query: asked }, signal })
+        )
+      },
+      target: async (kind: string, target: string) =>
+        answered<{ shows: ReferenceShown[] }>(
+          await this.client.GET('/v0/references/{kind}/{target}/', {
+            params: { path: { kind, target }, query: { field } },
+          })
+        ),
+    }
   }
 {%- endif %}
 {%- if cookiecutter.oauth_provider != "excluded" %}

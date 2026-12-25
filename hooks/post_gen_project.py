@@ -380,6 +380,7 @@ def remove_legal_documents() -> None:
         os.remove(f"{PROJECT_SLUG}-frontend/apps/web/{module}")
     os.remove("e2e/playwright/tests/legal/agreement.spec.ts")
     os.remove("e2e/playwright/tests/legal/legal-pages.spec.ts")
+    os.remove("e2e/playwright/tests/legal/references.spec.ts")
     os.remove("e2e/playwright/tests/admin/legal-editor.spec.ts")
     if INCLUDE_MOBILE:
         mobile = f"{PROJECT_SLUG}-frontend/apps/mobile"
@@ -408,7 +409,7 @@ def remove_legal_documents() -> None:
 def remove_attachments() -> None:
     """The attachments app whole, the admin's Attachments and Libraries, and the rich text that shows images: its
     editor and schema. Only ever with legal documents excluded too, their one user."""
-    for directory in ("apps/attachments", "properties/attachments", "richtext"):
+    for directory in ("apps/attachments", "apps/references", "properties/attachments", "richtext"):
         shutil.rmtree(f"{PROJECT_SLUG}/{directory}")
     os.remove("scripts/pre-commit/richtext_schema.sh")
     web = f"{PROJECT_SLUG}-frontend/apps/web"
@@ -432,6 +433,8 @@ def remove_attachments() -> None:
         "__tests__/components/app/LibraryPicker.test.tsx",
         "components/app/RichTextEditor.tsx",
         "__tests__/components/app/RichTextEditor.test.tsx",
+        "components/app/ReferenceChip.tsx",
+        "__tests__/components/app/ReferenceChip.test.tsx",
         "components/app/VariableChip.tsx",
         "__tests__/components/app/VariableChip.test.tsx",
         "lib/richTextExtensions.ts",
@@ -440,6 +443,7 @@ def remove_attachments() -> None:
         os.remove(f"{web}/src/{module}")
     for module in (
         "properties/browser/components/attachments.property.tsx",
+        "properties/browser/components/references.property.tsx",
         "properties/browser/components/variables.property.tsx",
         # What the legal documents leave of it is the rich-text editor's.
         "properties/browser/components/legal.property.tsx",
@@ -447,7 +451,8 @@ def remove_attachments() -> None:
         "scripts/tiptap-schema.ts",
     ):
         os.remove(f"{web}/{module}")
-    os.remove(f"{PROJECT_SLUG}-frontend/packages/api/src/__tests__/upload.test.ts")
+    for test in ("references", "upload"):
+        os.remove(f"{PROJECT_SLUG}-frontend/packages/api/src/__tests__/{test}.test.ts")
     # JSON has no comments to hang a Jinja block on. The tiptap packages stay: the plain Editor is built on them too.
     manifest = Path(web) / "package.json"
     package = json.loads(manifest.read_text())
@@ -470,6 +475,7 @@ def remove_docs() -> None:
         "personal-access-tokens": PERSONAL_ACCESS_TOKENS == "excluded",
         "phone": PHONE == "excluded",
         "profile-photos": PROFILE_PHOTO == "excluded",
+        "references": ATTACHMENTS == "excluded",
         "social-login": SOCIAL_LOGIN == "excluded",
         "store-events": BILLING == "excluded",
         "webhooks": WEBHOOKS == "excluded",

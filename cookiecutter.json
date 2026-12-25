@@ -50,9 +50,9 @@
   "store_age_check": ["off", "on", "site"],
   "data_export": ["on", "off", "site", "excluded"],
   "analytics": ["none", "plausible", "umami", "google"],
-  "isik_version": "0.79.0",
-  "isikk_core_version": "0.34.0",
-  "_template_version": "0.3.0",
+  "isik_version": "0.80.0",
+  "isikk_core_version": "0.35.0",
+  "_template_version": "0.4.0",
   "_copy_without_render": [
     "*/e2e/authentik-blueprints/*",
     "*/packages/brand/icon.png"

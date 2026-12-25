@@ -9,14 +9,14 @@ export const API_WORDS: readonly string[] = [
   'documents', 'download', 'email', 'endpoints', 'feature-changes', 'feature-effects', 'feature-grants',
   'feature-settings', 'feature-summaries', 'features', 'file', 'finish-rotation', 'force', 'forget', 'groups',
   'history', 'impersonation', 'inbox', 'invitation-tokens', 'invitations', 'join-links', 'kinds', 'languages', 'login',
-  'me', 'next-label', 'nonce', 'notifications', 'oauth-application-reviews', 'oauth-applications', 'password', 'pause',
+  'me', 'named-in', 'next-label', 'nonce', 'notifications', 'oauth-application-reviews', 'oauth-applications', 'password', 'pause',
   'permissions', 'personal-access-tokens', 'phone', 'photo', 'policies', 'provider', 'providers', 'publish', 'read',
-  'read-all', 'reauthenticate', 'reauthentication', 'recovery-codes', 'release', 'release-notes', 'remove-library',
-  'request', 'resend', 'reset', 'reset-at-restart', 'reset-second-factors', 'restore', 'resume', 'retry', 'revoke',
-  'rotate-secret', 'run', 'scheduled-tasks', 'scopes', 'second-factor', 'session', 'sessions', 'set-active', 'settings',
-  'signup', 'site-settings', 'staff-personal-access-tokens', 'staff-webhook-deliveries', 'staff-webhook-endpoints',
-  'store', 'store-events', 'subscriptions', 'support-sessions', 'token', 'totp', 'unpark', 'users', 'v0', 'verify',
-  'versions', 'web-push-key', 'webauthn', 'withdraw',
+  'read-all', 'reauthenticate', 'reauthentication', 'recovery-codes', 'references', 'release', 'release-notes',
+  'remove-library', 'request', 'resend', 'reset', 'reset-at-restart', 'reset-second-factors', 'restore', 'resume',
+  'retry', 'revoke', 'rotate-secret', 'run', 'scheduled-tasks', 'scopes', 'search', 'second-factor', 'session',
+  'sessions', 'set-active', 'settings', 'signup', 'site-settings', 'staff-personal-access-tokens',
+  'staff-webhook-deliveries', 'staff-webhook-endpoints', 'store', 'store-events', 'subscriptions', 'support-sessions',
+  'token', 'totp', 'unpark', 'users', 'v0', 'verify', 'versions', 'web-push-key', 'webauthn', 'withdraw',
 ]
 
 /** What stands for a part of an address that isn't one of its fixed words: a key, a code, an id. */

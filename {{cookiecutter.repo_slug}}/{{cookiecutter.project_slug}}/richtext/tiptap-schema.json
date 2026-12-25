@@ -107,6 +107,20 @@
       "group": "inline",
       "inline": true,
       "selectable": true
+    },
+    "reference": {
+      "atom": true,
+      "attrs": {
+        "id": {},
+        "kind": {},
+        "show": {},
+        "text": {
+          "default": ""
+        }
+      },
+      "group": "inline",
+      "inline": true,
+      "selectable": true
     }
   },
   "marks": {

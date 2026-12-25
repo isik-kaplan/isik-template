@@ -5,6 +5,7 @@ from django.utils import translation
 from django.utils.http import content_disposition_header
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
+from isik.django.apps.common.db.richtext.references import as_read
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound
@@ -57,7 +58,7 @@ class CurrentDocumentViewSet(WhileLegalDocumentsAreOn, viewsets.ViewSet):
             "effective_at": version.effective_at,
             "published_at": version.updated_at,
             "language": text.language,
-            "markdown": text._meta.get_field("body").render_markdown(text),
+            "markdown": text._meta.get_field("body").render_markdown(text, request.user),
         }
         return Response(CurrentDocumentSerializer(read).data)
 
@@ -86,14 +87,16 @@ class CurrentDocumentViewSet(WhileLegalDocumentsAreOn, viewsets.ViewSet):
         if kind not in DOWNLOADS:
             raise NotFound()
         field = text._meta.get_field("body")
-        # Each with its variables' values in place, the JSON as the full document with them.
+        # Each with its variables' values and what it names in place, the JSON as the full document with them.
         content = {
-            "md": field.render_markdown,
-            "txt": field.render_text,
-            "json": lambda row: json.dumps(field.render_json(row), indent=2),
+            "md": lambda: field.render_markdown(text, request.user),
+            "txt": lambda: field.render_text(text, request.user),
+            "json": lambda: json.dumps(
+                as_read(field, field.render_json(text), field.resolved_references(text, request.user)), indent=2
+            ),
         }[kind]
         media_type, extension = DOWNLOADS[kind]
-        response = HttpResponse(content(text), content_type=f"{media_type}; charset=utf-8")
+        response = HttpResponse(content(), content_type=f"{media_type}; charset=utf-8")
         filename = f"{key}-v{version.label}-{text.language}.{extension}"
         response["Content-Disposition"] = content_disposition_header(True, filename)
         return response
