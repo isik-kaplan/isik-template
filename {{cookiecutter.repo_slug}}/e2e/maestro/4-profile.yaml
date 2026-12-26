@@ -59,8 +59,14 @@ name: Signed in, every profile screen opens, and a changed name is kept
     visible:
       id: profile-history
     timeout: 60000
-- runFlow: common/back.yaml
-- runFlow: common/back.yaml
+- runFlow:
+    file: common/back-to.yaml
+    env:
+      SCREEN: profile-details-heading
+- runFlow:
+    file: common/back-to.yaml
+    env:
+      SCREEN: profile-heading
 
 # Two-factor leads on to passkeys where the device has them.
 # Managing a second factor asks them to confirm it's them first, by password, and then comes back.
@@ -97,8 +103,14 @@ name: Signed in, every profile screen opens, and a changed name is kept
           visible:
             id: profile-passkeys
           timeout: 60000
-      - runFlow: common/back.yaml
-- runFlow: common/back.yaml
+      - runFlow:
+          file: common/back-to.yaml
+          env:
+            SCREEN: profile-two-factor-heading
+- runFlow:
+    file: common/back-to.yaml
+    env:
+      SCREEN: profile-heading
 
 - runFlow:
     file: common/visit.yaml

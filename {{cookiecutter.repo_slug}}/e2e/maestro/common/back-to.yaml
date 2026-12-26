@@ -1,0 +1,15 @@
+appId: {{ cookiecutter.app_id }}
+---
+# Goes back to SCREEN. A tap while a screen still slides is lost, so it goes again until SCREEN is there.
+- repeat:
+    times: 3
+    while:
+      notVisible:
+        id: ${SCREEN}
+    commands:
+      - runFlow: back.yaml
+      - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible:
+      id: ${SCREEN}
+    timeout: 30000

@@ -107,3 +107,32 @@ def test_the_second_factor_reminders_go_daily_at_nine_once_a_start_date_is_set(m
         "Tells everybody who will need two-factor authentication from MFA__REQUIRED_FROM and has none yet: "
         "once when it starts to cover them, a week before, and the day before.",
     )
+
+
+def test_one_off_notices_go_out_each_minute_at_a_pace_staff_cannot_change(every_switch_on):
+    task = declared_tasks()["send_one_off_notices"]
+    assert (task.task, task.crontab, task.staff_may, task.on_restart, str(task.title), str(task.description)) == (
+        "send_one_off_notices",
+        "* * * * *",
+        StaffMay.VIEW | StaffMay.PAUSE | StaffMay.RUN_NOW,
+        Source.DATABASE,
+        "Send one-off notices",
+        "Writes the next batch of each one-off notice that is on its way.",
+    )
+{%- if cookiecutter.offline != "excluded" %}
+
+
+def test_the_offline_log_is_pruned_daily_even_while_offline_is_off(monkeypatch, settings):
+    settings.OFFLINE = False
+    declare_switched_tasks(monkeypatch, settings, oauth_provider_mode="off")
+
+    task = declared_tasks()["prune_sync_log"]
+    assert (task.task, task.crontab, task.staff_may, task.on_restart, str(task.title), str(task.description)) == (
+        "prune_sync_log",
+        "30 2 * * *",
+        StaffMay.VIEW | StaffMay.PAUSE | StaffMay.RUN_NOW | StaffMay.RESCHEDULE,
+        Source.DATABASE,
+        "Prune the offline log",
+        "Deletes changes older than a device may stay offline. One gone longer starts afresh.",
+    )
+{%- endif %}

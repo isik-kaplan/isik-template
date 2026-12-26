@@ -8,6 +8,7 @@ from allauth.mfa.models import Authenticator
 from apps.common.links import api_path
 from apps.users.models.group import Group
 from apps.users.models.user import User
+from apps.users.people_filters import _having
 
 
 PEOPLE = api_path("users:users-list")
@@ -55,6 +56,17 @@ def test_recovery_codes_alone_are_no_second_factor(found):
     Authenticator.objects.create(user=_person("bea"), type=Authenticator.Type.RECOVERY_CODES, data={})
     assert found(second_factor="true") == ["ada"]
     assert found(second_factor="false") == ["bea"]
+
+
+@pytest.mark.django_db
+def test_a_yes_or_no_filter_finds_those_with_rows_or_those_without():
+    """Called here: the filters were made at import, before any test could change what makes them."""
+    ada, bea = _person("ada"), _person("bea")
+    Authenticator.objects.create(user=ada, type=Authenticator.Type.TOTP, data={})
+    people = User.objects.filter(pk__in=[ada.pk, bea.pk])
+    narrow = _having(Authenticator.objects.all)
+    assert list(narrow(people, "has_one", True)) == [ada]
+    assert list(narrow(people, "has_one", False)) == [bea]
 
 
 @pytest.mark.django_db

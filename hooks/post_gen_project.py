@@ -998,6 +998,7 @@ def main() -> None:
                 "jest/keychain.ts",
                 "jest/offlineServer.ts",
                 "__tests__/app/(authenticated)/offline.test.tsx",
+                "__tests__/components/WaitingNote.test.tsx",
                 "__tests__/app/(authenticated)/profile/offline.test.tsx",
                 "__tests__/lib/offline.test.ts",
                 "__tests__/lib/useKeepCopy.test.ts",
