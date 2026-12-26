@@ -28,6 +28,11 @@ lands.
 - CI's longest mutation jobs are split by what the code is for, so a run ends sooner: the mobile app's `lib` into
   `sign_in`, `sign_up`, `account` and `lib`, and the backend's `users` into `users_sign_in` and `users`.
 
+### Fixed
+
+- An announcement whose audience holds a value a yes-or-no filter can't read, or a blank search, is refused. It went to
+  everybody. The web app never sent one; the API and `announce()` could.
+
 ### Upgrading
 
 - If you translated the web app, add the new `filters*`, `filterTold*`, `filterRemove` and `people*` keys, and

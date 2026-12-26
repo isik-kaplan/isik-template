@@ -61,7 +61,19 @@ def test_an_audience_is_the_people_pages_filters_and_its_search():
     assert [each.email for each in one_off.people_for({"search": ["cem"]}, at)] == ["cem@example.test"]
 
 
-@pytest.mark.parametrize("audience", [{"labels": ["gone"]}, {"lables": ["partner"]}, {"joined_from": ["soon"]}])
+@pytest.mark.parametrize(
+    "audience",
+    [
+        {"labels": ["gone"]},
+        {"lables": ["partner"]},
+        {"joined_from": ["soon"]},
+        {"email_confirmed": ["maybe"]},
+        {"email_confirmed": ["\x00"]},
+        {"is_staff": ["true"], "language": [""]},
+        {"search": [" "]},
+        {"search": ["\x00"]},
+    ],
+)
 def test_a_filter_it_cant_read_is_refused_rather_than_meaning_everybody(audience):
     _person("ada")
     with pytest.raises(ValidationError):

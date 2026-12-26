@@ -138,6 +138,9 @@ def test_code_says_nothing_that_may_not_be_said(channels, forced, marketing):
 @example(name="labels", value="gone")
 @example(name="lables", value="partner")
 @example(name="search", value="p0")
+@example(name="search", value="\x00")
+@example(name="email_confirmed", value="\x00")
+@example(name="is_staff", value="true")
 def test_a_filter_narrows_or_is_refused(name, value):
     with transaction.atomic():
         try:

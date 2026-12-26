@@ -121,6 +121,7 @@ def test_staff_read_and_write_nothing_and_others_see_nothing(client, signed_in):
     [
         ({"labels": ["gone"]}, "Select a valid choice"),
         ({"nonsense": ["1"]}, "There is no such filter."),
+        ({"is_staff": ["maybe"]}, "This is no value for it."),
         ({"is_staff": []}, "This list may not be empty."),
     ],
 )
