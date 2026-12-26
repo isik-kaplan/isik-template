@@ -10,16 +10,8 @@ appId: {{ cookiecutter.app_id }}
       visible:
         id: ${LINK}
     commands:
-      - waitForAnimationToEnd
-      - tapOn:
-          id: ${LINK}
-          retryTapIfNoChange: true
-      - extendedWaitUntil:
-          visible:
-            id: ${SCREEN}
-          timeout: 60000
-      - runFlow: back.yaml
-      - extendedWaitUntil:
-          visible:
-            id: profile-heading
-          timeout: 30000
+      - runFlow: open.yaml
+      - runFlow:
+          file: back-to.yaml
+          env:
+            SCREEN: profile-heading

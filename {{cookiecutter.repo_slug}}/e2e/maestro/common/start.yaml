@@ -19,8 +19,11 @@ appId: {{ cookiecutter.app_id }}
       visible:
         id: logout-button
     commands:
-      - tapOn:
-          id: logout-button
+      - runFlow:
+          file: open.yaml
+          env:
+            LINK: logout-button
+            SCREEN: login-form
 - extendedWaitUntil:
     visible:
       id: login-form

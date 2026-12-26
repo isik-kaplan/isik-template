@@ -18,25 +18,23 @@ name: Signed in, every profile screen opens, and a changed name is kept
     visible: You're logged in as ${SUPERUSER_EMAIL}|Not Now
     timeout: 120000
 - runFlow: common/not-now.yaml
-- tapOn:
-    id: profile-link
-- extendedWaitUntil:
-    visible:
-      id: profile-heading
-    timeout: 30000
+- runFlow:
+    file: common/open.yaml
+    env:
+      LINK: profile-link
+      SCREEN: profile-heading
 
 # The details screen saves a name, and its history opens from there.
-# A tap while the profile still slides in is swallowed, as on any screen just opened.
-- waitForAnimationToEnd
-- tapOn:
-    id: profile-details-link
-    retryTapIfNoChange: true
-- extendedWaitUntil:
-    visible:
-      id: profile-details-edit
-    timeout: 30000
-- tapOn:
-    id: profile-details-edit
+- runFlow:
+    file: common/open.yaml
+    env:
+      LINK: profile-details-link
+      SCREEN: profile-details-edit
+- runFlow:
+    file: common/open.yaml
+    env:
+      LINK: profile-details-edit
+      SCREEN: first-name-input
 - runFlow:
     file: common/type.yaml
     env:
@@ -53,12 +51,11 @@ name: Signed in, every profile screen opens, and a changed name is kept
 - scrollUntilVisible:
     element:
       id: profile-history-link
-- tapOn:
-    id: profile-history-link
-- extendedWaitUntil:
-    visible:
-      id: profile-history
-    timeout: 60000
+- runFlow:
+    file: common/open.yaml
+    env:
+      LINK: profile-history-link
+      SCREEN: profile-history
 - runFlow:
     file: common/back-to.yaml
     env:
@@ -70,12 +67,11 @@ name: Signed in, every profile screen opens, and a changed name is kept
 
 # Two-factor leads on to passkeys where the device has them.
 # Managing a second factor asks them to confirm it's them first, by password, and then comes back.
-- tapOn:
-    id: profile-two-factor-link
-- extendedWaitUntil:
-    visible:
-      id: profile-two-factor-heading|prove-heading
-    timeout: 60000
+- runFlow:
+    file: common/open.yaml
+    env:
+      LINK: profile-two-factor-link
+      SCREEN: profile-two-factor-heading|prove-heading
 - runFlow:
     when:
       visible:
@@ -97,12 +93,11 @@ name: Signed in, every profile screen opens, and a changed name is kept
       visible:
         id: profile-two-factor-passkeys-link
     commands:
-      - tapOn:
-          id: profile-two-factor-passkeys-link
-      - extendedWaitUntil:
-          visible:
-            id: profile-passkeys
-          timeout: 60000
+      - runFlow:
+          file: common/open.yaml
+          env:
+            LINK: profile-two-factor-passkeys-link
+            SCREEN: profile-passkeys
       - runFlow:
           file: common/back-to.yaml
           env:

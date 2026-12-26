@@ -7,8 +7,11 @@ name: Signing up needs the address confirmed before the account can sign in
 {%- if cookiecutter.phone == "required" %}
 - evalScript: ${output.phone = '+1415' + String(Math.floor(Math.random() * 1e7)).padStart(7, '0')}
 {%- endif %}
-- tapOn:
-    id: signup-link
+- runFlow:
+    file: common/open.yaml
+    env:
+      LINK: signup-link
+      SCREEN: signup-heading
 # Whichever names this project asks for.
 - runFlow:
     when:
@@ -115,10 +118,9 @@ name: Signing up needs the address confirmed before the account can sign in
 - extendedWaitUntil:
     visible: You're logged in as ${output.email}
     timeout: 30000
-- tapOn:
-    id: logout-button
 # Signing out is a request too, as slow on a CI simulator as signing in.
-- extendedWaitUntil:
-    visible:
-      id: login-form
-    timeout: 60000
+- runFlow:
+    file: common/open.yaml
+    env:
+      LINK: logout-button
+      SCREEN: login-form

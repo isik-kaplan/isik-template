@@ -1,0 +1,22 @@
+appId: {{ cookiecutter.app_id }}
+---
+# Opens SCREEN by its LINK. A tap while a screen still slides or loads is lost, so it taps again until SCREEN is there.
+- repeat:
+    times: 3
+    while:
+      notVisible:
+        id: ${SCREEN}
+    commands:
+      - waitForAnimationToEnd
+      - tapOn:
+          id: ${LINK}
+          optional: true
+      - extendedWaitUntil:
+          visible:
+            id: ${SCREEN}
+          timeout: 20000
+          optional: true
+- extendedWaitUntil:
+    visible:
+      id: ${SCREEN}
+    timeout: 60000
