@@ -25,7 +25,7 @@ case "$app" in
     ;;
 esac
 run() {
-maestro ${DEVICE:+--device "$DEVICE"} test "$here" \
+maestro ${DEVICE:+--device "$DEVICE"} test "$@" \
   -e SUPERUSER_EMAIL="$(value EMAIL)" \
   -e SUPERUSER_PASSWORD="$(value PASSWORD)" \
   -e AUTH_HOST=auth.{{ cookiecutter.domain }} \
@@ -35,17 +35,30 @@ maestro ${DEVICE:+--device "$DEVICE"} test "$here" \
 {%- endif %}
   --format junit --output "$here/report.xml"
 }
-# A CI simulator now and then never brings Maestro's driver up, or loses it midway: only those are tried again.
+# The flows a report names as failed; all of them when the driver never came up to write one.
+unpassed() {
+  failed=$(grep '<testcase' "$here/report.xml" 2>/dev/null | grep -v 'status="SUCCESS"' | sed 's/.* file="\([^"]*\)".*/\1/')
+  [ -n "$failed" ] || { echo "$here"; return; }
+  for flow in $failed; do echo "$here/$(basename "$flow")"; done
+}
+# A CI emulator or simulator now and then never brings Maestro's driver up, or drops it for a moment, often at a run's
+# first launch: only then are the flows that failed tried again, twice at most.
 log="$here/.native/maestro.log"
 mkdir -p "$here/.native"
-if run >"$log" 2>&1; then
+flows=$here
+for left in 2 1 0; do
+  rm -f "$here/report.xml"
+  # Unquoted: one word per flow, and none of their names has a space.
+  if run $flows >"$log" 2>&1; then
+    cat "$log"
+    exit 0
+  fi
   cat "$log"
-  exit 0
-fi
-cat "$log"
-# The report says only "Unknown error" for a lost device; this run's own flow logs name it.
-flows=$(ls -td "$HOME"/.maestro/tests/*/ 2>/dev/null | head -1)
-grep -rqsE "driver not ready in time|Device became unreachable|device offline|Device server died" \
-  "$log" "$here/report.xml" ${flows:+"$flows"} || exit 1
-echo "Maestro lost its driver; trying once more."
-run
+  # The report says only "Unknown error" for a lost device; this run's own flow logs name it.
+  logs=$(ls -td "$HOME"/.maestro/tests/*/ 2>/dev/null | head -1)
+  grep -rqsE "driver not ready in time|Device became unreachable|device offline|Device server died" \
+    "$log" "$here/report.xml" ${logs:+"$logs"} || exit 1
+  [ "$left" -gt 0 ] || exit 1
+  flows=$(unpassed)
+  echo "Maestro lost its driver; trying again:" $flows
+done
