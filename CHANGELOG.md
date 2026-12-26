@@ -10,6 +10,16 @@ lands.
 
 ## [Unreleased]
 
+### Changed
+
+- CI's longest mutation jobs are split by what the code is for, so a run ends sooner: the mobile app's `lib` into
+  `sign_in`, `sign_up`, `account` and `lib`, and the backend's `users` into `users_sign_in` and `users`.
+
+### Upgrading
+
+- If your repository requires CI's jobs by name before a merge, add `mobile mutation (sign_in)`, `mobile mutation (sign_up)`,
+  `mobile mutation (account)` and `backend mutation (users_sign_in)`.
+
 ## [0.8.0] - 2026-12-26
 
 ### Changed

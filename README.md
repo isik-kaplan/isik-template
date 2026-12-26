@@ -183,7 +183,7 @@ Generated projects get their own `.github/workflows/ci.yml` covering the same ti
 suite against its own files' mutants), and `backend-mutation-union` fails unless every shard
 reported. Its `frontend-mutation` runs Stryker once per shard of `apps/web/scripts/mutation-shards.mjs` (a matrix read
 from that file, with an incremental cache per shard, inside the same `tester` image as `frontend`), and
-`mobile-mutation` does the same over the mobile app, sharded by folder (`apps/mobile/scripts/mutation-shards.mjs`). Stryker's own `break` is off in both: the gate is
+`mobile-mutation` does the same over the mobile app, sharded by folder and purpose (`apps/mobile/scripts/mutation-shards.mjs`). Stryker's own `break` is off in both: the gate is
 `packages/mutation-check/check-mutants.mjs`, which fails on any surviving mutant not named in that app's
 `mutation-exemptions.json`, and on any entry no surviving mutant matches.
 

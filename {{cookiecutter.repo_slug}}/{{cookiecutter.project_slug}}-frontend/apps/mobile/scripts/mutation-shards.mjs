@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Which source files each mutation shard mutates, by folder: a new file is in one already. Every shard runs the whole
- * suite, since a mutant dies to any test.
+ * Which source files each mutation shard mutates, by folder, and lib/ by what a file is for: a new file is in one
+ * already. Every shard runs the whole suite, since a mutant dies to any test.
  *
  *     npx stryker run --mutate "$(node scripts/mutation-shards.mjs lib)"
  */
@@ -27,13 +27,86 @@ function sources(folder) {
 
 const screens = sources('app')
 
+// lib/ is too much for one shard. A file none of these name is in `lib`.
+const LIB = {
+  sign_in: [
+{%- if cookiecutter.social_login != "excluded" %}
+    'nativeSignIn',
+    'socialProviders',
+{%- endif %}
+    'passkeys',
+    'secondFactor',
+    'useAuthenticated',
+    'useForgotPassword',
+    'usePasswordMinLength',
+    'useResetPassword',
+    'useTotpSetup',
+    'useTwoFactorChallenge',
+    'useTwoFactorSettings',
+  ],
+  // The questions of the way in: a name, an age, an agreement.
+  sign_up: [
+    'age',
+    'ageGate',
+{%- if cookiecutter.invitations != "excluded" %}
+    'invitation',
+{%- endif %}
+    'nameRequirement',
+    'names',
+    'phoneOption',
+    'storeAge',
+    'useAgeAnswer',
+{%- if cookiecutter.legal_documents != "excluded" %}
+    'legalDocuments',
+    'useAgreements',
+{%- endif %}
+    'useSignupAge',
+    'useSignupOpen',
+  ],
+  account: [
+    // Its past and its end, and what is a person's own.
+    'formatUserAgent',
+    'history',
+    'useAccountDeletion',
+    'useDeletionScheduled',
+{%- if cookiecutter.oauth_provider != "excluded" %}
+    'applications',
+    'useDeviceAnswer',
+    'useRegisterApplication',
+    'useRegisteredApplication',
+    'useRegisteredApplications',
+{%- endif %}
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
+    'personalAccessTokens',
+{%- endif %}
+{%- if cookiecutter.oauth_provider != "excluded" or cookiecutter.personal_access_tokens != "excluded" %}
+    'scopes',
+{%- endif %}
+{%- if cookiecutter.billing != "excluded" %}
+    'billing',
+    'purchases',
+{%- endif %}
+{%- if cookiecutter.data_export != "excluded" %}
+    'saveDataExport',
+    'useDataExport',
+{%- endif %}
+  ],
+}
+
+const inLib = (names) => names.map((name) => `lib/${name}.ts`)
+const named = inLib(Object.values(LIB).flat())
+
 export const SHARDS = {
   profile: screens.filter((file) => file.startsWith(PROFILE)),
   // Signing in and up, and everything else that is a screen.
   screens: screens.filter((file) => !file.startsWith(PROFILE)),
   // What the screens share, and the theme they are drawn in.
   components: [...sources('components'), ...sources('theme')],
-  lib: sources('lib'),
+  sign_in: inLib(LIB.sign_in),
+  sign_up: inLib(LIB.sign_up),
+  account: inLib(LIB.account),
+  // The session, languages, settings, the copy on the device, and whatever is new.
+  lib: sources('lib').filter((file) => !named.includes(file)),
 }
 
 // `(authenticated)` and `[id]` mean something else in a glob; `?` stands for any one character.

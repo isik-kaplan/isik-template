@@ -270,7 +270,8 @@ The web app is held to the same bar by Stryker, sharded by what a file is for
 `mutation-exemptions.json` does not name, on any entry that no survivor matches, and on a report missing
 a file the shard owes (`--shard all` after a whole-tree run).
 {%- if cookiecutter.include_mobile %}
-The mobile app is sharded the same way, by folder (`apps/mobile/scripts/mutation-shards.mjs`).
+The mobile app is sharded the same way, by folder, and `lib/` by what a file is for
+(`apps/mobile/scripts/mutation-shards.mjs`).
 {%- endif %}
 
 ## Conventions the build enforces
