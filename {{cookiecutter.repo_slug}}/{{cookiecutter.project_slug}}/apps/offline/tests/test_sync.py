@@ -20,6 +20,7 @@ from apps.users.impersonation import IMPERSONATOR_SESSION_KEY
 {%- endif %}
 from apps.users.models import SiteSettings
 from apps.users.models.user import User
+from apps.users.names import NameRequirement
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
 from apps.users.personal_access_tokens import make_token
 {%- endif %}
@@ -88,7 +89,8 @@ def test_after_the_first_sync_only_what_changed_comes(device, signed_in):
 
 
 @pytest.mark.django_db
-def test_a_change_made_offline_lands_and_says_its_new_version(device, signed_in):
+def test_a_change_made_offline_lands_and_says_its_new_version(device, signed_in, settings):
+    settings.NAME_REQUIREMENT = NameRequirement.USERNAME_WITH_OPTIONAL_FULL
     version = versioned(signed_in)["If-Match"]
 
     result = device.sends(model="profile", id=str(signed_in.pk), body={"first_name": "Ally"}, if_match=version)
