@@ -44,7 +44,10 @@ test('a new version that needs agreeing to is asked about on every page, and the
 
     // Agreeing opens the very page that was asked for.
     await page.goto('/profile/emails')
-    await page.getByRole('button', { name: 'Agree', exact: true }).click()
+    const goOn = page.getByRole('button', { name: 'Continue', exact: true })
+    await expect(goOn).toBeDisabled()
+    await page.getByRole('checkbox', { name: `I agree to the ${title}` }).check()
+    await goOn.click()
     await expect(heading).toHaveCount(0)
     await expect(page).toHaveURL('/profile/emails')
     await expect(page.getByText(`${username}@example.test`).first()).toBeVisible()
@@ -54,13 +57,14 @@ test('a new version that needs agreeing to is asked about on every page, and the
   } finally {
     // The superuser owes it too: never asked in the admin, but on the app, where later specs sign them in.
     const admin = await signInToAdmin(browser)
-    await expect(admin.getByRole('button', { name: 'Agree', exact: true })).toHaveCount(0)
+    await expect(admin.getByRole('button', { name: 'Continue', exact: true })).toHaveCount(0)
     await admin.goto(`${ADMIN}/documents`)
     await expect(admin.getByRole('main').getByRole('region').first()).toBeVisible()
     await admin.context().close()
     const app = await (await browser.newContext()).newPage()
     await login(app, SUPERUSER, SUPERUSER_PASSWORD)
-    await app.getByRole('button', { name: 'Agree', exact: true }).click()
+    await app.getByRole('checkbox', { name: `I agree to the ${title}` }).check()
+    await app.getByRole('button', { name: 'Continue', exact: true }).click()
     await expect(app.getByText(`Signed in as ${SUPERUSER}.`)).toBeVisible()
     await app.context().close()
   }

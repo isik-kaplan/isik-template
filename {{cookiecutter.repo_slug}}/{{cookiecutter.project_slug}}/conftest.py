@@ -2,8 +2,11 @@ import contextlib
 {%- if cookiecutter.webhooks != "excluded" or cookiecutter.phone != "excluded" %}
 import copy
 {%- endif %}
+import fcntl
+import itertools
 import logging
 import os
+import tempfile
 import uuid
 from pathlib import Path
 
@@ -506,7 +509,7 @@ def _a_bucket():
 
     from apps.common.storages import configured_storage
 
-    suffix = (os.environ.get("MUTMUT_DB_SUFFIX"), os.environ.get("PYTEST_XDIST_WORKER"))
+    suffix = (os.environ.get(name) for name in ("MUTMUT_DB_SUFFIX", "MUTMUT_DB_SLOT", "PYTEST_XDIST_WORKER"))
     bucket = "-".join(filter(None, (config.STORAGE.BUCKET_NAME, "test", *suffix)))
     default = configured_storage(
         "s3",
@@ -604,9 +607,26 @@ def pytest_collection_modifyitems(items):
     items[:] = [item for item in items if not (item.nodeid in seen or seen.add(item.nodeid))]
 
 
+def _claim_a_slot():
+    """A number no other mutant running now holds, for the database and bucket it uses: sharing one, they fail each
+    other's tests, which reads as a kill. The lock goes with the process, however it ends."""
+    directory = Path(tempfile.gettempdir()) / "{{ cookiecutter.project_slug }}-mutation-slots"
+    directory.mkdir(exist_ok=True)
+    for slot in itertools.count():
+        lock = (directory / str(slot)).open("w")
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            lock.close()
+        else:
+            return str(slot), lock
+
+
 def pytest_configure(config):
     """A run may only reuse a database it cloned itself. Here, not in a fixture: a fixture error fails
     every test, which a mutation run scores as a kill."""
+    if os.environ.get("MUTANT_UNDER_TEST"):
+        os.environ["MUTMUT_DB_SLOT"], config.mutation_slot = _claim_a_slot()
     template = os.environ.get("MUTMUT_DB_TEMPLATE")
     if template:
         # A mutation run already ran `mutation_template.py check` once; only the xdist controller asks.
@@ -629,7 +649,7 @@ def pytest_configure(config):
 @pytest.fixture(scope="session")
 def django_db_modify_db_settings(django_db_modify_db_settings_xdist_suffix):
     """Read here, not in settings, which is imported once before any mutmut child forks."""
-    suffix = os.environ.get("MUTMUT_DB_SUFFIX")
+    suffix = "_".join(filter(None, (os.environ.get(name) for name in ("MUTMUT_DB_SUFFIX", "MUTMUT_DB_SLOT"))))
     template = os.environ.get("MUTMUT_DB_TEMPLATE")
     if not suffix and not template:
         return

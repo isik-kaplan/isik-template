@@ -41,9 +41,10 @@ describe('look', () => {
   })
 
   it('draws boxes from the light palette', () => {
+    expect(look.buttonOff(LIGHT)).toEqual({ ...look.button(LIGHT), opacity: 0.5 })
     expect({ button: look.button(LIGHT), field: look.field(LIGHT), row: look.row(LIGHT) }).toEqual({
-      button: { backgroundColor: '#111111', borderRadius: 8, padding: 12, alignItems: 'center' },
-      field: { fontSize: 16, color: '#111111', borderWidth: 1, borderColor: '#e0e0e0', borderRadius: 8, padding: 12 },
+      button: { backgroundColor: '#111111', borderRadius: 0, padding: 12, alignItems: 'center' },
+      field: { fontSize: 16, color: '#111111', borderWidth: 1, borderColor: '#e0e0e0', borderRadius: 0, padding: 12 },
       row: {
         flexDirection: 'row',
         alignItems: 'center',

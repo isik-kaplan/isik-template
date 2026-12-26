@@ -1,3 +1,4 @@
+// Square, as the website's are.
 export const radii = {
-  sm: 8,
+  sm: 0,
 } as const

@@ -85,13 +85,17 @@ describe('the legal documents somebody has to agree to', () => {
         await screen.findByTestId('agreement')
         expect(isShown()).toBe(false)
         for (const { document, title, changes } of documents) {
-          expect(screen.getByTestId(`agreement-title-${document}`).props.children).toBe(title)
+          expect(screen.getByTestId(`agreement-title-${document}`).props.children).toBe(`I agree to the ${title}`)
           expect(screen.queryByTestId(`agreement-changes-${document}`) !== null).toBe(changes.length > 0)
           for (const { label, note } of changes)
             expect(screen.getByTestId(`agreement-note-${document}-${label}`).props.children).toBe(note)
           await fireEvent.press(screen.getByTestId(`agreement-read-${document}`))
         }
         expect(open.mock.calls).toEqual(documents.map(({ page }) => [page]))
+        for (const box of screen.getAllByRole('checkbox')) {
+          expect(screen.getByTestId('agreement-agree').props.accessibilityState.disabled).toBe(true)
+          await fireEvent.press(box)
+        }
         await fireEvent.press(screen.getByTestId('agreement-agree'))
         await waitFor(() => expect(isShown()).toBe(true))
         const agreed = calls.filter(({ method, path }) => method === 'POST' && path === AGREEMENTS)
@@ -100,6 +104,24 @@ describe('the legal documents somebody has to agree to', () => {
         await view.unmount()
       }),
       { examples: [[[ONE, SILENT]]] }
+    )
+  })
+
+  it('go on exactly while every box is ticked, whichever are pressed and however often', async () => {
+    await fc.assert(
+      fc.asyncProperty(fc.array(fc.nat(1), { maxLength: 6 }), async (pressed) => {
+        fresh()
+        serving([json(200, [ONE, SILENT])])
+        const view = await render(gate())
+        await screen.findByTestId('agreement')
+        for (const each of pressed) await fireEvent.press(screen.getAllByRole('checkbox')[each])
+
+        const ticked = [0, 1].map((box) => pressed.filter((each) => each === box).length % 2 === 1)
+        expect(screen.getAllByRole('checkbox').map((box) => box.props.accessibilityState.checked)).toEqual(ticked)
+        expect(screen.getByTestId('agreement-agree').props.accessibilityState.disabled).toBe(ticked.includes(false))
+        await view.unmount()
+      }),
+      { examples: [[[0, 1, 0]], [[0, 1]]] }
     )
   })
 
@@ -117,6 +139,7 @@ describe('the legal documents somebody has to agree to', () => {
       serving([json(200, [ONE]), ...then], saved ?? json(503, {}))
       const view = await render(gate())
       await screen.findByTestId('agreement')
+      await fireEvent.press(screen.getByTestId('agreement-tick-terms'))
       locked.current = after === 'locked'
       await fireEvent.press(screen.getByTestId('agreement-agree'))
 

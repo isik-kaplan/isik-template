@@ -1,6 +1,6 @@
 [project]
 name = "isik-template"
-version = "0.7.0"
+version = "0.8.0"
 description = "Cookiecutter template for isik/@isikk/core-based Django + Next.js apps."
 requires-python = ">=3.12"
 dependencies = []

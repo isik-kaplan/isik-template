@@ -64,7 +64,7 @@ describe('ProfilePhoto', () => {
     })
     expect(image.props.accessible).toBe(true)
     expect(screen.getByRole('image', { name: 'Photo of Jane Doe' })).toBeTruthy()
-    expect(image.props.style).toEqual({ width: 64, height: 64, borderRadius: 8 })
+    expect(image.props.style).toEqual({ width: 64, height: 64, borderRadius: 0 })
     expect(screen.getByText('Change photo')).toBeTruthy()
     expect(screen.getByText('Remove photo')).toBeTruthy()
   })

@@ -17,6 +17,7 @@ export const look = {
     padding: spacing.md,
     alignItems: 'center',
   }),
+  buttonOff: (theme: Theme): ViewStyle => ({ ...look.button(theme), opacity: 0.5 }),
   buttonLabel: ({ colors }: Theme): TextStyle => ({ ...typography.body, color: colors.onPrimary }),
   textButton: ({ colors }: Theme): TextStyle => ({ ...typography.body, color: colors.primary, fontWeight: '600' }),
   chosen: ({ colors }: Theme): TextStyle => ({

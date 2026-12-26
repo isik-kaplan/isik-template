@@ -229,7 +229,7 @@ jobs:
       - name: Forget what a changed test decided
         run: docker compose run --rm --no-deps backend python -m scripts.mutation_cache invalidate
 
-      # --max-children 1: parallel children share one test database and fail each other, reading as kills.
+      # One child per core: each claims a database and a bucket of its own (conftest.py).
       # The queue skips registry mutants; the re-check step below settles them.
       - name: Run every mutant the queue still holds
         run: |
@@ -241,7 +241,7 @@ jobs:
           fi
           docker compose run --rm -e MUTMUT_DB_SUFFIX=run \
             -e MUTMUT_DB_TEMPLATE={{ '${{' }} env.MUTMUT_DB_TEMPLATE {{ '}}' }} backend \
-            sh -c 'xargs -d "\n" python scripts/mutation_run.py --max-children 1 < queue.txt'
+            sh -c 'xargs -d "\n" python scripts/mutation_run.py --max-children "$(nproc)" < queue.txt'
 
       # Before [tool.mutmut] can change: that resets mutmut's fingerprint and zeroes the export.
       - name: Export the stats

@@ -3001,6 +3001,14 @@
   "src/components/app-legal/AgreementQuestion.tsx": [
     {
       "mutator": "ArrayDeclaration",
+      "fingerprint": "07ddcb64079a",
+      "reason": [
+        "equivalent mutant. The list holds the ids of ticked texts and is only ever asked about the ones on screen, so",
+        "an entry that is no id starts nothing ticked."
+      ]
+    },
+    {
+      "mutator": "ArrayDeclaration",
       "fingerprint": "a0664b395a5a",
       "reason": [
         "equivalent mutant. Every t() call here names its full 'legal:key', so this array only matters for an",

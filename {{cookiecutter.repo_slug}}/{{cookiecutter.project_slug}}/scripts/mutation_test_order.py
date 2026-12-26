@@ -78,7 +78,8 @@ def pytest_collection_modifyitems(items):
 
 
 def pytest_runtest_logreport(report):
-    """Remember the killer for this function's next mutant. One shared file: assumes mutmut runs one child."""
+    """Remember the killer for this function's next mutant. Mutants running at once may lose each other's: it only
+    decides what runs first."""
     global _ran, _killer
     function = _function_under_test()
     if report.when == "call":
@@ -95,7 +96,10 @@ def pytest_runtest_logreport(report):
     if remembered.get(function) == kept:
         return
     remembered[function] = kept
-    path.write_text(json.dumps(remembered))
+    # Replaced whole, so a mutant running beside this one never reads half a file.
+    half = path.with_suffix(f".{os.getpid()}")
+    half.write_text(json.dumps(remembered))
+    half.replace(path)
 
 
 def pytest_sessionfinish(session, exitstatus):

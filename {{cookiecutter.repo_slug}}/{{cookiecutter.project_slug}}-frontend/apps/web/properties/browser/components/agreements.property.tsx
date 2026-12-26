@@ -97,14 +97,34 @@ describe('the legal documents somebody has to agree to', () => {
         expect([...section.querySelectorAll('dd')].map((each) => each.textContent)).toEqual(
           changes.map(({ note }) => note)
         )
-        expect(section.querySelector('h3') !== null).toBe(changes.length > 0)
+        expect(section.querySelector('h2') !== null).toBe(changes.length > 0)
         expect(section.querySelector('a')?.getAttribute('href')).toBe(page)
       }
 
-      fireEvent.click(screen.getByRole('button', { name: 'Agree' }))
+      const boxes = screen.getAllByRole<HTMLInputElement>('checkbox')
+      for (const box of boxes) {
+        expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Continue' }).disabled).toBe(true)
+        fireEvent.click(box)
+      }
+      fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
       const page = await screen.findByText('the page')
       expect(agreed).toEqual([{ texts: documents.map((each) => each.text) }])
       expect(document.activeElement).toBe(page.parentElement)
+    }
+  )
+
+  test.prop([fc.array(fc.nat(1), { maxLength: 6 })], { examples: [[[0, 1, 0]], [[0, 1]]] })(
+    'go on exactly while every box is ticked, whichever are pressed and however often',
+    async (pressed) => {
+      begin()
+      serving([json(200, [ONE, SILENT])])
+      render(gate())
+      const boxes = await screen.findAllByRole<HTMLInputElement>('checkbox')
+      for (const each of pressed) fireEvent.click(boxes[each])
+
+      const ticked = [0, 1].map((box) => pressed.filter((each) => each === box).length % 2 === 1)
+      expect(boxes.map(({ checked }) => checked)).toEqual(ticked)
+      expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Continue' }).disabled).toBe(ticked.includes(false))
     }
   )
 
@@ -124,7 +144,8 @@ describe('the legal documents somebody has to agree to', () => {
       const then = { changed: json(200, [SILENT]), 'saved already': json(200, []) }[after as string]
       serving([json(200, [ONE]), then ?? json(404, {})], saved)
       render(gate())
-      fireEvent.click(await screen.findByRole('button', { name: 'Agree' }))
+      fireEvent.click(await screen.findByRole('checkbox'))
+      fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
 
       if (after === 'saved already' || after === 'switched off') {
         expect(await screen.findByText('the page')).toBeTruthy()
@@ -246,10 +267,11 @@ describe('every page', () => {
     navigation.pathname = due === 'now' ? '/auth/age' : '/'
     const tree = await resolveServerTree(await RootLayout({ children: <p>the page</p> }))
     render(<>{tree as React.ReactNode}</>)
-    if (where === 'app' && due !== 'now' && due !== 'signed out') await screen.findByRole('button', { name: 'Agree' })
+    if (where === 'app' && due !== 'now' && due !== 'signed out')
+      await screen.findByRole('button', { name: 'Continue' })
     else {
       await settled()
-      expect(screen.queryByRole('button', { name: 'Agree' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull()
     }
     navigation.pathname = '/'
   })

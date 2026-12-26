@@ -10,6 +10,23 @@ lands.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-26
+
+### Changed
+
+- "Before you go on" has a box to tick for each legal document, and goes on only once all are ticked. The ways out are
+  one line below. The mobile app's does the same.
+- The mobile app's buttons, fields and photos have square corners, as the website's do, and a button that can't be
+  pressed is dimmed. `theme/radii.ts` rounds them again.
+- CI's mutation check of the backend runs one mutant per core instead of one at a time, each with a database and an
+  upload bucket of its own.
+
+### Upgrading
+
+- If you translated the agreement screen, add `agreementTick` ("I agree to the {{title}}") and `agreementContinue`, drop
+  `agreementAgree`, and shorten `agreementRead`: the document's title is no longer in it. The mobile app has the same keys.
+- If you want round corners in the mobile app back, set `sm` in `theme/radii.ts` to 8.
+
 ## [0.7.0] - 2026-12-26
 
 ### Added

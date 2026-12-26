@@ -145,6 +145,6 @@ also_copy = [
     "mutation-exemptions.toml",
     "locale",
 ]
-# --no-cov: mutmut's trampolines break the coverage gate. -n 0: xdist workers would share one test
-# database; --max-children isolates mutants instead.
+# --no-cov: mutmut's trampolines break the coverage gate. -n 0: a mutant is one process; --max-children runs
+# several at once, each with a database of its own.
 pytest_add_cli_args = ["--no-cov", "-n", "0", "-p", "scripts.mutation_test_order"]

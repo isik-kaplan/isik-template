@@ -3,6 +3,14 @@
   "components/AgreementQuestion.tsx": [
     {
       "mutator": "ArrayDeclaration",
+      "fingerprint": "07ddcb64079a",
+      "reason": [
+        "equivalent mutant. The list holds the ids of ticked texts and is only ever asked about the ones on screen, so",
+        "an entry that is no id starts nothing ticked."
+      ]
+    },
+    {
+      "mutator": "ArrayDeclaration",
       "fingerprint": "fe46519c184b",
       "reason": [
         "equivalent mutant. An empty dependency list never changes, and neither does a list holding one constant,",

@@ -55,8 +55,13 @@ const gate = () => (
     <p>the page</p>
   </AgreementGate>
 )
-const agreeButton = () => screen.getByRole('button', { name: 'Agree' }) as HTMLButtonElement
+const agreeButton = () => screen.getByRole('button', { name: 'Continue' }) as HTMLButtonElement
 // Long enough for an answer to be shown.
+const boxes = () => screen.getAllByRole<HTMLInputElement>('checkbox')
+async function agreeToAll() {
+  for (const box of boxes()) if (!box.checked) await userEvent.click(box)
+  await userEvent.click(agreeButton())
+}
 const settled = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 async function opened(owed: DocumentToAgree[] = [TERMS, PRIVACY]) {
@@ -102,26 +107,40 @@ describe('AgreementGate', () => {
     expect(screen.getByText("Please read what's below and agree to it.")).toBeTruthy()
 
     const terms = screen.getByRole('region', { name: 'Terms of Service' })
-    expect(terms.querySelector('h3')?.textContent).toBe('What changed')
+    expect(terms.querySelector('h2')?.textContent).toBe('What changed')
     expect([...terms.querySelectorAll('dt')].map((each) => each.textContent)).toEqual(['Version 3', 'Version 2'])
     const notes = [...terms.querySelectorAll('dd')]
     expect(notes.map((each) => each.textContent)).toEqual(['Shorter words.\nSame rules.', 'Refunds.'])
     expect(notes[0].className).toContain('whitespace-pre-line')
 
     const privacy = screen.getByRole('region', { name: 'Privacy Policy' })
-    expect(privacy.querySelector('h3')).toBeNull()
+    expect(privacy.querySelector('h2')).toBeNull()
     expect(privacy.querySelector('dl')).toBeNull()
 
     const links = screen.getAllByRole('link')
     expect(links.map((link) => link.textContent)).toEqual([
-      'Read the full Terms of Service (opens in a new tab)',
-      'Read the full Privacy Policy (opens in a new tab)',
+      'Read it: Terms of Service (opens in a new tab)',
+      'Read it: Privacy Policy (opens in a new tab)',
     ])
     expect(links.map((link) => link.getAttribute('href'))).toEqual([TERMS.page, PRIVACY.page])
     expect(links.map((link) => link.getAttribute('target'))).toEqual(['_blank', '_blank'])
     expect(screen.queryByRole('alert')).toBeNull()
-    expect(agreeButton().disabled).toBe(false)
     expect(watched).toHaveBeenCalled()
+  })
+
+  it('goes on only once every document is ticked, none of them beforehand', async () => {
+    await opened()
+    const terms = screen.getByRole<HTMLInputElement>('checkbox', { name: 'I agree to the Terms of Service' })
+    const privacy = screen.getByRole<HTMLInputElement>('checkbox', { name: 'I agree to the Privacy Policy' })
+    const standing = () => [terms.checked, privacy.checked, agreeButton().disabled]
+    expect(standing()).toEqual([false, false, true])
+
+    await userEvent.click(privacy)
+    expect(standing()).toEqual([false, true, true])
+    await userEvent.click(screen.getByText('I agree to the Terms of Service'))
+    expect(standing()).toEqual([true, true, false])
+    await userEvent.click(privacy)
+    expect(standing()).toEqual([true, false, true])
   })
 
   it('starts a screen reader at its heading', async () => {
@@ -207,7 +226,7 @@ describe('AgreementGate', () => {
     let answer: (value: unknown) => void = () => undefined
     agreeToDocuments.mockReturnValue(new Promise((resolve) => (answer = resolve)))
 
-    await userEvent.click(agreeButton())
+    await agreeToAll()
     expect(agreeButton().disabled).toBe(true)
     answer(answered(200, []))
 
@@ -221,7 +240,7 @@ describe('AgreementGate', () => {
     const now = vi.spyOn(Date, 'now').mockReturnValue(1_800_000_000_000)
     const { rerender } = await opened()
     agreeToDocuments.mockResolvedValue(answered(200, []))
-    await userEvent.click(agreeButton())
+    await agreeToAll()
     await screen.findByText('the page')
 
     now.mockReturnValue(1_800_000_000_000 + ASK_AGAIN_AFTER_MS)
@@ -237,7 +256,7 @@ describe('AgreementGate', () => {
     await opened()
     agreeToDocuments.mockResolvedValue(answered(200, [PRIVACY]))
 
-    await userEvent.click(agreeButton())
+    await agreeToAll()
 
     expect((await screen.findByRole('alert')).textContent).toBe(
       'A document changed meanwhile. Check it again before you agree.'
@@ -253,13 +272,14 @@ describe('AgreementGate', () => {
     agreeToDocuments.mockResolvedValueOnce(answered(409))
     documentsToAgree.mockResolvedValueOnce(answered(200, [{ ...TERMS, text: 'text-9' }]))
 
-    await userEvent.click(agreeButton())
+    await agreeToAll()
     expect((await screen.findByRole('alert')).textContent).toBe(
       'A document changed meanwhile. Check it again before you agree.'
     )
 
+    expect(boxes().map((box) => box.checked)).toEqual([false])
     agreeToDocuments.mockResolvedValueOnce(answered(200, []))
-    await userEvent.click(agreeButton())
+    await agreeToAll()
     expect(await screen.findByText('the page')).toBeTruthy()
     expect(agreeToDocuments.mock.lastCall?.[0]).toEqual(['text-9'])
     expect(agreeToDocuments.mock.calls[0][1]).not.toBe(agreeToDocuments.mock.calls[1][1])
@@ -274,7 +294,7 @@ describe('AgreementGate', () => {
     agreeToDocuments.mockResolvedValue(answered(status))
     documentsToAgree.mockResolvedValueOnce(list)
 
-    await userEvent.click(agreeButton())
+    await agreeToAll()
 
     expect(await screen.findByText('the page')).toBeTruthy()
   })
@@ -286,14 +306,14 @@ describe('AgreementGate', () => {
     await opened()
     agreeToDocuments.mockImplementationOnce(answer)
 
-    await userEvent.click(agreeButton())
+    await agreeToAll()
     expect((await screen.findByRole('alert')).textContent).toBe("We couldn't save that. Try again.")
     expect(screen.getByRole('region', { name: 'Terms of Service' })).toBeTruthy()
     expect(agreeButton().disabled).toBe(false)
     expect(documentsToAgree).toHaveBeenCalledTimes(1)
 
     agreeToDocuments.mockReturnValue(new Promise(() => undefined))
-    await userEvent.click(agreeButton())
+    await agreeToAll()
     expect(screen.queryByRole('alert')).toBeNull()
   })
 

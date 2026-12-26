@@ -17,6 +17,7 @@ describe('Button', () => {
   it('honors the disabled prop', async () => {
     await render(<Button testID="test-button" label="Go" onPress={() => undefined} disabled />)
     expect(screen.getByTestId('test-button').props.accessibilityState.disabled).toBe(true)
+    expect(screen.getByTestId('test-button').props.style).toEqual(look.buttonOff(themeOf('light')))
   })
 
   it('takes the shared button and label look from the theme', async () => {

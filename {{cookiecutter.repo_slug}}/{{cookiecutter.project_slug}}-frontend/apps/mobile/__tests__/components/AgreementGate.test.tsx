@@ -2,10 +2,10 @@ import { AgreementGate } from '@/components'
 
 import i18n from '@/lib/i18n'
 import { ASK_AGAIN_AFTER_MS, type DocumentToAgree } from '@/lib/useAgreements'
-import { look } from '@/theme'
+import { look, themeOf } from '@/theme'
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
-import { AccessibilityInfo, Linking, Text } from 'react-native'
+import { AccessibilityInfo, Linking, type StyleProp, StyleSheet, Text, type ViewStyle } from 'react-native'
 
 const mockAsk = jest.fn()
 const mockAgree = jest.fn()
@@ -66,6 +66,16 @@ const gate = () => (
 const theApp = () => screen.getByTestId('signed-in-app', { includeHiddenElements: true })
 const isShown = () => screen.queryByText('the app') !== null
 const press = (testID: string) => fireEvent.press(screen.getByTestId(testID))
+const box = (document: string) => screen.getByTestId(`agreement-tick-${document}`)
+const isTicked = (document: string) => box(document).props.accessibilityState.checked
+async function tickAll() {
+  for (const each of screen.getAllByRole('checkbox'))
+    if (!each.props.accessibilityState.checked) await fireEvent.press(each)
+}
+async function agreeToAll() {
+  await tickAll()
+  await press('agreement-agree')
+}
 const isOff = () => screen.getByTestId('agreement-agree').props.accessibilityState.disabled
 
 async function opened(owed: DocumentToAgree[] = [TERMS, PRIVACY]) {
@@ -99,18 +109,66 @@ describe('AgreementGate', () => {
     expect(theApp().props.style).toEqual({ display: 'none' })
     expect(screen.getByTestId('agreement-heading').props.children).toBe('Before you go on')
     expect(screen.getByTestId('agreement-body').props.children).toBe("Please read what's below and agree to it.")
-    expect(screen.getByTestId('agreement-terms-of-service').props.style).toEqual({ gap: 8 })
-    expect(screen.getByTestId('agreement-title-terms-of-service').props.children).toBe('Terms of Service')
+    expect(screen.getByTestId('agreement-title-terms-of-service').props.children).toBe(
+      'I agree to the Terms of Service'
+    )
     expect(screen.getByTestId('agreement-changes-terms-of-service').props.children).toBe('What changed')
     expect(screen.getByText('Version 3')).toBeTruthy()
     expect(screen.getByText('Version 2')).toBeTruthy()
     expect(screen.getByTestId('agreement-note-terms-of-service-3').props.children).toBe('Shorter words.\nSame rules.')
     expect(screen.getByTestId('agreement-note-terms-of-service-2').props.children).toBe('Refunds.')
-    expect(screen.getByTestId('agreement-title-privacy-policy').props.children).toBe('Privacy Policy')
+    expect(screen.getByTestId('agreement-title-privacy-policy').props.children).toBe('I agree to the Privacy Policy')
     expect(screen.queryByTestId('agreement-changes-privacy-policy')).toBeNull()
-    expect(screen.getByTestId('agreement-agree-label').props.children).toBe('Agree')
+    expect(screen.getByTestId('agreement-agree-label').props.children).toBe('Continue')
     expect(screen.getByText("If you'd rather not agree, you can still:")).toBeTruthy()
     expect(screen.queryByTestId('agreement-error')).toBeNull()
+  })
+
+  it('goes on only once every document is ticked, none of them beforehand', async () => {
+    await opened()
+    const standing = () => [isTicked('terms-of-service'), isTicked('privacy-policy'), isOff()]
+    expect(standing()).toEqual([false, false, true])
+    expect(screen.queryAllByText('✓')).toHaveLength(0)
+
+    await fireEvent.press(box('privacy-policy'))
+    expect(standing()).toEqual([false, true, true])
+    expect(screen.queryAllByText('✓')).toHaveLength(1)
+    await fireEvent.press(box('terms-of-service'))
+    expect(standing()).toEqual([true, true, false])
+    await fireEvent.press(box('privacy-policy'))
+    expect(standing()).toEqual([true, false, true])
+  })
+
+  it('draws a box for each document, filled once it is ticked', async () => {
+    await opened()
+    const { colors } = themeOf('light')
+    const styleOf = (node: { props: { style?: StyleProp<ViewStyle> } } | null) => StyleSheet.flatten(node?.props.style)
+    const document = screen.getByTestId('agreement-terms-of-service')
+    expect(styleOf(document)).toEqual({ gap: 8, borderWidth: 1, borderColor: colors.border, padding: 12 })
+    expect(styleOf(screen.getByTestId('agreement-heading').parent)).toEqual({ alignItems: 'center', gap: 8 })
+    expect(styleOf(screen.getByTestId('agreement-title-terms-of-service').parent)).toEqual({ flex: 1 })
+    expect(styleOf(screen.getByTestId('agreement-sign-out').parent)).toEqual({
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'center',
+      columnGap: 24,
+      rowGap: 12,
+    })
+    expect(styleOf(box('terms-of-service'))).toEqual({ flexDirection: 'row', gap: 12 })
+
+    const square = {
+      width: 24,
+      height: 24,
+      borderWidth: 2,
+      borderColor: colors.primary,
+      alignItems: 'center',
+      justifyContent: 'center',
+    }
+    const drawn = () => styleOf(screen.getByTestId('agreement-box-terms-of-service'))
+    expect(drawn()).toEqual(square)
+    await fireEvent.press(box('terms-of-service'))
+    expect(drawn()).toEqual({ ...square, backgroundColor: colors.primary })
+    expect(styleOf(screen.getByText('✓'))).toEqual({ fontSize: 14, fontWeight: 'bold', color: colors.onPrimary })
   })
 
   it('starts a screen reader at its heading, once', async () => {
@@ -124,7 +182,10 @@ describe('AgreementGate', () => {
     const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
     await opened()
 
-    expect(screen.getByText('Read the full Terms of Service').props.style).toEqual(look.link())
+    expect(screen.getAllByText('Read it').map((each) => each.props.style)).toEqual([look.link(), look.link()])
+    expect(screen.getByTestId('agreement-read-terms-of-service').props.accessibilityLabel).toBe(
+      'Read it: Terms of Service'
+    )
     expect(screen.getByTestId('agreement-read-terms-of-service').props.accessibilityRole).toBe('link')
     await press('agreement-read-terms-of-service')
     await press('agreement-read-privacy-policy')
@@ -214,6 +275,7 @@ describe('AgreementGate', () => {
     let answer: (value: unknown) => void = () => undefined
     mockAgree.mockReturnValue(new Promise((resolve) => (answer = resolve)))
 
+    await tickAll()
     void press('agreement-agree')
     await waitFor(() => expect(isOff()).toBe(true))
     expect(mockAgree.mock.calls).toEqual([[['text-1', 'text-2'], expect.stringMatching(/^[0-9a-f-]{36}$/), 'en']])
@@ -227,7 +289,7 @@ describe('AgreementGate', () => {
     const now = jest.spyOn(Date, 'now').mockReturnValue(1_800_000_000_000)
     const { rerender } = await opened()
     mockAgree.mockResolvedValue(answered(200, []))
-    await press('agreement-agree')
+    await agreeToAll()
     await waitFor(() => expect(isShown()).toBe(true))
 
     await act(() => i18n.changeLanguage('de'))
@@ -246,7 +308,7 @@ describe('AgreementGate', () => {
     await opened()
     mockAgree.mockResolvedValue(answered(200, [PRIVACY]))
 
-    await press('agreement-agree')
+    await agreeToAll()
 
     expect(screen.getByTestId('agreement-error').props.children).toBe(
       'A document changed meanwhile. Check it again before you agree.'
@@ -258,13 +320,13 @@ describe('AgreementGate', () => {
     await opened()
     mockAgree.mockResolvedValueOnce(answered(409))
     mockAsk.mockResolvedValueOnce(answered(200, [{ ...TERMS, text: 'text-9' }]))
-    await press('agreement-agree')
+    await agreeToAll()
     expect(screen.getByTestId('agreement-error').props.children).toBe(
       'A document changed meanwhile. Check it again before you agree.'
     )
 
     mockAgree.mockResolvedValueOnce(answered(200, []))
-    await press('agreement-agree')
+    await agreeToAll()
     expect(mockAgree.mock.lastCall?.[0]).toEqual(['text-9'])
     expect(isShown()).toBe(true)
   })
@@ -278,7 +340,7 @@ describe('AgreementGate', () => {
     mockAgree.mockResolvedValue(answered(status))
     mockAsk.mockResolvedValueOnce(list)
 
-    await press('agreement-agree')
+    await agreeToAll()
 
     expect(isShown()).toBe(true)
   })
@@ -289,7 +351,7 @@ describe('AgreementGate', () => {
   ])('says so when %s, keeps the question, and forgets the error on the next try', async (_, answer) => {
     await opened()
     mockAgree.mockImplementationOnce(answer)
-    await press('agreement-agree')
+    await agreeToAll()
     expect(screen.getByTestId('agreement-error').props.children).toBe("We couldn't save that. Try again.")
     expect(screen.getByTestId('agreement-terms-of-service')).toBeTruthy()
     expect(mockAsk).toHaveBeenCalledTimes(1)
@@ -297,6 +359,7 @@ describe('AgreementGate', () => {
 
     let fail: (value: unknown) => void = () => undefined
     mockAgree.mockReturnValue(new Promise((resolve) => (fail = resolve)))
+    await tickAll()
     void press('agreement-agree')
     await waitFor(() => expect(screen.queryByTestId('agreement-error')).toBeNull())
     fail(answered(503))

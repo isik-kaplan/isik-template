@@ -53,8 +53,8 @@ still asked once version 4 only corrects its spelling. They agree to the version
 in both. Without a requirement since the version they agreed to, they get the mail alone.
 
 What they see is one screen in place of the page they opened: each document that is left, what changed in it, a link to
-its full text and one **Agree** button for all of them. The address stays, so agreeing opens what they came for. It
-comes after a birth date and a second factor, where those are asked for.
+its full text and a box to tick, and one **Continue** button once all are ticked. The address stays, so agreeing opens
+what they came for. It comes after a birth date and a second factor, where those are asked for.
 
 - **Not asked:** in the admin, and while support is signed in as somebody.
 - **Without agreeing** people can still sign out and read the documents. Where those are on, they can also{% if cookiecutter.data_export != "excluded" %} download
