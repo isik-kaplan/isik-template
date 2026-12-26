@@ -1,4 +1,7 @@
+import datetime
+
 import pytest
+from allauth.account.models import EmailAddress
 from django.contrib.auth.models import Permission as PermissionRow
 from django.contrib.contenttypes.models import ContentType
 from django.db import connection
@@ -77,6 +80,64 @@ def test_a_superuser_is_shown_with_what_they_were_granted_not_everything_they_ho
     bob.save()
 
     assert client.get(_detail(bob)).json()["permissions"] == []
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("primary", "verified", "confirmed"), [(True, True, True), (True, False, False), (False, True, False)]
+)
+def test_an_account_says_whether_its_own_address_is_confirmed(client, manager, bob, primary, verified, confirmed):
+    assert client.get(_detail(bob)).json()["email_confirmed"] is False
+    EmailAddress.objects.create(user=bob, email="other@example.test", primary=primary, verified=verified)
+
+    assert client.get(_detail(bob)).json()["email_confirmed"] is confirmed
+
+
+@pytest.mark.django_db
+def test_an_account_says_its_language_when_it_was_used_and_how_its_age_stands(client, manager, bob):
+    day = datetime.date(2026, 1, 2)
+    kept = {
+        "language": "en",
+        "last_used_on": day,
+        "age_checked_on": day,
+        "age_checked_against": 16,
+        "age_asked_from": None,
+    }
+    User.objects.filter(pk=bob.pk).update(**kept)
+
+    body = client.get(_detail(bob)).json()
+
+    assert {name: body[name] for name in kept} == {**kept, "last_used_on": "2026-01-02", "age_checked_on": "2026-01-02"}
+
+
+@pytest.mark.django_db
+def test_listing_more_people_asks_no_more_queries(client, manager, bob, django_assert_max_num_queries):
+    with django_assert_max_num_queries(100) as few:
+        client.get(api_path("users:users-list"))
+    for at in range(5):
+        user = User.objects.create_user(email=f"p{at}@example.test")
+        EmailAddress.objects.create(user=user, email=user.email, primary=True, verified=True)
+
+    with django_assert_max_num_queries(len(few.captured_queries)):
+        client.get(api_path("users:users-list"))
+{%- if cookiecutter.phone != "excluded" %}
+
+
+@pytest.mark.django_db
+def test_an_account_shows_its_number_is_found_by_it_and_keeps_it(client, manager, bob):
+    User.objects.filter(pk=bob.pk).update(phone="+4915112345678", phone_verified=True)
+    User.objects.create_user(username="carol", email="carol@example.test", phone="+14155550177")
+
+    found = client.get(api_path("users:users-list"), {"search": "+49 1511 2345678"}).json()["results"]
+
+    assert [(row["username"], row["phone"], row["phone_verified"]) for row in found] == [
+        ("bob", "+4915112345678", True)
+    ]
+    bob.refresh_from_db()
+    assert _patch(client, bob, {"phone": "+14155550188", "phone_verified": False}).status_code == 200
+    bob.refresh_from_db()
+    assert (bob.phone, bob.phone_verified) == ("+4915112345678", True)
+{%- endif %}
 
 
 @pytest.mark.django_db

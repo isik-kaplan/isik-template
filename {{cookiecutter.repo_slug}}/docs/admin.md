@@ -33,6 +33,15 @@ The list of people narrows by sign-in, staff, label, group, language, two-factor
 joined and last used it. The same filters choose who gets an [announcement](notifications.md#saying-something-once): add
 one to `PEOPLE_FILTERS` (`apps/users/people_filters.py`) and to `peopleFilters` (`apps/web/src/lib/peopleFilters.ts`)
 and both have it. `filtersFor<Query>().date()` is one end of a range of days.
+{%- if cookiecutter.phone != "excluded" %}
+
+The search looks through names, usernames, addresses and, where accounts have them, phone numbers. The list then has a
+column for the number, and a person's page says whether it is confirmed.
+{%- endif %}
+
+A list with more than five filters shows its first three, and the rest unfold beneath "More filters"; a folded one that
+narrows the list shows as a tag that takes it off. So declare the most used first. `ResourceFilters` does it for every
+list: `MOST` and `SHOWN` there set the numbers.
 
 ## A filter on several values
 

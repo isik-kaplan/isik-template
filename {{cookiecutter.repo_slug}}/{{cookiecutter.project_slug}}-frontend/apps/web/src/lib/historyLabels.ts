@@ -5,6 +5,10 @@ export function historyFieldLabels(t: Translate): Record<string, string> {
   return {
     username: t('auth:profileDetailsUsernameLabel'),
     email: t('auth:profileDetailsEmailLabel'),
+{%- if cookiecutter.phone != "excluded" %}
+    phone: t('auth:peoplePhone'),
+    phone_verified: t('auth:profileHistoryFieldPhoneConfirmed'),
+{%- endif %}
     first_name: t('auth:profileDetailsFirstNameLabel'),
     last_name: t('auth:profileDetailsLastNameLabel'),
     language: t('auth:profileHistoryFieldLanguage'),

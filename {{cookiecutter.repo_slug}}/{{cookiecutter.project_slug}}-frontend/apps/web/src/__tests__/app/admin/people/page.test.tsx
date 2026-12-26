@@ -56,8 +56,17 @@ const labels = vi.fn()
 const groups = vi.fn()
 const accountDeletion = vi.fn()
 vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ me, users, labels, groups, accountDeletion }) }))
+{%- if cookiecutter.invitations != "excluded" or cookiecutter.phone != "excluded" %}
+const config = vi.hoisted(() => ({
+  CONFIG: {
 {%- if cookiecutter.invitations != "excluded" %}
-const config = vi.hoisted(() => ({ CONFIG: { INVITATIONS: { ENABLED: true } } }))
+    INVITATIONS: { ENABLED: true },
+{%- endif %}
+{%- if cookiecutter.phone != "excluded" %}
+    ACCOUNTS: { PHONE: { ENABLED: false } },
+{%- endif %}
+  },
+}))
 vi.mock('@/config/public', () => config)
 {%- endif %}
 
@@ -186,6 +195,22 @@ describe('PeoplePage', () => {
     expect(photoOf('alice')).toBeNull()
     expect(document.querySelector('[data-slot="avatar"]')?.getAttribute('data-size')).toBe('sm')
     vi.unstubAllGlobals()
+  })
+{%- endif %}
+
+{%- if cookiecutter.phone != "excluded" %}
+
+  it('has a column for phone numbers, and finds people by them, only where accounts have one', async () => {
+    config.CONFIG.ACCOUNTS.PHONE.ENABLED = true
+    const phoned = { id: 'u1', username: 'alice', email: 'alice@x.test', phone: '+14155550100', labellings: [] }
+    users.mockResolvedValue({ data: { total_pages: 1, results: [phoned] } })
+
+    render(await page())
+
+    expect(headers()).toEqual(['Name', 'Email', 'Phone number', 'Status', 'Last sign-in'])
+    expect(screen.getAllByRole('cell')[2].textContent).toBe('+14155550100')
+    expect(screen.getByText(/search\(Search\|\|Name, email or phone\)/)).toBeTruthy()
+    config.CONFIG.ACCOUNTS.PHONE.ENABLED = false
   })
 {%- endif %}
 

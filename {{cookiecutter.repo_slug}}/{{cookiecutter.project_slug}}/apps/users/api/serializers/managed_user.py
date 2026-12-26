@@ -40,6 +40,7 @@ class ManagedUserSerializer(BaseModelSerializer):
         help_text="Their photo's path on the API's own origin, or null: they have none, or photos are off."
     )
 {%- endif %}
+    email_confirmed = serializers.SerializerMethodField(help_text="Whether they proved the address is theirs.")
     groups = serializers.PrimaryKeyRelatedField(
         many=True,
         queryset=Group.objects.all(),
@@ -61,11 +62,17 @@ class ManagedUserSerializer(BaseModelSerializer):
             "id",
             "username",
             "email",
+            "email_confirmed",
+{%- if cookiecutter.phone != "excluded" %}
+            "phone",
+            "phone_verified",
+{%- endif %}
             "first_name",
             "last_name",
 {%- if cookiecutter.profile_photo != "excluded" %}
             "photo",
 {%- endif %}
+            "language",
             "is_active",
             "is_staff",
             "is_superuser",
@@ -74,6 +81,10 @@ class ManagedUserSerializer(BaseModelSerializer):
             "labels",
             "labellings",
             "last_login",
+            "last_used_on",
+            "age_checked_on",
+            "age_checked_against",
+            "age_asked_from",
 {%- if cookiecutter.legal_documents != "excluded" %}
             "acceptances",
 {%- endif %}
@@ -83,8 +94,13 @@ class ManagedUserSerializer(BaseModelSerializer):
         read_only_fields = [
             "username",
             "email",
+{%- if cookiecutter.phone != "excluded" %}
+            "phone",
+            "phone_verified",
+{%- endif %}
             "first_name",
             "last_name",
+            "language",
             "last_login",
         ]
         extra_kwargs = {
@@ -98,6 +114,10 @@ class ManagedUserSerializer(BaseModelSerializer):
     def get_photo(self, user) -> str | None:
         return photo_path(user)
 {%- endif %}
+
+    def get_email_confirmed(self, user) -> bool:
+        # Over the prefetched rows: a filter here would query once for each person listed.
+        return any(address.primary and address.verified for address in user.emailaddress_set.all())
 
     def to_representation(self, user):
         return {**super().to_representation(user), "permissions": names_of(user.user_permissions)}

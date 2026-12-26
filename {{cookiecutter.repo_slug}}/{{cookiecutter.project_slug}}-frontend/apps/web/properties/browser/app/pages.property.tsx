@@ -987,6 +987,7 @@ describe('the labels', () => {
       }
       const people = { ...world, people: [labelled] } as World
       expect(await open(PeoplePage, listing, staff(people))).toBe('shown')
+      fireEvent.click(screen.getByRole('button', { name: 'More filters' }))
       expect(screen.queryByRole('button', { name: 'Labels Everyone' }) !== null).toBe(some)
       expect(screen.getByText('Partner')).toBeTruthy()
       expect(await open(PeoplePage, listing, without(staff(people), /\/v0\/labels\/$/))).toBe('shown')

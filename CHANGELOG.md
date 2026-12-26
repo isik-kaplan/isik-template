@@ -10,13 +10,28 @@ lands.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-26
+
+### Added
+
+- A person's admin page says whether their address is confirmed, and shows their phone number and whether it is
+  confirmed, their username, language, when they joined, last signed in and last used the account, and how their age
+  check stands. The list of people has a column for the phone number and finds people by it, where accounts have one.
+- "Agreed to" on a person's admin page links each document at the version they agreed to.
+
 ### Changed
 
+- An admin list with more than five filters shows its first three; the rest unfold beneath "More filters", and those
+  that narrow the list while folded away show as tags that take them off.
+- An admin page's buttons wrap on a narrow screen instead of running off it.
+- An account's history shows a changed language as what it was and became, and a changed phone number too.
 - CI's longest mutation jobs are split by what the code is for, so a run ends sooner: the mobile app's `lib` into
   `sign_in`, `sign_up`, `account` and `lib`, and the backend's `users` into `users_sign_in` and `users`.
 
 ### Upgrading
 
+- If you translated the web app, add the new `filters*`, `filterTold*`, `filterRemove` and `people*` keys, and
+  `profileHistoryFieldPhoneConfirmed`; `peopleTermsAcceptance` now takes a day in `when`, no longer a full time.
 - If your repository requires CI's jobs by name before a merge, add `mobile mutation (sign_in)`, `mobile mutation (sign_up)`,
   `mobile mutation (account)` and `backend mutation (users_sign_in)`.
 

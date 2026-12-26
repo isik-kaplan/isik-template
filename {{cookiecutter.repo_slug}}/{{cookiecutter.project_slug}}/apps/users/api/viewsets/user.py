@@ -39,9 +39,8 @@ class UserViewSet(ProvesWhoTheyAre, HistoryMixin, BaseModelViewSet):
     model = User
     endpoint = "users"
     serializer_class = ManagedUserSerializer
-    # Hidden fields whose changes still show in the history, as [None, None]: the language is the one thing a person
-    # changes of their own under every name requirement.
-    history_shows_change_of = ["password", "language"]
+    # A hidden field whose changes still show in the history, as [None, None].
+    history_shows_change_of = ["password"]
     permission_classes = [
         IsAuthenticated,
         guarding(MayManageUsers, actions=["partial_update"], message=MayManageUsers.message),
@@ -50,7 +49,11 @@ class UserViewSet(ProvesWhoTheyAre, HistoryMixin, BaseModelViewSet):
     http_method_names = ["get", "patch", "head", "options"]
     filterset_fields = PEOPLE_FIELDS
     declared_filters = PEOPLE_FILTERS
+{%- if cookiecutter.phone != "excluded" %}
+    search_fields = ["username", "email", "first_name", "last_name", "phone"]
+{%- else %}
     search_fields = ["username", "email", "first_name", "last_name"]
+{%- endif %}
     ordering_fields = ["username", "email", "created_at", "last_login"]
     # The address, which everybody has; a handle is optional.
     ordering = ["email"]
@@ -78,6 +81,7 @@ class UserViewSet(ProvesWhoTheyAre, HistoryMixin, BaseModelViewSet):
     def get_queryset(self):
         labellings = Prefetch("labellings", UserLabel.objects.select_related("label", "added_by"))
         queryset = super().get_queryset().prefetch_related("user_permissions", "groups", "labels", labellings)
+        queryset = queryset.prefetch_related("emailaddress_set")
 {%- if cookiecutter.legal_documents != "excluded" %}
         queryset = queryset.prefetch_related("acceptances__text__version__document")
 {%- endif %}

@@ -224,6 +224,86 @@ describe('a listing filter on several values', () => {
   })
 })
 
+describe('filters folded away', () => {
+  const filters = filtersFor<Query>()
+  const specs = (chosen?: string) => [
+    filters.search({ name: 'search', label: 'Search', placeholder: '' }),
+    filters.on({ name: 'status', label: 'Status', anyLabel: 'Any', options: [{ value: 'a', label: 'A' }] }),
+    filters.boolean({ name: 'is_active', label: 'Active', anyLabel: 'Any', yes: 'Yes', no: 'No' }),
+    filters.date({ name: 'since', label: 'Since' }),
+    filters.remote({ name: 'owner', label: 'Owner', anyLabel: 'Anyone', source: 'people', valueLabel: chosen }),
+    filters.many({
+      name: 'tags',
+      match: 'tags_match',
+      presence: 'tagged',
+      label: 'Tags',
+      anyLabel: 'All rows',
+      words: { none: 'Without a tag', some: 'With any tag', these: 'With these' },
+      options: [
+        { value: 'a', label: 'Tag a' },
+        { value: 'b', label: 'Tag b' },
+      ],
+    }),
+  ]
+  const held = fc.record({
+    status: fc.constantFrom('a', ''),
+    since: fc.constantFrom('2026-01-02', '2026-02-30', ''),
+    owner: fc.constantFrom('u1', ''),
+    tags: fc.subarray(['a', 'b', 'gone']),
+    tagged: fc.constantFrom('true', 'false', 'perhaps', ''),
+  })
+  const asked = (params: URLSearchParams): Asked =>
+    Object.fromEntries(
+      [...new Set(params.keys())]
+        .map((name) => [name, params.getAll(name)])
+        .map(([name, all]) => [name, all.length > 1 ? all : all[0]])
+    )
+
+  test.prop([held, fc.option(word, { nil: undefined }), fc.nat()], {
+    examples: [
+      [{ status: 'a', since: '2026-01-02', owner: 'u1', tags: ['a', 'b'], tagged: '' }, 'ada', 0],
+      [{ status: '', since: '', owner: 'u1', tags: [], tagged: 'true' }, undefined, 1],
+      [{ status: '', since: '', owner: '', tags: [], tagged: 'false' }, undefined, 0],
+      [{ status: 'a', since: '', owner: '', tags: ['gone'], tagged: 'perhaps' }, undefined, 0],
+    ],
+  })('have a tag each while they narrow anything, which takes off that one alone', (drawn, chosen, pick) => {
+    freshDom()
+    navigation.pathname = '/admin/things'
+    navigation.searchParams = new URLSearchParams(
+      Object.entries(drawn).flatMap(([name, value]) =>
+        [value]
+          .flat()
+          .filter(Boolean)
+          .map((each) => [name, each])
+      )
+    )
+    const declared = specs(chosen)
+    const before = asked(navigation.searchParams)
+    const narrowing = declared.slice(3).filter((spec) => Object.keys(queryFrom([spec], before)).length > 0)
+    navigation.push.mockClear()
+    render(<ResourceFilters specs={declared} />)
+
+    const tags = screen.queryAllByRole('button', { name: /^Remove / })
+    expect(tags.map((tag) => tag.textContent!.split(/:| Jan/)[0])).toEqual(narrowing.map((spec) => spec.label))
+    if (narrowing.length > 0) {
+      const at = pick % narrowing.length
+      fireEvent.click(tags[at])
+      const left = asked(new URL(navigation.push.mock.calls[0][0], 'http://x').searchParams)
+      expect(queryFrom([narrowing[at]], left)).toEqual({})
+      const others = declared.filter((spec) => spec !== narrowing[at])
+      expect(queryFrom(others, left)).toEqual(queryFrom(others, before))
+      navigation.push.mockClear()
+      fireEvent.click(screen.getByRole('button', { name: 'Clear these' }))
+      const cleared = asked(new URL(navigation.push.mock.calls[0][0], 'http://x').searchParams)
+      expect(queryFrom(declared, cleared)).toEqual(queryFrom(declared.slice(0, 3), before))
+    }
+
+    fireEvent.click(screen.getByRole('button', { name: /^More filters/ }))
+    expect(screen.queryAllByRole('button', { name: /^Remove / })).toEqual([])
+    expect((screen.getByLabelText('Since') as HTMLInputElement).type).toBe('date')
+  })
+})
+
 describe('an empty listing', () => {
   test.prop([fc.constantFrom('true', 'false', 'yes', '', undefined), fc.constantFrom('2', undefined)], {
     examples: [

@@ -1,4 +1,4 @@
-{% if cookiecutter.impersonation != "excluded" -%}
+{% if cookiecutter.impersonation != "excluded" or cookiecutter.legal_documents != "excluded" -%}
 import { headers } from 'next/headers'
 {% endif -%}
 import { notFound } from 'next/navigation'
@@ -22,6 +22,9 @@ import { PersonPhoto } from '@/components/app/PersonPhoto'
 {%- endif %}
 import { Badge } from '@/components/base/badge'
 
+{% if cookiecutter.phone != "excluded" -%}
+import { phoneRequirement } from '@/config/phone'
+{% endif -%}
 import { sUseTranslation } from '@/i18n'
 {% set rights = ["mayDeletePerson"]
   + (["mayExportFor"] if cookiecutter.data_export != "excluded" else [])
@@ -33,14 +36,14 @@ import { sUseTranslation } from '@/i18n'
 {% for right in rights %}  {{ right }},
 {% endfor %}} from '@/lib/access'
 {% endif %}{% if cookiecutter.data_export != "excluded" %}import { isBeingPrepared, standingOf } from '@/lib/dataExport'
-{% endif %}{% if cookiecutter.impersonation != "excluded" %}import { siblingOrigin } from '@/lib/hosts'
-{% endif %}{% if cookiecutter.legal_documents != "excluded" %}import { languageName } from '@/lib/languageName'
-import { legalDocuments } from '@/lib/legalDocumentList'
+{% endif %}{% if cookiecutter.impersonation != "excluded" or cookiecutter.legal_documents != "excluded" %}import { siblingOrigin } from '@/lib/hosts'
+{% endif %}import { languageName } from '@/lib/languageName'
+{% if cookiecutter.legal_documents != "excluded" %}import { legalDocuments } from '@/lib/legalDocumentList'
 {% endif %}import { personLabel } from '@/lib/names'
 {%- if cookiecutter.profile_photo != "excluded" %}
 import { photoUrl } from '@/lib/photoUrl'
 {%- endif %}
-{%- if cookiecutter.impersonation != "excluded" %}
+{%- if cookiecutter.impersonation != "excluded" or cookiecutter.legal_documents != "excluded" %}
 import { requestOrigin } from '@/lib/requestOrigin'
 {%- endif %}
 import { formatDay } from '@/lib/secondFactor'
@@ -72,6 +75,10 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
 {%- else %}
   const { t, i18n } = await sUseTranslation(['auth'])
 {%- endif %}
+{%- if cookiecutter.impersonation != "excluded" or cookiecutter.legal_documents != "excluded" %}
+  // The site itself, beside this admin host.
+  const site = siblingOrigin(requestOrigin(await headers()), null)
+{%- endif %}
   const etag = etagOf(response)
   const when = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' })
   const manages = me.permissions.includes('users:manage:user') && person.id !== me.id
@@ -94,6 +101,21 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
   } else if (factor?.required) {
     required = t('auth:peopleSecondFactorRequired')
   }
+  let age: string | undefined
+  if (person.age_checked_on) {
+    const date = formatDay(person.age_checked_on, i18n.language, 'medium')
+    age = t('auth:peopleAgeChecked', { age: person.age_checked_against, date })
+  } else if (person.age_asked_from) {
+    age = t('auth:peopleAgeAsked', { date: formatDay(person.age_asked_from, i18n.language, 'medium') })
+  }
+{%- if cookiecutter.phone != "excluded" %}
+  let phone = t('auth:peopleNoPhone')
+  if (person.phone) {
+    phone = person.phone_verified
+      ? t('auth:peopleConfirmed', { value: person.phone })
+      : t('auth:peopleNotConfirmed', { value: person.phone })
+  }
+{%- endif %}
   const shown = { id: person.id, name: personLabel(person) }
 {%- if cookiecutter.profile_photo != "excluded" %}
   const title = (
@@ -113,9 +135,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
   const deleteAccount = deletion && <DeleteAccountButton person={shown} mode={deletion.deletion_mode} />
 {%- if cookiecutter.impersonation != "excluded" %}
   // Shown where the backend would let them start; whom they may not sign in as it refuses before asking for proof.
-  const impersonate = mayImpersonate(me, person) && (
-    <ImpersonateButton person={shown} appHref={siblingOrigin(requestOrigin(await headers()), null)} />
-  )
+  const impersonate = mayImpersonate(me, person) && <ImpersonateButton person={shown} appHref={site} />
 {%- endif %}
 {%- if cookiecutter.data_export != "excluded" %}
   // Whatever the switch says: staff answer somebody who asked some other way.
@@ -172,6 +192,26 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
     >
 {%- endif %}
       <DetailPanel>
+        <DetailRow label={t('auth:adminColumnEmail')}>
+          {person.email_confirmed
+            ? t('auth:peopleConfirmed', { value: person.email })
+            : t('auth:peopleNotConfirmed', { value: person.email })}
+        </DetailRow>
+{%- if cookiecutter.phone != "excluded" %}
+        {phoneRequirement() !== 'none' && <DetailRow label={t('auth:peoplePhone')}>{phone}</DetailRow>}
+{%- endif %}
+        {person.username && <DetailRow label={t('auth:peopleUsername')}>{person.username}</DetailRow>}
+        <DetailRow label={t('auth:peopleLanguage')}>
+          {person.language ? languageName(person.language) : t('auth:peopleLanguageBrowser')}
+        </DetailRow>
+        <DetailRow label={t('auth:peopleJoined')}>{when.format(new Date(person.created_at))}</DetailRow>
+        <DetailRow label={t('auth:adminColumnLastLogin')}>
+          {person.last_login ? when.format(new Date(person.last_login)) : t('auth:peopleNeverSignedIn')}
+        </DetailRow>
+        <DetailRow label={t('auth:peopleLastUsed')}>
+          {formatDay(person.last_used_on, i18n.language, 'medium')}
+        </DetailRow>
+        {age && <DetailRow label={t('auth:peopleAge')}>{age}</DetailRow>}
 {%- if cookiecutter.legal_documents != "excluded" %}
         <DetailRow label={t('auth:peopleTermsVersion')}>
           {person.acceptances.length === 0 ? (
@@ -180,12 +220,19 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
             <ul>
               {person.acceptances.map((acceptance) => (
                 <li key={`${acceptance.document}-${acceptance.label}`}>
-                  {t('auth:peopleTermsAcceptance', {
-                    document: titles.get(acceptance.document) ?? acceptance.document,
-                    label: acceptance.label,
-                    language: languageName(acceptance.language),
-                    when: acceptance.accepted_at,
-                  })}
+                  <a
+                    href={`${site}/docs/legal/${acceptance.document}/v${acceptance.label}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline underline-offset-4"
+                  >
+                    {t('auth:peopleTermsAcceptance', {
+                      document: titles.get(acceptance.document) ?? acceptance.document,
+                      label: acceptance.label,
+                      language: languageName(acceptance.language),
+                      when: when.format(new Date(acceptance.accepted_at)),
+                    })}
+                  </a>
                 </li>
               ))}
             </ul>

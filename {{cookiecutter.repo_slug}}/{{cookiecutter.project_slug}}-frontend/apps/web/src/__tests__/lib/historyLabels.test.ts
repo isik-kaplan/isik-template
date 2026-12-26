@@ -10,6 +10,10 @@ describe('historyFieldLabels', () => {
     expect(historyFieldLabels(echoKeys)).toEqual({
       username: 'auth:profileDetailsUsernameLabel',
       email: 'auth:profileDetailsEmailLabel',
+{%- if cookiecutter.phone != "excluded" %}
+      phone: 'auth:peoplePhone',
+      phone_verified: 'auth:profileHistoryFieldPhoneConfirmed',
+{%- endif %}
       first_name: 'auth:profileDetailsFirstNameLabel',
       last_name: 'auth:profileDetailsLastNameLabel',
       language: 'auth:profileHistoryFieldLanguage',

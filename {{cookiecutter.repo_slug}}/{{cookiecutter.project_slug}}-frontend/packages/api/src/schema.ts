@@ -4801,6 +4801,14 @@ export interface components {
              * @description The address this user signs in with and is written to at.
              */
             readonly email: string;
+            /** @description Whether they proved the address is theirs. */
+            readonly email_confirmed: boolean;
+{%- if cookiecutter.phone != "excluded" %}
+            /** @description This user's phone number, or empty if they have none. */
+            readonly phone: string | null;
+            /** @description Whether this user proved the phone number is theirs with a code sent to it. */
+            readonly phone_verified: boolean;
+{%- endif %}
             /** @description The person's given name. Whether signup asks for one is the project's name requirement. */
             readonly first_name: string;
             /** @description The person's family name. Whether signup asks for one is the project's name requirement. */
@@ -4809,6 +4817,8 @@ export interface components {
             /** @description Their photo's path on the API's own origin, or null: they have none, or photos are off. */
             readonly photo: string | null;
 {%- endif %}
+            /** @description The language this user chose for the interface, or blank to follow their browser's. */
+            readonly language: components["schemas"]["UserLanguage"];
             /**
              * Active
              * @description Whether they may sign in at all.
@@ -4837,6 +4847,23 @@ export interface components {
              * @description When this person last signed in, or empty if they never have.
              */
             readonly last_login: string | null;
+            /**
+             * Format: date
+             * @description The last day this person used their account, however they got in.
+             */
+            readonly last_used_on: string;
+            /**
+             * Format: date
+             * @description The day this person gave a birth date old enough for an account, or empty.
+             */
+            readonly age_checked_on: string | null;
+            /** @description The youngest age for an account on that day, which they had reached, or empty. */
+            readonly age_checked_against: number | null;
+            /**
+             * Format: date
+             * @description The day from which this account opens only once its person gives a birth date, or empty.
+             */
+            readonly age_asked_from: string | null;
 {%- if not (cookiecutter.__attachments == "excluded" or (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded")) %}
             /** @description The legal documents they agreed to. */
             readonly acceptances: components["schemas"]["Acceptance"][];
@@ -7359,10 +7386,18 @@ export interface components {
              * @description The address this user signs in with and is written to at.
              */
             readonly email: string;
+{%- if cookiecutter.phone != "excluded" %}
+            /** @description This user's phone number, or empty if they have none. */
+            readonly phone: string | null;
+            /** @description Whether this user proved the phone number is theirs with a code sent to it. */
+            readonly phone_verified: boolean;
+{%- endif %}
             /** @description The person's given name. Whether signup asks for one is the project's name requirement. */
             readonly first_name: string;
             /** @description The person's family name. Whether signup asks for one is the project's name requirement. */
             readonly last_name: string;
+            /** @description The language this user chose for the interface, or blank to follow their browser's. */
+            readonly language: components["schemas"]["UserLanguage"];
             /**
              * Active
              * @description Whether they may sign in at all.

@@ -8,6 +8,9 @@ const CONFIG = vi.hoisted(() => ({
   DOMAIN: 'example.test',
   LEGAL_DOCUMENTS: { ENABLED: true },
   MFA: { ENABLED: true },
+{%- if cookiecutter.phone != "excluded" %}
+  ACCOUNTS: { PHONE: { ENABLED: true } },
+{%- endif %}
 {%- if cookiecutter.impersonation != "excluded" %}
   IMPERSONATION: { ENABLED: true },
 {%- endif %}
@@ -20,8 +23,10 @@ vi.mock('next/navigation', () => ({
     throw new Error('NEXT_NOT_FOUND')
   },
 }))
-{%- if cookiecutter.impersonation != "excluded" %}
+{%- if cookiecutter.impersonation != "excluded" or cookiecutter.legal_documents != "excluded" %}
 vi.mock('next/headers', () => ({ headers: async () => new Headers({ host: 'admin.example.test' }) }))
+{%- endif %}
+{%- if cookiecutter.impersonation != "excluded" %}
 vi.mock('@/components/app-admin/ImpersonateButton', () => ({
   ImpersonateButton: ({ person, appHref }: { person: { id: string; name: string }; appHref: string }) => (
     <button type="button">{`sign in as ${person.name} (${person.id}) into ${appHref}`}</button>
@@ -120,14 +125,32 @@ const factor = (fields: object) => ({
   data: { required: false, required_from: null, reason: null, has: false, ...fields },
 })
 
+const KEPT = {
+  email_confirmed: true,
+  language: '',
+  created_at: '2026-01-02T12:00:00Z',
+  last_login: null,
+  last_used_on: '2026-03-04',
+  age_checked_on: null,
+  age_checked_against: null,
+  age_asked_from: null,
+}
 {%- if cookiecutter.legal_documents != "excluded" %}
 const AGREED = [
   { document: 'terms-of-service', label: '2', language: 'en', accepted_at: '2026-01-02T00:00:00Z' },
   { document: 'retired-document', label: '1.0.0', language: 'tr', accepted_at: '2025-01-02T00:00:00Z' },
 ]
-const BOB = { id: 'u2', username: 'bob', email: 'bob@x.test', acceptances: AGREED, groups: ['g1'], labellings: [] }
+const BOB = {
+  ...KEPT,
+  id: 'u2',
+  username: 'bob',
+  email: 'bob@x.test',
+  acceptances: AGREED,
+  groups: ['g1'],
+  labellings: [],
+}
 {%- else %}
-const BOB = { id: 'u2', username: 'bob', email: 'bob@x.test', groups: ['g1'], labellings: [] }
+const BOB = { ...KEPT, id: 'u2', username: 'bob', email: 'bob@x.test', groups: ['g1'], labellings: [] }
 {%- endif %}
 const page = (id = 'u2') => PersonPage({ params: Promise.resolve({ id }) })
 
@@ -343,6 +366,59 @@ describe('PersonPage', () => {
   })
 {%- endif %}
 
+  const said = (label: string) => screen.queryByText(label)?.nextElementSibling?.textContent
+
+  it('says what is kept about them', async () => {
+    const kept = { language: 'en', last_login: '2026-02-03T12:00:00Z' }
+    user.mockResolvedValue({ data: { ...BOB, ...kept } })
+    const { unmount } = render(await page())
+
+    expect(said('Email')).toBe('bob@x.test (confirmed)')
+    expect(said('Username')).toBe('bob')
+    expect(said('Language')).toBe('English')
+    expect(said('Joined')).toBe('Jan 2, 2026')
+    expect(said('Last sign-in')).toBe('Feb 3, 2026')
+    expect(said('Last used')).toBe('Mar 4, 2026')
+    expect(said('Age check')).toBeUndefined()
+    unmount()
+
+    user.mockResolvedValue({ data: { ...BOB, username: null, email_confirmed: false } })
+    render(await page())
+    expect(said('Email')).toBe('bob@x.test (not confirmed)')
+    expect(said('Username')).toBeUndefined()
+    expect(said('Language')).toBe("Their browser's")
+    expect(said('Last sign-in')).toBe('Never')
+  })
+
+  it.each([
+    [{ age_checked_on: '2026-05-06', age_checked_against: 16 }, 'At least 16 on May 6, 2026'],
+    [{ age_asked_from: '2027-01-15' }, 'Asked for from Jan 15, 2027'],
+  ])('says how their age stands: %o', async (fields, told) => {
+    user.mockResolvedValue({ data: { ...BOB, ...fields } })
+
+    render(await page())
+
+    expect(said('Age check')).toBe(told)
+  })
+{%- if cookiecutter.phone != "excluded" %}
+
+  it.each([
+    [{ phone: '+4915112345678', phone_verified: true }, '+4915112345678 (confirmed)'],
+    [{ phone: '+4915112345678', phone_verified: false }, '+4915112345678 (not confirmed)'],
+    [{ phone: null, phone_verified: false }, 'No number'],
+  ])('says their phone number and whether it is theirs: %o', async (fields, told) => {
+    user.mockResolvedValue({ data: { ...BOB, ...fields } })
+    const { unmount } = render(await page())
+    expect(said('Phone number')).toBe(told)
+    unmount()
+
+    CONFIG.ACCOUNTS.PHONE.ENABLED = false
+    render(await page())
+    expect(said('Phone number')).toBeUndefined()
+    CONFIG.ACCOUNTS.PHONE.ENABLED = true
+  })
+{%- endif %}
+
   it('reads the account the address names', async () => {
     render(await page('u2'))
 
@@ -391,8 +467,13 @@ describe('PersonPage', () => {
 
     const agreed = screen.getByText('Agreed to').nextElementSibling!
     expect(Array.from(agreed.querySelectorAll('li')).map((item) => item.textContent)).toEqual([
-      'Terms of Service, version 2 (English), at 2026-01-02T00:00:00Z',
-      'retired-document, version 1.0.0 (Türkçe), at 2025-01-02T00:00:00Z',
+      'Terms of Service, version 2 (English), on Jan 2, 2026',
+      'retired-document, version 1.0.0 (Türkçe), on Jan 2, 2025',
+    ])
+    // The very version, on the site rather than this admin host.
+    expect(Array.from(agreed.querySelectorAll('a')).map((link) => link.getAttribute('href'))).toEqual([
+      'http://example.test/docs/legal/terms-of-service/v2',
+      'http://example.test/docs/legal/retired-document/v1.0.0',
     ])
   })
 {%- endif %}

@@ -1537,6 +1537,24 @@
       ]
     }
   ],
+  "src/components/app/Filters/MoreFilters.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "70ca2beee841",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "70ca2beee841",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    }
+  ],
   "src/components/app/Filters/RemoteFilter.tsx": [
     {
       "mutator": "ArrayDeclaration",

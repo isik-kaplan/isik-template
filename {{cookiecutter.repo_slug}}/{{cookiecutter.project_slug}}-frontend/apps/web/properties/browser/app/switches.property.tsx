@@ -1,4 +1,4 @@
-{%- set pages = cookiecutter.social_login != "excluded" or cookiecutter.personal_access_tokens != "excluded" -%}
+{%- set pages = cookiecutter.social_login != "excluded" or cookiecutter.personal_access_tokens != "excluded" or cookiecutter.phone != "excluded" -%}
 {%- set banner = cookiecutter.impersonation != "excluded" -%}
 {%- set legal = cookiecutter.legal_documents != "excluded" -%}
 {%- set documents = cookiecutter.legal_documents != "excluded" -%}
@@ -103,6 +103,28 @@ describe('the switches', () => {
   test.prop([fc.boolean()])('ask for a number only while numbers are on', (on) => {
     overrides.ACCOUNTS = { ...(CONFIG.ACCOUNTS as object), PHONE: { ENABLED: on } }
     expect(phoneRequirement()).toBe(on ? '{{ cookiecutter.phone }}' : 'none')
+    delete overrides.ACCOUNTS
+  })
+
+  test.prop([world], { numRuns: 20 })('show staff numbers only while numbers are on', async (w) => {
+    const { default: PeoplePage } = await import('@/app/admin/people/page')
+    const { default: PersonPage } = await import('@/app/admin/people/[id]/page')
+    // Somebody who chose a language, and somebody who follows their browser's.
+    for (const [on, language] of [
+      [true, 'en'],
+      [false, ''],
+    ] as const) {
+      overrides.ACCOUNTS = { ...(CONFIG.ACCOUNTS as object), PHONE: { ENABLED: on } }
+      const person = { ...(w.people[0] ?? w.me), language }
+      const served = staff({ ...w, me: { ...w.me, language: 'en' }, people: [person], down: [] } as World)
+      expect(await open(PeoplePage, { searchParams: Promise.resolve({}) }, served)).toBe('shown')
+      expect(screen.queryAllByRole('columnheader', { name: 'Phone number' })).toHaveLength(on ? 1 : 0)
+      cleanup()
+      expect(await open(PersonPage, { params: Promise.resolve({ id: person.id }) }, served)).toBe('shown')
+      expect(screen.queryAllByText('Phone number')).toHaveLength(on ? 1 : 0)
+      expect(screen.getByText('Language').nextElementSibling?.textContent).toBe(on ? 'English' : "Their browser's")
+      cleanup()
+    }
     delete overrides.ACCOUNTS
   })
 {%- endif %}

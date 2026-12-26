@@ -5,6 +5,11 @@ import { type PeopleQuery, audienceFrom, audienceKey, audienceQuery, peopleFilte
 
 import { describe, expect, it, vi } from 'vitest'
 
+{% if cookiecutter.phone != "excluded" -%}
+const phoneRequirement = vi.hoisted(() => vi.fn(() => 'none'))
+vi.mock('@/config/phone', () => ({ phoneRequirement }))
+
+{% endif -%}
 const t = ((key: string) => key) as unknown as Translate
 const api = (labels: unknown, groups: unknown) => {
   const read = { labels: vi.fn(async () => ({ data: labels })), groups: vi.fn(async () => ({ data: groups })) }
@@ -55,6 +60,18 @@ describe('peopleFilters', () => {
       ],
     })
   })
+
+{%- if cookiecutter.phone != "excluded" %}
+  it.each([
+    ['none', 'auth:peopleSearchPlaceholder'],
+    ['optional', 'auth:peopleSearchPlaceholderPhone'],
+    ['required', 'auth:peopleSearchPlaceholderPhone'],
+  ])('says what the search looks through with phone numbers %s', async (phones, placeholder) => {
+    phoneRequirement.mockReturnValueOnce(phones)
+
+    expect((await peopleFilters(api(LABELS, GROUPS), t))[0]).toMatchObject({ name: 'search', placeholder })
+  })
+{%- endif %}
 
   it.each([
     ['none there are', { results: [] }, { results: [] }],

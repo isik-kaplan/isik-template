@@ -25,6 +25,11 @@ const person = fc.record({
   id: fc.uuid(),
   username: fc.option(fc.stringMatching(/^[a-z][a-z0-9_]{1,11}$/), { nil: null }),
   email: fc.emailAddress(),
+  email_confirmed: fc.boolean(),
+{%- if cookiecutter.phone != "excluded" %}
+  phone: fc.option(fc.stringMatching(/^\+1415555[0-9]{4}$/), { nil: null }),
+  phone_verified: fc.boolean(),
+{%- endif %}
   first_name: fc.oneof(fc.constant(''), text),
   last_name: fc.oneof(fc.constant(''), text),
   is_active: fc.boolean(),
@@ -40,6 +45,10 @@ const person = fc.record({
   ]),
   language: fc.constantFrom(...languages),
   last_login: fc.option(when, { nil: null }),
+  last_used_on: when.map((time) => time.slice(0, 10)),
+  age_checked_on: fc.constantFrom('2026-01-02', null),
+  age_checked_against: fc.integer({ min: 13, max: 21 }),
+  age_asked_from: fc.constantFrom('2026-03-04', null),
   self_deletion: fc.boolean(),
 {%- if cookiecutter.oauth_provider != "excluded" %}
   // On, so the pages behind it are read; the unit tests take the server turning them off.

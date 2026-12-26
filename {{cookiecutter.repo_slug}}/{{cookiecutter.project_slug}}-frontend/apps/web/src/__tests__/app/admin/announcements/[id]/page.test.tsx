@@ -4,6 +4,9 @@ import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/getSession', () => ({ getLanguage: async () => 'en' }))
+{%- if cookiecutter.phone != "excluded" %}
+vi.mock('@/config/phone', () => ({ phoneRequirement: () => 'none' }))
+{%- endif %}
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')

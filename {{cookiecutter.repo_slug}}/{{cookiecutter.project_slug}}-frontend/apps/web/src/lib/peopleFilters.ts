@@ -1,5 +1,8 @@
 import { type Asked, type FilterSpec, filtersFor, narrows, queryFrom } from '@/components/app/Filters/filterSpec'
 
+{% if cookiecutter.phone != "excluded" -%}
+import { phoneRequirement } from '@/config/phone'
+{% endif -%}
 import { type Language, type Translate, languages } from '@/i18n/config'
 
 import type { ApiQuery } from '@{{ cookiecutter.repo_slug }}/api'
@@ -31,7 +34,16 @@ export async function peopleFilters(
   const filters = filtersFor<PeopleQuery>()
   const anyLabel = t('auth:peopleFilterAny')
   return [
+{%- if cookiecutter.phone != "excluded" %}
+    filters.search({
+      name: 'search',
+      label: t('auth:adminSearch'),
+      placeholder:
+        phoneRequirement() === 'none' ? t('auth:peopleSearchPlaceholder') : t('auth:peopleSearchPlaceholderPhone'),
+    }),
+{%- else %}
     filters.search({ name: 'search', label: t('auth:adminSearch'), placeholder: t('auth:peopleSearchPlaceholder') }),
+{%- endif %}
     filters.boolean({
       name: 'is_active',
       label: t('auth:peopleActiveFilter'),

@@ -18,6 +18,9 @@ import { Badge } from '@/components/base/badge'
 import { Button } from '@/components/base/button'
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/base/table'
 
+{% if cookiecutter.phone != "excluded" -%}
+import { phoneRequirement } from '@/config/phone'
+{% endif -%}
 import { sUseTranslation } from '@/i18n'
 import { mayDeletePeople, {% if cookiecutter.invitations != "excluded" %}mayInvite, {% endif %}mayManagePeople, maySeePeople, maySendOneOffNotices } from '@/lib/access'
 import { personLabel } from '@/lib/names'
@@ -47,6 +50,9 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
   // Awaited rather than nested as an element: an async element only renders under a server renderer.
   const paginator = await ResourcePaginator({ specs, asked, totalPages: data?.total_pages ?? 0 })
   const manages = mayManagePeople(me)
+{%- if cookiecutter.phone != "excluded" %}
+  const phones = phoneRequirement() !== 'none'
+{%- endif %}
   const found = audienceQuery(audienceFrom(specs, asked))
   // The dialog says whether deleting erases or anonymizes, which only the backend knows.
   const deletion = manages && mayDeletePeople(me) ? (await api.accountDeletion()).data?.deletion_mode : undefined
@@ -84,6 +90,9 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
                 )}
                 <SortableHeader field="username" label={t('auth:adminColumnName')} />
                 <SortableHeader field="email" label={t('auth:adminColumnEmail')} />
+{%- if cookiecutter.phone != "excluded" %}
+                {phones && <TableHead>{t('auth:peoplePhone')}</TableHead>}
+{%- endif %}
                 <TableHead>{t('auth:adminColumnStatus')}</TableHead>
                 <SortableHeader field="last_login" label={t('auth:adminColumnLastLogin')} />
               </TableRow>
@@ -117,6 +126,9 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
                   </TableCell>
 {%- endif %}
                   <TableCell>{person.email}</TableCell>
+{%- if cookiecutter.phone != "excluded" %}
+                  {phones && <TableCell>{person.phone}</TableCell>}
+{%- endif %}
                   <TableCell>
                     <div className="flex flex-wrap gap-1">
                       {person.is_superuser && <Badge>{t('auth:peopleSuperuser')}</Badge>}

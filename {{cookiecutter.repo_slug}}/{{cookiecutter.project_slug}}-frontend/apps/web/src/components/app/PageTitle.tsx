@@ -37,7 +37,7 @@ export function PageTitle({
           </div>
           {badge}
         </div>
-        {actions && <div className="flex items-start gap-2">{actions}</div>}
+        {actions && <div className="flex flex-wrap items-start gap-2">{actions}</div>}
       </div>
     </div>
   )

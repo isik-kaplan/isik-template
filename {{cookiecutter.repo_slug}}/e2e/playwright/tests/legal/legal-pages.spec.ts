@@ -94,5 +94,10 @@ test('signing up records which version of each document the new account agreed t
   await admin.goto(`${ADMIN}/people/${id}`)
   const agreed = admin.getByText('Agreed to').locator('xpath=following-sibling::span[1]')
   await expect(agreed).toContainText(/version \d+ \(English\)/)
+  // Each leads to the very version, on the site.
+  const link = agreed.getByRole('link').first()
+  await expect(link).toHaveAttribute('href', /^http:\/\/[^/]+\/docs\/legal\/[^/]+\/v\d+$/)
+  const opened = await admin.request.get((await link.getAttribute('href'))!)
+  expect(opened.status()).toBe(200)
   await admin.context().close()
 })

@@ -481,6 +481,8 @@ export const SHARDS = {
     'src/lib/richTextExtensions.ts',
 {%- endif %}
     'src/components/app/Filters/FilterBar.tsx',
+    'src/components/app/Filters/FilterControl.tsx',
+    'src/components/app/Filters/MoreFilters.tsx',
     'src/components/app/Filters/RemoteFilter.tsx',
     'src/components/app/Filters/ResourceFilters.tsx',
     'src/components/app/Filters/SearchFilter.tsx',

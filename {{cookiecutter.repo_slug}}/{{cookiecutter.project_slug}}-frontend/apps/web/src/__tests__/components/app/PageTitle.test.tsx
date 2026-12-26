@@ -33,6 +33,8 @@ describe('PageTitle', () => {
     const heading = screen.getByRole('heading', { level: 1, name: 'alice' })
     expect(back.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByText('Inactive')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Delete' }).parentElement?.className).toBe('flex items-start gap-2')
+    expect(screen.getByRole('button', { name: 'Delete' }).parentElement?.className).toBe(
+      'flex flex-wrap items-start gap-2'
+    )
   })
 })
