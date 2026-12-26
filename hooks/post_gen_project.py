@@ -1002,6 +1002,7 @@ def main() -> None:
                 "__tests__/app/(authenticated)/profile/offline.test.tsx",
                 "__tests__/lib/offline.test.ts",
                 "__tests__/lib/useKeepCopy.test.ts",
+                "__tests__/lib/useOnDevice.test.ts",
                 "properties/app/signedIn/offline.property.tsx",
                 "properties/lib/offline.property.ts",
                 "properties/support/signedIn/sync.ts",

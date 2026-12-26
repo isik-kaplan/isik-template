@@ -1,7 +1,7 @@
 import WorkingOffline from '@/app/(authenticated)/profile/offline'
 import { look, themeOf } from '@/theme'
 
-import { ITEM, PROFILE, openCopy, server, startServer, stopServer } from '../../../../jest/offlineServer'
+import { ITEM, PROFILE, openCopy, refuseOnce, server, startServer, stopServer } from '../../../../jest/offlineServer'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 
 jest.mock('expo-secure-store', () => jest.requireActual('../../../../jest/keychain').keychain)
@@ -180,10 +180,9 @@ describe('a name also changed somewhere else', () => {
   async function inConflict() {
     const copy = await openCopy()
     const theirs = { ...PROFILE, first_name: 'Eve', last_name: 'Else' }
-    server.refuse = () => ({ status: 412, etag: '"9"', current: theirs })
+    refuseOnce({ status: 412, etag: '"9"', current: theirs })
     await change(() => copy.update('profile', 'u1', { first_name: 'Ada' }))
     await change(() => copy.sync())
-    server.refuse = () => undefined
     await render(<WorkingOffline />)
     await waitFor(() => expect(screen.getByTestId('offline-conflict-1')).toBeTruthy())
     return copy
@@ -223,7 +222,7 @@ describe('a name also changed somewhere else', () => {
     // The row went as it was pressed again.
     jest.spyOn(copy, 'keepMine').mockRejectedValue(new Error('sync: entry 1 is not in conflict'))
     await screen.unmount()
-    server.refuse = () => ({ status: 412, etag: '"10"', current: { ...PROFILE, first_name: 'Eve' } })
+    refuseOnce({ status: 412, etag: '"10"', current: { ...PROFILE, first_name: 'Eve' } })
     await change(() => copy.update('profile', 'u1', { first_name: 'Joan' }))
     await change(() => copy.sync())
     await render(<WorkingOffline />)

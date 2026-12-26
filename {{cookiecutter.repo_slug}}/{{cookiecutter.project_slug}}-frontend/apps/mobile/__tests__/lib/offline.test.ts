@@ -1,7 +1,16 @@
 import { cancelWaiting, forgetCopy, hadNoAnswer, keepCopy, maySignOut, useDeviceCopy } from '@/lib/offline'
 
 import { keychain, stored } from '../../jest/keychain'
-import { ITEM, PROFILE, deviceCopy, openCopy, server, startServer, stopServer } from '../../jest/offlineServer'
+import {
+  ITEM,
+  PROFILE,
+  deviceCopy,
+  openCopy,
+  refuseOnce,
+  server,
+  startServer,
+  stopServer,
+} from '../../jest/offlineServer'
 import { createSQLiteAdapter } from '@isikk/core/sync'
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 import * as SQLite from 'expo-sqlite'
@@ -109,6 +118,16 @@ describe('keepCopy', () => {
     await waitFor(() => expect(Number(stored.get('offline_synced_at'))).toBeGreaterThanOrEqual(before))
   })
 
+  it('notes the time only when it was brought up to date', async () => {
+    const copy = await openCopy()
+    const noted = () => keychain.setItemAsync.mock.calls.filter(([key]) => key === 'offline_synced_at').length
+    await waitFor(() => expect(stored.get('offline_synced_at')).toBe(String(copy.status().lastSyncedAt)))
+    const before = noted()
+    await copy.goOffline()
+    expect(copy.status().mode).toBe('offline')
+    expect(noted()).toBe(before)
+  })
+
   it('counts a copy never filled from when it was first held', async () => {
     server.sync = 503
     const before = Date.now()
@@ -139,6 +158,19 @@ describe('keepCopy', () => {
     expect(held()).not.toBeNull()
   })
 
+  it('leaves one past its days that another session holds, and a phone with none, while there is no internet', async () => {
+    server.reachable = false
+    await expect(keepCopy()).resolves.toBeUndefined()
+
+    server.reachable = true
+    await openCopy()
+    keptFor(31)
+    stored.set('session_token', 'token-2')
+    server.reachable = false
+    await keepCopy()
+    expect(held()).toMatchObject({ user: 'u1', session: 'token-1' })
+  })
+
   it('does not delete one past its days on a refusal, nor show it', async () => {
     await openCopy()
     keptFor(31)
@@ -163,8 +195,11 @@ describe('keepCopy', () => {
     const copy = await openCopy()
     expect(copy.status().paused).toBe('unauthorized')
     server.sync = 200
+    const resume = jest.spyOn(copy, 'resume')
     await keepCopy()
     expect(copy.status().paused).toBeNull()
+    await keepCopy()
+    expect(resume).toHaveBeenCalledTimes(1)
   })
 
   it('fetches everything again in a language just chosen, once nothing waits', async () => {
@@ -199,6 +234,7 @@ describe('keepCopy', () => {
       return { remove: removed }
     }) as unknown as typeof AppState.addEventListener)
     await openCopy()
+    expect(AppState.addEventListener).toHaveBeenLastCalledWith('change', expect.any(Function))
     const syncs = () => server.asked.filter(({ path }) => path === '/v0/sync/changes').length
     await new Promise((settle) => setTimeout(settle, 20))
     const before = syncs()
@@ -213,16 +249,11 @@ describe('keepCopy', () => {
 })
 
 describe('a change refused because it had already arrived', () => {
-  const conflict = (current: object) => (sent: { id: string }) => ({
-    status: 412,
-    etag: '"9"',
-    current: { ...PROFILE, id: sent.id, ...current },
-  })
+  const refusedBy = (current: object) => refuseOnce({ status: 412, etag: '"9"', current: { ...PROFILE, ...current } })
 
   it('goes through by itself', async () => {
     const copy = await openCopy()
-    let refused = 0
-    server.refuse = (sent) => (refused++ === 0 ? conflict({ first_name: 'Ada' })(sent) : undefined)
+    refusedBy({ first_name: 'Ada' })
     await copy.update('profile', 'u1', { first_name: 'Ada' })
     await copy.sync()
     await waitFor(async () => expect(await copy.pendingEntries()).toEqual([]))
@@ -231,7 +262,7 @@ describe('a change refused because it had already arrived', () => {
 
   it('is left to the person when any of it differs', async () => {
     const copy = await openCopy()
-    server.refuse = conflict({ first_name: 'Ada', last_name: 'Other' })
+    refusedBy({ first_name: 'Ada', last_name: 'Other' })
     await copy.update('profile', 'u1', { first_name: 'Ada', last_name: 'Mine' })
     await copy.sync()
     await new Promise((settle) => setTimeout(settle, 20))
@@ -262,6 +293,21 @@ describe('useDeviceCopy', () => {
     expect(result.current).toBeNull()
     await unmount()
   })
+})
+
+it('tells a screen that has gone nothing more', async () => {
+  const subscribed = jest.spyOn(jest.requireActual<typeof import('react')>('react'), 'useSyncExternalStore')
+  const { unmount } = await renderHook(() => useDeviceCopy())
+  const [listen] = subscribed.mock.calls[0]
+  const gone = jest.fn()
+  const there = jest.fn()
+  listen(gone)()
+  const leave = listen(there)
+  await act(() => keepCopy())
+  expect(there).toHaveBeenCalled()
+  expect(gone).not.toHaveBeenCalled()
+  leave()
+  await unmount()
 })
 
 describe('maySignOut', () => {
@@ -304,6 +350,13 @@ describe('maySignOut', () => {
     await waitFor(() => expect(copy.status().dead).toBe(1))
     void maySignOut()
     expect(asked).toHaveBeenCalledTimes(1)
+
+    // One of each: neither makes up for the other.
+    await copy.goOffline()
+    await copy.update('profile', 'u1', { first_name: 'Ada' })
+    await waitFor(() => expect(copy.status()).toMatchObject({ pending: 1, dead: 1 }))
+    void maySignOut()
+    expect(asked).toHaveBeenCalledTimes(2)
   })
 })
 

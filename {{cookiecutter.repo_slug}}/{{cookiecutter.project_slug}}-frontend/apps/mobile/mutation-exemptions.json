@@ -566,6 +566,21 @@
   ],
 {%- endif %}
 {%- if cookiecutter.offline != "excluded" %}
+  "lib/useOnDevice.ts": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "b9586c5095e5",
+      "reason": ["equivalent mutant. A constant list never changes between renders, so the copy is read the same."]
+    },
+    {
+      "mutator": "ConditionalExpression",
+      "fingerprint": "aeaf79d2dd02",
+      "reason": [
+        "equivalent mutant. Without a copy, changing it throws inside the try, which answers false as this guard does;",
+        "the guard is there for the type."
+      ]
+    }
+  ],
   "app/(authenticated)/profile/offline.tsx": [
     {
       "mutator": "ArrayDeclaration",

@@ -74,6 +74,14 @@ async function answer(input: RequestInfo | URL, init?: RequestInit): Promise<Res
   })
 }
 
+/** Refuses the next change alone: refused each time, one the phone wrongly sends again by itself would go forever. */
+export function refuseOnce(answer: Record<string, unknown>): void {
+  server.refuse = () => {
+    server.refuse = () => undefined
+    return answer
+  }
+}
+
 export function startServer(): void {
   process.env.EXPO_PUBLIC_API_ORIGIN = 'http://api.testproject.test'
   stored.clear()

@@ -2,7 +2,16 @@ import Notifications from '@/app/(authenticated)/notifications'
 import ProfileDetails from '@/app/(authenticated)/profile/details'
 
 import { keychain } from '../../../jest/keychain'
-import { ITEM, PROFILE, deviceCopy, openCopy, server, startServer, stopServer } from '../../../jest/offlineServer'
+import {
+  ITEM,
+  PROFILE,
+  deviceCopy,
+  openCopy,
+  refuseOnce,
+  server,
+  startServer,
+  stopServer,
+} from '../../../jest/offlineServer'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 
 jest.mock('expo-secure-store', () => jest.requireActual('../../../jest/keychain').keychain)
@@ -257,7 +266,7 @@ describe('the account details without internet', () => {
 
   it('says a name also changed elsewhere is to be chosen', async () => {
     const copy = await openCopy()
-    server.refuse = () => ({ status: 412, etag: '"9"', current: { ...PROFILE, first_name: 'Eve' } })
+    refuseOnce({ status: 412, etag: '"9"', current: { ...PROFILE, first_name: 'Eve' } })
     await change(() => copy.update('profile', 'u1', { first_name: 'Ada' }))
     await change(() => copy.sync())
     await render(<ProfileDetails />)
