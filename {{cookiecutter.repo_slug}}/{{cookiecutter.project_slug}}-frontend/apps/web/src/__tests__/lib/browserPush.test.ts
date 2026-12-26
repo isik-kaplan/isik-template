@@ -114,6 +114,21 @@ describe('browserPush', () => {
     expect(unregister).toHaveBeenCalledOnce()
   })
 
+{%- if cookiecutter.offline != "excluded" %}
+  it('leaves the worker to working offline while this browser keeps a copy', async () => {
+    subscribed = subscriptionOf('https://push.example/a')
+    const unregister = vi.fn(async () => true)
+    serviceWorker.getRegistration.mockResolvedValueOnce({ pushManager, unregister } as never)
+    window.localStorage.setItem('offline-copy', '{"user":"u1","language":"en","days":30}')
+
+    await removeBrowserPush()
+    window.localStorage.clear()
+
+    expect(api.forgetDeviceByToken).toHaveBeenCalledOnce()
+    expect(unregister).not.toHaveBeenCalled()
+  })
+
+{%- endif %}
   it('has nothing to remove with no worker registered', async () => {
     serviceWorker.getRegistration.mockResolvedValue(undefined)
 

@@ -17,3 +17,32 @@ self.addEventListener('notificationclick', (event) => {
     })
   )
 })
+{%- if cookiecutter.offline != "excluded" %}
+
+// A page that can't be reached opens the offline page instead, stored by src/lib/offline.ts with its files.
+const OFFLINE = '/offline'
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event
+  const url = new URL(request.url)
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request).catch(async (error) => {
+        const page = await self.caches.match(OFFLINE)
+        if (!page) throw error
+        if (url.pathname === OFFLINE) return page
+        return Response.redirect(`${OFFLINE}?from=${encodeURIComponent(url.pathname + url.search)}`)
+      })
+    )
+  } else if (url.pathname.startsWith('/_next/static/')) {
+    event.respondWith(
+      fetch(request).catch(async (error) => {
+        const file = await self.caches.match(request)
+        if (!file) throw error
+        return file
+      })
+    )
+  }
+})
+{%- endif %}

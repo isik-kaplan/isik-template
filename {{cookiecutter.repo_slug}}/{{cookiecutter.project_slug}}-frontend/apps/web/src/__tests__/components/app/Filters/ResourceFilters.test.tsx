@@ -5,10 +5,19 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/components/app/Filters/useFilterParams', () => ({
-  useFilterParams: () => ({ held: () => '', show: vi.fn() }),
+  useFilterParams: () => ({ held: () => '', heldAll: () => [], show: vi.fn(), showAll: vi.fn() }),
 }))
 
-type Query = { action?: 'insert' | 'update'; actor?: string; search?: string; owner?: string; ordering?: string }
+type Query = {
+  action?: 'insert' | 'update'
+  actor?: string
+  search?: string
+  owner?: string
+  tags?: string[]
+  tags_match?: 'any' | 'all'
+  from?: string
+  ordering?: string
+}
 
 describe('ResourceFilters', () => {
   it('renders one control per declared filter, in a filter row, beside any extra controls', () => {
@@ -30,19 +39,36 @@ describe('ResourceFilters', () => {
     expect(container.firstElementChild?.className).toContain('flex-wrap')
   })
 
-  it('renders a box for a search and a picker for a row, and nothing for the sorting', () => {
+  it('renders a menu for a filter on several values', () => {
+    const tags = filtersFor<Query>().many({
+      name: 'tags',
+      match: 'tags_match',
+      label: 'Tags',
+      anyLabel: 'All rows',
+      words: { these: 'With these' },
+      options: [{ value: 'a', label: 'A' }],
+    })
+
+    render(<ResourceFilters specs={[tags]} />)
+
+    expect(screen.getByRole('button', { name: 'Tags All rows' })).toBeTruthy()
+  })
+
+  it('renders a box for a search and a picker for a row or a day, and nothing for the sorting', () => {
     const declare = filtersFor<Query>()
     const specs = [
       declare.search({ name: 'search', label: 'Search', placeholder: 'Name' }),
       declare.remote({ name: 'owner', label: 'Owner', anyLabel: 'Anyone', source: 'people', valueLabel: 'Ada' }),
+      declare.date({ name: 'from', label: 'From' }),
       declare.ordering({ name: 'ordering', fields: ['name'] }),
     ]
 
     const { container } = render(<ResourceFilters specs={specs} />)
 
     expect((screen.getByLabelText('Search') as HTMLInputElement).type).toBe('search')
+    expect((screen.getByLabelText('From') as HTMLInputElement).type).toBe('date')
     // A box searching the server, showing the picked row by name, not a fixed list.
     expect((screen.getByRole('combobox', { name: 'Owner' }) as HTMLInputElement).value).toBe('Anyone')
-    expect(container.firstElementChild?.children).toHaveLength(2)
+    expect(container.firstElementChild?.children).toHaveLength(3)
   })
 })

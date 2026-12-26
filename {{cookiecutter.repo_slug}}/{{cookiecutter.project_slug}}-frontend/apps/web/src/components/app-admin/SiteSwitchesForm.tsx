@@ -49,6 +49,10 @@ type Switches = {
   data_export_every_days: number
   data_export_keep_days: number
 {%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+  offline: boolean
+  offline_days: number
+{%- endif %}
 }
 
 const REQUIREMENTS: Requirement[] = ['off', 'superusers', 'staff', 'everyone']
@@ -378,6 +382,15 @@ export function SiteSwitchesForm({
             [0, 365]
           )}
           {numberFor('data_export_keep_days', t('auth:settingsExportKeep'), t('auth:settingsExportKeepHint'), [1, 90])}
+        </div>
+      </fieldset>
+{%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+      <fieldset className="border-t border-border p-4 text-sm">
+        <legend className="float-left mb-3 w-full font-medium">{t('auth:settingsOfflineLegend')}</legend>
+        <div className="clear-left flex flex-col gap-3">
+          {switchFor('offline', t('auth:settingsOffline'), t('auth:settingsOfflineHint'))}
+          {numberFor('offline_days', t('auth:settingsOfflineDays'), t('auth:settingsOfflineDaysHint'), [1, 90])}
         </div>
       </fieldset>
 {%- endif %}

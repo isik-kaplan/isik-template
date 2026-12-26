@@ -155,5 +155,8 @@ NEW_LEGAL_VERSION_MAILED = declare(
 )
 {%- endif %}
 
+# Each batch of people a one-off notice was written to; `finished` with the last.
+ONE_OFF_NOTICE_SENT = declare("notifications.one_off_sent", logging.INFO, ("notice", "reached", "finished"))
+
 # A mail allauth added since apps/notifications/kinds.py was written: sent, but kept nowhere.
 ACCOUNT_MAIL_UNRECORDED = declare("account_mail.unrecorded", logging.WARNING, ("template",))

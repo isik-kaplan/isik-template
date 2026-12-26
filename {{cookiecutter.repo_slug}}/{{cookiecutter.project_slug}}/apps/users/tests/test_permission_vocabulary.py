@@ -11,7 +11,9 @@ def test_the_live_vocabulary_declares_what_exists_today():
 {%- endif %}
         "users:manage:site_settings",
         "scheduling:manage:scheduled_task",
+        "notifications:force:one_off_notice",
         "notifications:manage:notice_policy",
+        "notifications:send:one_off_notice",
 {%- if cookiecutter.legal_documents != "excluded" %}
         "documents:manage:legal",
 {%- endif %}
@@ -66,6 +68,8 @@ def test_the_live_vocabulary_declares_what_exists_today():
         "users:impersonate:user",
 {%- endif %}
         "notifications:manage:notice_policy",
+        "notifications:send:one_off_notice",
+        "notifications:force:one_off_notice",
 {%- if cookiecutter.webhooks == "staff" %}
         "notifications:manage:webhook_endpoint",
 {%- endif %}

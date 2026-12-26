@@ -10,6 +10,46 @@ lands.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-26
+
+### Added
+
+- A text such as `ORD-1042` becomes a reference by itself, typed or pasted, for a kind that declares `typed`. Nothing does
+  until you declare it. See `docs/references.md`.
+- The list a mention opens draws the filters of a kind's viewset, by mouse or by Alt+Down, the arrow keys and Enter.
+- Labels on accounts, made by staff in the admin under Labels: a name, a reason and a slug. They change nothing about an
+  account. Once there is one, the list of people can be narrowed by label. See `docs/admin.md`.
+- Announcements: staff write something once in the admin, choose who gets it with the filters of the list of people, see
+  how many that is, and send it to the inbox, by email or as a push. Marketing goes only to people who asked for it, and
+  reaching people who turned announcements off takes a permission of its own. Code does the same with `announce()` and
+  `tell_once()`. See `docs/notifications.md`.
+- The list of people also narrows by group, language, two-factor, confirmed address, and the days somebody joined or last
+  used it. `filtersFor().date()` gives any list a filter on a day.
+- Working offline, off until you turn it on with the new bake answer `offline`, the environment or the site settings.
+  People's inbox and profile open without internet, and what they change there is sent later. In the admin, changes of
+  labels and of legal drafts wait too. The mobile app does the same. Your own models can join. See `docs/offline.md`.
+- `filtersFor().many()` gives any list a filter on several values, any or all of them, with one, or with none.
+
+### Changed
+
+- Putting labels on somebody no longer asks for a fresh proof of who is acting; changing what they may do still does.
+
+### Fixed
+
+- The list a mention opens scrolls along with the arrow keys.
+- CI's mutation check of the app starts from what the last run settled, as the website's does, instead of from nothing.
+- The website's no longer keeps an old verdict after a change to translations, test helpers, the shared packages or one
+  row of a test's table.
+
+### Upgrading
+
+- Raise `isik` to 0.82.0 and `@isikk/core` to 0.36.0.
+- Take the new migrations in `users`, `notifications` and, with working offline, `offline`, and run `migrate`.
+- Working offline adds `expo-sqlite` to the mobile app, which is native code: make a new development build, and a new store
+  version.
+- Every filter of a reference kind's viewset now shows in the list a mention opens. Look over the ones you have.
+- Give `notifications:send:one_off_notice` to whoever should write announcements. Superusers may already.
+
 ## [0.6.0] - 2026-12-25
 
 ### Added

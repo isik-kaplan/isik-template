@@ -86,6 +86,7 @@ def test_what_holds_nothing_of_theirs_is_said_to():
     assert nothing == {
         "common.IdempotencyClaim",
         "exports.DataExport",
+        "notifications.OneOffNotice",
 {%- if cookiecutter.oauth_provider != "excluded" %}
         "oauth2_provider.DeviceGrant",
         "oauth2_provider.Grant",
@@ -109,6 +110,7 @@ def test_each_topic_has_a_heading_of_its_own_in_plain_words():
 {%- endif %}
         "users.UserGroup": "Your groups",
         "users.UserPermission": "Your permissions",
+        "users.UserLabel": "Labels on your account",
         "account.EmailAddress": "Your email addresses",
 {%- if cookiecutter.social_login != "excluded" %}
         "socialaccount.SocialAccount": "Accounts you sign in with",

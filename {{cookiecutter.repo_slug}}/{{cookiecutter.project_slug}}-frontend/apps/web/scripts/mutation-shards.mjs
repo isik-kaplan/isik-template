@@ -19,6 +19,24 @@ const escapeGlob = (file) => file.replace(/[[\]]/g, (bracket) => (bracket === '[
 export const mutateFor = (shard) => [...SHARDS[shard].map(escapeGlob), ...EXCLUDED].join(',')
 
 export const SHARDS = {
+{%- if cookiecutter.offline != "excluded" %}
+  // Working offline: the copy on the device, its page and what waits in it.
+  offline: [
+    'src/app/offline/page.tsx',
+    'src/components/app/OfflineProvider.tsx',
+    'src/components/app/WaitingChanges.tsx',
+    'src/components/app-auth/OfflinePanel.tsx',
+    'src/components/app-offline/OfflineDesk.tsx',
+    'src/components/app-offline/OfflineInbox.tsx',
+    'src/components/app-offline/OfflineProfile.tsx',
+    'src/components/app-offline/OfflineStatus.tsx',
+    'src/components/app-offline/OfflineWaiting.tsx',
+    'src/lib/offline.ts',
+    'src/lib/offlineChanges.ts',
+    'src/lib/offlineKept.ts',
+    'src/lib/useStaffEdit.ts',
+  ],
+{%- endif %}
   // Backend plumbing: config, the session, i18n and request helpers.
   request: [
     'src/config/public.ts',
@@ -228,12 +246,8 @@ export const SHARDS = {
 {%- endif %}
   ],
 {%- if cookiecutter.oauth_provider == "excluded" %}
-  // The scope checklist tokens, groups and people pick from.
-{%- if cookiecutter.personal_access_tokens != "excluded" %}
+  // The scope checklist tokens, groups and people pick from, and the look several forms share.
   scopes: ['src/components/app-applications/ScopeChecklist.tsx', 'src/components/app-applications/fieldClass.ts'],
-{%- else %}
-  scopes: ['src/components/app-applications/ScopeChecklist.tsx'],
-{%- endif %}
 {%- else %}
   // The OAuth provider: registering applications, the consent pages and approvals.
   oauth: [
@@ -266,8 +280,14 @@ export const SHARDS = {
   people: [
     'src/components/app-admin/AskAgesForm.tsx',
     'src/app/admin/groups/[id]/page.tsx',
+    'src/app/admin/labels/[id]/page.tsx',
     'src/app/admin/groups/new/page.tsx',
+    'src/app/admin/labels/new/page.tsx',
     'src/app/admin/groups/page.tsx',
+    'src/app/admin/labels/page.tsx',
+    'src/app/admin/announcements/[id]/page.tsx',
+    'src/app/admin/announcements/new/page.tsx',
+    'src/app/admin/announcements/page.tsx',
     'src/app/admin/layout.tsx',
     'src/app/admin/page.tsx',
     'src/app/admin/people/[id]/page.tsx',
@@ -335,6 +355,10 @@ export const SHARDS = {
     'src/lib/dataExport.ts',
 {%- endif %}
     'src/components/app-admin/GroupForm.tsx',
+    'src/components/app-admin/LabelForm.tsx',
+    'src/components/app-admin/AnnouncementForm.tsx',
+    'src/lib/announcements.ts',
+    'src/lib/peopleFilters.ts',
     'src/components/app-admin/GroupsBulkActions.tsx',
     'src/components/app-admin/PeopleBulkActions.tsx',
     'src/components/app-admin/ResetSecondFactorButton.tsx',
@@ -462,6 +486,8 @@ export const SHARDS = {
     'src/components/app/Filters/SearchFilter.tsx',
     'src/components/app/Filters/SelectFilter.tsx',
     'src/components/app/Filters/filterSpec.ts',
+    'src/components/app/Filters/ManyFilter.tsx',
+    'src/components/app/Filters/DateFilter.tsx',
     'src/components/app/Filters/paging.ts',
     'src/components/app/Filters/useFilterParams.ts',
     'src/components/app/LoadingOverlay.tsx',

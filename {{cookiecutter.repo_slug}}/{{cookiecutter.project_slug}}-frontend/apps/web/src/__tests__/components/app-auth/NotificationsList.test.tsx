@@ -5,7 +5,11 @@ import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }))
+{%- if cookiecutter.offline != "excluded" %}
+const offline = vi.hoisted(() => ({ copy: null as unknown, letGo: vi.fn(async (_options?: object) => true) }))
+vi.mock('@/components/app/OfflineProvider', () => ({ useOffline: () => offline }))
+{%- endif %}
 
 type Props = Parameters<typeof NotificationsList>[0]
 type Item = Props['initialItems'][number]
@@ -182,6 +186,47 @@ describe('NotificationsList', () => {
     expect(screen.getByText('Mark read')).toBeTruthy()
   })
 
+{%- if cookiecutter.offline != "excluded" %}
+  it('marks one read on the device when nothing answers, to be sent later', async () => {
+    globalThis.fetch = vi.fn(async () => {
+      throw new TypeError('Failed to fetch')
+    })
+    const update = vi.fn(async (..._change: unknown[]) => ({}))
+    offline.copy = { update }
+    render(<NotificationsList initialItems={[item({})]} initialKinds={[]} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Mark read' }))
+    offline.copy = null
+
+    expect(update).toHaveBeenCalledExactlyOnceWith('inbox', 'n1', { read_at: expect.any(String) })
+    expect(toast.info).toHaveBeenCalledWith("Waiting: takes effect when you're online")
+    expect(toast.error).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'Mark read' })).toBeNull()
+  })
+
+  it('says so when nothing answers and the device keeps no copy', async () => {
+    globalThis.fetch = vi.fn(async () => {
+      throw new TypeError('Failed to fetch')
+    })
+    render(<NotificationsList initialItems={[item({})]} initialKinds={[]} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Mark read' }))
+
+    expect(toast.error).toHaveBeenCalledOnce()
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Mark read' }).disabled).toBe(false)
+  })
+
+  it('leaves nothing on the device when the server did answer', async () => {
+    globalThis.fetch = vi.fn(async () => new Response('{}', { status: 500 }))
+    const update = vi.fn()
+    offline.copy = { update }
+    render(<NotificationsList initialItems={[item({})]} initialKinds={[]} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Mark read' }))
+    offline.copy = null
+
+    expect(update).not.toHaveBeenCalled()
+    expect(toast.error).toHaveBeenCalledOnce()
+  })
+
+{%- endif %}
   it('marks every unread one read at once, and only those', async () => {
     globalThis.fetch = vi.fn(async () => jsonResponse(200, { marked: 2 })) as never
     render(

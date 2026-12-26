@@ -7,6 +7,7 @@ from django.conf import settings
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from isik.django.apps.common.db.richtext import references as referencing
+from isik.django.apps.common.db.richtext.typed import Typed
 
 from apps.common.links import api_path
 from apps.documents import declarations
@@ -59,6 +60,37 @@ def test_the_picker_offers_the_documents_and_each_way_to_show_one(client, lookin
 
     assert (kind["kind"], kind["mentions"]) == ("document", [{"opens": "@", "closes": None}])
     assert [show["key"] for show in kind["shows"]] == ["latest", "published", "version"]
+
+
+def _typed(client, texts):
+    address = f"{api_path('references:references-typed')}?field={FIELD}"
+    return client.post(address, {"texts": texts}, content_type="application/json")
+
+
+def test_a_text_typed_whole_names_a_document_once_its_kind_says_how(client, looking, privacy, monkeypatch):
+    Document.objects.create(key="privacy-old")
+    texts = ["DOC-privacy-policy", "DOC-privacy-old", "DOC-nothing", "privacy-policy"]
+    assert _typed(client, texts).json() == {"matches": []}
+
+    monkeypatch.setattr(DocumentReference, "typed", Typed(r"DOC-([a-z\-]+)", field="key"))
+
+    # The old one is no declared document, so nobody finds it, and the answer doesn't say it is there.
+    assert _typed(client, texts).json() == {
+        "matches": [
+            {
+                "text": "DOC-privacy-policy",
+                "kind": "document",
+                "id": str(privacy.pk),
+                "show": "latest",
+                "shown": {"text": TITLE, "href": _page(privacy)},
+            }
+        ]
+    }
+
+
+def test_a_long_paste_is_asked_about_in_parts(client, looking):
+    assert _typed(client, [f"DOC-{number}" for number in range(100)]).status_code == 200
+    assert _typed(client, [f"DOC-{number}" for number in range(101)]).status_code == 400
 
 
 def test_a_search_finds_a_declared_document_alone(client, looking, privacy):

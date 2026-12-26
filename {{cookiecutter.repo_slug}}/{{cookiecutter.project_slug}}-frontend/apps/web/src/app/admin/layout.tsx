@@ -10,8 +10,9 @@ import type React from 'react'
   + (["KeyRound"] if cookiecutter.personal_access_tokens != "excluded" else [])
   + (["Library"] if cookiecutter.__attachments != "excluded" else [])
   + (["Link", "MailPlus"] if cookiecutter.invitations != "excluded" else [])
+  + ["Megaphone"]
   + (["Receipt"] if cookiecutter.billing != "excluded" else [])
-  + ["Settings", "Sparkles", "Users", "UsersRound"]
+  + ["Settings", "Sparkles", "Tag", "Users", "UsersRound"]
   + (["Webhook"] if cookiecutter.webhooks != "excluded" else []) %}{% set one_line = "import { " ~ icons|join(", ") ~ " } from 'lucide-react'" %}{% if one_line|length <= 120 %}{{ one_line }}
 {% else %}import {
 {% for icon in icons %}  {{ icon }},
@@ -36,6 +37,7 @@ import brand from '@{{ cookiecutter.repo_slug }}/brand/brand.json'
 const ICONS: Record<AdminSection['href'], React.ReactNode> = {
   '/people': <Users />,
   '/groups': <UsersRound />,
+  '/labels': <Tag />,
   '/app-approvals': <AppWindow />,
   '/settings': <Settings />,
   '/scheduled-tasks': <CalendarClock />,
@@ -48,6 +50,7 @@ const ICONS: Record<AdminSection['href'], React.ReactNode> = {
 {%- endif %}
   '/features': <Sparkles />,
   '/notifications': <Bell />,
+  '/announcements': <Megaphone />,
 {%- if cookiecutter.invitations != "excluded" %}
   '/invitations': <MailPlus />,
   '/join-links': <Link />,

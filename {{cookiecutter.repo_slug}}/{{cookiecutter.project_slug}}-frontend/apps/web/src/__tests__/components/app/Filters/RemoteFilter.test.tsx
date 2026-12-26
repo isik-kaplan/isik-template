@@ -51,6 +51,20 @@ describe('REMOTE_SOURCES', () => {
     ])
     expect(found).toEqual({ options: [{ value: 'g1', label: 'ops' }], hasMore: false })
   })
+
+  it.each([
+    ['pre', '?search=pre&page=2&'],
+    ['', '?page=2&'],
+  ])('searches labels by %j, a page at a time', async (term, query) => {
+    const fetchMock = vi.fn(async (_request: RequestInfo | URL) => page([{ id: 'l1', slug: 'press', name: 'Press' }]))
+    globalThis.fetch = fetchMock
+
+    const found = await REMOTE_SOURCES.labels(term, 2)
+
+    const url = new URL((fetchMock.mock.calls[0][0] as Request).url)
+    expect([url.pathname, url.search]).toEqual(['/v0/labels/', `${query}page_size=${LISTING_PAGE_SIZE}`])
+    expect(found).toEqual({ options: [{ value: 'l1', label: 'Press' }], hasMore: false })
+  })
 })
 
 describe('RemoteFilter', () => {

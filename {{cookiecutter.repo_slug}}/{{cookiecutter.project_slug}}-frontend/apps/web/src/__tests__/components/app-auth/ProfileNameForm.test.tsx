@@ -9,9 +9,15 @@ import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }))
 vi.mock('@/lib/apiOrigin', () => ({ apiOrigin: () => 'http://api.test-project.test' }))
 
+{%- if cookiecutter.offline != "excluded" %}
+const offline = vi.hoisted(() => ({ copy: null as unknown, letGo: vi.fn(async (_options?: object) => true) }))
+vi.mock('@/components/app/OfflineProvider', () => ({ useOffline: () => offline }))
+const session = vi.hoisted(() => ({ current: { user: { id: 'u1' } } as object | null }))
+vi.mock('@/lib/SessionContext', () => ({ useSession: () => session.current }))
+{%- endif %}
 const requirement = vi.hoisted(() => ({ current: 'username_with_optional_full' as NameRequirement }))
 vi.mock('@/config/names', () => ({ nameRequirement: () => requirement.current }))
 
@@ -264,6 +270,55 @@ describe('ProfileNameForm', () => {
     })
   })
 
+{%- if cookiecutter.offline != "excluded" %}
+  describe('with nothing answering', () => {
+    const typed = async () => {
+      const first = screen.getByLabelText('First name')
+      await userEvent.clear(first)
+      await userEvent.type(first, 'Ada')
+      await save()
+    }
+    beforeEach(() => {
+      globalThis.fetch = vi.fn(async () => {
+        throw new TypeError('Failed to fetch')
+      })
+    })
+    afterEach(() => {
+      offline.copy = null
+      session.current = { user: { id: 'u1' } }
+    })
+
+    it('leaves only the names that changed on the device, and goes back to reading', async () => {
+      const update = vi.fn(async (..._change: unknown[]) => ({}))
+      offline.copy = { update }
+      const onSaved = renderForm()
+      await typed()
+
+      expect(update).toHaveBeenCalledExactlyOnceWith('profile', 'u1', { first_name: 'Ada' })
+      expect(toast.info).toHaveBeenCalledWith("Waiting: takes effect when you're online")
+      expect(onSaved).toHaveBeenCalledExactlyOnceWith({ ...USER, first_name: 'Ada' })
+      expect(screen.getByText('reading')).toBeTruthy()
+      expect(toast.error).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ['no copy is kept', () => (offline.copy = null)],
+      ['nobody is signed in', () => (session.current = null)],
+    ])('says it could not save where %s', async (_why, arrange) => {
+      const update = vi.fn(async () => ({}))
+      offline.copy = { update }
+      arrange()
+      const onSaved = renderForm()
+      await typed()
+
+      expect(update).not.toHaveBeenCalled()
+      expect(toast.error).toHaveBeenCalledExactlyOnceWith('Could not save your details.')
+      expect(onSaved).not.toHaveBeenCalled()
+      expect(screen.queryByText('reading')).toBeNull()
+    })
+  })
+
+{%- endif %}
   it('leaves a chosen handle alone, required or not', async () => {
     requirement.current = 'full_and_username'
     const fetchMock = vi.fn(async (_input: Request) => jsonResponse(200, ANSWERED, '"2"'))

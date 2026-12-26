@@ -6,6 +6,9 @@ import { AgreementGate } from '@/components'
 {% endif -%}
 import { registerForPush, showPushesWhileOpen } from '@/lib/push'
 import { useAuthenticated } from '@/lib/useAuthenticated'
+{%- if cookiecutter.offline != "excluded" %}
+import { useKeepCopy } from '@/lib/useKeepCopy'
+{%- endif %}
 
 import { useLastNotificationResponse } from 'expo-notifications'
 import { Redirect, Slot, router } from 'expo-router'
@@ -14,6 +17,9 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native'
 export default function AuthenticatedLayout() {
   const authenticated = useAuthenticated()
   const tapped = useLastNotificationResponse()
+{%- if cookiecutter.offline != "excluded" %}
+  useKeepCopy(authenticated)
+{%- endif %}
 
   useEffect(() => {
     if (!authenticated) return

@@ -115,6 +115,22 @@ class Permission(PermissionDeclarations):
         label="Change who gets each kind of notification, and where",
         delegatable=False,
     )
+
+    # Writes to anybody. Non-delegatable. Whom it goes to is found by what accounts hold, so they must be readable.
+    NOTIFICATIONS_SEND_ONE_OFF_NOTICE = PermissionDeclaration(
+        "notifications:send:one_off_notice",
+        label="Write one-off notices and send them to people",
+        delegatable=False,
+        requires=("users:manage:user",),
+    )
+
+    # Overrides what people turned off, so sending isn't enough.
+    NOTIFICATIONS_FORCE_ONE_OFF_NOTICE = PermissionDeclaration(
+        "notifications:force:one_off_notice",
+        label="Send one-off notices to people who turned them off",
+        delegatable=False,
+        requires=("notifications:send:one_off_notice",),
+    )
 {%- if cookiecutter.webhooks == "staff" %}
 
     # Every notice the deployment sends goes where these point. Non-delegatable: an application could take them all.

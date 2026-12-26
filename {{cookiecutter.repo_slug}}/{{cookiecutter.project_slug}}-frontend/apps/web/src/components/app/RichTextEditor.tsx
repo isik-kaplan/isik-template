@@ -25,6 +25,7 @@ import {
   ReferenceSuggestions,
   ReferencesContext,
   type RichTextReferences,
+  focusReferenceFilter,
 } from '@/components/app/ReferenceChip'
 import {
   type Asking,
@@ -141,7 +142,14 @@ export function RichTextEditor({
       // Only where there is something to name: elsewhere two braces are just text.
       ...(naming ? [variableSuggestion(setAsking)] : []),
       ...(references
-        ? [ReferencePicker.configure({ search, onAsking: setReferring, onResolved: references.onNamed })]
+        ? [
+            ReferencePicker.configure({
+              search,
+              onAsking: setReferring,
+              onResolved: references.onNamed,
+              onFilterInput: focusReferenceFilter,
+            }),
+          ]
         : []),
     ],
     content,

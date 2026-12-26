@@ -246,9 +246,11 @@ describe('every page', () => {
     navigation.pathname = due === 'now' ? '/auth/age' : '/'
     const tree = await resolveServerTree(await RootLayout({ children: <p>the page</p> }))
     render(<>{tree as React.ReactNode}</>)
-    await settled()
-    const asks = where === 'app' && due !== 'now' && due !== 'signed out'
-    expect(screen.queryByRole('button', { name: 'Agree' }) !== null).toBe(asks)
+    if (where === 'app' && due !== 'now' && due !== 'signed out') await screen.findByRole('button', { name: 'Agree' })
+    else {
+      await settled()
+      expect(screen.queryByRole('button', { name: 'Agree' })).toBeNull()
+    }
     navigation.pathname = '/'
   })
 })

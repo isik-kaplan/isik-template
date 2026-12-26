@@ -1027,6 +1027,43 @@ export interface paths {
         trace?: never;
     };
 {%- endif %}
+    "/v0/labels/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The labels there are to put on accounts. Read by whoever reads every account, changed by whoever manages them. */
+        get: operations["labels_list"];
+        put?: never;
+        /** @description The labels there are to put on accounts. Read by whoever reads every account, changed by whoever manages them. */
+        post: operations["labels_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/labels/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The labels there are to put on accounts. Read by whoever reads every account, changed by whoever manages them. */
+        get: operations["labels_retrieve"];
+        put?: never;
+        post?: never;
+        /** @description The labels there are to put on accounts. Read by whoever reads every account, changed by whoever manages them. */
+        delete: operations["labels_destroy"];
+        options?: never;
+        head?: never;
+        /** @description The labels there are to put on accounts. Read by whoever reads every account, changed by whoever manages them. */
+        patch: operations["labels_partial_update"];
+        trace?: never;
+    };
     "/v0/languages/": {
         parameters: {
             query?: never;
@@ -1391,7 +1428,12 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+{%- if cookiecutter.offline != "excluded" %}
+        /** @description Marks it read, as a device that was offline does: at the time it was read there, unless it already was. */
+        patch: operations["notifications_inbox_partial_update"];
+{%- else %}
         patch?: never;
+{%- endif %}
         trace?: never;
     };
     "/v0/notifications/inbox/{id}/read/": {
@@ -1795,6 +1837,92 @@ export interface paths {
         trace?: never;
     };
 {%- endif %}
+    "/v0/one-off-notices/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description What is said once to the people it is for. Staff read; `notifications:send:one_off_notice` drafts and sends, and
+         *     `notifications:force:one_off_notice` also reaches people who turned such notices off.
+         */
+        get: operations["one_off_notices_list"];
+        put?: never;
+        /**
+         * @description What is said once to the people it is for. Staff read; `notifications:send:one_off_notice` drafts and sends, and
+         *     `notifications:force:one_off_notice` also reaches people who turned such notices off.
+         */
+        post: operations["one_off_notices_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/one-off-notices/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description What is said once to the people it is for. Staff read; `notifications:send:one_off_notice` drafts and sends, and
+         *     `notifications:force:one_off_notice` also reaches people who turned such notices off.
+         */
+        get: operations["one_off_notices_retrieve"];
+        put?: never;
+        post?: never;
+        /**
+         * @description What is said once to the people it is for. Staff read; `notifications:send:one_off_notice` drafts and sends, and
+         *     `notifications:force:one_off_notice` also reaches people who turned such notices off.
+         */
+        delete: operations["one_off_notices_destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * @description What is said once to the people it is for. Staff read; `notifications:send:one_off_notice` drafts and sends, and
+         *     `notifications:force:one_off_notice` also reaches people who turned such notices off.
+         */
+        patch: operations["one_off_notices_partial_update"];
+        trace?: never;
+    };
+    "/v0/one-off-notices/{id}/send/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Sends the draft: written to its people from the next minute on, a batch at a time. */
+        post: operations["one_off_notices_send_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/one-off-notices/reach/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description How many people an audience is now, and the channels there are to reach them on. */
+        post: operations["one_off_notices_reach_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 {%- if not (cookiecutter.personal_access_tokens == "excluded") %}
     "/v0/personal-access-tokens/": {
         parameters: {
@@ -1850,6 +1978,26 @@ export interface paths {
         trace?: never;
     };
 {%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+    "/v0/profiles/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The signed-in person as their devices keep them, to work offline from. Anybody else is a 404, for staff too. */
+        get: operations["profiles_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description The signed-in person as their devices keep them, to work offline from. Anybody else is a 404, for staff too. */
+        patch: operations["profiles_partial_update"];
+        trace?: never;
+    };
+{%- endif %}
 {%- if cookiecutter.__attachments != "excluded" %}
     "/v0/references/": {
         parameters: {
@@ -1896,6 +2044,23 @@ export interface paths {
         get: operations["references_search_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/references/typed/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description What the asking user may name in a rich text field: its kinds, a search of them, and each way to show one. */
+        post: operations["references_typed_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3287,6 +3452,8 @@ export interface components {
             /** @description Why it was forced here, if you may read it. */
             forced_reason: string | null;
         };
+        /** @enum {string} */
+        Channels: "inbox" | "email" | "push";
         Choice: {
             /** @description What's stored. */
             value: unknown;
@@ -4135,6 +4302,10 @@ export interface components {
             data_export_every_days: number | null;
             data_export_keep_days: number | null;
 {%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+            offline: boolean | null;
+            offline_days: number | null;
+{%- endif %}
         };
         /** @description A setting holding a float value, or None. */
         FloatOrNullSetting: {
@@ -4353,6 +4524,13 @@ export interface components {
              */
             readonly created_at: string;
             readonly actor: components["schemas"]["Actor"] | null;
+{%- if cookiecutter.offline != "excluded" %}
+            /**
+             * Format: uuid
+             * @description The user whose inbox it's in.
+             */
+            readonly user: string;
+{%- endif %}
         };
 {%- if not (cookiecutter.webhooks == "excluded") %}
         /** @description One of an endpoint's subscriptions its kind's policy leaves inert: the kind isn't sent on webhook now. */
@@ -4554,6 +4732,46 @@ export interface components {
             readonly token: string;
         };
 {%- endif %}
+        /** @description A mark staff put on accounts, to find them again. */
+        Label: {
+            /**
+             * Format: uuid
+             * @description Identifies this record. A UUIDv7, so ids sort roughly by when they were created.
+             */
+            readonly id: string;
+            /** @description What code and a filtered list's address call it. */
+            slug: string;
+            /** @description What it reads as beside an account. */
+            name: string;
+            /** @description Why an account gets it, shown on the page of everybody who has it. */
+            reason?: string;
+            /**
+             * Format: date-time
+             * @description When the row was created, by the database's clock. Never changes.
+             */
+            readonly created_at: string;
+            /**
+             * Format: date-time
+             * @description When the row last changed, by the database's clock.
+             */
+            readonly updated_at: string;
+        };
+        /** @description A 412's body: the object as it is now, in `current`. */
+        LabelPreconditionFailed: {
+            detail: string;
+            /** @description Always precondition_failed. */
+            code: string;
+            current: components["schemas"]["Label"];
+        };
+        /** @description A mark staff put on accounts, to find them again. */
+        LabelRequest: {
+            /** @description What code and a filtered list's address call it. */
+            slug: string;
+            /** @description What it reads as beside an account. */
+            name: string;
+            /** @description Why an account gets it, shown on the page of everybody who has it. */
+            reason?: string;
+        };
         Languages: {
             /** @description The codes people may see and pick, in the catalog's order. */
             offered: string[];
@@ -4610,6 +4828,10 @@ export interface components {
             permissions?: components["schemas"]["Permissions"][];
             /** @description The groups they are in, whose permissions they hold too. */
             groups?: string[];
+            /** @description The labels on their account, which change nothing about it. */
+            labels?: string[];
+            /** @description The same labels, each with who and why. */
+            readonly labellings: components["schemas"]["UserLabel"][];
             /**
              * Format: date-time
              * @description When this person last signed in, or empty if they never have.
@@ -4726,6 +4948,89 @@ export interface components {
         NoticeKindPolicySource: "trigger" | "application" | "recorded";
         /** @enum {string} */
         NoticeKindPolicyStatus: "active" | "retired";
+        /** @description Something said once to the people it is for: a draft until it's sent, frozen from then on. */
+        OneOffNotice: {
+            /**
+             * Format: uuid
+             * @description Identifies this record. A UUIDv7, so ids sort roughly by when they were created.
+             */
+            readonly id: string;
+            /** @description The mail's subject, and the first line everywhere else. */
+            title: string;
+            /** @description What it says, as plain text. */
+            body: string;
+            /** @description The People page's filters it goes to, each with its values; none is everybody. */
+            audience?: {
+                [key: string]: string[];
+            };
+            /** @description Where it goes out. */
+            channels: components["schemas"]["Channels"][];
+            /** @description Whether it also reaches people who turned such notices off. */
+            forced?: boolean;
+            /** @description Whether it promotes something: it then reaches only people who asked for such notices. */
+            marketing?: boolean;
+            /** @description Whether it is still a draft, on its way, or sent. */
+            readonly status: components["schemas"]["OneOffNoticeStatus"];
+            /** @description Who sent it, by name, or null. */
+            readonly sent_by_label: string | null;
+            /**
+             * Format: date-time
+             * @description When it was sent; accounts made later don't get it.
+             */
+            readonly sending_from: string | null;
+            /** @description How many people it has been written to so far. */
+            readonly reached: number;
+            /**
+             * Format: date-time
+             * @description When the row was created, by the database's clock. Never changes.
+             */
+            readonly created_at: string;
+            /**
+             * Format: date-time
+             * @description When the row last changed, by the database's clock.
+             */
+            readonly updated_at: string;
+        };
+        /** @description A 412's body: the object as it is now, in `current`. */
+        OneOffNoticePreconditionFailed: {
+            detail: string;
+            /** @description Always precondition_failed. */
+            code: string;
+            current: components["schemas"]["OneOffNotice"];
+        };
+        /** @description Something said once to the people it is for: a draft until it's sent, frozen from then on. */
+        OneOffNoticeRequest: {
+            /** @description The mail's subject, and the first line everywhere else. */
+            title: string;
+            /** @description What it says, as plain text. */
+            body: string;
+            /** @description The People page's filters it goes to, each with its values; none is everybody. */
+            audience?: {
+                [key: string]: string[];
+            };
+            /** @description Where it goes out. */
+            channels: components["schemas"]["Channels"][];
+            /** @description Whether it also reaches people who turned such notices off. */
+            forced?: boolean;
+            /** @description Whether it promotes something: it then reaches only people who asked for such notices. */
+            marketing?: boolean;
+        };
+        /** @enum {string} */
+        OneOffNoticeStatus: "draft" | "sending" | "sent";
+        /** @description How many people that is now, and where a notice may go out here. */
+        OneOffReach: {
+            /** @description Those it would be written to, before what each has turned off. */
+            readonly people: number;
+            /** @description The channels a notice may go out on here. */
+            readonly channels: components["schemas"]["Channels"][];
+        };
+        /** @description Whom a notice would be for, before it is saved. */
+        OneOffReachRequestRequest: {
+            /** @description The People page's filters, each with its values. */
+            audience?: {
+                [key: string]: string[];
+            };
+        };
         /** @enum {string} */
         Origin: "forced" | "feature_missing" | "limited" | "own" | "default";
 {%- if cookiecutter.billing != "excluded" %}
@@ -4976,6 +5281,24 @@ export interface components {
             total_pages: number;
             results: components["schemas"]["InboxItem"][];
         };
+        PaginatedLabelList: {
+            /**
+             * @description Total number of items available.
+             * @example 1102
+             */
+            count: number;
+            /**
+             * @description Number of results to return per page.
+             * @example 100
+             */
+            page_size: number;
+            /**
+             * @description Total number of pages.
+             * @example 17
+             */
+            total_pages: number;
+            results: components["schemas"]["Label"][];
+        };
         PaginatedManagedUserList: {
             /**
              * @description Total number of items available.
@@ -4993,6 +5316,24 @@ export interface components {
              */
             total_pages: number;
             results: components["schemas"]["ManagedUser"][];
+        };
+        PaginatedOneOffNoticeList: {
+            /**
+             * @description Total number of items available.
+             * @example 1102
+             */
+            count: number;
+            /**
+             * @description Number of results to return per page.
+             * @example 100
+             */
+            page_size: number;
+            /**
+             * @description Total number of pages.
+             * @example 17
+             */
+            total_pages: number;
+            results: components["schemas"]["OneOffNotice"][];
         };
 {%- if not (cookiecutter.personal_access_tokens == "excluded") %}
         PaginatedPersonalAccessTokenList: {
@@ -5445,6 +5786,15 @@ export interface components {
             /** @description What everybody in the group holds, as permission names. */
             permissions?: components["schemas"]["Permissions"][];
         };
+{%- if cookiecutter.offline != "excluded" %}
+        PatchedInboxReadRequest: {
+            /**
+             * Format: date-time
+             * @description When they read it, which may be before the device was back online.
+             */
+            read_at?: string;
+        };
+{%- endif %}
         /** @description What a PATCH names, whatever the setting's type - each type's own serializer adds its typed value. */
         PatchedIntOrNullSettingValueRequest: {
             /**
@@ -5462,6 +5812,15 @@ export interface components {
              */
             type: "int";
             value?: number;
+        };
+        /** @description A mark staff put on accounts, to find them again. */
+        PatchedLabelRequest: {
+            /** @description What code and a filtered list's address call it. */
+            slug?: string;
+            /** @description What it reads as beside an account. */
+            name?: string;
+            /** @description Why an account gets it, shown on the page of everybody who has it. */
+            reason?: string;
         };
         /** @description Somebody's account as an account manager sees it: identity read-only, access editable. */
         PatchedManagedUserRequest: {
@@ -5484,7 +5843,39 @@ export interface components {
             permissions?: components["schemas"]["Permissions"][];
             /** @description The groups they are in, whose permissions they hold too. */
             groups?: string[];
+            /** @description The labels on their account, which change nothing about it. */
+            labels?: string[];
         };
+        /** @description Something said once to the people it is for: a draft until it's sent, frozen from then on. */
+        PatchedOneOffNoticeRequest: {
+            /** @description The mail's subject, and the first line everywhere else. */
+            title?: string;
+            /** @description What it says, as plain text. */
+            body?: string;
+            /** @description The People page's filters it goes to, each with its values; none is everybody. */
+            audience?: {
+                [key: string]: string[];
+            };
+            /** @description Where it goes out. */
+            channels?: components["schemas"]["Channels"][];
+            /** @description Whether it also reaches people who turned such notices off. */
+            forced?: boolean;
+            /** @description Whether it promotes something: it then reaches only people who asked for such notices. */
+            marketing?: boolean;
+        };
+{%- if cookiecutter.offline != "excluded" %}
+        /** @description What a device keeps of its own person: flat, and only what they may change, with the address to show. */
+        PatchedProfileRequest: {
+            /** @description A handle this user chose, or empty if they have none. */
+            username?: string | null;
+            /** @description The person's given name. Whether signup asks for one is the project's name requirement. */
+            first_name?: string;
+            /** @description The person's family name. Whether signup asks for one is the project's name requirement. */
+            last_name?: string;
+            /** @description The language this user chose for the interface, or blank to follow their browser's. */
+            language?: components["schemas"]["UserLanguage"];
+        };
+{%- endif %}
 {%- if not (cookiecutter.invitations == "excluded") %}
         /** @description A join link. Its token is here so it can be copied again; issuers may already use the link. */
         PatchedPublicInvitationRequest: {
@@ -5606,6 +5997,18 @@ export interface components {
              */
             data_export_keep_days?: number;
 {%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+            /**
+             * People may work offline
+             * @description Their device keeps a copy of their own data. Off, it is no longer brought up to date.
+             */
+            offline?: boolean;
+            /**
+             * Days a device keeps its copy
+             * @description Counted from the last time it was online.
+             */
+            offline_days?: number;
+{%- endif %}
             /**
              * @description Whether to email the people a raised ladder signs out; leave it off during a breach.
              * @default false
@@ -5665,7 +6068,7 @@ export interface components {
             readonly requires: string[];
         };
         /** @enum {string} */
-        Permissions: {% if cookiecutter.__attachments != "excluded" %}"attachments:manage:attachment" | {% endif %}{% if cookiecutter.billing != "excluded" %}"billing:retry:store_event" | {% endif %}{% if cookiecutter.billing != "excluded" %}"billing:view:store_event" | {% endif %}{% if cookiecutter.legal_documents != "excluded" %}"documents:manage:legal" | {% endif %}"features:grant:feature" | {% if cookiecutter.invitations != "excluded" %}"invitations:issue:invitation" | {% endif %}{% if cookiecutter.invitations != "excluded" %}"invitations:issue:public_invitation" | {% endif %}"notifications:manage:notice_policy" | {% if cookiecutter.webhooks == "staff" %}"notifications:manage:webhook_endpoint" | {% endif %}"scheduling:manage:scheduled_task" | "users:delete:user" | {% if cookiecutter.data_export != "excluded" %}"users:export:user" | {% endif %}"users:grant:rights" | {% if cookiecutter.impersonation != "excluded" %}"users:impersonate:user" | {% endif %}"users:manage:site_settings" | "users:manage:user";
+        Permissions: {% if cookiecutter.__attachments != "excluded" %}"attachments:manage:attachment" | {% endif %}{% if cookiecutter.billing != "excluded" %}"billing:retry:store_event" | {% endif %}{% if cookiecutter.billing != "excluded" %}"billing:view:store_event" | {% endif %}{% if cookiecutter.legal_documents != "excluded" %}"documents:manage:legal" | {% endif %}"features:grant:feature" | {% if cookiecutter.invitations != "excluded" %}"invitations:issue:invitation" | {% endif %}{% if cookiecutter.invitations != "excluded" %}"invitations:issue:public_invitation" | {% endif %}"notifications:force:one_off_notice" | "notifications:manage:notice_policy" | {% if cookiecutter.webhooks == "staff" %}"notifications:manage:webhook_endpoint" | {% endif %}"notifications:send:one_off_notice" | "scheduling:manage:scheduled_task" | "users:delete:user" | {% if cookiecutter.data_export != "excluded" %}"users:export:user" | {% endif %}"users:grant:rights" | {% if cookiecutter.impersonation != "excluded" %}"users:impersonate:user" | {% endif %}"users:manage:site_settings" | "users:manage:user";
 {%- if cookiecutter.data_export != "excluded" %}
         /** @description How a person's exports stand, for staff: never what is in one. */
         PersonDataExport: {
@@ -5762,6 +6165,39 @@ export interface components {
             /** @description Always precondition_required. */
             code: string;
         };
+{%- if cookiecutter.offline != "excluded" %}
+        /** @description What a device keeps of its own person: flat, and only what they may change, with the address to show. */
+        Profile: {
+            /**
+             * Format: uuid
+             * @description Identifies this record. A UUIDv7, so ids sort roughly by when they were created.
+             */
+            readonly id: string;
+            /** @description A handle this user chose, or empty if they have none. */
+            username?: string | null;
+            /**
+             * Format: email
+             * @description The address this user signs in with and is written to at.
+             */
+            readonly email: string;
+            /** @description The person's given name. Whether signup asks for one is the project's name requirement. */
+            first_name?: string;
+            /** @description The person's family name. Whether signup asks for one is the project's name requirement. */
+            last_name?: string;
+            /** @description The language this user chose for the interface, or blank to follow their browser's. */
+            language?: components["schemas"]["UserLanguage"];
+            /**
+             * Format: date-time
+             * @description When the row was created, by the database's clock. Never changes.
+             */
+            readonly created_at: string;
+            /**
+             * Format: date-time
+             * @description When the row last changed, by the database's clock.
+             */
+            readonly updated_at: string;
+        };
+{%- endif %}
 {%- if cookiecutter.profile_photo != "excluded" %}
         /** @description An uploaded photo, checked by what its bytes are and drawn afresh. */
         ProfilePhotoRequest: {
@@ -5770,6 +6206,15 @@ export interface components {
              * @description A JPEG, PNG or WebP picture of 10 MB at most; it is cropped to a square.
              */
             photo: string;
+        };
+{%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+        /** @description A 412's body: the object as it is now, in `current`. */
+        ProfilePreconditionFailed: {
+            detail: string;
+            /** @description Always precondition_failed. */
+            code: string;
+            current: components["schemas"]["Profile"];
         };
 {%- endif %}
 {%- if not (cookiecutter.invitations == "excluded") %}
@@ -5862,11 +6307,22 @@ export interface components {
             phone?: string;
         };
 {%- if cookiecutter.__attachments != "excluded" %}
+        ReferenceChoice: {
+            value: string;
+            label: string;
+        };
         ReferenceFilter: {
             /** @description Passed to a search as <kind>.<name>. */
             name: string;
             label: string;
+            type: components["schemas"]["ReferenceFilterTypeEnum"];
+            /** @description Whether it takes several values. */
+            multiple: boolean;
+            /** @description A choice's values - null where it isn't one, or its rows'. */
+            choices: components["schemas"]["ReferenceChoice"][] | null;
         };
+        /** @enum {string} */
+        ReferenceFilterTypeEnum: "choice" | "boolean" | "text";
         ReferenceGroup: {
             kind: string;
             label: string;
@@ -5879,9 +6335,21 @@ export interface components {
             kind: string;
             label: string;
             mentions: components["schemas"]["ReferenceMention"][];
+            typed: components["schemas"]["ReferenceTyped"][];
             /** @description The first is the default. */
             shows: components["schemas"]["ReferenceShow"][];
             filters: components["schemas"]["ReferenceFilter"][];
+        };
+        ReferenceMatch: {
+            /** @description The text as it was sent. */
+            text: string;
+            kind: string;
+            id: string;
+            show: string;
+            shown: components["schemas"]["ReferenceSeen"];
+        };
+        ReferenceMatches: {
+            matches: components["schemas"]["ReferenceMatch"][];
         };
         ReferenceMention: {
             /** @description What opens the picker. */
@@ -5898,6 +6366,10 @@ export interface components {
         ReferenceSearch: {
             groups: components["schemas"]["ReferenceGroup"][];
         };
+        ReferenceSeen: {
+            text: string | null;
+            href: string | null;
+        };
         ReferenceShow: {
             key: string;
             label: string;
@@ -5912,6 +6384,13 @@ export interface components {
         };
         ReferenceTarget: {
             shows: components["schemas"]["ReferenceShown"][];
+        };
+        ReferenceTextsRequest: {
+            texts: string[];
+        };
+        ReferenceTyped: {
+            /** @description For new RegExp(pattern, "u"), matched against a whole text. */
+            pattern: string;
         };
 {%- endif %}
         /** @description A release and what it brings, as the people who use it see it. */
@@ -6266,6 +6745,18 @@ export interface components {
              * @description After that the file is deleted, and they can ask for a new one.
              */
             data_export_keep_days?: number;
+{%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+            /**
+             * People may work offline
+             * @description Their device keeps a copy of their own data. Off, it is no longer brought up to date.
+             */
+            offline?: boolean;
+            /**
+             * Days a device keeps its copy
+             * @description Counted from the last time it was online.
+             */
+            offline_days?: number;
 {%- endif %}
             readonly fixed: components["schemas"]["FixedSettings"];
             /** @description How many sessions this change ended; null outside the answer to a change. */
@@ -6817,6 +7308,10 @@ export interface components {
             /** @description Whether people may have a photo here (ACCOUNTS__PROFILE_PHOTO). */
             readonly photos_on: boolean;
 {%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+            /** @description Days their device may keep a copy to work offline, or null while that is off (OFFLINE__ENABLED). */
+            readonly offline_days: number | null;
+{%- endif %}
 {%- if not (cookiecutter.oauth_provider == "excluded") %}
             /** @description Whether other apps sign people in here (OAUTH_PROVIDER__MODE isn't off). */
             readonly applications_on: boolean;
@@ -6889,6 +7384,32 @@ export interface components {
              */
             readonly created_at: string;
             readonly actor_id: string | null;
+        };
+        /** @description A label an account carries, why, and who put it there. */
+        UserLabel: {
+            /**
+             * Format: uuid
+             * @description The label it carries.
+             */
+            readonly label: string;
+            /** @description What code calls the label. */
+            readonly slug: string;
+            /** @description What the label reads as. */
+            readonly name: string;
+            /** @description Why an account gets it. */
+            readonly reason: string;
+            /** @description The address of whoever added it. Null: code did, their account is gone, or you only see your own. */
+            readonly added_by: string | null;
+            /**
+             * Format: date-time
+             * @description When the row was created, by the database's clock. Never changes.
+             */
+            readonly created_at: string;
+            /**
+             * Format: date-time
+             * @description When the row last changed, by the database's clock.
+             */
+            readonly updated_at: string;
         };
         /** @enum {string} */
         UserLanguage: {{ cookiecutter.languages.split(',') | map('trim') | map('tojson') | join(' | ') }};
@@ -9892,6 +10413,266 @@ export interface operations {
         };
     };
 {%- endif %}
+    labels_list: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedLabelList"];
+                };
+            };
+        };
+    };
+    labels_create: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabelRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["LabelRequest"];
+                "multipart/form-data": components["schemas"]["LabelRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Label"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
+    labels_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header?: {
+                /** @description The ETag of the version already held - a 304 with no body if it's still current. */
+                "If-None-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Label"];
+                };
+            };
+            /** @description The version If-None-Match named is still current. */
+            304: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    labels_destroy: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+                /** @description The ETag of the version this request was made against, or * for whatever is current. */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            412: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabelPreconditionFailed"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreconditionRequired"];
+                };
+            };
+        };
+    };
+    labels_partial_update: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+                /** @description The ETag of the version this request was made against, or * for whatever is current. */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedLabelRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedLabelRequest"];
+                "multipart/form-data": components["schemas"]["PatchedLabelRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Label"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            412: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabelPreconditionFailed"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreconditionRequired"];
+                };
+            };
+        };
+    };
     languages_retrieve: {
         parameters: {
             query?: never;
@@ -10645,7 +11426,14 @@ export interface operations {
     notifications_inbox_retrieve: {
         parameters: {
             query?: never;
+{%- if cookiecutter.offline != "excluded" %}
+            header?: {
+                /** @description The ETag of the version already held - a 304 with no body if it's still current. */
+                "If-None-Match"?: string;
+            };
+{%- else %}
             header?: never;
+{%- endif %}
             path: {
                 id: string;
             };
@@ -10655,12 +11443,73 @@ export interface operations {
         responses: {
             200: {
                 headers: {
+{%- if cookiecutter.offline != "excluded" %}
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+{%- endif %}
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["InboxItem"];
                 };
             };
+{%- if cookiecutter.offline != "excluded" %}
+            /** @description The version If-None-Match named is still current. */
+            304: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    notifications_inbox_partial_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedInboxReadRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedInboxReadRequest"];
+                "multipart/form-data": components["schemas"]["PatchedInboxReadRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxItem"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+{%- endif %}
         };
     };
     notifications_inbox_read_create: {
@@ -11651,6 +12500,365 @@ export interface operations {
         };
     };
 {%- endif %}
+    one_off_notices_list: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+                /** @description Whether it is still a draft, on its way, or sent. */
+                status?: "draft" | "sending" | "sent";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedOneOffNoticeList"];
+                };
+            };
+        };
+    };
+    one_off_notices_create: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OneOffNoticeRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["OneOffNoticeRequest"];
+                "multipart/form-data": components["schemas"]["OneOffNoticeRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OneOffNotice"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
+    one_off_notices_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header?: {
+                /** @description The ETag of the version already held - a 304 with no body if it's still current. */
+                "If-None-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OneOffNotice"];
+                };
+            };
+            /** @description The version If-None-Match named is still current. */
+            304: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    one_off_notices_destroy: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+                /** @description The ETag of the version this request was made against, or * for whatever is current. */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            412: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OneOffNoticePreconditionFailed"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreconditionRequired"];
+                };
+            };
+        };
+    };
+    one_off_notices_partial_update: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+                /** @description The ETag of the version this request was made against, or * for whatever is current. */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedOneOffNoticeRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedOneOffNoticeRequest"];
+                "multipart/form-data": components["schemas"]["PatchedOneOffNoticeRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OneOffNotice"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            412: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OneOffNoticePreconditionFailed"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreconditionRequired"];
+                };
+            };
+        };
+    };
+    one_off_notices_send_create: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+                /** @description The ETag of the version this request was made against, or * for whatever is current. */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OneOffNotice"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            412: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OneOffNoticePreconditionFailed"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreconditionRequired"];
+                };
+            };
+        };
+    };
+    one_off_notices_reach_create: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["OneOffReachRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["OneOffReachRequestRequest"];
+                "multipart/form-data": components["schemas"]["OneOffReachRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OneOffReach"];
+                };
+            };
+        };
+    };
 {%- if not (cookiecutter.personal_access_tokens == "excluded") %}
     personal_access_tokens_list: {
         parameters: {
@@ -11848,6 +13056,121 @@ export interface operations {
         };
     };
 {%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+    profiles_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header?: {
+                /** @description The ETag of the version already held - a 304 with no body if it's still current. */
+                "If-None-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            /** @description The version If-None-Match named is still current. */
+            304: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    profiles_partial_update: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+                /** @description The ETag of the version this request was made against, or * for whatever is current. */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedProfileRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedProfileRequest"];
+                "multipart/form-data": components["schemas"]["PatchedProfileRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            412: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfilePreconditionFailed"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreconditionRequired"];
+                };
+            };
+        };
+    };
+{%- endif %}
 {%- if cookiecutter.__attachments != "excluded" %}
     references_list: {
         parameters: {
@@ -11922,6 +13245,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReferenceSearch"];
+                };
+            };
+        };
+    };
+    references_typed_create: {
+        parameters: {
+            query: {
+                /** @description The rich text field, app_label.Model.field. */
+                field: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferenceTextsRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReferenceTextsRequest"];
+                "multipart/form-data": components["schemas"]["ReferenceTextsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceMatches"];
                 };
             };
         };
@@ -13252,11 +14603,29 @@ export interface operations {
     users_list: {
         parameters: {
             query?: {
+                /** @description Only people who confirmed their address, or only those who haven't. */
+                email_confirmed?: boolean;
                 /** @description Drop these fields from the response - applied last, wins over only=/include=. */
                 exclude?: string[];
+                /** @description Only people in these groups. */
+                groups?: string[];
+                /** @description Whether a row matches any of groups's values, or all of them. */
+                groups_match?: "all" | "any";
                 is_active?: boolean;
                 is_staff?: boolean;
                 is_superuser?: boolean;
+                /** @description Only accounts made on this day or later. */
+                joined_from?: string;
+                /** @description Only accounts made on this day or earlier. */
+                joined_until?: string;
+                /** @description Only people with a label, or only those with none. */
+                labelled?: boolean;
+                /** @description Only people with these labels, by slug. */
+                labels?: string[];
+                /** @description Whether a row matches any of labels's values, or all of them. */
+                labels_match?: "all" | "any";
+                /** @description The language this user chose for the interface, or blank to follow their browser's. */
+                language?: {{ cookiecutter.languages.split(',') | map('trim') | map('tojson') | join(' | ') }};
                 /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
                 only?: string[];
                 /** @description Which field to use when ordering the results. */
@@ -13267,6 +14636,12 @@ export interface operations {
                 page_size?: number;
                 /** @description A search term. */
                 search?: string;
+                /** @description Only people with a second factor, or only those without. */
+                second_factor?: boolean;
+                /** @description Only accounts last used on this day or later. */
+                used_from?: string;
+                /** @description Only accounts last used on this day or earlier. */
+                used_until?: string;
             };
             header?: never;
             path?: never;
@@ -14189,17 +15564,41 @@ export interface operations {
     users_me_reauthentication_list: {
         parameters: {
             query?: {
+                /** @description Only people who confirmed their address, or only those who haven't. */
+                email_confirmed?: boolean;
                 /** @description Drop these fields from the response - applied last, wins over only=/include=. */
                 exclude?: string[];
+                /** @description Only people in these groups. */
+                groups?: string[];
+                /** @description Whether a row matches any of groups's values, or all of them. */
+                groups_match?: "all" | "any";
                 is_active?: boolean;
                 is_staff?: boolean;
                 is_superuser?: boolean;
+                /** @description Only accounts made on this day or later. */
+                joined_from?: string;
+                /** @description Only accounts made on this day or earlier. */
+                joined_until?: string;
+                /** @description Only people with a label, or only those with none. */
+                labelled?: boolean;
+                /** @description Only people with these labels, by slug. */
+                labels?: string[];
+                /** @description Whether a row matches any of labels's values, or all of them. */
+                labels_match?: "all" | "any";
+                /** @description The language this user chose for the interface, or blank to follow their browser's. */
+                language?: {{ cookiecutter.languages.split(',') | map('trim') | map('tojson') | join(' | ') }};
                 /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
                 only?: string[];
                 /** @description Which field to use when ordering the results. */
                 ordering?: string;
                 /** @description A search term. */
                 search?: string;
+                /** @description Only people with a second factor, or only those without. */
+                second_factor?: boolean;
+                /** @description Only accounts last used on this day or later. */
+                used_from?: string;
+                /** @description Only accounts last used on this day or earlier. */
+                used_until?: string;
             };
             header?: never;
             path?: never;
@@ -14221,17 +15620,41 @@ export interface operations {
     users_me_support_sessions_list: {
         parameters: {
             query?: {
+                /** @description Only people who confirmed their address, or only those who haven't. */
+                email_confirmed?: boolean;
                 /** @description Drop these fields from the response - applied last, wins over only=/include=. */
                 exclude?: string[];
+                /** @description Only people in these groups. */
+                groups?: string[];
+                /** @description Whether a row matches any of groups's values, or all of them. */
+                groups_match?: "all" | "any";
                 is_active?: boolean;
                 is_staff?: boolean;
                 is_superuser?: boolean;
+                /** @description Only accounts made on this day or later. */
+                joined_from?: string;
+                /** @description Only accounts made on this day or earlier. */
+                joined_until?: string;
+                /** @description Only people with a label, or only those with none. */
+                labelled?: boolean;
+                /** @description Only people with these labels, by slug. */
+                labels?: string[];
+                /** @description Whether a row matches any of labels's values, or all of them. */
+                labels_match?: "all" | "any";
+                /** @description The language this user chose for the interface, or blank to follow their browser's. */
+                language?: {{ cookiecutter.languages.split(',') | map('trim') | map('tojson') | join(' | ') }};
                 /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
                 only?: string[];
                 /** @description Which field to use when ordering the results. */
                 ordering?: string;
                 /** @description A search term. */
                 search?: string;
+                /** @description Only people with a second factor, or only those without. */
+                second_factor?: boolean;
+                /** @description Only accounts last used on this day or later. */
+                used_from?: string;
+                /** @description Only accounts last used on this day or earlier. */
+                used_until?: string;
             };
             header?: never;
             path?: never;
@@ -14253,17 +15676,41 @@ export interface operations {
     users_permissions_list: {
         parameters: {
             query?: {
+                /** @description Only people who confirmed their address, or only those who haven't. */
+                email_confirmed?: boolean;
                 /** @description Drop these fields from the response - applied last, wins over only=/include=. */
                 exclude?: string[];
+                /** @description Only people in these groups. */
+                groups?: string[];
+                /** @description Whether a row matches any of groups's values, or all of them. */
+                groups_match?: "all" | "any";
                 is_active?: boolean;
                 is_staff?: boolean;
                 is_superuser?: boolean;
+                /** @description Only accounts made on this day or later. */
+                joined_from?: string;
+                /** @description Only accounts made on this day or earlier. */
+                joined_until?: string;
+                /** @description Only people with a label, or only those with none. */
+                labelled?: boolean;
+                /** @description Only people with these labels, by slug. */
+                labels?: string[];
+                /** @description Whether a row matches any of labels's values, or all of them. */
+                labels_match?: "all" | "any";
+                /** @description The language this user chose for the interface, or blank to follow their browser's. */
+                language?: {{ cookiecutter.languages.split(',') | map('trim') | map('tojson') | join(' | ') }};
                 /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
                 only?: string[];
                 /** @description Which field to use when ordering the results. */
                 ordering?: string;
                 /** @description A search term. */
                 search?: string;
+                /** @description Only people with a second factor, or only those without. */
+                second_factor?: boolean;
+                /** @description Only accounts last used on this day or later. */
+                used_from?: string;
+                /** @description Only accounts last used on this day or earlier. */
+                used_until?: string;
             };
             header?: never;
             path?: never;

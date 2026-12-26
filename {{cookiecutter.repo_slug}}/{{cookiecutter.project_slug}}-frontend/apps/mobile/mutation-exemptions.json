@@ -488,12 +488,22 @@
     },
     {
       "mutator": "ArrayDeclaration",
+{%- if cookiecutter.offline != "excluded" %}
+      "fingerprint": "7bbca2a2a689",
+{%- else %}
       "fingerprint": "1cf406907db3",
+{%- endif %}
       "reason": [
         "Equivalent mutant either way, both the guard and the deps array - see lib/useAuthenticated.ts's own",
         "copy of this same effect for why."
       ]
+    }{%- if cookiecutter.offline != "excluded" %},
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "f2f14a24db4b",
+      "reason": ["equivalent mutant. The list is read only once it was loaded, so what it starts as is never seen."]
     }
+{%- endif %}
   ],
 {%- if cookiecutter.social_login != "excluded" %}
   "app/(authenticated)/profile/connections.tsx": [
@@ -555,7 +565,28 @@
     }
   ],
 {%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+  "app/(authenticated)/profile/offline.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "10fe6f18792b",
+      "reason": [
+        "equivalent mutant. A constant list never changes between renders, so the inbox is read the same either way."
+      ]
+    }
+  ],
+{%- endif %}
   "app/(authenticated)/profile/details.tsx": [
+{%- if cookiecutter.offline != "excluded" %}
+    {
+      "mutator": "ConditionalExpression",
+      "fingerprint": "f65ebf85a162",
+      "reason": [
+        "Equivalent mutant either way, both the guard and the deps array - see lib/useAuthenticated.ts's own",
+        "copy of this same effect for why."
+      ]
+    },
+{%- endif %}
     {
       "mutator": "ArrayDeclaration",
       "fingerprint": "aae5e059bcf3",
@@ -566,15 +597,19 @@
     },
     {
       "mutator": "ArrayDeclaration",
-      "fingerprint": "cb6144c226c4",
+      "fingerprint": "dba8e350b20e",
       "reason": [
-        "equivalent mutant. What may be edited is read only once `me` is there, behind the edit button, so the",
-        "fallback for no `me` is never seen."
+        "equivalent mutant. What may be edited is read only once `person` is there, behind the edit button, so the",
+        "fallback for nobody is never seen."
       ]
     },
     {
       "mutator": "ArrayDeclaration",
+{%- if cookiecutter.offline != "excluded" %}
+      "fingerprint": "7bbca2a2a689",
+{%- else %}
       "fingerprint": "1cf406907db3",
+{%- endif %}
       "reason": [
         "Equivalent mutant either way, both the guard and the deps array - see lib/useAuthenticated.ts's own",
         "copy of this same effect for why."

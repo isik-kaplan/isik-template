@@ -4,6 +4,9 @@ from types import MappingProxyType
 from allauth.headless.adapter import DefaultHeadlessAdapter
 
 from apps.users.age import asks_the_store, requirement
+{%- if cookiecutter.offline != "excluded" %}
+from apps.users.site_decides import offline, offline_days
+{%- endif %}
 
 
 # Any fixed uuid7-shaped value.
@@ -19,7 +22,12 @@ def _age_due(user):
 
 class HeadlessAdapter(DefaultHeadlessAdapter):
     """Adds to the headless user payload what the clients would else ask for on every page: "language", "age_due" (the
+{%- if cookiecutter.offline != "excluded" %}
+    day their account waits for a birth date from, or "now"), whether the app asks its store for an age, and
+    "offline_days" (how long a device may keep a copy, absent while that is off)."""
+{%- else %}
     day their account waits for a birth date from, or "now"), and whether the app asks its store for an age."""
+{%- endif %}
 
     def get_user_dataclass(self):
         base = super().get_user_dataclass()
@@ -31,10 +39,16 @@ class HeadlessAdapter(DefaultHeadlessAdapter):
             ("language", str, dataclasses.field(default_factory=str)),
             ("age_due", str, dataclasses.field(default_factory=str)),
             ("store_age_check", bool, dataclasses.field(default_factory=bool)),
+{%- if cookiecutter.offline != "excluded" %}
+            ("offline_days", int | None, None),
+{%- endif %}
         ]
         return dataclasses.make_dataclass(base.__name__, added, bases=(base,))
 
     def user_as_dataclass(self, user):
         base = super().user_as_dataclass(user)
         added = {"language": user.language, "age_due": _age_due(user), "store_age_check": asks_the_store()}
+{%- if cookiecutter.offline != "excluded" %}
+        added["offline_days"] = offline_days() if offline() else None
+{%- endif %}
         return dataclasses.replace(base, **added)

@@ -2,18 +2,25 @@ import type React from 'react'
 
 import { LegalVersionEditor } from '@/components/app-admin/LegalVersionEditor'
 
+{% if cookiecutter.offline != "excluded" -%}
+import { offlineCopy } from '@/__tests__/support/offline'
+{% endif -%}
 import { apiOrigin } from '@/lib/apiOrigin'
 import { attachmentUrl } from '@/lib/attachmentUrls'
 
 import type { ResolvedReference } from '@isikk/core/richtext/references'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import {% if cookiecutter.offline != "excluded" %}{ act, fireEvent, render, screen, waitFor }{% else %}{ fireEvent, render, screen, waitFor }{% endif %} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }))
 const refresh = vi.fn()
 const push = vi.fn()
+{%- if cookiecutter.offline != "excluded" %}
+const offline = vi.hoisted(() => ({ copy: null as unknown }))
+vi.mock('@/components/app/OfflineProvider', () => ({ useOffline: () => offline }))
+{%- endif %}
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push }) }))
 function fakeEditor(label: string) {
   return { commands: { setContent: (doc: unknown) => (reloaded[label] = doc) } }
@@ -267,6 +274,101 @@ describe('LegalVersionEditor', () => {
     expect(screen.getByTestId('Text in English').textContent).toBe(JSON.stringify(theirs))
   })
 
+{%- if cookiecutter.offline != "excluded" %}
+  describe('with nothing answering', () => {
+    let device: Awaited<ReturnType<typeof offlineCopy>>
+    beforeEach(async () => {
+      device = await offlineCopy()
+      offline.copy = device.copy
+      globalThis.fetch = vi.fn(async () => Promise.reject(new TypeError('Failed to fetch')))
+    })
+    afterEach(() => {
+      device.copy.close()
+      offline.copy = null
+    })
+    const save = (at: number) => userEvent.click(screen.getAllByRole('button', { name: 'Save' })[at])
+    const publish = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Publish' })
+    const WAITS = "A change to this draft hasn't been sent yet. Publish it once it has."
+
+    it('leaves a text on the device, and holds publishing back until it was sent', async () => {
+      editor({ title: 'Terms of service' })
+      expect(publish().disabled).toBe(false)
+      await userEvent.click(screen.getByRole('button', { name: 'change Text in English' }))
+      await save(0)
+
+      expect(toast.info).toHaveBeenCalledExactlyOnceWith("Waiting: takes effect when you're online")
+      expect(await device.copy.pendingEntries()).toMatchObject([
+        {
+          model: 'document-texts',
+          id: 't1',
+          body: { body: { format: 'tiptap', doc: { type: 'doc', content: [] } } },
+          etag: '"t1-1"',
+          label: 'Terms of service 2, English',
+        },
+      ])
+      await screen.findByText(WAITS)
+      expect(publish().disabled).toBe(true)
+
+      device.on.line = true
+      await act(() => device.copy.sync())
+      await waitFor(() => expect(publish().disabled).toBe(false))
+      expect(screen.queryByText(WAITS)).toBeNull()
+      expect(refresh).toHaveBeenCalledOnce()
+    })
+
+    it("leaves only what changed of the version's own details, and saves on from what was sent", async () => {
+      const view = editor()
+      fireEvent.change(screen.getByLabelText('What changed'), { target: { value: 'Shorter' } })
+      await save(1)
+      fireEvent.click(screen.getByLabelText('People must agree to it again'))
+      fireEvent.change(screen.getByLabelText(/^In force from/), { target: { value: '2026-05-01T09:30' } })
+      await save(1)
+
+      const [entry] = await device.copy.pendingEntries()
+      expect(entry).toMatchObject({ model: 'document-versions', id: 'v1', label: 'terms-of-service 2' })
+      expect(entry.body).toEqual({
+        note: 'Shorter',
+        requires_reacceptance: false,
+        effective_at: expect.stringMatching(/^2026-0[45]-\d\dT\d\d:\d\d:00Z$/),
+      })
+
+      device.on.line = true
+      await act(() => device.copy.sync())
+      await waitFor(() => expect(refresh).toHaveBeenCalled())
+      view.rerender(<LegalVersionEditor version={VERSION} etag='"v1-9"' texts={TEXTS} languages={['en']} mayManage />)
+      const fetchMock = answering()
+      await save(1)
+      expect((await sent(fetchMock)).ifMatch).toBe('"v1-9"')
+    })
+
+    it.each([
+      ['What changed', { note: 'Shorter' }],
+      ['People must agree to it again', { requires_reacceptance: false }],
+    ])('leaves only the one detail that changed: %s', async (label, body) => {
+      editor({ version: { ...VERSION, note: null, effective_at: '2026-05-01T09:30:00Z' } as never })
+      const field = screen.getByLabelText(label)
+      if ('note' in body) fireEvent.change(field, { target: { value: body.note } })
+      else fireEvent.click(field)
+      await save(1)
+      expect((await device.copy.pendingEntries())[0].body).toEqual(body)
+    })
+
+    it('leaves nothing of what only the server can do: read Markdown, or start a text', async () => {
+      editor()
+      await userEvent.click(screen.getAllByRole('button', { name: 'Import Markdown' })[0])
+      await userEvent.type(screen.getByRole('textbox', { name: /Markdown/ }), '# Terms')
+      await userEvent.click(screen.getByRole('button', { name: 'Read Markdown' }))
+      expect(toast.error).toHaveBeenCalledOnce()
+      await userEvent.keyboard('{Escape}')
+      await userEvent.click(screen.getByRole('tab', { name: 'Türkçe' }))
+      await save(0)
+      expect(toast.error).toHaveBeenCalledTimes(2)
+      expect(await device.copy.pendingEntries()).toEqual([])
+    })
+  })
+
+{%- endif %}
+
   it('starts the text of a language the version has none in', async () => {
     const fetchMock = answering({}, 201)
     editor()
@@ -380,7 +482,7 @@ describe('LegalVersionEditor', () => {
     expect([request.method, request.path, request.ifMatch]).toEqual(['PATCH', '/v0/document-versions/v1/', '"v1-1"'])
     expect(JSON.parse(request.body!)).toEqual({
       note: 'Shorter',
-      effective_at: new Date('2026-05-01T09:30').toISOString(),
+      effective_at: new Date('2026-05-01T09:30').toISOString().replace('.000Z', 'Z'),
       requires_reacceptance: false,
     })
   })
@@ -388,10 +490,10 @@ describe('LegalVersionEditor', () => {
   it('shows a date already set in the local zone, and saves a cleared one as none', async () => {
     const fetchMock = answering()
     editor({
-      version: { ...VERSION, effective_at: '2026-05-01T09:30:00.000Z', note: null } as unknown as Props['version'],
+      version: { ...VERSION, effective_at: '2026-05-01T09:30:00Z', note: null } as unknown as Props['version'],
     })
     const date = screen.getByLabelText(/In force from/) as HTMLInputElement
-    const local = new Date('2026-05-01T09:30:00.000Z')
+    const local = new Date('2026-05-01T09:30:00Z')
     expect(new Date(date.value).getTime()).toBe(local.getTime() - (local.getTime() % 60000))
     expect((screen.getByLabelText('What changed') as HTMLInputElement).value).toBe('')
 
@@ -487,6 +589,16 @@ describe('LegalVersionEditor', () => {
     await waitFor(() => expect(publish()).toHaveProperty('disabled', true))
   })
 
+  it("says the version's own details were saved, or could not be", async () => {
+    answering()
+    editor()
+    await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[1])
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Saved.'))
+    answering({ detail: undefined }, 500)
+    await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[1])
+    await waitFor(() => expect(toast.error).toHaveBeenCalledOnce())
+  })
+
   it('waits for what was typed while a save was under way too', async () => {
     let answer!: (response: Response) => void
     globalThis.fetch = vi.fn(() => new Promise<Response>((resolve) => (answer = resolve)))
@@ -542,9 +654,9 @@ describe('LegalVersionEditor', () => {
   })
 
   it('shows a date in the zone of whoever reads it', () => {
-    editor({ version: { ...VERSION, effective_at: '2026-05-01T09:30:00.000Z' } as unknown as Props['version'] })
+    editor({ version: { ...VERSION, effective_at: '2026-05-01T09:30:00Z' } as unknown as Props['version'] })
 
-    const local = new Date('2026-05-01T09:30:00.000Z')
+    const local = new Date('2026-05-01T09:30:00Z')
     const two = (n: number) => String(n).padStart(2, '0')
     expect((screen.getByLabelText(/In force from/) as HTMLInputElement).value).toBe(
       `${local.getFullYear()}-${two(local.getMonth() + 1)}-${two(local.getDate())}T${two(local.getHours())}:${two(local.getMinutes())}`

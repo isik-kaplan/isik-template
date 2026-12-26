@@ -2,6 +2,9 @@
 
 import { useRouter } from 'next/navigation'
 
+{% if cookiecutter.offline != "excluded" -%}
+import { useOffline } from '@/components/app/OfflineProvider'
+{% endif -%}
 import { Button } from '@/components/base/button'
 
 import { useClientTranslation } from '@/i18n/client'
@@ -15,8 +18,14 @@ import { AuthApi } from '@{{ cookiecutter.repo_slug }}/auth-api'
 export function ConsentSignOut({ name, authorizeUrl }: { name: string; authorizeUrl: string }) {
   const { t } = useClientTranslation(['auth'])
   const router = useRouter()
+{%- if cookiecutter.offline != "excluded" %}
+  const { letGo } = useOffline()
+{%- endif %}
 
   async function signOut() {
+{%- if cookiecutter.offline != "excluded" %}
+    if (!(await letGo())) return
+{%- endif %}
     await forgetBrowserPush()
     await new AuthApi(authOrigin()).logout()
     broadcastSessionCleared()

@@ -38,6 +38,21 @@ describe('references', () => {
     )
   })
 
+  it('asks what typed texts name, in parts the server takes', async () => {
+    const baseFetch = vi.fn<typeof fetch>(async () => Response.json({ matches: [] }))
+    const find = new Api('https://api.example.test', { baseFetch }).references(FIELD)
+    expect(await find.typed(['ORD-1', 'ORD-2'], signal)).toEqual({ matches: [] })
+
+    const [input, init] = baseFetch.mock.calls[0]
+    const request = new Request(input, init)
+    expect([request.method, decodeURIComponent(request.url.split('.test')[1])]).toEqual([
+      'POST',
+      `/v0/references/typed/?field=${FIELD}`,
+    ])
+    expect(await request.json()).toEqual({ texts: ['ORD-1', 'ORD-2'] })
+    expect(find.typedLimit).toBe(100)
+  })
+
   it('throws on a refusal, so the picker can offer to try again', async () => {
     const { find } = asking(Response.json({ detail: 'No.' }, { status: 403 }))
 

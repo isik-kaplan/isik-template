@@ -102,6 +102,16 @@ def data_export_keep_days():
     return _site().data_export_keep_days if settings.DATA_EXPORT == SITE else settings.DATA_EXPORT_KEEP_DAYS
 
 
+def offline():
+    """OFFLINE__ENABLED: whether people may keep a copy of their own data on their device."""
+    return _site().offline if settings.OFFLINE == SITE else settings.OFFLINE
+
+
+def offline_days():
+    """Days a device keeps its copy without coming back."""
+    return _site().offline_days if settings.OFFLINE == SITE else settings.OFFLINE_DAYS
+
+
 def oauth_provider_mode():
     """OAUTH_PROVIDER__MODE: off, approval or auto."""
     return _site().oauth_provider_mode if settings.OAUTH_PROVIDER_MODE == SITE else settings.OAUTH_PROVIDER_MODE
@@ -131,4 +141,6 @@ def fixed():
         "data_export": settings.DATA_EXPORT if export else None,
         "data_export_every_days": settings.DATA_EXPORT_EVERY_DAYS if export else None,
         "data_export_keep_days": settings.DATA_EXPORT_KEEP_DAYS if export else None,
+        "offline": None if settings.OFFLINE == SITE else settings.OFFLINE,
+        "offline_days": None if settings.OFFLINE == SITE else settings.OFFLINE_DAYS,
     }

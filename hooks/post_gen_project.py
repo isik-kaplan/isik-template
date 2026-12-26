@@ -26,6 +26,7 @@ BILLING = {{cookiecutter.billing | tojson}}
 # What the bake used, which legal documents may have raised from what was asked: see cookiecutter.json.
 ATTACHMENTS = {{cookiecutter.__attachments | tojson}}
 PROFILE_PHOTO = {{cookiecutter.profile_photo | tojson}}
+OFFLINE = {{cookiecutter.offline | tojson}}
 DATA_EXPORT = {{cookiecutter.data_export | tojson}}
 SOCIAL_LOGIN = {{cookiecutter.social_login | tojson}}
 CONFIG_PREFIX = {{cookiecutter.config_prefix | tojson}}
@@ -473,6 +474,7 @@ def remove_docs() -> None:
         "mobile": not INCLUDE_MOBILE,
         "oauth-provider": OAUTH_PROVIDER == "excluded",
         "personal-access-tokens": PERSONAL_ACCESS_TOKENS == "excluded",
+        "offline": OFFLINE == "excluded",
         "phone": PHONE == "excluded",
         "profile-photos": PROFILE_PHOTO == "excluded",
         "references": ATTACHMENTS == "excluded",
@@ -565,8 +567,6 @@ def main() -> None:
             # MFA__PAUSE_TOKENS has no token to pause.
             os.remove(f"{PROJECT_SLUG}/apps/users/token_pause.py")
             os.remove(f"{PROJECT_SLUG}/apps/users/tests/test_token_pause.py")
-            # Its field class styles the token and application forms alone.
-            os.remove(f"{PROJECT_SLUG}-frontend/apps/web/src/components/app-applications/fieldClass.ts")
         if INCLUDE_MOBILE:
             mobile = f"{PROJECT_SLUG}-frontend/apps/mobile"
             for module in (
@@ -944,6 +944,68 @@ def main() -> None:
                 os.remove(f"{mobile}/{path}")
     elif IMPERSONATION == "excluded":
         os.remove(f"{PROJECT_SLUG}/apps/exports/api/permissions/themselves_alone.py")
+    if OFFLINE == "excluded":
+        for tree in ("apps/offline", "properties/offline"):
+            shutil.rmtree(f"{PROJECT_SLUG}/{tree}")
+        for module in (
+            "apps/notifications/api/serializers/inbox_read",
+            "apps/users/api/serializers/profile",
+            "apps/users/api/viewsets/profile",
+            "apps/users/migrations/0011_offline",
+            "apps/notifications/migrations/0006_offline",
+        ):
+            os.remove(f"{PROJECT_SLUG}/{module}.py")
+        for path in ("check-sync.mjs", "src/offline.ts", "src/sync.json", "src/__tests__/offline.test.ts"):
+            os.remove(f"{PROJECT_SLUG}-frontend/packages/api/{path}")
+        os.remove("e2e/playwright/tests/profile/offline.spec.ts")
+        web = f"{PROJECT_SLUG}-frontend/apps/web"
+        for tree in (
+            "src/app/offline",
+            "src/components/app-offline",
+            "src/__tests__/app/offline",
+            "src/__tests__/components/app-offline",
+        ):
+            shutil.rmtree(f"{web}/{tree}")
+        for path in (
+            "src/lib/offline.ts",
+            "src/lib/offlineChanges.ts",
+            "src/lib/offlineKept.ts",
+            "src/lib/useStaffEdit.ts",
+            "src/components/app/OfflineProvider.tsx",
+            "src/components/app/WaitingChanges.tsx",
+            "src/components/app-auth/OfflinePanel.tsx",
+            "src/__tests__/components/app/OfflineProvider.test.tsx",
+            "src/__tests__/components/app/WaitingChanges.test.tsx",
+            "src/__tests__/components/app-auth/OfflinePanel.test.tsx",
+            "src/__tests__/lib/offline.test.ts",
+            "src/__tests__/lib/offlineChanges.test.ts",
+            "src/__tests__/lib/offlineKept.test.ts",
+            "src/__tests__/lib/useStaffEdit.test.tsx",
+            "src/__tests__/public/pushWorker.test.ts",
+            "src/__tests__/support/offline.ts",
+            "properties/browser/app/offline.property.tsx",
+            "properties/support/device.ts",
+        ):
+            os.remove(f"{web}/{path}")
+        if INCLUDE_MOBILE:
+            mobile = f"{PROJECT_SLUG}-frontend/apps/mobile"
+            for path in (
+                "app/(authenticated)/profile/offline.tsx",
+                "components/WaitingNote.tsx",
+                "lib/offline.ts",
+                "lib/useKeepCopy.ts",
+                "lib/useOnDevice.ts",
+                "jest/keychain.ts",
+                "jest/offlineServer.ts",
+                "__tests__/app/(authenticated)/offline.test.tsx",
+                "__tests__/app/(authenticated)/profile/offline.test.tsx",
+                "__tests__/lib/offline.test.ts",
+                "__tests__/lib/useKeepCopy.test.ts",
+                "properties/app/signedIn/offline.property.tsx",
+                "properties/lib/offline.property.ts",
+                "properties/support/signedIn/sync.ts",
+            ):
+                os.remove(f"{mobile}/{path}")
     if WEBHOOKS != "staff":
         os.remove(f"{notification_api}/deployment.py")
         os.remove(f"{notification_api}/permissions/may_manage_endpoints.py")

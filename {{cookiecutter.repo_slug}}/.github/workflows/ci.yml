@@ -423,7 +423,12 @@ jobs:
             '{{ cookiecutter.project_slug }}-frontend/package-lock.json',
             '{{ cookiecutter.project_slug }}-frontend/apps/web/stryker.config.json',
             '{{ cookiecutter.project_slug }}-frontend/apps/web/vitest.*',
-            '{{ cookiecutter.project_slug }}-frontend/apps/web/src/components/base/**') {{ '}}' }}
+            '{{ cookiecutter.project_slug }}-frontend/apps/web/next.config.ts',
+            '{{ cookiecutter.project_slug }}-frontend/apps/web/src/**/*.json',
+            '{{ cookiecutter.project_slug }}-frontend/apps/web/src/__tests__/**',
+            '!{{ cookiecutter.project_slug }}-frontend/apps/web/src/__tests__/**/*.test.*',
+            '{{ cookiecutter.project_slug }}-frontend/apps/web/src/components/base/**',
+            '{{ cookiecutter.project_slug }}-frontend/packages/**') {{ '}}' }}
         run: echo "STRYKER_CACHE_KEY=stryker-{{ '${{' }} matrix.shard {{ '}}' }}-$INPUTS" >> "$GITHUB_ENV"
       # Restore and save are separate so a red run's settled mutants are still saved.
       - name: Restore what the last run already settled
@@ -437,6 +442,7 @@ jobs:
           mkdir -p apps/web/reports
           docker run --rm -v "$PWD/apps/web/reports:/repo/apps/web/reports" -w /repo/apps/web \
             {{ cookiecutter.repo_slug }}-frontend-test sh -c '
+              node ../../packages/mutation-check/forget-changed.mjs reports/mutation/stryker-incremental.json &&
               npx stryker run --incremental --incrementalFile reports/mutation/stryker-incremental.json \
                 --mutate "$(node scripts/mutation-shards.mjs {{ '${{' }} matrix.shard {{ '}}' }})" &&
               node ../../packages/mutation-check/check-mutants.mjs . --shard {{ '${{' }} matrix.shard {{ '}}' }}'
@@ -506,13 +512,48 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "{{ cookiecutter.node_version }}"
+      # As the website's: what a test reaches and the incremental file doesn't diff. Before the install, which adds
+      # to packages.
+      - name: Name the incremental cache key
+        env:
+          INPUTS: >-
+            {{ '${{' }} hashFiles(
+            '{{ cookiecutter.project_slug }}-frontend/package-lock.json',
+            '{{ cookiecutter.project_slug }}-frontend/apps/mobile/stryker.config.json',
+            '{{ cookiecutter.project_slug }}-frontend/apps/mobile/jest.config.js',
+            '{{ cookiecutter.project_slug }}-frontend/apps/mobile/babel.config.js',
+            '{{ cookiecutter.project_slug }}-frontend/apps/mobile/app.config.ts',
+            '{{ cookiecutter.project_slug }}-frontend/apps/mobile/release.config.json',
+            '{{ cookiecutter.project_slug }}-frontend/apps/mobile/jest/**',
+            '{{ cookiecutter.project_slug }}-frontend/apps/mobile/plugins/**',
+            '{{ cookiecutter.project_slug }}-frontend/apps/mobile/__mocks__/**',
+            '{{ cookiecutter.project_slug }}-frontend/apps/mobile/lib/**/*.json',
+            '{{ cookiecutter.project_slug }}-frontend/apps/mobile/__tests__/**',
+            '!{{ cookiecutter.project_slug }}-frontend/apps/mobile/__tests__/**/*.test.*',
+            '{{ cookiecutter.project_slug }}-frontend/packages/**') {{ '}}' }}
+        run: echo "STRYKER_CACHE_KEY=stryker-mobile-{{ '${{' }} matrix.shard {{ '}}' }}-$INPUTS" >> "$GITHUB_ENV"
+      - name: Restore what the last run already settled
+        uses: actions/cache/restore@v4
+        with:
+          path: {{ cookiecutter.project_slug }}-frontend/apps/mobile/reports/mutation/stryker-incremental.json
+          key: {{ '${{' }} env.STRYKER_CACHE_KEY {{ '}}' }}-{{ '${{' }} github.sha {{ '}}' }}
+          restore-keys: {{ '${{' }} env.STRYKER_CACHE_KEY {{ '}}' }}-
       - run: npm ci
       - run: npm run build:packages
       - name: Run mutation tests
         working-directory: {{ cookiecutter.project_slug }}-frontend/apps/mobile
         run: |
-          npx stryker run --mutate "$(node scripts/mutation-shards.mjs {{ '${{' }} matrix.shard {{ '}}' }})"
+          node ../../packages/mutation-check/forget-changed.mjs reports/mutation/stryker-incremental.json
+          npx stryker run --incremental --incrementalFile reports/mutation/stryker-incremental.json \
+            --mutate "$(node scripts/mutation-shards.mjs {{ '${{' }} matrix.shard {{ '}}' }})"
           node ../../packages/mutation-check/check-mutants.mjs . --shard {{ '${{' }} matrix.shard {{ '}}' }}
+      - name: Save what this run settled
+        if: always()
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: {{ cookiecutter.project_slug }}-frontend/apps/mobile/reports/mutation/stryker-incremental.json
+          key: {{ '${{' }} env.STRYKER_CACHE_KEY {{ '}}' }}-{{ '${{' }} github.sha {{ '}}' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

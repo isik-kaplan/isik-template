@@ -10,6 +10,10 @@ const broadcastSessionCleared = vi.fn()
 const forgetBrowserPush = vi.fn()
 vi.mock('@/lib/browserPush', () => ({ forgetBrowserPush: () => forgetBrowserPush() }))
 
+{%- if cookiecutter.offline != "excluded" %}
+const offline = vi.hoisted(() => ({ copy: null as unknown, letGo: vi.fn(async (_options?: object) => true) }))
+vi.mock('@/components/app/OfflineProvider', () => ({ useOffline: () => offline }))
+{%- endif %}
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push, refresh }),
 }))
@@ -61,6 +65,19 @@ describe('LogoutButton', () => {
     expect(refresh).toHaveBeenCalled()
   })
 
+{%- if cookiecutter.offline != "excluded" %}
+  it('stays signed in when they would rather keep what waits on the device', async () => {
+    offline.letGo.mockResolvedValueOnce(false)
+    render(<LogoutButton />)
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Log out' }))
+
+    expect(offline.letGo).toHaveBeenCalledExactlyOnceWith()
+    expect(forgetBrowserPush).not.toHaveBeenCalled()
+    expect(globalThis.fetch).not.toHaveBeenCalled()
+  })
+
+{%- endif %}
   it('forgets this browser while the session it needs is still alive', async () => {
     let loggedOutFirst: boolean | undefined
     forgetBrowserPush.mockImplementation(() => {

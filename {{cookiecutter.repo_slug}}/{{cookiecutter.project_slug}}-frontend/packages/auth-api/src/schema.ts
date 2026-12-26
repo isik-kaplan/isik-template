@@ -25,6 +25,10 @@ type User = {
   language?: string
   // This project's own, absent while nothing is owed: the day their account waits for a birth date from, or "now".
   age_due?: string
+{%- if cookiecutter.offline != "excluded" %}
+  // This project's own, absent while working offline is off: how many days a device may keep a copy of their data.
+  offline_days?: number
+{%- endif %}
   // Whether the app asks its store about their age (ACCOUNTS__STORE_AGE_CHECK, with an age set).
   store_age_check?: boolean
   // allauth's own: false for an account made through a social provider, which never set one.

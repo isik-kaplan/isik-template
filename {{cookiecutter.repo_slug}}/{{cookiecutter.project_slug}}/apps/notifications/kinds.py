@@ -230,6 +230,43 @@ TRIAL_ENDING = declare_kind(
 # With BILLING__ENABLED off, nobody is shown them.
 BILLING_KINDS = {SUBSCRIPTION_CHANGED, TRIAL_ENDING}
 {%- endif %}
+
+
+def _one_off(name, policy, *, label, description, admin_may_set=None):
+    return declare_kind(
+        name,
+        audience=Field("user"),
+        channels=sent_on(policy, Channel.INBOX, Channel.EMAIL, Channel.PUSH),
+        admin_may_set=admin_may_set,
+        push=PushContent(badge=True),
+        label=label,
+        description=description,
+        message="%(body)s",
+        title="%(title)s",
+    )
+
+
+# What staff or code say once (apps.notifications.one_off), on the channels each one names.
+ONE_OFF = _one_off(
+    "one_off",
+    Policy.DEFAULT_ON,
+    label=_("Announcements"),
+    description=_("News about this service, such as planned maintenance."),
+)
+# Nothing to choose about it, so it is kept out of the choices people see (apps.notifications.visible_kinds).
+ONE_OFF_FORCED = _one_off(
+    "one_off_forced",
+    Policy.MANDATORY,
+    label=_("Important announcements"),
+    description=_("Announcements everybody they are for gets. You can't turn this off."),
+)
+# Off until somebody asks for it: marketing takes consent, so no policy of staff's may turn it on for them.
+ONE_OFF_MARKETING = _one_off(
+    "one_off_marketing",
+    Policy.DEFAULT_OFF,
+    label=_("Offers and promotions"),
+    description=_("Offers and other marketing. Off unless you turn it on."),
+)
 NOTIFICATION_SETTINGS_FORCED = declare_kind(
     "notification_settings_forced",
     audience=Field("user"),

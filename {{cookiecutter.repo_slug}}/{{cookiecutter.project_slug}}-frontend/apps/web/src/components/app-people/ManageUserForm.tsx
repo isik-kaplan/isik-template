@@ -15,16 +15,27 @@ import { Switch } from '@/components/base/switch'
 import { useClientTranslation } from '@/i18n/client'
 import { createApi } from '@/lib/apiClients'
 import { apiOrigin } from '@/lib/apiOrigin'
+{% if cookiecutter.offline != "excluded" -%}
+import { personLabel } from '@/lib/names'
+{% endif -%}
 import { useResumableAct } from '@/lib/pendingAct'
+{%- if cookiecutter.offline != "excluded" %}
+import { useStaffEdit } from '@/lib/useStaffEdit'
+{%- else %}
 import { useAPISubmit } from '@/lib/submit'
+{%- endif %}
 
-import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
+import type { ApiType, VersionedHeaders } from '@{{ cookiecutter.repo_slug }}/api'
 
 import { useIdempotencyKey } from '@isikk/core/hooks'
 
 type ManagedUser = ApiType<'ManagedUser'>
 type Flag = 'is_active' | 'is_staff' | 'is_superuser'
-type Changes = Record<Flag, boolean> & { permissions: NonNullable<ManagedUser['permissions']>; groups: string[] }
+type Access = Record<Flag, boolean> & {
+  permissions: NonNullable<ManagedUser['permissions']>
+  groups: string[]
+}
+type Changes = Partial<Access> & { labels: string[] }
 
 /** Whether somebody may sign in, their rank and grants; the backend decides what the editor may change. */
 export function ManageUserForm({
@@ -32,6 +43,7 @@ export function ManageUserForm({
   etag,
   permissions,
   groups = [],
+  mayLabel = false,
 }: {
   user: ManagedUser
   // The read's ETag header: the version this form was opened on.
@@ -39,10 +51,16 @@ export function ManageUserForm({
   permissions: Scope[]
   // The groups they are in now, named; more are found by searching.
   groups?: RemoteOption[]
+  // Whether there are labels to put on them.
+  mayLabel?: boolean
 }) {
   const { t } = useClientTranslation(['auth'])
   const router = useRouter()
+{%- if cookiecutter.offline != "excluded" %}
+  const { isSubmitting, submit, save: saveOrLeave } = useStaffEdit([{ model: 'users', id: user.id }], router.refresh)
+{%- else %}
   const { isSubmitting, submit } = useAPISubmit()
+{%- endif %}
   const saving = useIdempotencyKey()
   const [flags, setFlags] = useState<Record<Flag, boolean>>({
     is_active: user.is_active ?? true,
@@ -51,9 +69,18 @@ export function ManageUserForm({
   })
   const [granted, setGranted] = useState<string[]>(user.permissions ?? [])
   const [memberOf, setMemberOf] = useState<RemoteOption[]>(groups)
+  const [labelled, setLabelled] = useState<RemoteOption[]>(
+    user.labellings.map((each) => ({ value: each.label, label: each.name }))
+  )
 
   // As shown and sent: a superuser is staff too, since the admin lets either in.
   const shown = { ...flags, is_staff: flags.is_staff || flags.is_superuser }
+  const access: Access = {
+    ...shown,
+    permissions: granted as Access['permissions'],
+    groups: memberOf.map((group) => group.value),
+  }
+  const [opened] = useState(() => JSON.stringify(access))
 
   // Spelled out because i18next-parser only finds a literal key.
   const labels: Record<Flag, string> = {
@@ -70,31 +97,36 @@ export function ManageUserForm({
   }
 
   // Resumes on the way back from proving who's changing them, against the version shown when it was asked.
-  const save = useResumableAct('people:save', ({ changes, version }: { changes: Changes; version: string | null }) =>
-    submit(
-      (headers) => createApi(apiOrigin()).updateUser(user.id, changes, { ...headers, ...saving.headerFor(changes) }),
-      {
-        success: t('auth:peopleSaved'),
-        failure: t('auth:peopleSaveError'),
-        etag: version,
-        // Somebody else changed them since this page loaded: shown as they are now, to decide again.
-        onStale: () => router.refresh(),
-        onSuccess: () => {
-          saving.used()
-          router.refresh()
-        },
-      }
-    )
-  )
+  const save = useResumableAct('people:save', ({ changes, version }: { changes: Changes; version: string | null }) => {
+    const send = (headers: VersionedHeaders) =>
+      createApi(apiOrigin()).updateUser(user.id, changes, { ...headers, ...saving.headerFor(changes) })
+    const said = {
+      success: t('auth:peopleSaved'),
+      failure: t('auth:peopleSaveError'),
+      etag: version,
+      // Somebody else changed them since this page loaded: shown as they are now, to decide again.
+      onStale: () => router.refresh(),
+      onSuccess: () => {
+        saving.used()
+        router.refresh()
+      },
+    }
+{%- if cookiecutter.offline != "excluded" %}
+    // Labels alone may wait for internet; what somebody may do never does.
+    if (Object.keys(changes).length === 1) {
+      const names = labelled.map(({ label }) => label).join(', ')
+      const label = t('auth:offlineChangeLabels', { name: personLabel(user), labels: names })
+      return saveOrLeave({ model: 'users', id: user.id, changes, row: user, etag: version, label }, send, said)
+    }
+{%- endif %}
+    return submit(send, said)
+  })
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
-    const changes = {
-      ...shown,
-      permissions: granted as NonNullable<ManagedUser['permissions']>,
-      groups: memberOf.map((group) => group.value),
-    }
-    await save({ changes, version: etag })
+    const labels = labelled.map((label) => label.value)
+    // Labels alone need no fresh proof of who's acting, which naming somebody's access asks for.
+    await save({ changes: JSON.stringify(access) === opened ? { labels } : { ...access, labels }, version: etag })
   }
 
   return (
@@ -133,6 +165,17 @@ export function ManageUserForm({
           labels={pickLabels}
         />
       </fieldset>
+      {mayLabel && (
+        <RemoteMultiPicker
+          label={t('auth:adminLabels')}
+          chosen={labelled}
+          onChange={setLabelled}
+          search={REMOTE_SOURCES.labels}
+          addLabel={t('auth:peopleLabelsAdd')}
+          removeLabel={(name) => t('auth:peopleLabelsRemove', { name })}
+          labels={pickLabels}
+        />
+      )}
       <Button type="submit" className="self-start" disabled={isSubmitting}>
         {t('auth:peopleSave')}
       </Button>

@@ -160,6 +160,16 @@ exported(
     label=_("Your permissions"),
     serialize=lambda row: {"permission": row.permission.codename, "since": row.created_at},
 )
+exported(
+    "users.UserLabel",
+    via="user",
+    label=_("Labels on your account"),
+    serialize=lambda row: {"label": row.label.name, "reason": row.label.reason, "since": row.created_at},
+)
+
+# What staff wrote to others, not about them.
+exported("notifications.OneOffNotice", nothing=True)
+exported("notifications.OneOffReceipt", label=_("What you were told once"), fields=["key", "created_at"])
 
 exported("account.EmailAddress", label=_("Your email addresses"), fields=["email", "verified", "primary"])
 {%- if cookiecutter.social_login != "excluded" %}

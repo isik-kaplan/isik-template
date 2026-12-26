@@ -15,6 +15,10 @@ const SHARED = [
   /^\/(auth|docs|whats-new)(\/|$)/,
   new RegExp(`^${TOO_MANY_REQUESTS_PATH}$`),
   new RegExp(`^${SENTRY_TUNNEL_PATH}$`),
+{%- if cookiecutter.offline != "excluded" %}
+  // Stored in the browser signed out, and opened there with no session to check.
+  /^\/offline$/,
+{%- endif %}
 ]
 const PUBLIC_PATHS = [...DEFAULT_EXEMPT_PATTERNS, /^\/$/, ...SHARED]
 const ADMIN_PUBLIC_PATHS = [...DEFAULT_EXEMPT_PATTERNS, ...SHARED]

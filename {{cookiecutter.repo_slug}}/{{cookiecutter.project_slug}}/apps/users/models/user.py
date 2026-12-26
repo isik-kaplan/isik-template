@@ -7,6 +7,9 @@ from django.db.models.functions import Now
 from django.utils.translation import gettext_lazy as _
 from isik.django.apps.accounts.bases import DeletableAccount
 from isik.django.apps.common.db import if_unset, redeclare, track_events
+{%- if cookiecutter.offline != "excluded" %}
+from isik.django.apps.sync.declarations import syncs
+{%- endif %}
 
 from apps.common.models.base import BaseModel
 from apps.users.permissions import Permission
@@ -38,6 +41,9 @@ class AddressedUserManager(UserManager):
 AGE_FIELDS = ("age_checked_on", "age_checked_against", "age_asked_from")
 
 
+{% if cookiecutter.offline != "excluded" -%}
+@syncs("profile", scope="id", kind="user", viewset="apps.users.api.viewsets.profile.ProfileViewSet")
+{% endif -%}
 # Signing in moves last_login every time: in the history that is noise, and the sessions list shows it anyway.
 @track_events(exclude=["last_login", "last_used_on", "inactivity_warning", *AGE_FIELDS, "updated_at"])
 class User(DeletableAccount, AbstractUser, BaseModel):
@@ -183,12 +189,21 @@ class User(DeletableAccount, AbstractUser, BaseModel):
 
     groups = redeclare(AbstractUser.groups, to="users.Group", through="users.UserGroup")
     user_permissions = redeclare(AbstractUser.user_permissions, through="users.UserPermission")
+    labels = models.ManyToManyField(
+        "users.Label",
+        through="users.UserLabel",
+        through_fields=("user", "label"),
+        related_name="+",
+        blank=True,
+        verbose_name=_("labels"),
+        help_text="What staff marked this account with. It changes nothing about the account.",
+    )
 
     # The write version covers grants too, so a stale page can't quietly undo an admin grant.
 {%- if cookiecutter.profile_photo != "excluded" %}
-    concurrency_relations = ("groups", "user_permissions", "photo")
+    concurrency_relations = ("groups", "user_permissions", "labels", "photo")
 {%- else %}
-    concurrency_relations = ("groups", "user_permissions")
+    concurrency_relations = ("groups", "user_permissions", "labels")
 {%- endif %}
 
     class Meta(AbstractUser.Meta):

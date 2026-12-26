@@ -18,6 +18,16 @@ jest.mock('@/lib/secondFactor', () => ({
   useSecondFactor: () => mockSecondFactor(),
 }))
 
+{%- if cookiecutter.offline != "excluded" %}
+const mockForgetCopy = jest.fn()
+const mockMaySignOut = jest.fn()
+const mockCopy = jest.fn()
+jest.mock('@/lib/offline', () => ({
+  forgetCopy: () => mockForgetCopy(),
+  maySignOut: () => mockMaySignOut(),
+  useDeviceCopy: () => mockCopy(),
+}))
+{%- endif %}
 const mockForgetPush = jest.fn()
 jest.mock('@/lib/push', () => ({ forgetPush: () => mockForgetPush() }))
 
@@ -31,6 +41,11 @@ describe('Home', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockForgetPush.mockResolvedValue(undefined)
+{%- if cookiecutter.offline != "excluded" %}
+    mockForgetCopy.mockResolvedValue(undefined)
+    mockMaySignOut.mockResolvedValue(true)
+    mockCopy.mockReturnValue(null)
+{%- endif %}
     mockSecondFactor.mockReturnValue(undefined)
   })
 
@@ -151,6 +166,43 @@ describe('Home', () => {
     expect(screen.getByTestId('profile-link-label').props.children).toBe('Profile')
     expect(screen.getByTestId('logout-button-label').props.children).toBe('Log out')
   })
+{%- if cookiecutter.offline != "excluded" %}
+
+  it('stays signed in when they would rather keep what waits on this phone', async () => {
+    mockSession.mockResolvedValue({ data: undefined })
+    mockMaySignOut.mockResolvedValue(false)
+    await render(<Home />)
+    await fireEvent.press(screen.getByTestId('logout-button'))
+    expect(mockForgetPush).not.toHaveBeenCalled()
+    expect(mockLogout).not.toHaveBeenCalled()
+    expect(mockForgetCopy).not.toHaveBeenCalled()
+    expect(mockReplace).not.toHaveBeenCalled()
+  })
+
+  it('leaves for the login even when the copy could not be deleted', async () => {
+    mockSession.mockResolvedValue({ data: undefined })
+    mockForgetCopy.mockRejectedValue(new Error('locked'))
+    await render(<Home />)
+    await fireEvent.press(screen.getByTestId('logout-button'))
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/login'))
+    expect(mockForgetCopy).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    [0, 0, false],
+    [1, 0, true],
+    [0, 1, true],
+  ])('leads to what needs them, with %s to choose between and %s refused: %s', async (conflicts, dead, leads) => {
+    mockSession.mockResolvedValue({ data: undefined })
+    const status = { conflicts, dead, pending: 5 }
+    mockCopy.mockReturnValue({ status: () => status, subscribeStatus: () => () => undefined })
+    await render(<Home />)
+    expect(screen.queryByText('Some changes you made need you') !== null).toBe(leads)
+    if (!leads) return
+    await fireEvent.press(screen.getByTestId('home-offline-link'))
+    expect(mockPush).toHaveBeenCalledWith('/profile/offline')
+  })
+{%- endif %}
 })
 
 describe('Home and two-factor', () => {

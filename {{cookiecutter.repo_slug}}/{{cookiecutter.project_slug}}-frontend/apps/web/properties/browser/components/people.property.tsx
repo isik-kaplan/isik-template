@@ -52,9 +52,11 @@ describe('managing somebody', () => {
     fc.subarray([0, 1]),
     fc.subarray([...FLAGS]),
     fc.constantFrom(200, 412, 400),
+    fc.tuple(fc.integer({ min: 0, max: 2 }), fc.constantFrom(-1, 0)),
   ])(
-    'sends every flag, grant and group as the form holds them, against the version read, under a key',
-    async (user, offered, groups, leaving, flipped, status) => {
+    'sends every flag, grant, group and label as the form holds them, or the labels alone when only they may differ, against the version read, under a key',
+    async (user, offered, groups, leaving, flipped, status, [labelled, off]) => {
+      const labels = Array.from({ length: labelled }, (_, index) => ({ label: `l${index}`, name: `label ${index}` }))
       freshDom()
       const sent = vi.fn(async () =>
         json(
@@ -71,7 +73,10 @@ describe('managing somebody', () => {
         )
       )
       vi.stubGlobal('fetch', sent)
-      render(<ManageUserForm user={user as never} etag='"1"' permissions={offered} groups={groups} />)
+      const person = { ...user, labellings: labels }
+      render(<ManageUserForm user={person as never} etag='"1"' permissions={offered} groups={groups} mayLabel />)
+      // In reach whoever they are: a label grants nothing.
+      if (off < labelled && off >= 0) fireEvent.click(screen.getByRole('button', { name: 'Take off label 0' }))
       const held = {
         is_active: user.is_active ?? true,
         is_staff: user.is_staff ?? false,
@@ -109,13 +114,19 @@ describe('managing somebody', () => {
           flipped.includes(flag) && !(locked && flag === 'is_staff') ? !held[flag] : held[flag],
         ])
       ) as typeof held
-      expect(await request.json()).toEqual({
-        ...after,
-        // A superuser is staff too.
-        is_staff: after.is_staff || after.is_superuser,
-        permissions: granted.map((scope) => scope.name),
-        groups: groups.filter((group) => !gone.includes(group)).map((group) => group.value),
-      })
+      const touched = flipped.some((flag) => after[flag] !== held[flag]) || granted.length > 0 || gone.length > 0
+      const labelling = { labels: labels.filter((_, index) => index !== off).map((label) => label.label) }
+      // Labels alone name no access, so no fresh proof is asked for them.
+      if (!touched) expect(await request.json()).toEqual(labelling)
+      else
+        expect(await request.json()).toEqual({
+          ...labelling,
+          ...after,
+          // A superuser is staff too.
+          is_staff: after.is_staff || after.is_superuser,
+          permissions: granted.map((scope) => scope.name),
+          groups: groups.filter((group) => !gone.includes(group)).map((group) => group.value),
+        })
       if (status === 400) await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('Not yours to change.'))
       else await vi.waitFor(() => expect(navigation.refresh).toHaveBeenCalled())
     }

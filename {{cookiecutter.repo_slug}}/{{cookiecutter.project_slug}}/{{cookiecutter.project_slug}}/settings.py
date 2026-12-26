@@ -2,7 +2,7 @@
 import os
 {% endif -%}
 import sys
-{% if cookiecutter.billing != "excluded" or cookiecutter.data_export != "excluded" -%}
+{% if cookiecutter.billing != "excluded" or cookiecutter.data_export != "excluded" or cookiecutter.offline != "excluded" -%}
 from datetime import timedelta
 {% endif -%}
 from pathlib import Path
@@ -95,6 +95,14 @@ DATA_EXPORT_KEEP_DAYS = between("DATA_EXPORT__KEEP_DAYS", config.DATA_EXPORT.KEE
 {%- else %}
 DATA_EXPORT, DATA_EXPORT_EVERY_DAYS, DATA_EXPORT_KEEP_DAYS = False, 1, 7
 {%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+OFFLINE = on_off_or_site("OFFLINE__ENABLED", config.OFFLINE.ENABLED)
+OFFLINE_DAYS = between("OFFLINE__DAYS", config.OFFLINE.DAYS, 1, 90)
+# Under site, staff may raise the days up to 90 without a restart.
+OFFLINE_LONGEST = timedelta(days=90 if OFFLINE == "site" else OFFLINE_DAYS)
+{%- else %}
+OFFLINE, OFFLINE_DAYS = False, 30
+{%- endif %}
 
 INSTALLED_APPS = [
     "django_hosts",
@@ -168,6 +176,11 @@ INSTALLED_APPS = [
     # isik's mechanism; the table is apps.exports'.
     "isik.django.apps.exports",
     "apps.exports.apps.ExportsConfig",
+{%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+    # isik's mechanism; the log's table is apps.offline's.
+    "isik.django.apps.sync",
+    "apps.offline.apps.OfflineConfig",
 {%- endif %}
     "apps.notifications.apps.NotificationsConfig",
     "apps.features.apps.FeaturesConfig",
@@ -545,10 +558,19 @@ CORS_EXPOSE_HEADERS = [
     "X-Second-Factor-Required",
     "X-Session-Cleared",
     "ETag",
+    "Retry-After",
     "X-Request-ID",
 ]
 # A custom request header not listed here is refused at the preflight.
-CORS_ALLOW_HEADERS = (*default_headers, "idempotency-key", "if-match", "if-none-match")
+CORS_ALLOW_HEADERS = (
+    *default_headers,
+    "idempotency-key",
+    "if-match",
+    "if-none-match",
+{%- if cookiecutter.offline != "excluded" %}
+    "sync-protocol",
+{%- endif %}
+)
 
 # Rate limits count here, so it must be shared: a per-process cache multiplies every limit.
 CACHES = configured_caches(config.CACHE.BACKEND, config.CACHE.HOST, config.CACHE.PORT, config.CACHE.PASSWORD)
@@ -567,6 +589,10 @@ REST_FRAMEWORK = {
         # A device's user code is short enough to guess at.
 {%- if cookiecutter.oauth_provider != "excluded" %}
         "device_codes": "10/minute",
+{%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+        # Each change a device sends counts, not each batch of them.
+        "offline_changes": config.RATE_LIMITS.USER,
 {%- endif %}
     },
     "PAGE_SIZE": 100,
@@ -658,6 +684,23 @@ ISIK = {
         # The web app watches for this header to sign a tab out once the backend has dropped a dead session cookie.
         "SESSIONS": {"DEAD_SESSION_HEADER": "X-Session-Cleared"},
         "IDEMPOTENCY": {"CLAIM_MODEL": "common.IdempotencyClaim"},
+{%- if cookiecutter.offline != "excluded" %}
+        "SYNC": {
+            "LOG_MODEL": "offline.SyncLogEntry",
+            "OFFLINE_PERIOD": OFFLINE_LONGEST,
+            # A day over, so a device back on its last day still finds its place.
+            "RETENTION": OFFLINE_LONGEST + timedelta(days=1),
+            "PAGE_LIMIT": 500,
+            "LAG_WARNING": timedelta(minutes=1),
+            "PUSH": {
+                "OPTIONS": {
+                    "MAX_ENTRIES": 100,
+                    "MAX_BYTES": 1_000_000,
+                    "THROTTLE_SCOPE": "offline_changes" if config.RATE_LIMITS.ENABLED else None,
+                },
+            },
+        },
+{%- endif %}
         "PERMISSIONS": {
             "DECLARATIONS": "apps.users.permissions.Permission",
             "DELETING_STALE": "apps.users.stale_permissions.deleting_stale",
@@ -815,6 +858,9 @@ SPECTACULAR_SETTINGS = {
     "ENUM_ADD_EXPLICIT_BLANK_NULL_CHOICE": False,
     "POSTPROCESSING_HOOKS": [
         "drf_spectacular.hooks.postprocess_schema_enums",
+{%- if cookiecutter.offline != "excluded" %}
+        "isik.django.apps.sync.spectacular.add_sync_extensions",
+{%- endif %}
     ],
     "SERVE_INCLUDE_SCHEMA": False,
     # Filled at startup by apps.common.enum_names.

@@ -11,10 +11,15 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"
-    }
+    }{% if cookiecutter.offline != "excluded" %},
+    "./offline": {
+      "types": "./dist/offline.d.ts",
+      "import": "./dist/offline.js",
+      "require": "./dist/offline.cjs"
+    }{% endif %}
   },
   "scripts": {
-    "build": "tsup src/index.ts --format esm,cjs --dts",
+    "build": "tsup src/index.ts{% if cookiecutter.offline != "excluded" %} src/offline.ts{% endif %} --format esm,cjs --dts",
     "lint:types": "tsc --noEmit",
     "test": "vitest run"
   },

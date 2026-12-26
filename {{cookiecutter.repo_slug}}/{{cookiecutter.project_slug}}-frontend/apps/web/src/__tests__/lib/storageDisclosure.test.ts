@@ -47,6 +47,11 @@ describe('storageItems', () => {
       ['sidebar_state', 'keep'],
       ['theme', 'keep'],
       ['push-sw.js', 'push'],
+{%- if cookiecutter.offline != "excluded" %}
+      ['offline-copy', 'offline'],
+      ['sync-<account>', 'offline'],
+      ['offline-page', 'offline'],
+{%- endif %}
       ['_ga', 'analytics'],
       ['_ga_<id>', 'analytics'],
     ])
@@ -82,6 +87,21 @@ describe('the note of somebody too young', () => {
   })
 })
 
+{%- if cookiecutter.offline != "excluded" %}
+describe('what working offline stores', () => {
+  it('is listed only while it is on', () => {
+    expect(names({ analytics: null, offline: true{% if cookiecutter.impersonation != "excluded" %}, impersonation: false{% endif %} })).toEqual([
+      ...ALWAYS.slice(0, 6),
+      'offline-copy',
+      'offline-signed-out',
+      'sync-<account>',
+      'offline-page',
+      'storage-off',
+    ])
+  })
+})
+
+{%- endif %}
 describe('storageServices', () => {
   it.each([
     [null, false, []],
@@ -108,6 +128,10 @@ describe('labels', () => {
       localStorage: 'legal:storageKindLocalStorage',
       sessionStorage: 'legal:storageKindSessionStorage',
       serviceWorker: 'legal:storageKindServiceWorker',
+{%- if cookiecutter.offline != "excluded" %}
+      indexedDB: 'legal:storageKindIndexedDB',
+      cacheStorage: 'legal:storageKindCacheStorage',
+{%- endif %}
     })
     expect(storagePurposeLabels(echoKeys)).toEqual({
       session: 'legal:storagePurposeSession',
@@ -120,6 +144,12 @@ describe('labels', () => {
       pendingAct: 'legal:storagePurposePendingAct',
       tooYoung: 'legal:storagePurposeTooYoung',
       push: 'legal:storagePurposePush',
+{%- if cookiecutter.offline != "excluded" %}
+      offlineCopy: 'legal:storagePurposeOfflineCopy',
+      offlineSignedOut: 'legal:storagePurposeOfflineSignedOut',
+      offlineData: 'legal:storagePurposeOfflineData',
+      offlinePage: 'legal:storagePurposeOfflinePage',
+{%- endif %}
       storageOff: 'legal:storagePurposeStorageOff',
       analyticsChoice: 'legal:storagePurposeAnalyticsChoice',
       gaVisitor: 'legal:storagePurposeGaVisitor',
@@ -139,6 +169,9 @@ describe('labels', () => {
       day: 'legal:storageLastsDay',
       tab: 'legal:storageLastsTab',
       cleared: 'legal:storageLastsCleared',
+{%- if cookiecutter.offline != "excluded" %}
+      offline: 'legal:storageLastsOffline',
+{%- endif %}
       askedAgain: 'legal:storageLastsAskedAgain',
       sixMonths: 'legal:storageLastsSixMonths',
     })

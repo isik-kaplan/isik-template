@@ -153,7 +153,7 @@ def test_a_number_beyond_its_limits_stops_the_start(value, least, most):
 
 
 @pytest.mark.django_db
-@given(st.data(), st.sets(st.sampled_from(["photo", "inactive", "age", "store", "export"])))
+@given(st.data(), st.sets(st.sampled_from(["photo", "inactive", "age", "store", "export", "offline"])))
 def test_each_new_switch_reads_the_site_only_where_the_environment_leaves_it(data, left):
     env = {
         "PROFILE_PHOTO": False,
@@ -165,6 +165,8 @@ def test_each_new_switch_reads_the_site_only_where_the_environment_leaves_it(dat
         "DATA_EXPORT": False,
         "DATA_EXPORT_EVERY_DAYS": 9,
         "DATA_EXPORT_KEEP_DAYS": 8,
+        "OFFLINE": False,
+        "OFFLINE_DAYS": 31,
     }
     switches = {
         "photo": ("PROFILE_PHOTO", ["profile_photo"]),
@@ -172,6 +174,7 @@ def test_each_new_switch_reads_the_site_only_where_the_environment_leaves_it(dat
         "age": ("MINIMUM_AGE", ["minimum_age"]),
         "store": ("STORE_AGE_CHECK", ["store_age_check"]),
         "export": ("DATA_EXPORT", ["data_export", "data_export_every_days", "data_export_keep_days"]),
+        "offline": ("OFFLINE", ["offline", "offline_days"]),
     }
     site = {
         "profile_photo": True,
@@ -183,6 +186,8 @@ def test_each_new_switch_reads_the_site_only_where_the_environment_leaves_it(dat
         "data_export": True,
         "data_export_every_days": data.draw(st.integers(0, 8)),
         "data_export_keep_days": data.draw(st.integers(1, 7)),
+        "offline": True,
+        "offline_days": data.draw(st.integers(1, 30)),
     }
     held = {**env, **{switches[name][0]: "site" for name in left}}
     try:

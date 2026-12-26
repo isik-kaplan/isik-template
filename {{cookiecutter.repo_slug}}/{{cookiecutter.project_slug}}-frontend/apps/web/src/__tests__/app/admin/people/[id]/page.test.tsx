@@ -63,13 +63,16 @@ vi.mock('@/components/app-people/ManageUserForm', () => ({
     user,
     permissions,
     groups,
+    mayLabel,
   }: {
     user: { username: string }
     permissions: unknown
     groups: unknown
+    mayLabel: boolean
   }) => (
     <p>
       manage {user.username} with {JSON.stringify(permissions)} in {JSON.stringify(groups)}
+      {mayLabel && ' and label them'}
     </p>
   ),
 }))
@@ -87,6 +90,7 @@ const me = vi.fn()
 const user = vi.fn()
 const permissions = vi.fn()
 const groups = vi.fn()
+const labels = vi.fn()
 const featureGrants = vi.fn()
 const declaredFeatures = vi.fn()
 const featureSettings = vi.fn()
@@ -101,6 +105,7 @@ vi.mock('@/lib/serverApi', () => ({
     user,
     permissions,
     groups,
+    labels,
     featureGrants,
     declaredFeatures,
     featureSettings,
@@ -120,19 +125,56 @@ const AGREED = [
   { document: 'terms-of-service', label: '2', language: 'en', accepted_at: '2026-01-02T00:00:00Z' },
   { document: 'retired-document', label: '1.0.0', language: 'tr', accepted_at: '2025-01-02T00:00:00Z' },
 ]
-const BOB = { id: 'u2', username: 'bob', email: 'bob@x.test', acceptances: AGREED, groups: ['g1'] }
+const BOB = { id: 'u2', username: 'bob', email: 'bob@x.test', acceptances: AGREED, groups: ['g1'], labellings: [] }
 {%- else %}
-const BOB = { id: 'u2', username: 'bob', email: 'bob@x.test', groups: ['g1'] }
+const BOB = { id: 'u2', username: 'bob', email: 'bob@x.test', groups: ['g1'], labellings: [] }
 {%- endif %}
 const page = (id = 'u2') => PersonPage({ params: Promise.resolve({ id }) })
 
 describe('PersonPage', () => {
+  it('shows each label with why, who added it and when, and none for somebody without', async () => {
+    const created_at = '2026-03-04T12:00:00Z'
+    const labelled = {
+      ...BOB,
+      labellings: [
+        { label: 'l1', name: 'Partner', reason: 'Resells us.', added_by: 'ada@x.test', created_at },
+        { label: 'l2', name: 'Possible test account', reason: '', added_by: null, created_at },
+      ],
+    }
+    user.mockResolvedValue({ data: labelled })
+    const { unmount } = render(await page())
+
+    const rows = screen.getAllByRole('listitem').map((row) => row.textContent)
+    expect(rows).toContain('Partner Resells us. Added by ada@x.test on Mar 4, 2026')
+    expect(rows).toContain('Possible test account Added on Mar 4, 2026')
+    expect(screen.getByText('Labels')).toBeTruthy()
+    unmount()
+
+    user.mockResolvedValue({ data: BOB })
+    render(await page())
+    expect(screen.queryByText('Labels')).toBeNull()
+  })
+
+  it.each([
+    [{ data: { count: 2 } }, true],
+    [{ data: { count: 0 } }, false],
+    [{ data: undefined }, false],
+  ])('lets a manager label them once there is a label: %j', async (answer, offered) => {
+    labels.mockResolvedValue(answer)
+
+    render(await page())
+
+    expect(labels).toHaveBeenCalledWith({ page_size: 1 })
+    expect(screen.queryByText(/and label them/) !== null).toBe(offered)
+  })
+
   beforeEach(() => {
     vi.clearAllMocks()
     me.mockResolvedValue({ data: { id: 'u1', is_staff: false, permissions: ['users:manage:user'] } })
     user.mockResolvedValue({ data: BOB })
     permissions.mockResolvedValue({ data: [{ name: 'users:manage:user', label: 'Manage people' }] })
     groups.mockResolvedValue({ data: { results: [{ id: 'g1', name: 'ops', permissions: [] }] } })
+    labels.mockResolvedValue({ data: { count: 0 } })
     secondFactorOf.mockResolvedValue(factor({}))
     accountDeletion.mockResolvedValue({
       data: { deletion_mode: 'anonymize', after_days: 14, self_deletion: true, store_subscription_renews: false },

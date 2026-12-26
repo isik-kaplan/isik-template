@@ -14,6 +14,10 @@ jest.mock('@/lib/serverSwitches', () => ({ useServerSwitches: () => mockSwitches
 const mockDataExport = jest.fn(() => true)
 jest.mock('@/lib/useDataExport', () => ({ useDataExportOffered: () => mockDataExport() }))
 {%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+const mockCopy = jest.fn<object | null, []>(() => null)
+jest.mock('@/lib/offline', () => ({ useDeviceCopy: () => mockCopy() }))
+{%- endif %}
 
 describe('Profile', () => {
   beforeEach(() => jest.clearAllMocks())
@@ -206,6 +210,23 @@ describe('Profile with social login switched off', () => {
 
     expect(screen.queryByTestId('profile-connections-link')).toBeNull()
     expect(screen.getByTestId('profile-sessions-link')).toBeTruthy()
+  })
+})
+{%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+
+describe('Profile and working offline', () => {
+  afterEach(() => mockCopy.mockReturnValue(null))
+
+  it('leads to it only while this phone holds a copy', async () => {
+    const view = await render(<Profile />)
+    expect(screen.queryByTestId('profile-offline-link')).toBeNull()
+    await view.unmount()
+    mockCopy.mockReturnValue({})
+    await render(<Profile />)
+    expect(screen.getByText('Working offline')).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('profile-offline-link'))
+    expect(mockPush).toHaveBeenCalledWith('/profile/offline')
   })
 })
 {%- endif %}

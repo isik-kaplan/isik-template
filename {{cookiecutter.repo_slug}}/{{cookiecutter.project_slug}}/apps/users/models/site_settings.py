@@ -182,6 +182,19 @@ class SiteSettings(BaseModel):
         help_text=_("After that the file is deleted, and they can ask for a new one."),
         db_comment="Days a finished export is kept, where DATA_EXPORT__ENABLED is site.",
     )
+    offline = models.BooleanField(
+        default=False,
+        verbose_name=_("people may work offline"),
+        help_text=_("Their device keeps a copy of their own data. Off, it is no longer brought up to date."),
+        db_comment="Whether devices may keep a copy of their person's data, where OFFLINE__ENABLED is site.",
+    )
+    offline_days = models.PositiveSmallIntegerField(
+        default=30,
+        validators=[MinValueValidator(1), MaxValueValidator(90)],
+        verbose_name=_("days a device keeps its copy"),
+        help_text=_("Counted from the last time it was online."),
+        db_comment="Days a device keeps its copy without coming back, where OFFLINE__ENABLED is site.",
+    )
     singleton = models.BooleanField(
         verbose_name=_("singleton"),
         default=True,

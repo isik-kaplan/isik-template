@@ -123,6 +123,21 @@ export function maySeeNoticePolicies(me: Me): boolean {
   return me.is_staff || mayChangeNoticePolicies(me)
 }
 
+/** Holders of `notifications:send:one_off_notice` - the backend's MaySendOneOffNotices, for a change. */
+export function maySendOneOffNotices(me: Me): boolean {
+  return me.is_superuser || me.permissions.includes('notifications:send:one_off_notice')
+}
+
+/** Holders of `notifications:force:one_off_notice`, whose notices also reach people who turned such notices off. */
+export function mayForceOneOffNotices(me: Me): boolean {
+  return me.is_superuser || me.permissions.includes('notifications:force:one_off_notice')
+}
+
+/** Staff see what was sent, and to whom, without the permission to send. */
+export function maySeeOneOffNotices(me: Me): boolean {
+  return me.is_staff || maySendOneOffNotices(me)
+}
+
 /** Staff see the tasks without the permission to act on them. */
 export function maySeeScheduledTasks(me: Me): boolean {
   return me.is_staff || mayRunScheduledTasks(me)
@@ -210,6 +225,7 @@ export function mayEnterAdmin(me: Me): boolean {
     maySeeSiteSettings(me) ||
     maySeeScheduledTasks(me) ||
     maySeeNoticePolicies(me) ||
+    maySeeOneOffNotices(me) ||
 {%- if cookiecutter.legal_documents != "excluded" %}
     maySeeDocuments(me) ||
 {%- endif %}

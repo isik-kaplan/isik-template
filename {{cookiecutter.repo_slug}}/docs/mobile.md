@@ -145,6 +145,31 @@ The proof screen takes the place of the one that asked for it, which is drawn af
 lose what was typed keeps it with `keepDraft` and starts from `takeDraft` (`lib/drafts.ts`); the person presses the
 button again.
 {% endif %}
+{% if cookiecutter.offline != "excluded" -%}
+## Without internet
+
+While [working offline](offline.md) is on, the app keeps the inbox and the account details on the phone. Marking a
+notification read and changing a name wait there and are sent later; everything else needs internet. Profile, Working
+offline lists what waits and lets the person cancel it, choose between two versions of a name, or go offline on purpose.
+
+The copy is deleted when they sign out, with a warning first if something waits, when somebody else signs in, when the
+server turns this off, and when it is past its days with nothing waiting in it.
+
+To let another screen work this way, first [declare its table](offline.md#your-own-models). `useOnDevice` then says when to
+show the phone's copy, and makes changes there:
+
+```tsx
+const { leads, lead, data, waiting, change } = useOnDevice('notes', (copy) => copy.query('notes'))
+// No answer from the server: show the phone's copy from here on.
+if (hadNoAnswer(response)) lead(true)
+const shown = leads ? data : fromTheServer
+```
+
+Write to the API while it answers, and call `change(id, patch)` when `leads` is true or a request got no answer. It returns
+false when the phone has no such row. Put `<WaitingNote>` beside a row that is in `waiting`, and give the table its words in
+`app/(authenticated)/profile/offline.tsx`, which knows only names and notifications.
+
+{% endif -%}
 ## Watch out for
 
 - Every `EXPO_PUBLIC_` value is fixed when the app is built. Changing the server's setting later changes nothing in an
@@ -152,3 +177,7 @@ button again.
 - An installed app outlives a deployment. Keep the API answering what the last published version asks for.
 - How long the app stays signed in is a server setting: see [app sessions](app-sessions.md).
 - Its tests, the end-to-end flows included, are in [development.md](development.md#testing).
+{%- if cookiecutter.offline != "excluded" %}
+- Working offline uses `expo-sqlite`, which is native code: an app built before it was added needs a new development build
+  and a new store version.
+{%- endif %}

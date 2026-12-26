@@ -29,6 +29,9 @@ configuration. [settings.md](settings.md) marks these with **staff**:
 - `{{ cookiecutter.config_prefix }}__DATA_EXPORT__ENABLED`, with its days: [downloading your data](data-export.md)
 {%- endif %}
 - `{{ cookiecutter.config_prefix }}__LANGUAGES__OFFERED`: [languages](languages.md)
+{%- if cookiecutter.offline != "excluded" %}
+- `{{ cookiecutter.config_prefix }}__OFFLINE__ENABLED`, with its days: [working offline](offline.md)
+{%- endif %}
 {%- if cookiecutter.oauth_provider != "excluded" %}
 - `{{ cookiecutter.config_prefix }}__OAUTH_PROVIDER__MODE`: [signing in to other apps](oauth-provider.md)
 {%- endif %}

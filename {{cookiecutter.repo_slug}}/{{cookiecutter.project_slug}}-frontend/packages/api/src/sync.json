@@ -1,0 +1,69 @@
+{
+  "components": {
+    "schemas": {
+      "InboxItem": {
+        "x-sync": {
+          "protocol": 1,
+          "model": "inbox",
+          "path": "/v0/notifications/inbox/",
+          "primary_key": "id",
+          "scope": {
+            "kind": "user",
+            "field": "user"
+          },
+          "columns": {
+            "id": "uuid",
+            "kind": "string",
+            "variant": "string",
+            "title": "string",
+            "message": "string",
+            "subject_label": "string",
+            "subject_id": "string",
+            "payload": "json",
+            "read_at": "datetime",
+            "created_at": "datetime",
+            "actor": "string",
+            "user": "uuid"
+          },
+          "indexed": [
+            [
+              "created_at"
+            ]
+          ],
+          "hash": "ced5463cc2401f01d05da57d23c631e8864c5386f631485d9ba837206219b9b5"
+        }
+      },
+      "Profile": {
+        "x-sync": {
+          "protocol": 1,
+          "model": "profile",
+          "path": "/v0/profiles/",
+          "primary_key": "id",
+          "scope": {
+            "kind": "user",
+            "field": "id"
+          },
+          "columns": {
+            "id": "uuid",
+            "username": "string",
+            "email": "string",
+            "first_name": "string",
+            "last_name": "string",
+            "language": "string",
+            "created_at": "datetime",
+            "updated_at": "datetime"
+          },
+          "indexed": [
+            [
+              "created_at"
+            ],
+            [
+              "updated_at"
+            ]
+          ],
+          "hash": "c1c96ed31fdf7a8a8c15c89ffa62b2dd7282dc9412b8fa94673b980632c5ee22"
+        }
+      }
+    }
+  }
+}

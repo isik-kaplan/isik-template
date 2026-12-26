@@ -1,6 +1,9 @@
 import { useEffect } from 'react'
 
 import { webOrigin } from '@/lib/config'
+{%- if cookiecutter.offline != "excluded" %}
+import { forgetCopy, maySignOut } from '@/lib/offline'
+{%- endif %}
 import { passkeysSupported } from '@/lib/passkeys'
 import { forgetPush } from '@/lib/push'
 import { mustEnroll, useSecondFactor, useTotpSupported } from '@/lib/secondFactor'
@@ -20,8 +23,14 @@ export function useTwoFactorSettings() {
   }, [])
 
   async function logout() {
+{%- if cookiecutter.offline != "excluded" %}
+    if (!(await maySignOut())) return
+{%- endif %}
     await forgetPush().catch(() => undefined)
     await getAuthApi().logout()
+{%- if cookiecutter.offline != "excluded" %}
+    await forgetCopy().catch(() => undefined)
+{%- endif %}
     router.replace('/login')
   }
 

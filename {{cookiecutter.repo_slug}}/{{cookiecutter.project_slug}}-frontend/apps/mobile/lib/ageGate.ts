@@ -1,6 +1,9 @@
 import { AGE_ROUTE, DUE_NOW, TOO_YOUNG_ROUTE, noteTurnedAway } from './age'
 import { getApi } from './api'
 import { authConfig } from './authConfig'
+{%- if cookiecutter.offline != "excluded" %}
+import { forgetCopy } from './offline'
+{%- endif %}
 import { forgetPush } from './push'
 import { getAuthApi } from './session'
 import { type StoreAnswer, storeSays } from './storeAge'
@@ -13,6 +16,9 @@ export const CONFIRM_AGE_ROUTE = '/confirm-age'
 export async function leaveThisPhone(): Promise<void> {
   await forgetPush().catch(() => undefined)
   await getAuthApi().logout()
+{%- if cookiecutter.offline != "excluded" %}
+  await forgetCopy().catch(() => undefined)
+{%- endif %}
 }
 
 /** Shows where the store's answer leads, and whether it led anywhere. `replacing` once signed in: there is no

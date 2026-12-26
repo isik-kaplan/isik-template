@@ -2,8 +2,10 @@ import { ReferenceSuggestions, type RichTextReferences } from '@/components/app/
 import { RichTextEditor } from '@/components/app/RichTextEditor'
 
 import {
+  type ReferenceFilter,
   type ReferenceKind,
   type ReferenceOption,
+  type ReferenceSearchRequest,
   type ResolvedReference,
   createReferenceSearch,
 } from '@isikk/core/richtext/references'
@@ -47,14 +49,42 @@ const naming = (text: string) => ({
 })
 const EMPTY = { type: 'doc', content: [{ type: 'paragraph' }] }
 
-function searching(over: { shows?: typeof SHOWS; next?: string | null; results?: ReferenceOption[] } = {}) {
+const STATUS: ReferenceFilter = {
+  name: 'status',
+  label: 'Status',
+  type: 'choice',
+  multiple: true,
+  choices: [
+    { value: 'open', label: 'Open' },
+    { value: 'paid', label: 'Paid' },
+  ],
+}
+const GIFT: ReferenceFilter = { name: 'gift', label: 'Gift', type: 'boolean', multiple: false, choices: null }
+const CITY: ReferenceFilter = { name: 'city', label: 'City', type: 'text', multiple: false, choices: null }
+// A row to pick, which comes without choices: nobody types its id.
+const OWNER: ReferenceFilter = { name: 'owner', label: 'Owner', type: 'choice', multiple: false, choices: null }
+
+type Over = {
+  shows?: typeof SHOWS
+  next?: string | null
+  results?: ReferenceOption[]
+  filters?: ReferenceFilter[]
+  typed?: ReferenceKind['typed']
+}
+
+function searching(over: Over = {}) {
   const shows = over.shows ?? SHOWS
   const group = { kind: 'document', label: 'Document', shows, results: over.results ?? [PRIVACY, TERMS] }
   return {
-    kinds: vi.fn(async () => [{ ...DOCUMENT, shows }]),
-    search: vi.fn(async () => ({ groups: [{ ...group, next: over.next ?? null }] })),
+    kinds: vi.fn(async () => [{ ...DOCUMENT, shows, filters: over.filters ?? [], typed: over.typed }]),
+    search: vi.fn(async (_request: ReferenceSearchRequest) => ({ groups: [{ ...group, next: over.next ?? null }] })),
     target: vi.fn(async (_kind: string, id: string) => ({
       shows: shows.map((show) => ({ ...show, text: `${id} ${show.key}`, href: PAGE })),
+    })),
+    typed: vi.fn(async (texts: string[], _signal: AbortSignal) => ({
+      matches: texts
+        .filter((text) => text === 'ORD-10')
+        .map((text) => ({ text, kind: 'document', id: 'd1', show: 'latest', shown: { text: 'Order 10', href: PAGE } })),
     })),
   }
 }
@@ -254,5 +284,178 @@ describe('typing a mention', () => {
     await user.type(await screen.findByRole('textbox', { name: 'Text' }), '@')
 
     expect(screen.queryByRole('listbox')).toBeNull()
+  })
+})
+
+describe('the filters of a mention', () => {
+  const key = (editor: Editor, name: string, altKey = false) =>
+    fireEvent.keyDown(editor.view.dom, { key: name, altKey })
+  const lastFilters = (find: ReturnType<typeof searching>) => find.search.mock.calls.at(-1)![0].filters
+  const chosen = (list: HTMLElement) =>
+    within(list)
+      .queryAllByRole('option', { checked: true })
+      .map((option) => option.textContent)
+
+  it('are offered only where a kind has one the writer can set', async () => {
+    const { editor, list } = await asked(searching({ filters: [OWNER, { ...STATUS, choices: [] }] }))
+    await within(list).findAllByRole('option')
+
+    expect(within(list).queryByRole('button', { name: /Filters/ })).toBeNull()
+    key(editor, 'ArrowDown', true)
+    expect(within(list).queryByRole('group', { name: 'Document: Owner' })).toBeNull()
+  })
+
+  it('open and turn on by key, the text keeping the focus, and say how many are on', async () => {
+    const find = searching({ filters: [STATUS, OWNER, GIFT] })
+    const { editor, list, named } = await asked(find)
+    await within(list).findAllByRole('option')
+    const button = within(list).getByRole('button', { name: 'Filters' })
+    expect([button.getAttribute('aria-expanded'), button.getAttribute('tabindex')]).toEqual(['false', '-1'])
+
+    key(editor, 'ArrowDown', true)
+    expect(button.getAttribute('aria-expanded')).toBe('true')
+    const status = within(list).getByRole('group', { name: 'Document: Status' })
+    const [open, paid] = within(status).getAllByRole('option')
+    expect([open, paid].map((each) => each.getAttribute('aria-selected'))).toEqual(['true', 'false'])
+    expect([open, paid].map((each) => each.className.includes('bg-muted'))).toEqual([true, false])
+    expect(editor.view.dom.getAttribute('aria-activedescendant')).toBe(open.id)
+    expect(chosen(list)).toEqual([])
+
+    key(editor, 'Enter')
+    key(editor, 'ArrowDown')
+    key(editor, 'Enter')
+    key(editor, 'ArrowRight')
+    key(editor, 'Enter')
+    expect(chosen(list)).toEqual(['Open', 'Paid', 'Yes'])
+    expect(open.querySelector('svg')).toBeTruthy()
+    expect(lastFilters(find)).toEqual({ document: { status: ['open', 'paid'], gift: ['true'] } })
+    expect(within(list).getByRole('button', { name: 'Filters (3 on)' })).toBeTruthy()
+    expect(within(list).queryByRole('group', { name: 'Document: Owner' })).toBeNull()
+
+    key(editor, 'Escape')
+    expect(within(list).queryByRole('group', { name: 'Document: Status' })).toBeNull()
+    expect(within(list).getByRole('button', { name: 'Filters (3 on)' })).toBeTruthy()
+    await waitFor(() => expect(within(list).getAllByRole('option')).toHaveLength(2))
+    key(editor, 'Enter')
+    await waitFor(() => expect(named()).toContainEqual(expect.objectContaining({ id: 'd1' })))
+  })
+
+  it('open, turn on and off, and close with the pointer', async () => {
+    const find = searching({ filters: [GIFT] })
+    const { list } = await asked(find)
+    await within(list).findAllByRole('option')
+    const press = (name: string) => fireEvent.mouseDown(within(list).getByRole('button', { name }))
+
+    press('Filters')
+    const no = within(list).getByRole('option', { name: 'No' })
+    expect(no.querySelector('svg')).toBeNull()
+    expect(fireEvent.mouseDown(no)).toBe(false)
+    expect(chosen(list)).toEqual(['No'])
+    expect(lastFilters(find)).toEqual({ document: { gift: ['false'] } })
+    fireEvent.mouseDown(within(list).getByRole('option', { name: 'No' }))
+    expect(chosen(list)).toEqual([])
+    expect(lastFilters(find)).toEqual({})
+
+    press('Filters')
+    expect(within(list).queryByRole('option', { name: 'No' })).toBeNull()
+  })
+
+  it('take typing in a field of their own, and Enter or Escape there goes back to the text', async () => {
+    const find = searching({ filters: [CITY] })
+    const { editor, list } = await asked(find)
+    await within(list).findAllByRole('option')
+    key(editor, 'ArrowDown', true)
+    const field = within(list).getByRole<HTMLInputElement>('textbox', { name: 'Document: City' })
+    const option = within(list).getByRole('option', { name: 'Value' })
+    expect(option.getAttribute('aria-selected')).toBe('true')
+    expect(option.closest('li')!.className).toMatch(/items-center.*bg-muted/)
+    // Empty until typed in, and out of the tab order, as the keys stay in the text.
+    expect([field.value, field.getAttribute('tabindex')]).toEqual(['', '-1'])
+
+    key(editor, 'Enter')
+    expect(document.activeElement).toBe(field)
+    fireEvent.change(field, { target: { value: 'Ber' } })
+    expect(field.value).toBe('Ber')
+    expect(lastFilters(find)).toEqual({ document: { city: ['Ber'] } })
+    // Enter that ends a composition is the input method's.
+    fireEvent.keyDown(field, { key: 'Enter', isComposing: true })
+    fireEvent.keyDown(field, { key: 'a' })
+    expect(document.activeElement).toBe(field)
+
+    for (const back of ['Enter', 'Escape']) {
+      fireEvent.mouseDown(option)
+      expect(document.activeElement).toBe(field)
+      expect(fireEvent.keyDown(field, { key: back })).toBe(false)
+      expect(document.activeElement).toBe(editor.view.dom)
+      expect(within(list).getByRole('textbox', { name: 'Document: City' })).toBeTruthy()
+    }
+    fireEvent.change(field, { target: { value: '' } })
+    expect(lastFilters(find)).toEqual({})
+  })
+
+  it('stay apart where two kinds have ones of the same names', async () => {
+    const said = vi.spyOn(console, 'error')
+    const find = searching({ filters: [CITY, STATUS] })
+    const [first] = await find.kinds()
+    find.kinds.mockResolvedValue([first, { ...first, kind: 'person', label: 'Person' }])
+    const { editor, list } = await asked(find)
+    await within(list).findAllByRole('option')
+    key(editor, 'ArrowDown', true)
+
+    const inside = (name: string) => within(within(list).getByRole('group', { name }))
+    for (const kind of ['Document', 'Person']) {
+      expect(inside(`${kind}: City`).getAllByRole('option')).toHaveLength(1)
+      expect(
+        inside(`${kind}: Status`)
+          .getAllByRole('option')
+          .map((option) => option.textContent)
+      ).toEqual(['Open', 'Paid'])
+    }
+    const city = inside('Person: City').getByRole('option')
+    expect(city.getAttribute('aria-selected')).toBe('false')
+    fireEvent.mouseDown(city)
+    expect(document.activeElement).toBe(inside('Person: City').getByRole('textbox'))
+    fireEvent.mouseDown(inside('Person: Status').getByRole('option', { name: 'Paid' }))
+    expect(chosen(list)).toEqual(['Paid'])
+    expect(lastFilters(find)).toEqual({ person: { status: ['paid'] } })
+    expect(said).not.toHaveBeenCalled()
+    said.mockRestore()
+  })
+
+  it('keep what the keys are on in view', async () => {
+    const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView')
+    const { editor, list } = await asked()
+    const [, second] = await within(list).findAllByRole('option')
+
+    key(editor, 'ArrowDown')
+
+    expect(scrolled.mock.contexts.at(-1)).toBe(second)
+    expect(scrolled).toHaveBeenLastCalledWith({ block: 'nearest' })
+    scrolled.mockRestore()
+  })
+})
+
+describe('a text typed whole', () => {
+  it('becomes what it names once something follows it, and stays text where it names nothing', async () => {
+    let editor!: Editor
+    const find = searching({ typed: [{ pattern: 'ORD-[0-9]+' }] })
+    const onNamed = vi.fn()
+    const references = { find, resolved: [], onNamed }
+    render(
+      <RichTextEditor content={EMPTY} label="Text" references={references} onReady={(ready) => (editor = ready)} />
+    )
+    await waitFor(() => expect(find.kinds).toHaveBeenCalled())
+    await act(async () => {})
+    const type = (text: string) =>
+      act(async () => [...text].forEach((each) => editor.view.dispatch(editor.state.tr.insertText(each))))
+
+    await type('ORD-11 and ORD-10')
+    expect(find.typed.mock.calls.map(([texts]) => texts)).toEqual([['ORD-11']])
+    await type(' ')
+
+    await waitFor(() => expect(onNamed).toHaveBeenCalledWith(expect.objectContaining({ id: 'd1', href: PAGE })))
+    const line = editor.getJSON().content![0].content!
+    expect(line[0]).toEqual({ type: 'text', text: 'ORD-11 and ' })
+    expect(line[1]).toMatchObject({ type: 'reference', attrs: { kind: 'document', id: 'd1', show: 'latest' } })
   })
 })

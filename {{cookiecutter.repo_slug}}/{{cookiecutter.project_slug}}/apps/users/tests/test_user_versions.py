@@ -9,7 +9,7 @@ from apps.common.links import api_path
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
 from apps.tokens.models import PersonalAccessToken
 {%- endif %}
-from apps.users.models import Group, SiteSettings
+from apps.users.models import Group, Label, SiteSettings
 {% if cookiecutter.profile_photo != "excluded" %}from apps.users.models.profile_photo import ProfilePhoto
 {% endif %}from apps.users.models.user import User
 from apps.users.permissions import Permission
@@ -69,12 +69,18 @@ def test_their_version_moves_on_with_their_groups_and_grants_too(bob, a_permissi
     related = {
         "groups": Group.objects.create(name="ops"),
         "user_permissions": a_permission,
+        "labels": Label.objects.create(slug="test", name="Test"),
         "photo": lambda person: ProfilePhoto.objects.create(user=person, image="profile-photos/bob.jpg"),
     }
     assert_concurrency_field_changes(bob, related=related)
 {%- else %}
     assert_concurrency_field_changes(
-        bob, related={"groups": Group.objects.create(name="ops"), "user_permissions": a_permission}
+        bob,
+        related={
+            "groups": Group.objects.create(name="ops"),
+            "user_permissions": a_permission,
+            "labels": Label.objects.create(slug="test", name="Test"),
+        },
     )
 {%- endif %}
 

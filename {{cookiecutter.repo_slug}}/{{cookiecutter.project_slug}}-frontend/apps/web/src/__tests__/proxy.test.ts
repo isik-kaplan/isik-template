@@ -68,6 +68,15 @@ describe('proxy', () => {
     expect(response.headers.get('location')).toBe('https://example.test/auth/login?next=%2Flegalese')
   })
 
+{%- if cookiecutter.offline != "excluded" %}
+  it('serves the offline page signed out, and nothing named like it', async () => {
+    expect((await proxy(requestFor('/offline'))).headers.get('location')).toBeNull()
+    for (const path of ['/offline/more', '/profile/offline'])
+      expect((await proxy(requestFor(path))).headers.get('location')).toContain('/auth/login')
+    expect((await proxy(requestFor('/'))).headers.get('location')).toBeNull()
+  })
+
+{%- endif %}
   it('treats bare "/auth" (no trailing slash) as public too', async () => {
     const response = await proxy(requestFor('/auth'))
 

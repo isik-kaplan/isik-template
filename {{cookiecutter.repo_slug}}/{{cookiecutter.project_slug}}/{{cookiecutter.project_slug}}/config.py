@@ -208,6 +208,14 @@ CONFIG = config(
             "KEEP_DAYS": integer(missing_default=7),
         },
 {%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+        "OFFLINE": {
+            # Whether people may keep a copy of their own data on their device: on, off, or site, with the days.
+            "ENABLED": string(missing_default={{ cookiecutter.offline|tojson }}),
+            # Days a device keeps its copy without coming back.
+            "DAYS": integer(missing_default=30),
+        },
+{%- endif %}
         "SENTRY": {
             "DSN": string(missing_default=None),
             "TRACES_SAMPLE_RATE": string(missing_default="0"),

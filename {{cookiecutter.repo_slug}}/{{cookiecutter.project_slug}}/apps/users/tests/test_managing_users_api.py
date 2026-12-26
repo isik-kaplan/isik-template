@@ -280,6 +280,12 @@ def test_every_permission_there_is_to_grant_is_listed_with_what_it_does(client, 
         },
 {%- endif %}
         {
+            "name": "notifications:force:one_off_notice",
+            "label": "Send one-off notices to people who turned them off",
+            "delegatable": False,
+            "requires": ["notifications:send:one_off_notice"],
+        },
+        {
             "name": "notifications:manage:notice_policy",
             "label": "Change who gets each kind of notification, and where",
             "delegatable": False,
@@ -293,6 +299,12 @@ def test_every_permission_there_is_to_grant_is_listed_with_what_it_does(client, 
             "requires": [],
         },
 {%- endif %}
+        {
+            "name": "notifications:send:one_off_notice",
+            "label": "Write one-off notices and send them to people",
+            "delegatable": False,
+            "requires": ["users:manage:user"],
+        },
         {
             "name": "scheduling:manage:scheduled_task",
             "label": "Pause, resume and run the scheduled tasks",

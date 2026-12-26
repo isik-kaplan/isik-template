@@ -38,6 +38,20 @@ export function shownNames(value: Record<NameField, string>, shown: readonly Nam
   return Object.fromEntries(shown.map((name) => [name, value[name]])) as Partial<Record<NameField, string>>
 }
 
+{%- if cookiecutter.offline != "excluded" %}
+/** Only the shown names that differ from what they are, so somebody else's change to another is left alone. */
+export function changedNames(
+  value: Record<NameField, string>,
+  was: Partial<Record<NameField, string | null>>,
+  shown: readonly NameField[]
+) {
+  return shownNames(
+    value,
+    shown.filter((name) => value[name] !== (was[name] ?? ''))
+  )
+}
+
+{%- endif %}
 export function NameFields({
   shown,
   values,

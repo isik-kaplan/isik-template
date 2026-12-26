@@ -3,9 +3,10 @@
 import { createContext, useContext, useEffect, useSyncExternalStore } from 'react'
 import type { MouseEvent } from 'react'
 
-import { ChevronRight } from 'lucide-react'
+import { Check, ChevronRight, ListFilter } from 'lucide-react'
 
 import { Button } from '@/components/base/button'
+import { Input } from '@/components/base/input'
 
 import { useClientTranslation } from '@/i18n/client'
 import { cn } from '@/lib/utils'
@@ -13,12 +14,16 @@ import { cn } from '@/lib/utils'
 import type { ReferenceAsking } from '@isikk/core/richtext/picker'
 import {
   type ReferenceAttrs,
+  type ReferenceFilter,
+  type ReferenceFilterItem,
   type ReferenceGroupState,
   type ReferenceSearch,
   type ReferenceSearchOptions,
+  type ReferenceSearchState,
   type ReferenceShowsState,
   type ResolvedReference,
   displayReference,
+  referenceFilterId,
   referenceOptionId,
 } from '@isikk/core/richtext/references'
 import { Reference } from '@isikk/core/richtext/tiptap'
@@ -29,7 +34,7 @@ import { createPortal } from 'react-dom'
 
 /** What a rich text may name: where its editor searches, what the text's own show now, and one just put in. */
 export type RichTextReferences = {
-  find: Pick<ReferenceSearchOptions, 'kinds' | 'search' | 'target'>
+  find: Pick<ReferenceSearchOptions, 'kinds' | 'search' | 'target' | 'typed' | 'typedLimit'>
   resolved: ResolvedReference[]
   onNamed: (reference: ResolvedReference) => void
 }
@@ -64,6 +69,145 @@ export const ReferenceChip = Reference.extend({
 })
 
 const OPTION = 'flex cursor-pointer items-center justify-between gap-4 px-3 py-2'
+
+// Before the editor loses focus, so what was typed is still there to replace.
+const pressed = (act: () => void) => (event: MouseEvent) => {
+  event.preventDefault()
+  event.stopPropagation()
+  act()
+}
+
+const filterInputId = ({ kind, name }: { kind: string; name: string }) =>
+  `${referenceFilterId({ kind, name, value: null })}:input`
+
+/** Goes to the field of a filter that takes typing, once the keys chose it. */
+export const focusReferenceFilter = (filter: { kind: string; name: string }) =>
+  document.getElementById(filterInputId(filter))!.focus()
+
+// One that picks a row comes without choices, and nobody types a row's id.
+const settable = ({ type, choices }: ReferenceFilter) => type !== 'choice' || Boolean(choices?.length)
+
+/** One filter of a kind: its values to turn on and off, or a field where it takes any. */
+function Filter({
+  group,
+  filter,
+  items,
+  active,
+  search,
+  editor,
+}: {
+  group: ReferenceGroupState
+  filter: ReferenceFilter
+  items: ReferenceFilterItem[]
+  active: string | null
+  search: ReferenceSearch
+  editor: Editor
+}) {
+  const { t } = useClientTranslation(['auth'])
+  const { kind } = group
+  const { name } = filter
+  const label = `${group.label}: ${filter.label}`
+  const on = group.values[name] ?? []
+  const words = { true: t('auth:richTextReferenceFilterYes'), false: t('auth:richTextReferenceFilterNo') }
+  return (
+    <ul role="group" aria-label={label}>
+      <li role="presentation" className="px-3 pt-2 text-xs text-muted-foreground">
+        {label}
+      </li>
+      {items.map((item) => {
+        const { value } = item
+        const id = referenceFilterId(item)
+        const marked = id === active && 'bg-muted'
+        if (value === null)
+          return (
+            <li key="input" role="presentation" className={cn('flex items-center gap-3 px-3 py-2', marked)}>
+              <span
+                id={id}
+                role="option"
+                aria-selected={id === active}
+                // Its field is taller, and has to come into view with it.
+                className="scroll-my-3"
+                onMouseDown={pressed(() => focusReferenceFilter(item))}
+              >
+                {t('auth:richTextReferenceFilterValue')}
+              </span>
+              <Input
+                id={filterInputId(item)}
+                aria-label={label}
+                autoComplete="off"
+                tabIndex={-1}
+                className="h-8"
+                value={on[0] ?? ''}
+                onChange={({ target }) => search.setFilter(kind, name, target.value ? [target.value] : [])}
+                onKeyDown={(event) => {
+                  if (event.nativeEvent.isComposing || !['Enter', 'Escape'].includes(event.key)) return
+                  event.preventDefault()
+                  event.stopPropagation()
+                  editor.view.focus()
+                }}
+              />
+            </li>
+          )
+        const chosen = on.includes(value)
+        return (
+          <li
+            key={value}
+            id={id}
+            role="option"
+            aria-selected={id === active}
+            aria-checked={chosen}
+            className={cn(OPTION, marked)}
+            onMouseDown={pressed(() => search.toggleFilter(item))}
+          >
+            {item.label ?? words[value as 'true' | 'false']}
+            {chosen && <Check className="size-3.5" aria-hidden="true" />}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+/** What narrows the results, for the kinds that can be: a button saying how much is on, and the filters once open. */
+function Filters({ state, search, editor }: { state: ReferenceSearchState; search: ReferenceSearch; editor: Editor }) {
+  const { t } = useClientTranslation(['auth'])
+  const offered = state.groups.flatMap((group) => group.filters.filter(settable).map((filter) => ({ group, filter })))
+  if (offered.length === 0) return null
+  const { filters } = state
+  const number = state.groups.flatMap(({ values }) => Object.values(values).flat()).length
+  return (
+    <div role="presentation" className="border-b border-border">
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        tabIndex={-1}
+        aria-expanded={filters !== null}
+        aria-keyshortcuts="Alt+ArrowDown"
+        className="w-full justify-start"
+        onMouseDown={pressed(() => search.closeFilters() || search.openFilters())}
+      >
+        <ListFilter className="size-3.5" aria-hidden="true" />
+        {number > 0 ? t('auth:richTextReferenceFiltersOn', { number }) : t('auth:richTextReferenceFilters')}
+        <kbd aria-hidden="true" className="ml-auto text-xs text-muted-foreground">
+          Alt ↓
+        </kbd>
+      </Button>
+      {filters &&
+        offered.map(({ group, filter }) => (
+          <Filter
+            key={referenceFilterId({ kind: group.kind, name: filter.name, value: null })}
+            group={group}
+            filter={filter}
+            items={filters.items.filter(({ kind, name }) => kind === group.kind && name === filter.name)}
+            active={state.activeId}
+            search={search}
+            editor={editor}
+          />
+        ))}
+    </div>
+  )
+}
 
 /** The ways to show the option the writer opened. */
 function Shows({ shows, asking }: { shows: ReferenceShowsState; asking: ReferenceAsking }) {
@@ -105,12 +249,6 @@ function Group({
   shows: ReferenceShowsState | null
 }) {
   const { t } = useClientTranslation(['auth'])
-  // Before the editor loses focus, so what was typed is still there to replace.
-  const pressed = (act: () => void) => (event: MouseEvent) => {
-    event.preventDefault()
-    event.stopPropagation()
-    act()
-  }
   return (
     <ul role="group" aria-label={group.label}>
       <li role="presentation" className="px-3 pt-2 text-xs text-muted-foreground">
@@ -200,7 +338,10 @@ export function ReferenceSuggestions({
   // Focus stays in the text, so the text says which option the keys are on.
   useEffect(() => {
     const text = editor.view.dom
-    if (state.activeId) text.setAttribute('aria-activedescendant', state.activeId)
+    if (state.activeId) {
+      text.setAttribute('aria-activedescendant', state.activeId)
+      document.getElementById(state.activeId)!.scrollIntoView({ block: 'nearest' })
+    }
     return () => text.removeAttribute('aria-activedescendant')
   }, [editor, state.activeId])
   const at = asking.clientRect()
@@ -213,6 +354,7 @@ export function ReferenceSuggestions({
       className="fixed z-50 max-h-64 w-80 overflow-y-auto border border-border bg-popover text-sm shadow-md"
       onMouseDown={(event) => event.nativeEvent.stopImmediatePropagation()}
     >
+      <Filters state={state} search={search} editor={editor} />
       {state.groups.map((group) => (
         <Group
           key={group.kind}

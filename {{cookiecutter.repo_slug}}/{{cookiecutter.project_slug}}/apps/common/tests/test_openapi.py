@@ -193,7 +193,8 @@ def test_the_api_document_marks_each_act_a_viewset_gates_and_nothing_else():
     a proof can't bring it back."""
     gated = _gated(openapi.api_document())
 
-    assert gated["PATCH /v0/users/{id}/"] is True
+    access = ["groups", "is_active", "is_staff", "is_superuser", "permissions"]
+    assert gated["PATCH /v0/users/{id}/"] == access
     assert gated["POST /v0/users/set-active/"] is True
     assert "GET /v0/users/{id}/" not in gated
     assert "GET /v0/users/me/" not in gated

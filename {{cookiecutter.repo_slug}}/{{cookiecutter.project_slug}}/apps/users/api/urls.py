@@ -8,9 +8,13 @@ from apps.users.api.viewsets.group import GroupViewSet
 {%- if cookiecutter.impersonation != "excluded" %}
 from apps.users.api.viewsets.impersonation import ImpersonationViewSet
 {%- endif %}
+from apps.users.api.viewsets.label import LabelViewSet
 from apps.users.api.viewsets.people_activity import PeopleActivityViewSet
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
 from apps.users.api.viewsets.personal_access_token import PersonalAccessTokenViewSet
+{%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+from apps.users.api.viewsets.profile import ProfileViewSet
 {%- endif %}
 {%- if cookiecutter.profile_photo != "excluded" %}
 from apps.users.api.viewsets.profile_photo import ProfilePhotoViewSet
@@ -46,7 +50,11 @@ router.register("users", StaffAccountDeletionViewSet, basename=StaffAccountDelet
 router.register("users", ProfilePhotoViewSet, basename=ProfilePhotoViewSet.endpoint)
 {%- endif %}
 router.register("users", UserViewSet, basename=UserViewSet.endpoint)
+{%- if cookiecutter.offline != "excluded" %}
+router.register("profiles", ProfileViewSet, basename=ProfileViewSet.endpoint)
+{%- endif %}
 router.register("groups", GroupViewSet, basename=GroupViewSet.endpoint)
+router.register("labels", LabelViewSet, basename=LabelViewSet.endpoint)
 {%- if cookiecutter.impersonation != "excluded" %}
 router.register("impersonation", ImpersonationViewSet, basename=ImpersonationViewSet.endpoint)
 {%- endif %}

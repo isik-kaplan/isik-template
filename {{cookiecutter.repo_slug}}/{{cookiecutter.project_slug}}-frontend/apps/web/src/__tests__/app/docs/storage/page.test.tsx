@@ -6,7 +6,12 @@ import { legalDocuments } from '@/lib/legalDocumentList'
 import { render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+{% if cookiecutter.offline != "excluded" -%}
+const session = vi.hoisted(() => ({ current: null as { user: { offline_days?: number } } | null }))
+vi.mock('@/lib/getSession', () => ({ getLanguage: async () => 'en', getSession: async () => session.current }))
+{%- else -%}
 vi.mock('@/lib/getSession', () => ({ getLanguage: async () => 'en' }))
+{%- endif %}
 const host = vi.hoisted(() => ({ current: 'example.test' }))
 vi.mock('next/headers', () => ({ headers: async () => new Headers({ host: host.current }) }))
 const age = vi.hoisted(() => ({ minimum: null as number | null }))
@@ -66,6 +71,19 @@ describe('StoragePage', () => {
     expect(shown()).not.toContain('_ga')
   })
 
+{%- if cookiecutter.offline != "excluded" %}
+  it('lists what working offline stores to whoever may keep it', async () => {
+    session.current = { user: {} }
+    const { unmount } = render(await StoragePage())
+    expect(shown()).not.toContain('offline-copy')
+    unmount()
+    session.current = { user: { offline_days: 30 } }
+    render(await StoragePage())
+    session.current = null
+    expect(shown()).toEqual(expect.arrayContaining(['offline-copy', 'sync-<account>', 'offline-page']))
+  })
+
+{%- endif %}
   it('says what is kept of somebody too young while an age is asked', async () => {
     age.minimum = 13
     render(await StoragePage())

@@ -30,6 +30,27 @@ describe('the submit hooks', () => {
     expect(result.current.isSubmitting).toBe(false)
   })
 
+  it.each([
+    [true, 0],
+    [false, 1],
+  ])('say nothing failed once something was done about no answer: %s', async (done, said) => {
+    vi.mocked(toast.error).mockClear()
+    const { result } = renderHook(() => useAPISubmit())
+    const unanswered = vi.fn(async () => done)
+    let went: boolean | undefined
+
+    await act(async () => {
+      went = await result.current.submit(async () => Promise.reject(new TypeError('Failed to fetch')), {
+        failure: 'Could not save.',
+        unanswered,
+      })
+    })
+
+    expect(went).toBe(done)
+    expect(unanswered).toHaveBeenCalledOnce()
+    expect(toast.error).toHaveBeenCalledTimes(said)
+  })
+
   it('still throw a write sent without the etag the server asks for, as that is a mistake in the page', async () => {
     const { result } = renderHook(() => useAPISubmit())
 

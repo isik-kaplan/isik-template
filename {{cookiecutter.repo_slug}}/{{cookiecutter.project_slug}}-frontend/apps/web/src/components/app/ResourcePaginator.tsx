@@ -14,7 +14,7 @@ export async function ResourcePaginator<Query>({
   totalPages: number
 }) {
   return Paginator({
-    queryParams: queryFrom(specs, asked) as Record<string, string | number | boolean | undefined>,
+    queryParams: queryFrom(specs, asked) as Record<string, string | string[] | number | boolean | undefined>,
     currentPage: pageFrom(asked),
     totalPages,
   })

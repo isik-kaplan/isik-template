@@ -103,6 +103,9 @@ def test_me_returns_the_logged_in_user(client):
         "photo",
         "photos_on",
 {%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+        "offline_days",
+{%- endif %}
 {%- if cookiecutter.oauth_provider != "excluded" %}
         "applications_on",
 {%- endif %}

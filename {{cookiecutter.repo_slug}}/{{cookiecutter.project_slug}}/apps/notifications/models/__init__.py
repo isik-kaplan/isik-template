@@ -9,6 +9,8 @@ from apps.notifications.models.inbox_delivery import InboxDelivery
 from apps.notifications.models.inbox_item import InboxItem
 from apps.notifications.models.notice import Notice
 from apps.notifications.models.notice_kind_policy import NoticeKindPolicy
+from apps.notifications.models.one_off_notice import OneOffNotice
+from apps.notifications.models.one_off_receipt import OneOffReceipt
 from apps.notifications.models.push_delivery import PushDelivery
 from apps.notifications.models.subscription import Subscription
 from apps.notifications.models.webhook_delivery import WebhookDelivery
@@ -29,6 +31,8 @@ __all__ = [
     "InboxItem",
     "Notice",
     "NoticeKindPolicy",
+    "OneOffNotice",
+    "OneOffReceipt",
     "PushDelivery",
     "Subscription",
     "WebhookDelivery",

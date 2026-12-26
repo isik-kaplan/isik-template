@@ -22,6 +22,7 @@ import {
   maySeeJoinLinks,
 {%- endif %}
   maySeeNoticePolicies,
+  maySeeOneOffNotices,
   maySeePeople,
   maySeeScheduledTasks,
   maySeeSiteSettings,
@@ -44,12 +45,14 @@ export type AdminSection = {
   labelKey:
     | 'auth:adminPeople'
     | 'auth:adminGroups'
+    | 'auth:adminLabels'
     | 'auth:adminApplications'
     | 'auth:adminSettings'
     | 'auth:adminScheduledTasks'
     | 'auth:adminDocuments'
     | 'auth:adminFeatures'
     | 'auth:adminNotifications'
+    | 'auth:adminAnnouncements'
     | 'auth:adminTokens'
     | 'auth:adminSupportSessions'
     | 'auth:adminAttachments'
@@ -67,6 +70,7 @@ export function adminSections(me: Me): AdminSection[] {
   const sections: (AdminSection | false)[] = [
     maySeePeople(me) && { href: '/people', labelKey: 'auth:adminPeople', group: 'people' },
     maySeePeople(me) && { href: '/groups', labelKey: 'auth:adminGroups', group: 'people' },
+    maySeePeople(me) && { href: '/labels', labelKey: 'auth:adminLabels', group: 'people' },
 {%- if cookiecutter.invitations != "excluded" %}
     maySeeInvitations(me) && { href: '/invitations', labelKey: 'auth:adminInvitations', group: 'people' },
     maySeeJoinLinks(me) && { href: '/join-links', labelKey: 'auth:adminJoinLinks', group: 'people' },
@@ -91,6 +95,7 @@ export function adminSections(me: Me): AdminSection[] {
     maySeeAttachments(me) && { href: '/libraries', labelKey: 'auth:adminLibraries', group: 'content' },
 {%- endif %}
     maySeeNoticePolicies(me) && { href: '/notifications', labelKey: 'auth:adminNotifications', group: 'content' },
+    maySeeOneOffNotices(me) && { href: '/announcements', labelKey: 'auth:adminAnnouncements', group: 'content' },
     maySeeScheduledTasks(me) && { href: '/scheduled-tasks', labelKey: 'auth:adminScheduledTasks', group: 'system' },
 {%- if cookiecutter.webhooks != "excluded" %}
     maySeeEveryWebhook(me) && { href: '/webhooks', labelKey: 'auth:adminWebhooks', group: 'system' },

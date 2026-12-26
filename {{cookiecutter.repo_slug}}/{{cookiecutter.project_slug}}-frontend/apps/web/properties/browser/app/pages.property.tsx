@@ -1,3 +1,6 @@
+import AnnouncementPage from '@/app/admin/announcements/[id]/page'
+import NewAnnouncementPage from '@/app/admin/announcements/new/page'
+import AnnouncementsPage from '@/app/admin/announcements/page'
 {% if cookiecutter.legal_documents != "excluded" -%}
 import DocumentVersionPage from '@/app/admin/documents/[id]/page'
 import DocumentsPage from '@/app/admin/documents/page'
@@ -5,6 +8,9 @@ import DocumentsPage from '@/app/admin/documents/page'
 import GroupPage from '@/app/admin/groups/[id]/page'
 import NewGroupPage from '@/app/admin/groups/new/page'
 import GroupsPage from '@/app/admin/groups/page'
+import LabelPage from '@/app/admin/labels/[id]/page'
+import NewLabelPage from '@/app/admin/labels/new/page'
+import LabelsPage from '@/app/admin/labels/page'
 import PersonPage from '@/app/admin/people/[id]/page'
 import PeoplePage from '@/app/admin/people/page'
 import ScheduledTasksPage from '@/app/admin/scheduled-tasks/page'
@@ -32,7 +38,15 @@ import ProfileTwoFactorPage from '@/app/profile/(tabs)/two-factor/page'
 import { languages } from '@/i18n/config'
 {%- endif %}
 
-import { type Visitor, type World, backend, world } from '../../support/backend'
+import {
+  FULL_WORLD,
+  ONE_OFF_DRAFT,
+  ONE_OFF_SENT,
+  type Visitor,
+  type World,
+  backend,
+  world,
+} from '../../support/backend'
 import { freshDom } from '../../support/dom'
 import { navigation, requestCookies, requestHeaders, toast } from '../../support/requests'
 import { resolveServerTree } from '../../support/serverTree'
@@ -817,6 +831,178 @@ describe('the provider callback', () => {
   )
 })
 {%- endif %}
+
+describe('the announcements', () => {
+  const SPOKEN_ENGLISH = { ...FULL_WORLD, me: { ...FULL_WORLD.me, language: 'en' as const } }
+  // The backend drawn, with this one announcement behind every address of one.
+  const holding = (served: typeof fetch, notice: object, reach: object | null) =>
+    (async (input: RequestInfo | URL) => {
+      const { pathname } = new URL(input instanceof Request ? input.url : String(input))
+      const json = (body: unknown, status = 200) =>
+        new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', ETag: '"3"' } })
+      if (/^\/v0\/one-off-notices\/reach\/$/.test(pathname)) return reach ? json(reach) : json({}, 503)
+      return /^\/v0\/one-off-notices\/[^/]+\/$/.test(pathname) ? json(notice) : served(input)
+    }) as typeof fetch
+  const one = (asked: object = {}) => ({
+    params: Promise.resolve({ id: ONE_OFF_DRAFT.id }),
+    searchParams: Promise.resolve(asked),
+  })
+
+  test.prop([answered])('are listed for staff, and written only by whoever may send', async (w) => {
+    const reader = backend({ ...w, me: { ...w.me, permissions: [] } }, 'staff', 'everything') as unknown as typeof fetch
+    const listing = { searchParams: Promise.resolve({}) }
+    expect(await open(AnnouncementsPage, listing, staff(w))).toBe('shown')
+    expect(screen.getByRole('link', { name: ONE_OFF_SENT.title }).getAttribute('href')).toBe(
+      `/announcements/${ONE_OFF_SENT.id}`
+    )
+    expect(screen.getByRole('link', { name: 'New announcement' })).toBeTruthy()
+    expect(await open(AnnouncementsPage, listing, reader)).toBe('shown')
+    expect(screen.queryByRole('link', { name: 'New announcement' })).toBeNull()
+    expect(await open(AnnouncementsPage, listing, without(staff(w), /one-off-notices/))).toBe('shown')
+    expect(screen.getByText('No announcements yet.')).toBeTruthy()
+    expect(await open(PeoplePage, listing, staff(w))).toBe('shown')
+    expect(screen.getByRole('link', { name: 'Send an announcement to these people' })).toBeTruthy()
+    expect(await open(PeoplePage, listing, reader)).toBe('shown')
+    expect(screen.queryByRole('link', { name: 'Send an announcement to these people' })).toBeNull()
+
+    expect(await open(NewAnnouncementPage, listing, reader)).toBe('not found')
+    expect(await open(NewAnnouncementPage, listing, staff(w))).toBe('shown')
+    expect(screen.getByRole('status').textContent).toMatch(/right now\.$/)
+    expect(await open(NewAnnouncementPage, listing, without(staff(w), /reach/))).toBe('shown')
+    expect(screen.getByRole('status').textContent).toBe('Could not count who gets it. Load the page again.')
+  })
+
+  test.prop([answered, fc.nat(9)])(
+    'finish a draft for the people its address holds, warning when whom it was for is gone',
+    async (w, people) => {
+      const reach = { people, channels: ['inbox', 'email', 'push'] }
+      const drafts = (audience?: object) => holding(staff(w), { ...ONE_OFF_DRAFT, audience }, reach)
+      navigation.redirect.mockClear()
+      await open(AnnouncementPage, one(), drafts({ is_staff: ['true'] })).catch(() => null)
+      expect(navigation.redirect).toHaveBeenLastCalledWith(
+        `/announcements/${ONE_OFF_DRAFT.id}?is_staff=true&filtered=1`
+      )
+      await open(AnnouncementPage, one(), drafts()).catch(() => null)
+      expect(navigation.redirect).toHaveBeenLastCalledWith(`/announcements/${ONE_OFF_DRAFT.id}?filtered=1`)
+
+      const filtered = { is_staff: 'true', filtered: '1' }
+      expect(await open(AnnouncementPage, one(filtered), drafts({ is_staff: ['true'] }))).toBe('shown')
+      expect(screen.queryByRole('alert')).toBeNull()
+      expect((screen.getByRole('button', { name: 'Send' }) as HTMLButtonElement).disabled).toBe(people === 0)
+      expect(await open(AnnouncementPage, one(filtered), drafts({ is_staff: ['gone'] }))).toBe('shown')
+      expect(screen.getByRole('alert')).toBeTruthy()
+      expect((screen.getByRole('button', { name: 'Send' }) as HTMLButtonElement).disabled).toBe(true)
+      const uncounted = holding(staff(w), ONE_OFF_DRAFT, null)
+      expect(await open(AnnouncementPage, one(filtered), uncounted)).toBe('shown')
+    }
+  )
+
+  const AUDIENCES: [Record<string, string[]> | undefined, string][] = [
+    [undefined, 'Everyone'],
+    [{ search: ['ada'], is_staff: ['true'] }, 'Search: ada; Staff: Staff'],
+    [{ labels: ['press', 'gone'], labels_match: ['all'] }, 'Labels: Press and gone'],
+    [{ labels: ['press', 'gone'] }, 'Labels: Press, gone'],
+    [{ labelled: ['true'] }, 'Labels: With any label'],
+    [{ labelled: ['false'] }, 'Labels: Without a label'],
+  ]
+  test.prop([answered, fc.constantFrom('forced', 'marketing', 'neither')], {
+    examples: [
+      [SPOKEN_ENGLISH, 'forced'],
+      [SPOKEN_ENGLISH, 'marketing'],
+      [SPOKEN_ENGLISH, 'neither'],
+    ],
+  })('say of one sent to whom, where and by whom, for reading only', async (w, marked) => {
+    const labels = [{ id: 'l1', slug: 'press', name: 'Press', created_at: '', updated_at: '' }] as World['labels']
+    const served = staff({ ...w, labels })
+    for (const [audience, said] of AUDIENCES) {
+      const sent = { ...ONE_OFF_SENT, audience, forced: marked === 'forced', marketing: marked === 'marketing' }
+      expect(await open(AnnouncementPage, one(), holding(served, sent, null))).toBe('shown')
+      expect(screen.getByText(said)).toBeTruthy()
+      expect(screen.getByText('Ada')).toBeTruthy()
+      expect(screen.queryByText('People who turned these off') !== null).toBe(marked !== 'neither')
+      expect(screen.queryByRole('button', { name: 'Send' })).toBeNull()
+    }
+    const reader = backend({ ...w, me: { ...w.me, permissions: [] } }, 'staff', 'everything') as unknown as typeof fetch
+    expect(await open(AnnouncementPage, one(), holding(reader, ONE_OFF_DRAFT, null))).toBe('shown')
+    expect(screen.queryByText('Sent by')).toBeNull()
+    const outsider = backend(
+      { ...w, me: { ...w.me, permissions: [] } },
+      'member',
+      'everything'
+    ) as unknown as typeof fetch
+    expect(await open(AnnouncementPage, one(), holding(outsider, ONE_OFF_SENT, null))).toBe('not found')
+  })
+})
+
+describe('the labels', () => {
+  const LABELLING = {
+    label: 'l1',
+    slug: 'partner',
+    name: 'Partner',
+    reason: 'Resells us.',
+    created_at: '2026-01-02T00:00:00Z',
+  }
+  const LABELLED_BY_CODE = { ...LABELLING, label: 'l2', name: 'Test', reason: '', added_by: null }
+  test.prop([answered, fc.boolean()])(
+    'are listed with why, each leading to its people, and changed by whoever manages accounts alone',
+    async (w, some) => {
+      const made = {
+        id: '00000000-0000-1000-8000-000000000001',
+        slug: 'press',
+        name: 'Press',
+        created_at: '',
+        updated_at: '',
+      }
+      const labels = (some ? [{ ...made, reason: 'Writes about us.' }] : []) as World['labels']
+      const world = { ...w, labels }
+      const reader = backend(
+        { ...world, me: { ...w.me, permissions: [] } },
+        'staff',
+        'everything'
+      ) as unknown as typeof fetch
+      const listing = { searchParams: Promise.resolve({}) }
+      const one = { params: Promise.resolve({ id: made.id }) }
+
+      expect(await open(LabelsPage, listing, staff(world))).toBe('shown')
+      expect(screen.queryByText('Writes about us.') !== null).toBe(some)
+      expect(screen.queryByRole('link', { name: 'Press' }) !== null).toBe(some)
+      expect(screen.getByRole('link', { name: 'New label' })).toBeTruthy()
+      expect(await open(LabelsPage, listing, reader)).toBe('shown')
+      expect(screen.queryByRole('link', { name: 'Press' })).toBeNull()
+      expect(screen.queryByRole('link', { name: 'See people' })?.getAttribute('href') ?? null).toBe(
+        some ? '/people?labels=press' : null
+      )
+      expect(await open(LabelsPage, listing, without(staff(world), /\/v0\/labels\/$/))).toBe('shown')
+      expect(screen.getByText('No labels yet.')).toBeTruthy()
+
+      expect(await open(NewLabelPage, {}, staff(world))).toBe('shown')
+      expect(await open(NewLabelPage, {}, reader)).toBe('not found')
+      expect(await open(LabelPage, one, staff(world))).toBe('shown')
+      expect(await open(LabelPage, one, reader)).toBe('not found')
+
+      // The people list offers them as a filter only where there are any, and shows who has which.
+      const labelled = {
+        ...(w.people[0] ?? w.me),
+        labellings: [{ ...LABELLING, added_by: 'ada@x.test' }, LABELLED_BY_CODE],
+      }
+      const people = { ...world, people: [labelled] } as World
+      expect(await open(PeoplePage, listing, staff(people))).toBe('shown')
+      expect(screen.queryByRole('button', { name: 'Labels Everyone' }) !== null).toBe(some)
+      expect(screen.getByText('Partner')).toBeTruthy()
+      expect(await open(PeoplePage, listing, without(staff(people), /\/v0\/labels\/$/))).toBe('shown')
+      const person = { params: Promise.resolve({ id: labelled.id }) }
+      expect(await open(PersonPage, person, staff(people))).toBe('shown')
+      expect(screen.getByText(/^Added by ada@x\.test on /)).toBeTruthy()
+      expect(screen.getByText(/^Added on /)).toBeTruthy()
+      expect(screen.getByText('Resells us.')).toBeTruthy()
+      expect(await open(PersonPage, person, without(staff(people), /\/v0\/labels\/$/))).toBe('shown')
+      expect(
+        await open(PersonPage, person, staff({ ...people, people: [{ ...labelled, labellings: [] }] } as World))
+      ).toBe('shown')
+      expect(screen.queryByText('Resells us.')).toBeNull()
+    }
+  )
+})
 
 describe('the admin', () => {
   test.prop([answered, fc.subarray(['users:manage:user', 'users:grant:rights'], { minLength: 1 })])(

@@ -29,6 +29,7 @@ from apps.common.logging.events import (
 {%- if cookiecutter.legal_documents != "excluded" %}
     NEW_LEGAL_VERSION_MAILED,
 {%- endif %}
+    ONE_OFF_NOTICE_SENT,
     PASSKEY_ADDED,
     PASSKEY_REMOVED,
     PASSWORD_CHANGED,
@@ -89,6 +90,7 @@ __all__ = [
 {%- if cookiecutter.legal_documents != "excluded" %}
     "NEW_LEGAL_VERSION_MAILED",
 {%- endif %}
+    "ONE_OFF_NOTICE_SENT",
     "PASSKEY_ADDED",
     "PASSKEY_REMOVED",
     "PASSWORD_CHANGED",

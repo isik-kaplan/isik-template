@@ -129,6 +129,13 @@ AXES = [
         {"on": INCLUDED, "off": INCLUDED, "site": INCLUDED},
         "excluded drops the data export and its pages",
     ),
+    Axis(
+        "offline",
+        ("off", "on", "site", "excluded"),
+        "code",
+        {"on": INCLUDED, "off": INCLUDED, "site": INCLUDED},
+        "excluded drops apps/offline and what the database logs for it",
+    ),
     Axis("analytics", ("none", "plausible", "umami", "google"), "default", why="ANALYTICS__TOOL's default"),
     Axis("storage", ("garage", "s3", "disk"), "services", why="STORAGE__BACKEND's default and compose's profiles"),
     Axis("cache", ("redis", "database"), "services", why="CACHE__BACKEND's default and compose's profiles"),

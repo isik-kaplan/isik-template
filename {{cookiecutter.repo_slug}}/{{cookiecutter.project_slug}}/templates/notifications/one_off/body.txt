@@ -1,0 +1,7 @@
+{% raw -%}
+{% extends "account/email/base/base.txt" %}
+
+{% block content %}
+{{ data.body }}
+{% endblock content %}
+{%- endraw %}

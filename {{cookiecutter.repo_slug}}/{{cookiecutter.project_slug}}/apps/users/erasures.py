@@ -62,4 +62,7 @@ for label in (
 ):
     erasure(label, delete=True)
 
+# Not what kind of account it was either.
+erasure("users.UserLabel", via="user", delete=True)
+erasure("notifications.OneOffReceipt", via="user", delete=True)
 erasure("common.IdempotencyClaim", via="claimed_by", delete=True)

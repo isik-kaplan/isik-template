@@ -1,21 +1,29 @@
 import { ManageUserForm } from '@/components/app-people/ManageUserForm'
 
+{% if cookiecutter.offline != "excluded" -%}
+import { offlineCopy } from '@/__tests__/support/offline'
+{% endif -%}
 import { afterProving, returningFrom } from '@/__tests__/support/proving'
 
-import { render, screen } from '@testing-library/react'
+import {% if cookiecutter.offline != "excluded" %}{ act, render, screen }{% else %}{ render, screen }{% endif %} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }))
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
+{%- if cookiecutter.offline != "excluded" %}
+const offline = vi.hoisted(() => ({ copy: null as unknown }))
+vi.mock('@/components/app/OfflineProvider', () => ({ useOffline: () => offline }))
+{%- endif %}
 
 const PERMISSIONS = [
   { name: 'users:grant:rights', label: 'Change what other people may do' },
   { name: 'users:manage:user', label: 'Manage people' },
 ]
 const BOB = {
+  labellings: [],
   id: 'u1',
   username: 'bob',
   is_active: true,
@@ -28,8 +36,16 @@ const BOB = {
 const ETAG = '"7"'
 
 // An answer that left its access unsaid.
-const EVE = { id: 'u2', username: 'eve' } as typeof BOB
+const EVE = { id: 'u2', username: 'eve', labellings: [] } as unknown as typeof BOB
 const STAFF_SUPERUSER = { ...BOB, is_staff: true, is_superuser: true, is_active: false }
+
+{%- if cookiecutter.offline != "excluded" %}
+const LABELLINGS = [
+  { label: 'l1', name: 'Partner' },
+  { label: 'l2', name: 'Press' },
+  { label: 'l3', name: 'VIP' },
+]
+{%- endif %}
 
 const box = (name: RegExp) => screen.getByRole('checkbox', { name }) as HTMLInputElement
 
@@ -71,14 +87,77 @@ describe('ManageUserForm', () => {
     expect(box(/Manage people/).checked).toBe(false)
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     const [request] = fetchMock.mock.calls[0] as unknown as [Request]
-    expect(await request.json()).toEqual({
-      is_active: true,
-      is_staff: false,
-      is_superuser: false,
-      permissions: [],
-      groups: [],
+    // Its access untouched, so none of it is named, which would ask for a proof.
+    expect(await request.json()).toEqual({ labels: [] })
+  })
+
+  it('takes labels off and puts others on, a superuser too, where there are any to put', async () => {
+    const sent = vi.fn(async (request: Request) =>
+      new URL(request.url).pathname === '/v0/labels/'
+        ? jsonResponse(200, { total_pages: 1, results: [{ id: 'l2', slug: 'press', name: 'Press' }] })
+        : jsonResponse(200, BOB)
+    )
+    globalThis.fetch = sent as unknown as typeof fetch
+    const labelled = { ...STAFF_SUPERUSER, labellings: [{ label: 'l1', name: 'Partner' }] } as unknown as typeof BOB
+    const { unmount } = render(<ManageUserForm user={labelled} etag={ETAG} permissions={PERMISSIONS} />)
+    expect(screen.queryByRole('list', { name: 'Labels' })).toBeNull()
+    unmount()
+    render(<ManageUserForm user={labelled} etag={ETAG} permissions={PERMISSIONS} mayLabel />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Take off Partner' }))
+    const picker = screen.getByRole('combobox', { name: 'Labels' }) as HTMLInputElement
+    expect(picker.value).toBe('Add a label')
+    await userEvent.click(picker)
+    await userEvent.click(await screen.findByRole('option', { name: 'Press' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    const saved = sent.mock.calls.map(([request]) => request).find((request) => request.method === 'PATCH')!
+    expect(await saved.json()).toEqual({ labels: ['l2'] })
+  })
+
+{%- if cookiecutter.offline != "excluded" %}
+  describe('with nothing answering', () => {
+    beforeEach(() => {
+      globalThis.fetch = vi.fn(async () => Promise.reject(new TypeError('Failed to fetch')))
+    })
+
+    it('leaves labels alone on the device, named, and reads the page again once they were sent', async () => {
+      const { copy, on, patched } = await offlineCopy()
+      offline.copy = copy
+      const labelled = { ...BOB, labels: ['l1', 'l2'], labellings: LABELLINGS } as unknown as typeof BOB
+      render(<ManageUserForm user={labelled} etag={ETAG} permissions={PERMISSIONS} mayLabel />)
+      await userEvent.click(screen.getByRole('button', { name: 'Take off Partner' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+      expect(toast.info).toHaveBeenCalledExactlyOnceWith("Waiting: takes effect when you're online")
+      expect(await copy.pendingEntries()).toMatchObject([
+        { model: 'users', id: 'u1', body: { labels: ['l2', 'l3'] }, etag: ETAG, label: 'Labels of bob: Press, VIP' },
+      ])
+      expect(refresh).not.toHaveBeenCalled()
+
+      on.line = true
+      await act(() => copy.sync())
+      await vi.waitFor(() => expect(refresh).toHaveBeenCalledOnce())
+      expect(patched).toEqual([{ path: '/v0/users/u1/', body: { labels: ['l2', 'l3'] }, version: ETAG }])
+      copy.close()
+      offline.copy = null
+    })
+
+    it('never leaves what somebody may do to be sent later', async () => {
+      const { copy } = await offlineCopy()
+      offline.copy = copy
+      render(<ManageUserForm user={BOB} etag={ETAG} permissions={PERMISSIONS} />)
+      await userEvent.click(box(/^Staff/))
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+      expect(toast.error).toHaveBeenCalledOnce()
+      expect(await copy.pendingEntries()).toEqual([])
+      copy.close()
+      offline.copy = null
     })
   })
+
+{%- endif %}
 
   it('starts a staff superuser as one', () => {
     render(<ManageUserForm user={STAFF_SUPERUSER} etag={ETAG} permissions={PERMISSIONS} />)
@@ -128,12 +207,25 @@ describe('ManageUserForm', () => {
     expect(box(/^Staff/).checked).toBe(false)
   })
 
+  it('sends a person with no permissions said as having none', async () => {
+    const fetchMock = vi.fn(async () => jsonResponse(200, BOB))
+    globalThis.fetch = fetchMock
+    const unsaid = { ...BOB, permissions: undefined } as never
+    render(<ManageUserForm user={unsaid} etag={ETAG} permissions={PERMISSIONS} />)
+
+    await userEvent.click(box(/May sign in/))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await (fetchMock.mock.calls[0] as unknown as [Request])[0].json()).toMatchObject({ permissions: [] })
+  })
+
   it('sends a person with no staff flag as not staff', async () => {
     const fetchMock = vi.fn(async () => jsonResponse(200, BOB))
     globalThis.fetch = fetchMock
     const unsaid = { ...BOB, is_staff: undefined } as never
     render(<ManageUserForm user={unsaid} etag={ETAG} permissions={PERMISSIONS} />)
 
+    await userEvent.click(box(/May sign in/))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(await (fetchMock.mock.calls[0] as unknown as [Request])[0].json()).toMatchObject({ is_staff: false })
@@ -166,6 +258,7 @@ describe('ManageUserForm', () => {
       is_superuser: true,
       permissions: ['users:grant:rights', 'users:manage:user'],
       groups: [],
+      labels: [],
     })
     expect(toast.success).toHaveBeenCalledWith('Saved.')
     expect(refresh).toHaveBeenCalled()
@@ -263,7 +356,14 @@ describe('ManageUserForm', () => {
 describe('ManageUserForm on the way back from proving who is changing them', () => {
   it('saves what was asked, against the version shown then', () =>
     afterProving(async (sent) => {
-      const changes = { is_active: false, is_staff: false, is_superuser: false, permissions: [], groups: [] }
+      const changes = {
+        is_active: false,
+        is_staff: false,
+        is_superuser: false,
+        permissions: [],
+        groups: [],
+        labels: [],
+      }
       returningFrom('people:save', { changes, version: '"6"' }, '/people/u1')
       render(<ManageUserForm user={BOB} etag={ETAG} permissions={PERMISSIONS} />)
 

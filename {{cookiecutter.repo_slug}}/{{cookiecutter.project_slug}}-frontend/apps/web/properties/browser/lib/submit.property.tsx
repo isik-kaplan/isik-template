@@ -18,9 +18,15 @@ const outcome = fc.oneof(
 )
 
 describe('a submit', () => {
-  test.prop([outcome, fc.string({ minLength: 1 })])(
-    'says it failed, whatever the call threw, and still throws a write sent without its etag',
-    async (drawn, failure) => {
+  test.prop([outcome, fc.string({ minLength: 1 }), fc.constantFrom(undefined, true, false)], {
+    examples: [
+      [{ kind: 'thrown', error: new TypeError('offline') }, 'No.', true],
+      [{ kind: 'thrown', error: new TypeError('offline') }, 'No.', false],
+      [{ kind: 'thrown', error: new TypeError('offline') }, 'No.', undefined],
+    ],
+  })(
+    'says it failed, whatever the call threw, unless something was done about it, and still throws a write with no etag',
+    async (drawn, failure, handled) => {
       freshDom()
       vi.mocked(toast.error).mockClear()
       const { result } = renderHook(() => useAPISubmit())
@@ -35,15 +41,19 @@ describe('a submit', () => {
       let went: unknown
       let thrown: unknown
       await act(async () => {
-        went = await result.current.submit(call, { failure }).catch((error: unknown) => (thrown = error))
+        went = await result.current
+          .submit(call, { failure, unanswered: handled === undefined ? undefined : async () => handled })
+          .catch((error: unknown) => (thrown = error))
       })
 
       if (drawn.kind === 'unversioned') {
         expect(thrown).toBeInstanceOf(PreconditionRequiredError)
         return
       }
-      expect(went).toBe(drawn.kind === 'answered' && drawn.status === 200)
-      if (drawn.kind === 'thrown') expect(toast.error).toHaveBeenCalledWith(failure)
+      const isDealtWith = drawn.kind === 'thrown' && handled === true
+      expect(went).toBe(isDealtWith || (drawn.kind === 'answered' && drawn.status === 200))
+      if (isDealtWith) expect(toast.error).not.toHaveBeenCalled()
+      else if (drawn.kind === 'thrown') expect(toast.error).toHaveBeenCalledWith(failure)
       expect(result.current.isSubmitting).toBe(false)
     }
   )

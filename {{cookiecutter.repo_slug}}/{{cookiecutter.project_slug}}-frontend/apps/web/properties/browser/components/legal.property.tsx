@@ -89,6 +89,8 @@ describe('a new draft', () => {
 
 const written = fc.subarray([...languages])
 
+// React's own, by another name: the properties below call what they do an act.
+const reacting = act
 const ACTS = ['save text', 'read markdown', 'save version', 'publish', 'delete', 'upload'] as const
 
 describe("a legal document's version", () => {
@@ -168,6 +170,8 @@ describe("a legal document's version", () => {
             return
           }
           await vi.waitFor(() => expect(screen.getAllByRole('img').length).toBeGreaterThan(0))
+          // The editor draws the image before React has the new text to save.
+          await reacting(async () => undefined)
           // The open language's Save comes first; the version's is beside the page.
           fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
           await vi.waitFor(() => expect(sent).toHaveBeenCalledTimes(2))
@@ -214,7 +218,7 @@ describe("a legal document's version", () => {
         if (act === 'save version') {
           const saved = await request.clone().json()
           expect([saved.effective_at, saved.requires_reacceptance]).toEqual([
-            date ? new Date(date).toISOString() : null,
+            date ? new Date(date).toISOString().replace('.000Z', 'Z') : null,
             reaccept,
           ])
         }

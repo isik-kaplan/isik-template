@@ -16,11 +16,13 @@ export default defineConfig({
     indentation: 2,
     // Handed to `t` later as a value, which no static read sees.
     preservePatterns: [
+      'auth:adminAnnouncements',
       'auth:adminApplications',
       'auth:adminAttachments',
       'auth:adminDocuments',
       'auth:adminFeatures',
       'auth:adminGroups',
+      'auth:adminLabels',
       'auth:adminInvitations',
       'auth:adminJoinLinks',
       'auth:adminLibraries',

@@ -17,9 +17,13 @@ import { createApi } from '@/lib/apiClients'
 import { apiOrigin } from '@/lib/apiOrigin'
 import { attachmentUrl } from '@/lib/attachmentUrls'
 import { languageName } from '@/lib/languageName'
+{%- if cookiecutter.offline != "excluded" %}
+import { useStaffEdit } from '@/lib/useStaffEdit'
+{%- else %}
 import { useAPISubmit } from '@/lib/submit'
+{%- endif %}
 
-import { type ApiType, etagOf } from '@{{ cookiecutter.repo_slug }}/api'
+import { type ApiType, type VersionedHeaders, etagOf } from '@{{ cookiecutter.repo_slug }}/api'
 
 import { useIdempotencyKey } from '@isikk/core/hooks'
 import { emptyRichText, isRichText } from '@isikk/core/richtext'
@@ -61,7 +65,14 @@ export function LegalVersionEditor({
   texts,
   languages,
   mayManage,
+{%- if cookiecutter.offline != "excluded" %}
+  title = version.document,
+{%- endif %}
 }: {
+{%- if cookiecutter.offline != "excluded" %}
+  // The document's own; its slug names it without.
+  title?: string
+{%- endif %}
   version: Version
   etag: string | null
   texts: { text: Text; etag: string | null }[]
@@ -70,7 +81,9 @@ export function LegalVersionEditor({
 }) {
   const { t } = useClientTranslation(['auth'])
   const router = useRouter()
+{%- if cookiecutter.offline == "excluded" %}
   const { isSubmitting, submit } = useAPISubmit()
+{%- endif %}
   const saving = useIdempotencyKey()
   const publishing = useIdempotencyKey()
   const deleting = useIdempotencyKey()
@@ -107,6 +120,20 @@ export function LegalVersionEditor({
   // The version's own, likewise.
   const savedVersion = useRef<string | null>(null)
   const versionEtag = () => savedVersion.current ?? etag
+{%- if cookiecutter.offline != "excluded" %}
+  // A change left on the device moves its row on once sent, past the version this page knew.
+  const { isSubmitting, submit, save, waiting } = useStaffEdit(
+    [
+      { model: 'document-versions', id: version.id },
+      ...texts.map(({ text }) => ({ model: 'document-texts' as const, id: text.id })),
+    ],
+    () => {
+      saved.current = {}
+      savedVersion.current = null
+      router.refresh()
+    }
+  )
+{%- endif %}
   const remember =
     (language: string) =>
     <A extends { data?: { id: string }; response: Response }>(answer: A) => {
@@ -184,18 +211,29 @@ export function LegalVersionEditor({
     const known = byLanguage[language]
     const existing = saved.current[language] ?? (known && { id: known.text.id, etag: known.etag })
     const created = { version: version.id, language: language as Text['language'], ...changes }
-    const isSaved = existing
-      ? await submit(
-          (headers) =>
-            api()
-              .updateDocumentText(existing.id, changes, { ...headers, ...saving.headerFor(changes) })
-              .then(took),
-          { ...settled, etag: existing.etag, onSuccess: refreshed(saving) }
-        )
-      : await submit(() => api().createDocumentText(created, saving.keyFor(created)).then(took), {
-          ...settled,
-          onSuccess: refreshed(saving),
-        })
+    const update = (headers: VersionedHeaders) =>
+      api()
+        .updateDocumentText(existing.id, changes, { ...headers, ...saving.headerFor(changes) })
+        .then(took)
+    const create = () => api().createDocumentText(created, saving.keyFor(created)).then(took)
+    const said = { ...settled, onSuccess: refreshed(saving) }
+    const direct = () => (existing ? submit(update, { ...said, etag: existing.etag }) : submit(create, said))
+{%- if cookiecutter.offline != "excluded" %}
+    // Only a text somebody wrote here can wait: the server alone reads Markdown, or starts a text.
+    const edit = existing &&
+      known &&
+      'body' in changes && {
+        model: 'document-texts' as const,
+        id: existing.id,
+        changes: { body: changes.body as Text['body'] },
+        row: known.text,
+        etag: existing.etag,
+        label: t('auth:offlineChangeText', { title, label: version.label, language: languageName(language) }),
+      }
+    const isSaved = edit ? await save(edit, update, said) : await direct()
+{%- else %}
+    const isSaved = await direct()
+{%- endif %}
     if (!isSaved && 'body' in changes) mark(language, true)
     return isSaved
   }
@@ -203,22 +241,43 @@ export function LegalVersionEditor({
   async function saveVersion() {
     const changes = {
       note,
-      effective_at: effectiveAt ? new Date(effectiveAt).toISOString() : null,
+      // Written as the API writes it.
+      effective_at: effectiveAt ? new Date(effectiveAt).toISOString().replace('.000Z', 'Z') : null,
       requires_reacceptance: reaccept,
     }
     mark('version', false)
-    const isSaved = await submit(
-      (headers) =>
-        api()
-          .updateDocumentVersion(version.id, changes, { ...headers, ...saving.headerFor(changes) })
-          .then((answer) => {
-            savedVersion.current = etagOf(answer.response) ?? savedVersion.current
-            return answer
-          }),
-      { ...settled, etag: versionEtag(), onSuccess: refreshed(saving) }
+    const update = (headers: VersionedHeaders) =>
+      api()
+        .updateDocumentVersion(version.id, changes, { ...headers, ...saving.headerFor(changes) })
+        .then((answer) => {
+          savedVersion.current = etagOf(answer.response) ?? savedVersion.current
+          return answer
+        })
+    const said = { ...settled, onSuccess: refreshed(saving) }
+{%- if cookiecutter.offline != "excluded" %}
+    const changed = {
+      ...(note !== (version.note ?? '') && { note }),
+      ...(effectiveAt !== localInput(version.effective_at) && { effective_at: changes.effective_at }),
+      ...(reaccept !== version.requires_reacceptance && { requires_reacceptance: reaccept }),
+    }
+    const label = t('auth:offlineChangeVersion', { title, label: version.label })
+    const isSaved = await save(
+      { model: 'document-versions', id: version.id, changes: changed, row: version, etag: versionEtag(), label },
+      update,
+      said
     )
+{%- else %}
+    const isSaved = await submit(update, { ...said, etag: versionEtag() })
+{%- endif %}
     if (!isSaved) mark('version', true)
   }
+{% if cookiecutter.offline != "excluded" %}
+  // Published without it, the waiting change would be refused once it is sent.
+  const heldBack = waiting ? t('auth:offlinePublishWaits') : null
+  const publishWaits = isUnsaved ? t('auth:documentsPublishWaits') : heldBack
+{%- else %}
+  const publishWaits = isUnsaved ? t('auth:documentsPublishWaits') : null
+{%- endif %}
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
@@ -386,8 +445,8 @@ export function LegalVersionEditor({
               </Button>
               <div className="flex flex-col gap-2 border-t border-border pt-4">
                 <Button
-                  disabled={isSubmitting || texts.length === 0 || isUnsaved}
-                  aria-describedby={isUnsaved ? 'publish_waits' : undefined}
+                  disabled={isSubmitting || texts.length === 0 || publishWaits !== null}
+                  aria-describedby={publishWaits ? 'publish_waits' : undefined}
                   onClick={() =>
                     submit(
                       (headers) =>
@@ -404,9 +463,9 @@ export function LegalVersionEditor({
                 >
                   {t('auth:documentsPublish')}
                 </Button>
-                {isUnsaved && (
+                {publishWaits && (
                   <p id="publish_waits" className="text-xs text-muted-foreground">
-                    {t('auth:documentsPublishWaits')}
+                    {publishWaits}
                   </p>
                 )}
                 <Button

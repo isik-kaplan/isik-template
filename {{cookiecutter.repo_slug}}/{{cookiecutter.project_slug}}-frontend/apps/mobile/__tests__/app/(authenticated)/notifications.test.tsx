@@ -7,9 +7,9 @@ const mockRead = jest.fn()
 const mockReadAll = jest.fn()
 jest.mock('@/lib/api', () => ({
   getApi: () => ({
-    notifications: () => mockList(),
-    markNotificationRead: (id: string) => mockRead(id),
-    markAllNotificationsRead: () => mockReadAll(),
+    notifications: async () => ({ response: { status: 200 }, ...(await mockList()) }),
+    markNotificationRead: async (id: string) => ({ response: { status: 200 }, ...(await mockRead(id)) }),
+    markAllNotificationsRead: async () => ({ response: { status: 200 }, ...(await mockReadAll()) }),
   }),
 }))
 

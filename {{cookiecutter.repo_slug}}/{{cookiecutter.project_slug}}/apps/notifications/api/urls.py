@@ -9,6 +9,7 @@ from apps.notifications.api.viewsets.endpoint import EndpointViewSet
 from apps.notifications.api.viewsets.inbox import InboxViewSet
 from apps.notifications.api.viewsets.notice_kind import NoticeKindViewSet
 from apps.notifications.api.viewsets.notice_kind_policy import NoticeKindPolicyViewSet
+from apps.notifications.api.viewsets.one_off_notice import OneOffNoticeViewSet
 {% if cookiecutter.webhooks != "excluded" -%}
 from apps.notifications.api.viewsets.staff_webhook_delivery import StaffWebhookDeliveryViewSet
 from apps.notifications.api.viewsets.staff_webhook_endpoint import StaffWebhookEndpointViewSet
@@ -23,6 +24,7 @@ router.register("notifications/inbox", InboxViewSet, basename=InboxViewSet.endpo
 router.register("notifications/subscriptions", SubscriptionViewSet, basename=SubscriptionViewSet.endpoint)
 router.register("notifications/kinds", NoticeKindViewSet, basename=NoticeKindViewSet.endpoint)
 router.register("notifications/policies", NoticeKindPolicyViewSet, basename=NoticeKindPolicyViewSet.endpoint)
+router.register("one-off-notices", OneOffNoticeViewSet, basename=OneOffNoticeViewSet.endpoint)
 router.register("notifications/devices", DeviceViewSet, basename=DeviceViewSet.endpoint)
 {%- if cookiecutter.webhooks != "excluded" %}
 router.register("notifications/endpoints", EndpointViewSet, basename=EndpointViewSet.endpoint)

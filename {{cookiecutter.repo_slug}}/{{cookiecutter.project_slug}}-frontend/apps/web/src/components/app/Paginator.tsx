@@ -9,7 +9,7 @@ import { buttonVariants } from '@/components/base/button'
 import { sUseTranslation } from '@/i18n'
 import { cn } from '@/lib/utils'
 
-type QueryParams = Record<string, string | number | boolean | undefined>
+type QueryParams = Record<string, string | string[] | number | boolean | undefined>
 
 // Past either end a span, not a link a keyboard user tabs through for nothing.
 function Step({ href, label, children }: { href?: { query: QueryParams }; label: string; children: ReactNode }) {

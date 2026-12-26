@@ -52,6 +52,10 @@
   "storageKindLocalStorage": "Local storage",
   "storageKindSessionStorage": "Session storage",
   "storageKindServiceWorker": "Service worker",
+{%- endraw %}{% if cookiecutter.offline != "excluded" %}{% raw %}
+  "storageKindIndexedDB": "Database",
+  "storageKindCacheStorage": "Stored page",
+{%- endraw %}{% endif %}{% raw %}
   "storagePurposeSession": "Keeps you signed in between pages.",
   "storagePurposeCsrf": "Protects your account from forged requests made by other sites.",
 {%- endraw %}{% if cookiecutter.impersonation != "excluded" %}{% raw %}
@@ -61,7 +65,15 @@
   "storagePurposeTheme": "Remembers the light or dark theme you picked.",
   "storagePurposeTooYoung": "Remembers that a birth date given here was too young for an account, so another one isn't tried right away. It holds the time, not the date, and is never sent to us.",
   "storagePurposePendingAct": "Holds what you asked for while you confirm it's you, so it can go on afterwards.",
+{%- endraw %}{% if cookiecutter.offline != "excluded" %}{% raw %}
+  "storagePurposePush": "Shows the notifications you turned on in this browser, and opens your copy when there is no internet.",
+  "storagePurposeOfflineCopy": "Remembers that this browser keeps a copy of your data, and since when.",
+  "storagePurposeOfflineSignedOut": "Remembers that you signed out, so the admin and the app both delete their copy of your data.",
+  "storagePurposeOfflineData": "Your inbox, your profile and the changes you haven't sent yet, so they open without internet.",
+  "storagePurposeOfflinePage": "The page that shows your copy without internet.",
+{%- endraw %}{% else %}{% raw %}
   "storagePurposePush": "Shows the notifications you turned on in this browser.",
+{%- endraw %}{% endif %}{% raw %}
   "storagePurposeStorageOff": "Remembers what you unticked here.",
   "storagePurposeAnalyticsChoice": "Remembers whether you accepted or rejected Google Analytics, and when.",
   "storagePurposeGaVisitor": "Tells one browser from another, to count visitors. Set only if you accept.",
@@ -76,6 +88,9 @@
   "storageLastsWeek": "One week",
   "storageLastsDay": "One day",
   "storageLastsTab": "Until you close the tab",
+{%- endraw %}{% if cookiecutter.offline != "excluded" %}{% raw %}
+  "storageLastsOffline": "Until you sign out, or stay away longer than this site allows",
+{%- endraw %}{% endif %}{% raw %}
   "storageLastsCleared": "Until you clear this site's data",
   "storageLastsAskedAgain": "Until you clear this site's data; you are asked again after six months",
   "storageLastsSixMonths": "Six months after your last visit, or until you reject",

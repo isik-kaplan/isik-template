@@ -9,6 +9,9 @@ import { LogoutButton } from '@/components/app-auth/LogoutButton'
 import { NotificationBell } from '@/components/app-auth/NotificationBell'
 import { CommandPalette } from '@/components/app-search/CommandPalette'
 import { ThemeToggle } from '@/components/app/ThemeToggle'
+{%- if cookiecutter.offline != "excluded" %}
+import { WaitingChanges } from '@/components/app/WaitingChanges'
+{%- endif %}
 import { Avatar, AvatarFallback{% if cookiecutter.profile_photo != "excluded" %}, AvatarImage{% endif %} } from '@/components/base/avatar'
 
 import { getInitials } from '@/lib/utils'
@@ -48,6 +51,9 @@ export function TopBar({
       </div>
       <div className="flex shrink-0 items-center gap-2">
         <CommandPalette />
+{%- if cookiecutter.offline != "excluded" %}
+        <WaitingChanges />
+{%- endif %}
         <NotificationBell />
         <LanguageSwitcher />
         <ThemeToggle />

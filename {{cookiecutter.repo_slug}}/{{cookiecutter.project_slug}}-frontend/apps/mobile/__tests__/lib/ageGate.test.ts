@@ -13,6 +13,10 @@ jest.mock('@/lib/storeAge', () => ({ storeSays: (...args: unknown[]) => mockStor
 const mockDid: string[] = []
 const mockForgetPush = jest.fn()
 jest.mock('@/lib/push', () => ({ forgetPush: () => mockForgetPush() }))
+{%- if cookiecutter.offline != "excluded" %}
+const mockForgetCopy = jest.fn()
+jest.mock('@/lib/offline', () => ({ forgetCopy: () => mockForgetCopy() }))
+{%- endif %}
 jest.mock('@/lib/session', () => ({ getAuthApi: () => ({ logout: async () => mockDid.push('signed out') }) }))
 const mockTooYoung = jest.fn()
 jest.mock('@/lib/api', () => ({
@@ -42,6 +46,9 @@ beforeEach(() => {
   mockAccount = ON
   mockStoreSays.mockResolvedValue('old_enough')
   mockForgetPush.mockImplementation(async () => mockDid.push('forgot pushes'))
+{%- if cookiecutter.offline != "excluded" %}
+  mockForgetCopy.mockResolvedValue(undefined)
+{%- endif %}
 })
 
 describe('meetAge', () => {
@@ -141,3 +148,15 @@ describe('led', () => {
     expect(mockReplace).not.toHaveBeenCalled()
   })
 })
+{%- if cookiecutter.offline != "excluded" %}
+
+it.each([
+  ['deletes the copy to work offline from once signed out', async () => void mockDid.push('forgot the copy')],
+  ['signs out even when it could not be deleted', () => Promise.reject(new Error('locked'))],
+])('%s', async (_, forget) => {
+  mockForgetCopy.mockImplementation(forget)
+  await leaveThisPhone()
+  expect(mockForgetCopy).toHaveBeenCalledTimes(1)
+  expect(mockDid.slice(0, 2)).toEqual(['forgot pushes', 'signed out'])
+})
+{%- endif %}

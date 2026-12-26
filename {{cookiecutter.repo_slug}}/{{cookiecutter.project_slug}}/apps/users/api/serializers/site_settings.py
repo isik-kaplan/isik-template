@@ -66,6 +66,10 @@ class SiteSettingsSerializer(BaseModelSerializer):
             "data_export_every_days",
             "data_export_keep_days",
 {%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+            "offline",
+            "offline_days",
+{%- endif %}
             "fixed",
             "mail_the_people_signed_out",
             "signed_out",
@@ -92,6 +96,10 @@ class SiteSettingsSerializer(BaseModelSerializer):
 {%- endif %}
 {%- if cookiecutter.data_export == "excluded" %}
         for name in ("data_export", "data_export_every_days", "data_export_keep_days"):
+            found.pop(name)
+{%- endif %}
+{%- if cookiecutter.offline == "excluded" %}
+        for name in ("offline", "offline_days"):
             found.pop(name)
 {%- endif %}
         return found

@@ -1,0 +1,7 @@
+{% raw -%}
+{% extends "account/email/base/base.html" %}
+
+{% block content %}
+        <mj-text>{{ data.body|linebreaksbr }}</mj-text>
+{% endblock content %}
+{%- endraw %}

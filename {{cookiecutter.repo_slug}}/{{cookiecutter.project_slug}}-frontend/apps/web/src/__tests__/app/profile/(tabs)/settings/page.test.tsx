@@ -6,6 +6,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const settings = vi.fn()
 const features = vi.fn()
 vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ settings, features }) }))
+{%- if cookiecutter.offline != "excluded" %}
+vi.mock('@/components/app-auth/OfflinePanel', () => ({ OfflinePanel: () => <p>offline</p> }))
+{%- endif %}
 vi.mock('@/components/app-auth/SettingsList', () => ({
   SettingsList: ({
     initialSettings,

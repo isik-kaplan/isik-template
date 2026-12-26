@@ -74,6 +74,7 @@ describe('AdminLayout', () => {
     expect(nav(props.navItems as never)).toEqual([
       ['/people', 'People', 'Users', 'People'],
       ['/groups', 'Groups', 'UsersRound', 'People'],
+      ['/labels', 'Labels', 'Tag', 'People'],
 {%- if cookiecutter.invitations != "excluded" %}
       ['/invitations', 'Invitations', 'MailPlus', 'People'],
       ['/join-links', 'Join links', 'Link', 'People'],
@@ -96,6 +97,7 @@ describe('AdminLayout', () => {
       ['/libraries', 'Libraries', 'Library', 'Content'],
 {%- endif %}
       ['/notifications', 'Notifications', 'Bell', 'Content'],
+      ['/announcements', 'Announcements', 'Megaphone', 'Content'],
       ['/scheduled-tasks', 'Scheduled tasks', 'CalendarClock', 'System'],
 {%- if cookiecutter.webhooks != "excluded" %}
       ['/webhooks', 'Webhooks', 'Webhook', 'System'],

@@ -37,6 +37,15 @@ vi.mock('@/components/app-legal/AgreementGate', () => ({
   AgreementGate: ({ children }: { children: React.ReactNode }) => <div data-testid="agreement-gate">{children}</div>,
 }))
 {%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+vi.mock('@/components/app/OfflineProvider', () => ({
+  OfflineProvider: ({ days, children }: { days?: number | null; children: React.ReactNode }) => (
+    <div data-testid="offline" data-days={String(days)}>
+      {children}
+    </div>
+  ),
+}))
+{%- endif %}
 const host = vi.fn(() => 'example.test')
 const page = vi.hoisted(() => ({ current: '/' as string | null }))
 vi.mock('next/headers', () => ({
@@ -185,6 +194,35 @@ describe('RootLayout', () => {
     expect(screen.queryByTestId('agreement-gate')).toBeNull()
   })
 {%- endif %}
+{%- endif %}
+
+{%- if cookiecutter.offline != "excluded" %}
+  it.each([
+    ['as long as their session says', { id: '1', offline_days: 30 }, 'example.test', '30'],
+    ['nothing while it is off', { id: '1' }, 'example.test', 'null'],
+    ['nothing signed out', null, 'example.test', 'null'],
+    ['the same on the admin', { id: '1', offline_days: 30 }, 'admin.example.test', '30'],
+  ])('lets a device keep %s', async (_what, user, at, days) => {
+    getSession.mockResolvedValue(user && { user })
+    host.mockReturnValueOnce(at)
+
+    render(await RootLayout({ children: <p>content</p> }))
+
+    expect(screen.getByTestId('offline').dataset.days).toBe(days)
+    expect(screen.getByTestId('offline').textContent).toContain('content')
+  })
+{%- endif %}
+{%- if cookiecutter.offline != "excluded" and cookiecutter.impersonation != "excluded" %}
+
+  it("keeps nothing of somebody's on support's device", async () => {
+    getSession.mockResolvedValue({ user: { id: '1', email: 'j@test.test', offline_days: 30 } })
+    impersonating.current = { name: 'Jane', by: 'Sam' }
+
+    render(await RootLayout({ children: <p>content</p> }))
+
+    impersonating.current = null
+    expect(screen.getByTestId('offline').dataset.days).toBe('undefined')
+  })
 {%- endif %}
 
   it('asks nobody else', async () => {

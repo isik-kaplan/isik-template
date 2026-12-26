@@ -1,5 +1,7 @@
+import { AnnouncementForm } from '@/components/app-admin/AnnouncementForm'
 import { DeleteAccountButton } from '@/components/app-admin/DeleteAccountButton'
 import { GroupForm } from '@/components/app-admin/GroupForm'
+import { LabelForm } from '@/components/app-admin/LabelForm'
 import { ScheduleEditor } from '@/components/app-admin/ScheduleEditor'
 import { ScheduledTaskActions } from '@/components/app-admin/ScheduledTaskActions'
 import { SiteSettingsForm } from '@/components/app-admin/SiteSettingsForm'
@@ -102,6 +104,171 @@ describe('a group', () => {
       expect([request.method, request.headers.get('If-Match')]).toEqual(['DELETE', '"4"'])
       if (status === 200) await vi.waitFor(() => expect(navigation.push).toHaveBeenCalledWith('/groups'))
       else expect(navigation.push).not.toHaveBeenCalledWith('/groups')
+    }
+  )
+})
+
+describe('an announcement', () => {
+  const CHANNELS = ['inbox', 'email', 'push'] as const
+  const DRAFT = {
+    id: 'n1',
+    title: 'Was',
+    body: 'Said.',
+    channels: ['inbox'],
+    audience: undefined as Record<string, string[]> | undefined,
+    forced: false,
+    marketing: false,
+  }
+  const EVERYBODY = {}
+  const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+
+  for (const draft of [undefined, DRAFT, { ...DRAFT, forced: true }, { ...DRAFT, marketing: true }])
+    test.prop(
+      [name, fc.subarray([...CHANNELS], { minLength: 1 }), fc.constantFrom('willing', 'marketing', 'forced'), answer],
+      {
+        examples: [
+          ['news', ['inbox', 'push'], 'forced', 200],
+          ['news', ['email'], 'marketing', 412],
+          ['news', ['email'], 'willing', 400],
+        ],
+      }
+    )(
+      `is saved as written, to the channels ticked, never both forced and marketing: ${JSON.stringify(draft)}`,
+      async (title, channels, reaching, status) => {
+        freshDom()
+        const sent = answering(status, DRAFT)
+        const audience = { is_staff: ['true'] }
+        render(
+          <AnnouncementForm
+            audience={audience}
+            people={2}
+            channels={[...CHANNELS]}
+            mayForce
+            draft={draft as never}
+            etag='"1"'
+          />
+        )
+        fireEvent.change(screen.getByLabelText('Title'), { target: { value: title } })
+        fireEvent.change(screen.getByLabelText('Message'), { target: { value: `${title}!` } })
+        for (const channel of CHANNELS) {
+          const box = document.querySelector(`input[value=${channel}]`) as HTMLInputElement
+          if (box.checked !== channels.includes(channel)) fireEvent.click(box)
+        }
+        fireEvent.click(document.querySelector(`input[value=${reaching}]`) as HTMLInputElement)
+        if (draft) expect((screen.getByRole('button', { name: 'Send' }) as HTMLButtonElement).disabled).toBe(true)
+        press('Save draft')
+        await vi.waitFor(() => expect(sent).toHaveBeenCalled())
+
+        const request = calls(sent)[0][0] as Request
+        expect([request.method, request.headers.get('If-Match')]).toEqual(draft ? ['PATCH', '"1"'] : ['POST', null])
+        expect(await request.json()).toEqual({
+          title,
+          body: `${title}!`,
+          audience,
+          channels,
+          forced: reaching === 'forced',
+          marketing: reaching === 'marketing',
+        })
+        if (status === 400) await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('No.'))
+        else if (status === 200 && !draft)
+          await vi.waitFor(() => expect(navigation.push).toHaveBeenCalledWith('/announcements/n1'))
+        // A new one has no version to be behind.
+        else if (draft) await vi.waitFor(() => expect(navigation.refresh).toHaveBeenCalled())
+        if (status !== 200) expect(navigation.push).not.toHaveBeenCalled()
+      }
+    )
+
+  for (const act of ['Send', 'Delete draft'])
+    test.prop([answer], { examples: [[200], [412], [400]] })(
+      `is sent once confirmed, or deleted, against the version read: ${act}`,
+      async (status) => {
+        freshDom()
+        const sent = answering(status, DRAFT)
+        // Without the right to force, that choice isn't offered.
+        render(
+          <AnnouncementForm
+            audience={EVERYBODY}
+            people={2}
+            channels={[...CHANNELS]}
+            mayForce={false}
+            draft={DRAFT as never}
+            etag='"4"'
+          />
+        )
+        expect(document.querySelector('input[value=forced]')).toBeNull()
+        press(act)
+        if (act === 'Send') {
+          expect(sent).not.toHaveBeenCalled()
+          await screen.findByRole('dialog')
+          press(act)
+        }
+        await vi.waitFor(() => expect(sent).toHaveBeenCalled())
+
+        const request = calls(sent)[0][0] as Request
+        expect([request.method, request.headers.get('If-Match')]).toEqual([act === 'Send' ? 'POST' : 'DELETE', '"4"'])
+        if (status === 400) await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('No.'))
+        else if (status === 200 && act !== 'Send')
+          await vi.waitFor(() => expect(navigation.push).toHaveBeenCalledWith('/announcements'))
+        else await vi.waitFor(() => expect(navigation.refresh).toHaveBeenCalled())
+      }
+    )
+})
+
+describe('a label', () => {
+  const LABEL = { id: 'l1', slug: 'was', name: 'Was', reason: undefined, created_at: '', updated_at: '' }
+  for (const label of [undefined, LABEL])
+    test.prop([name, fc.option(name, { nil: undefined }), answer], {
+      examples: [
+        ['press', undefined, 200],
+        ['press', 'mine', 412],
+      ],
+    })(
+      `is saved under a short name that follows its own only while new and untouched: ${label ? 'changed' : 'new'}`,
+      async (named, slug, status) => {
+        freshDom()
+        const sent = answering(status, { ...LABEL, name: named })
+        render(<LabelForm label={label as never} etag='"1"' />)
+        fireEvent.change(screen.getByLabelText('Name'), { target: { value: `${named} One` } })
+        if (slug) fireEvent.change(screen.getByLabelText('Short name for code'), { target: { value: slug } })
+        fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Because.' } })
+        fireEvent.click(screen.getByRole('button', { name: label ? 'Save' : 'Create' }))
+        await vi.waitFor(() => expect(sent).toHaveBeenCalled())
+
+        const request = calls(sent)[0][0] as Request
+        expect(request.method).toBe(label ? 'PATCH' : 'POST')
+        expect(request.headers.get('If-Match')).toBe(label ? '"1"' : null)
+        expect(await request.json()).toEqual({
+          name: `${named} One`,
+          slug: slug ?? (label ? 'was' : `${named}-one`),
+          reason: 'Because.',
+        })
+        if (status === 400) await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('No.'))
+        else if (status === 200 && !label)
+          await vi.waitFor(() => expect(navigation.push).toHaveBeenCalledWith('/labels'))
+        else await vi.waitFor(() => expect(navigation.refresh).toHaveBeenCalled())
+      }
+    )
+
+  test.prop([answer], { examples: [[200], [412], [400]] })(
+    'is deleted against the version read, and left for the list only once gone',
+    async (status) => {
+      freshDom()
+      const sent = vi.fn(async () =>
+        status === 200
+          ? new Response(null, { status: 204 })
+          : json(status, status === 412 ? { detail: 'stale', current: LABEL } : { detail: 'No.' })
+      )
+      vi.stubGlobal('fetch', sent)
+      render(<LabelForm label={LABEL as never} etag='"4"' />)
+      fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+      await vi.waitFor(() => expect(sent).toHaveBeenCalled())
+
+      const request = calls(sent)[0][0] as Request
+      expect([request.method, request.headers.get('If-Match')]).toEqual(['DELETE', '"4"'])
+      if (status === 200) await vi.waitFor(() => expect(navigation.push).toHaveBeenCalledWith('/labels'))
+      else if (status === 412) await vi.waitFor(() => expect(navigation.refresh).toHaveBeenCalled())
+      else await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('No.'))
+      if (status !== 200) expect(navigation.push).not.toHaveBeenCalledWith('/labels')
     }
   )
 })
@@ -546,6 +713,10 @@ describe('the switches the environment may hand to the site', () => {
     data_export_every_days: fc.option(fc.constant(1), { nil: null }),
     data_export_keep_days: fc.option(fc.constant(7), { nil: null }),
 {%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+    offline: fc.option(fc.constant(false), { nil: null }),
+    offline_days: fc.option(fc.constant(30), { nil: null }),
+{%- endif %}
   })
   // A day, or the field cleared: from at once.
   // Everything left to the site, so every control is changed whatever the draws.
@@ -572,6 +743,10 @@ describe('the switches the environment may hand to the site', () => {
     data_export: null,
     data_export_every_days: null,
     data_export_keep_days: null,
+{%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+    offline: null,
+    offline_days: null,
 {%- endif %}
   }
   // Saved, or found changed by somebody else meanwhile, which brings theirs.
@@ -610,6 +785,10 @@ describe('the switches the environment may hand to the site', () => {
         data_export: true,
         data_export_every_days: 1,
         data_export_keep_days: 7,
+{%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+        offline: false,
+        offline_days: 30,
 {%- endif %}
         fixed: env,
       }
@@ -685,6 +864,15 @@ describe('the switches the environment may hand to the site', () => {
         [
           'data_export_keep_days',
           'Days an export can be downloaded',
+          9,
+          (each) => fireEvent.change(each, { target: { value: '9' } }),
+        ],
+{%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+        ['offline', 'People may keep a copy of their own data on their device', true, (each) => fireEvent.click(each)],
+        [
+          'offline_days',
+          'Days a device keeps its copy',
           9,
           (each) => fireEvent.change(each, { target: { value: '9' } }),
         ],

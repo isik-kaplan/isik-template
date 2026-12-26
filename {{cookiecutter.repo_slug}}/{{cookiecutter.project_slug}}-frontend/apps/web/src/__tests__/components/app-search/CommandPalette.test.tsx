@@ -350,12 +350,14 @@ describe('CommandPalette', () => {
 
 {%- if cookiecutter.oauth_provider == "excluded" %}
     expect(
-      await screen.findByText('Nothing here can be narrowed by colour. Try is_active, is_staff, is_superuser, unread.')
+      await screen.findByText(
+        'Nothing here can be narrowed by colour. Try email_confirmed, groups, groups_match, is_active, is_staff, is_superuser, joined_from, joined_until, labelled, labels, labels_match, language, second_factor, unread, used_from, used_until.'
+      )
     ).toBeTruthy()
 {%- else %}
     expect(
       await screen.findByText(
-        'Nothing here can be narrowed by colour. Try approval, is_active, is_staff, is_superuser, unread.'
+        'Nothing here can be narrowed by colour. Try approval, email_confirmed, groups, groups_match, is_active, is_staff, is_superuser, joined_from, joined_until, labelled, labels, labels_match, language, second_factor, unread, used_from, used_until.'
       )
     ).toBeTruthy()
 {%- endif %}

@@ -20,6 +20,7 @@ from apps.tokens.models import PersonalAccessToken
 {%- endif %}
 from apps.users.account_deletion import delete_for_inactivity, delete_too_young
 from apps.users.deletion import DELETION_BACKENDS, deletion_backend
+from apps.users.models.label import Label
 from apps.users.models.site_settings import SiteSettings
 from apps.users.models.user import User
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
@@ -219,6 +220,7 @@ def test_anonymizing_keeps_a_nameless_tombstone_that_cannot_sign_in(anonymizing,
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
     make_token(user=alice, scopes=[], name="laptop")
 {%- endif %}
+    alice.labels.add(Label.objects.create(slug="partner", name="Partner"))
     _due(alice)
 
     call_command("delete_due_accounts")
@@ -229,6 +231,7 @@ def test_anonymizing_keeps_a_nameless_tombstone_that_cannot_sign_in(anonymizing,
     assert not tombstone.is_active
     assert not tombstone.has_usable_password()
     assert tombstone.deletes_at is None
+    assert not tombstone.labels.exists()
     assert not EmailAddress.objects.filter(user=tombstone).exists()
     # Its history no longer holds the address either.
     emails = set(User.pgh_event_model.objects.filter(pgh_obj_id=alice.pk).values_list("email", flat=True))

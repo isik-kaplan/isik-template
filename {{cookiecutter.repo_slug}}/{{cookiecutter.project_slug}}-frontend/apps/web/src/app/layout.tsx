@@ -16,6 +16,9 @@ import { AgreementGate } from '@/components/app-legal/AgreementGate'
 import { SiteAnalytics } from '@/components/app-legal/SiteAnalytics'
 import { SiteFooter } from '@/components/app-legal/SiteFooter'
 import { ForgottenTheme } from '@/components/app/ForgottenTheme'
+{%- if cookiecutter.offline != "excluded" %}
+import { OfflineProvider } from '@/components/app/OfflineProvider'
+{%- endif %}
 import { SurfaceSync } from '@/components/app/SurfaceSync'
 import { Toaster } from '@/components/base/sonner'
 import { TooltipProvider } from '@/components/base/tooltip'
@@ -73,11 +76,52 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // Nobody is counted on the admin{% if cookiecutter.impersonation != "excluded" %}, nor support while signed in as somebody{% endif %}.
   const counting = admin{% if cookiecutter.impersonation != "excluded" %} || impersonating{% endif %} ? null : analytics()
 
+{%- if cookiecutter.offline != "excluded" %}
+{%- if cookiecutter.impersonation != "excluded" %}
+  // Never support's browser: it would keep somebody else's data.
+  const offlineDays = impersonating ? undefined : (session?.user.offline_days ?? null)
+{%- else %}
+  const offlineDays = session?.user.offline_days ?? null
+{%- endif %}
+{%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
   // After the birth date, never on the admin{% if cookiecutter.impersonation != "excluded" %}, and never of support signed in as somebody{% endif %}.
   const agrees ={% if cookiecutter.impersonation != "excluded" %}
     legalDocumentsAreOn() && !admin && !impersonating{% else %} legalDocumentsAreOn() && !admin{% endif %} && session !== null && session.user.age_due !== DUE_NOW
 {%- endif %}
+
+  const page = (
+    <TooltipProvider>
+      <SiteAnalytics analytics={counting} />
+{%- if cookiecutter.legal_documents != "excluded" %}
+      {agrees ? (
+        <AgreementGate key={session.user.id}>{children}</AgreementGate>
+      ) : (
+        <div className="flex flex-1 flex-col">{children}</div>
+      )}
+{%- else %}
+      <div className="flex flex-1 flex-col">{children}</div>
+{%- endif %}
+      {!admin && <SiteFooter{% if cookiecutter.legal_documents != "excluded" %} documents={await legalDocuments()}{% endif %} asksConsent={counting?.tool === 'google'} />}
+{%- if cookiecutter.impersonation != "excluded" %}
+      {/* Support signed in as somebody is no one to remind; their own banner holds the spot. */}
+      {session?.user.age_due && !impersonating && <AgeBanner due={session.user.age_due} />}
+      {session && !session.user.age_due && mfaIsOn() && !impersonating && <SecondFactorBanner />}
+{%- else %}
+      {session?.user.age_due && <AgeBanner due={session.user.age_due} />}
+      {session && !session.user.age_due && mfaIsOn() && <SecondFactorBanner />}
+{%- endif %}
+{%- if cookiecutter.impersonation != "excluded" %}
+      {impersonating && (
+        <ImpersonationBanner
+          impersonation={impersonating}
+          adminHref={siblingOrigin(requestOrigin(requestHeaders), 'admin')}
+        />
+      )}
+{%- endif %}
+      <Toaster />
+    </TooltipProvider>
+  )
 
   return (
     <html
@@ -97,36 +141,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <ForgottenTheme />
           <SessionProvider session={session}>
             <LanguageProvider language={language} offered={offeredLanguages}>
-              <TooltipProvider>
-                <SiteAnalytics analytics={counting} />
-{%- if cookiecutter.legal_documents != "excluded" %}
-                {agrees ? (
-                  <AgreementGate key={session.user.id}>{children}</AgreementGate>
-                ) : (
-                  <div className="flex flex-1 flex-col">{children}</div>
-                )}
+{%- if cookiecutter.offline != "excluded" %}
+              <OfflineProvider days={offlineDays}>{page}</OfflineProvider>
 {%- else %}
-                <div className="flex flex-1 flex-col">{children}</div>
+              {page}
 {%- endif %}
-                {!admin && <SiteFooter{% if cookiecutter.legal_documents != "excluded" %} documents={await legalDocuments()}{% endif %} asksConsent={counting?.tool === 'google'} />}
-{%- if cookiecutter.impersonation != "excluded" %}
-                {/* Support signed in as somebody is no one to remind; their own banner holds the spot. */}
-                {session?.user.age_due && !impersonating && <AgeBanner due={session.user.age_due} />}
-                {session && !session.user.age_due && mfaIsOn() && !impersonating && <SecondFactorBanner />}
-{%- else %}
-                {session?.user.age_due && <AgeBanner due={session.user.age_due} />}
-                {session && !session.user.age_due && mfaIsOn() && <SecondFactorBanner />}
-{%- endif %}
-{%- if cookiecutter.impersonation != "excluded" %}
-                {impersonating && (
-                  <ImpersonationBanner
-                    impersonation={impersonating}
-                    adminHref={siblingOrigin(requestOrigin(requestHeaders), 'admin')}
-                  />
-                )}
-{%- endif %}
-                <Toaster />
-              </TooltipProvider>
             </LanguageProvider>
           </SessionProvider>
         </ThemeProvider>

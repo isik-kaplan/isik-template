@@ -14,7 +14,7 @@ class InboxItemSerializer(inbox_item_serializer(InboxItem)):
     actor = serializers.SerializerMethodField()
 
     class Meta(inbox_item_serializer(InboxItem).Meta):
-        fields = [*inbox_item_serializer(InboxItem).Meta.fields, "actor"]
+        fields = [*inbox_item_serializer(InboxItem).Meta.fields, "actor"{% if cookiecutter.offline != "excluded" %}, "user"{% endif %}]
         read_only_fields = fields
 
     @extend_schema_field(serializers.ChoiceField(choices=ACTORS, allow_null=True))

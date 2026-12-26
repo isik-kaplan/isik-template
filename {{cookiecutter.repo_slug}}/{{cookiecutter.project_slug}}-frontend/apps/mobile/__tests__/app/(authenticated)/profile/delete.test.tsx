@@ -12,6 +12,10 @@ jest.mock('@/lib/api', () => ({
 }))
 const mockLogout = jest.fn()
 jest.mock('@/lib/session', () => ({ getAuthApi: () => ({ logout: () => mockLogout() }) }))
+{%- if cookiecutter.offline != "excluded" %}
+const mockForgetCopy = jest.fn()
+jest.mock('@/lib/offline', () => ({ forgetCopy: () => mockForgetCopy() }))
+{%- endif %}
 const mockReplace = jest.fn()
 jest.mock('expo-router', () => ({ router: { replace: (...args: unknown[]) => mockReplace(...args) } }))
 
@@ -30,7 +34,12 @@ async function confirming(mode: 'erase' | 'anonymize' = 'erase', afterDays = 14,
 }
 
 describe('DeleteAccount', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => {
+    jest.clearAllMocks()
+{%- if cookiecutter.offline != "excluded" %}
+    mockForgetCopy.mockResolvedValue(undefined)
+{%- endif %}
+  })
 
   it('warns that a store subscription renewing goes on charging', async () => {
     await confirming('erase', 14, true)
@@ -133,7 +142,22 @@ describe('DeleteAccount', () => {
       })
     )
     expect(mockLogout).toHaveBeenCalledTimes(1)
+{%- if cookiecutter.offline != "excluded" %}
+    expect(mockForgetCopy).toHaveBeenCalledTimes(1)
+{%- endif %}
   })
+{%- if cookiecutter.offline != "excluded" %}
+
+  it('says when even though the copy to work offline from could not be deleted', async () => {
+    mockRequest.mockResolvedValue({ data: { deletes_at: '2026-12-07T10:00:00Z' } })
+    mockLogout.mockResolvedValue({})
+    mockForgetCopy.mockRejectedValue(new Error('locked'))
+    await confirming()
+    await fireEvent.press(screen.getByTestId('delete-account-start'))
+    await fireEvent.press(screen.getByTestId('delete-account-confirm'))
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledTimes(1))
+  })
+{%- endif %}
 
   it('stays, says so, and lets them try again when it could not be asked', async () => {
     mockRequest.mockResolvedValueOnce({ data: undefined })

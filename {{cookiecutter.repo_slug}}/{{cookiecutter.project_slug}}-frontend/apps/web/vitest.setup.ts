@@ -40,3 +40,6 @@ if (typeof window !== 'undefined') {
   // And maps a click to a position by asking what is under the pointer, which jsdom never knows.
   document.elementFromPoint ??= () => null
 }
+
+// jsdom lays nothing out, so there is nowhere to scroll.
+if (typeof window !== 'undefined') Element.prototype.scrollIntoView ??= () => {}

@@ -3,6 +3,9 @@
 import { useState } from 'react'
 
 import { EmptyState } from '@/components/app/EmptyState'
+{%- if cookiecutter.offline != "excluded" %}
+import { useOffline } from '@/components/app/OfflineProvider'
+{%- endif %}
 import { SettingsPanel, SettingsRows } from '@/components/app/SettingsPanel'
 import { Button } from '@/components/base/button'
 
@@ -10,6 +13,9 @@ import { useClientTranslation } from '@/i18n/client'
 import type { Translate } from '@/i18n/config'
 import { createApi } from '@/lib/apiClients'
 import { apiOrigin } from '@/lib/apiOrigin'
+{%- if cookiecutter.offline != "excluded" %}
+import { sendLater } from '@/lib/offline'
+{%- endif %}
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
 
@@ -50,7 +56,7 @@ function actorOf(item: Item, t: Translate): string | null {
   return null
 }
 
-function moment(iso: string): string {
+export function moment(iso: string): string {
   return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 }
 
@@ -60,6 +66,9 @@ export function NotificationsList({ initialItems, initialKinds }: { initialItems
   const [items, setItems] = useState(initialItems)
   const [kinds, setKinds] = useState(initialKinds)
   const [pending, setPending] = useState<string | null>(null)
+{%- if cookiecutter.offline != "excluded" %}
+  const { copy } = useOffline()
+{%- endif %}
 
   // `null` is every item: when one already read was read shows nowhere, so it may as well move.
   function marked(id: string | null, at: string) {
@@ -68,10 +77,26 @@ export function NotificationsList({ initialItems, initialKinds }: { initialItems
   }
 
   async function markRead(id: string) {
+{%- if cookiecutter.offline != "excluded" %}
+    setPending(id)
+    // Set only for a 2xx: openapi-fetch puts anything else in `error`. Null where nothing answered at all.
+    const answer = await createApi(apiOrigin())
+      .markNotificationRead(id)
+      .catch(() => null)
+    setPending(null)
+    const now = new Date().toISOString()
+    if (!answer && (await sendLater(copy, (held) => held.update('inbox', id, { read_at: now })))) {
+      marked(id, now)
+      toast.info(t('auth:offlineWaits'))
+      return
+    }
+    const data = answer?.data
+{%- else %}
     setPending(id)
     // Set only for a 2xx: openapi-fetch puts anything else in `error`.
     const { data } = await createApi(apiOrigin()).markNotificationRead(id)
     setPending(null)
+{%- endif %}
     if (data) {
       marked(id, data.read_at ?? new Date().toISOString())
       return

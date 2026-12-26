@@ -63,9 +63,9 @@ async function reauthenticatingFetch(input: RequestInfo | URL, init?: RequestIni
 
 const SESSION_TOKEN_HEADER = 'X-Session-Token'
 
-{%- if cookiecutter.profile_photo != "excluded" or cookiecutter.data_export != "excluded" %}
+{%- if cookiecutter.profile_photo != "excluded" or cookiecutter.data_export != "excluded" or cookiecutter.offline != "excluded" %}
 
-/** What a request made outside signedInFetch, {% if cookiecutter.profile_photo != "excluded" %}as an image's is{% else %}as a file's is{% endif %}, carries to be this person's. */
+/** What a request made outside signedInFetch, {% if cookiecutter.profile_photo != "excluded" %}as an image's is{% elif cookiecutter.data_export != "excluded" %}as a file's is{% else %}as a sync's is{% endif %}, carries to be this person's. */
 export async function sessionHeaders(): Promise<Record<string, string>> {
   const token = await SecureStore.getItemAsync(TOKEN_KEY)
   return token ? { [SESSION_TOKEN_HEADER]: token } : {}

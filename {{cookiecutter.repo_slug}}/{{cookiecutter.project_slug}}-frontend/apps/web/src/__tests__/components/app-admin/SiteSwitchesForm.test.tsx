@@ -35,6 +35,10 @@ const OPEN = {
   data_export_every_days: null,
   data_export_keep_days: null,
 {%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+  offline: null,
+  offline_days: null,
+{%- endif %}
 }
 const SETTINGS = {
   mfa_required: 'off',
@@ -62,6 +66,10 @@ const SETTINGS = {
   data_export_every_days: 1,
   data_export_keep_days: 7,
 {%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+  offline: false,
+  offline_days: 30,
+{%- endif %}
   fixed: OPEN,
 } as unknown as Settings
 const ETAG = '"3"'
@@ -80,6 +88,9 @@ const GROUPS = [
   'Age',
 {%- if cookiecutter.data_export != "excluded" %}
   'Downloading your data',
+{%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+  'Working offline',
 {%- endif %}
 ]
 const FIXED = 'Set in the server configuration.'
@@ -278,6 +289,15 @@ describe('SiteSwitchesForm', () => {
       [1, 90],
     ],
 {%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+    [
+      'People may keep a copy of their own data on their device',
+      'offline',
+      true,
+      'Their inbox and profile then open without internet, and what they change there is sent later.',
+    ],
+    ['Days a device keeps its copy', 'offline_days', 9, 'Counted from the last time it was online.', [1, 90]],
+{%- endif %}
   ])('lets staff change "%s", within its bounds, and says what it does', async (label, name, value, hint, bounds) => {
     const sent = answering(200, SETTINGS)
     render(<SiteSwitchesForm settings={SETTINGS} etag={ETAG} mayChange />)
@@ -309,6 +329,10 @@ describe('SiteSwitchesForm', () => {
     ['People may download their data', 'data_export', false],
     ['Days between two exports', 'data_export_every_days', 3],
     ['Days an export can be downloaded', 'data_export_keep_days', 9],
+{%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+    ['People may keep a copy of their own data on their device', 'offline', true],
+    ['Days a device keeps its copy', 'offline_days', 9],
 {%- endif %}
   ])('shows "%s" as the server configuration fixes it, greyed out', (label, name, value) => {
     const settings = { ...SETTINGS, fixed: { ...OPEN, [name]: value } } as Settings

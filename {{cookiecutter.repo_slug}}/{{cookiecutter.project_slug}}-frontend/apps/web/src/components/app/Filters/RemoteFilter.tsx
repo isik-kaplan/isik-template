@@ -17,6 +17,16 @@ import { useFilterParams } from './useFilterParams'
 export const REMOTE_SOURCES: Record<RemoteSource, (term: string, page: number) => Promise<RemotePage>> = {
   people: searchPeople,
   groups: searchGroups,
+  labels: searchLabels,
+}
+
+async function searchLabels(term: string, page: number) {
+  const { data } = await createApi(apiOrigin()).labels({
+    search: term || undefined,
+    page,
+    page_size: LISTING_PAGE_SIZE,
+  })
+  return pageOf(data, page, (label) => ({ value: label.id, label: label.name }))
 }
 
 async function searchGroups(term: string, page: number) {

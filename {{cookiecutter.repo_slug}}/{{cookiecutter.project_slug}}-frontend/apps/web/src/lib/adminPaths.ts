@@ -3,6 +3,7 @@
 export const ADMIN_PATHS = [
   '/people',
   '/groups',
+  '/labels',
   '/app-approvals',
   '/settings',
   '/scheduled-tasks',
@@ -11,6 +12,7 @@ export const ADMIN_PATHS = [
 {%- endif %}
   '/features',
   '/notifications',
+  '/announcements',
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
   '/tokens',
 {%- endif %}

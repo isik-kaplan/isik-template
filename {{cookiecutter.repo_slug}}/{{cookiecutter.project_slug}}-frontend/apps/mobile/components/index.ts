@@ -35,3 +35,6 @@ export { SocialLoginButtons } from './SocialLoginButtons'
 export { Text } from './Text'
 export { TextButton } from './TextButton'
 export { TextField } from './TextField'
+{%- if cookiecutter.offline != "excluded" %}
+export { WaitingNote } from './WaitingNote'
+{%- endif %}

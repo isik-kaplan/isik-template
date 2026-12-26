@@ -11,6 +11,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const push = vi.hoisted(() => ({ state: 'off' }))
 const removeBrowserPush = vi.hoisted(() => vi.fn())
+{%- if cookiecutter.offline != "excluded" %}
+const offline = vi.hoisted(() => ({ copy: null as unknown, letGo: vi.fn(async (_options?: object) => true) }))
+vi.mock('@/components/app/OfflineProvider', () => ({ useOffline: () => offline }))
+{%- endif %}
 vi.mock('@/lib/browserPush', () => ({ browserPushState: async () => push.state, removeBrowserPush }))
 
 const item = (name: string, choice?: StorageItem['choice']): StorageItem => ({
@@ -83,6 +87,23 @@ describe('StorageAllowed', () => {
     expect(says()).toEqual([false, true, 'Not used'])
   })
 
+{%- if cookiecutter.offline != "excluded" %}
+  it('goes for all that working offline stores, once what waits there may be lost', async () => {
+    const { box, says } = await show(item('sync-<account>', 'offline'))
+    expect(says()).toEqual([true, false, ''])
+    offline.letGo.mockResolvedValueOnce(false)
+    await userEvent.click(box)
+    expect([box.checked, mayKeep('offline-copy')]).toEqual([true, true])
+
+    await userEvent.click(box)
+    expect([box.checked, mayKeep('offline-copy')]).toEqual([false, false])
+    expect(offline.letGo).toHaveBeenCalledTimes(2)
+    await userEvent.click(box)
+    expect([box.checked, mayKeep('offline-copy')]).toEqual([true, true])
+    expect(offline.letGo).toHaveBeenCalledTimes(2)
+  })
+
+{%- endif %}
   it('turns notifications off, which are turned on elsewhere', async () => {
     push.state = 'on'
     removeBrowserPush.mockImplementation(async () => {

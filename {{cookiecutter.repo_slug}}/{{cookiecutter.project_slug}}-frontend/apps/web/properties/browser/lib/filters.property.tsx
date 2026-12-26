@@ -7,6 +7,7 @@ import { useFilterParams } from '@/components/app/Filters/useFilterParams'
 import { SortableHeader } from '@/components/app/SortableHeader'
 
 import { personLabel } from '@/lib/names'
+import { peopleFilters } from '@/lib/peopleFilters'
 
 import { freshDom } from '../../support/dom'
 import { calls, navigation } from '../../support/requests'
@@ -15,7 +16,17 @@ import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-li
 import fc from 'fast-check'
 import { describe, expect, vi } from 'vitest'
 
-type Query = { status?: string; is_active?: boolean; search?: string; owner?: string; ordering?: string }
+type Query = {
+  status?: string
+  is_active?: boolean
+  search?: string
+  since?: string
+  owner?: string
+  tags?: string[]
+  tags_match?: 'any' | 'all'
+  tagged?: boolean
+  ordering?: string
+}
 
 const word = fc.stringMatching(/^[a-z]{1,8}$/)
 
@@ -93,7 +104,7 @@ describe('a listing filter that takes any text', () => {
       }
     )
 
-  for (const source of ['people', 'groups'] as const)
+  for (const source of ['people', 'groups', 'labels'] as const)
     test.prop([fc.oneof(fc.constant(''), word), fc.integer({ min: 1, max: 4 }), fc.integer({ min: 1, max: 4 }), word])(
       `searches its source a page at a time, naming each row it finds: ${source}`,
       async (term, page, pages, found) => {
@@ -109,7 +120,7 @@ describe('a listing filter that takes any text', () => {
         const answer = await REMOTE_SOURCES[source](term, page)
 
         const url = new URL((calls(sent)[0][0] as Request).url)
-        expect(url.pathname).toBe(source === 'people' ? '/v0/users/' : '/v0/groups/')
+        expect(url.pathname).toBe({ people: '/v0/users/', groups: '/v0/groups/', labels: '/v0/labels/' }[source])
         expect(Object.fromEntries(url.searchParams)).toEqual({
           ...(term ? { search: term } : {}),
           page: String(page),
@@ -119,6 +130,98 @@ describe('a listing filter that takes any text', () => {
         expect(answer).toEqual({ options: [{ value: 'r1', label }], hasMore: page < pages })
       }
     )
+})
+
+describe('a listing filter on several values', () => {
+  const VALUES = ['a', 'b', 'c']
+  const tags = filtersFor<Query>().many({
+    name: 'tags',
+    match: 'tags_match',
+    presence: 'tagged',
+    label: 'Tags',
+    anyLabel: 'All rows',
+    words: { none: 'Without a tag', some: 'With any tag', these: 'With these' },
+    options: VALUES.map((value) => ({ value, label: `Tag ${value}` })),
+  })
+  const plain = filtersFor<Query>().many({
+    name: 'tags',
+    match: 'tags_match',
+    label: 'Tags',
+    anyLabel: 'All rows',
+    words: { these: 'With these' },
+    options: tags.options,
+  })
+  const held = fc.record({
+    tags: fc.option(fc.array(fc.constantFrom(...VALUES, 'gone'), { maxLength: 4 }), { nil: undefined }),
+    tags_match: fc.constantFrom('any', 'all', 'most', undefined),
+    tagged: fc.constantFrom('true', 'false', 'perhaps', undefined),
+  })
+
+  test.prop([held, fc.boolean()], {
+    examples: [
+      [{ tags: ['b', 'a', 'b'], tags_match: 'all', tagged: 'false' }, true],
+      [{ tags: ['a'], tags_match: 'all', tagged: undefined }, true],
+      [{ tags: undefined, tags_match: undefined, tagged: 'true' }, true],
+      [{ tags: ['gone'], tags_match: undefined, tagged: 'false' }, true],
+      [{ tags: [], tags_match: undefined, tagged: 'perhaps' }, true],
+      [{ tags: [], tags_match: undefined, tagged: 'true' }, false],
+    ],
+  })('sends the values it offers, all of them only for two, and else whether there is one', (asked, knows) => {
+    const values = VALUES.filter((value) => asked.tags?.includes(value))
+    const has = knows && (asked.tagged === 'true' || asked.tagged === 'false')
+    let sent: Query = has ? { tagged: asked.tagged === 'true' } : {}
+    if (values.length > 0) sent = { tags: values }
+    if (values.length > 1 && asked.tags_match === 'all') sent.tags_match = 'all'
+
+    expect(queryFrom([knows ? tags : plain], asked)).toEqual(sent)
+  })
+
+  const pressable = (name: string) =>
+    (screen.queryByRole('radio', { name }) ?? screen.queryByRole('checkbox', { name })) as HTMLInputElement | null
+  const act = fc.oneof(
+    fc.constantFrom('All rows', 'Without a tag', 'With any tag', 'With these', 'Any of them', 'All of them'),
+    fc.constantFrom(...VALUES.map((value) => `Tag ${value}`))
+  )
+  test.prop([fc.array(act, { minLength: 1, maxLength: 6 }), fc.boolean()], {
+    examples: [
+      [['With these', 'Tag b', 'Tag a', 'All of them', 'Tag c', 'Tag a', 'Tag c', 'Tag b'], true],
+      [['Without a tag', 'With any tag', 'With these', 'Tag a', 'All rows'], true],
+      [['With these', 'Tag a', 'Tag b', 'All of them', 'Any of them'], false],
+    ],
+  })('leaves an address that sends just what it shows, whatever is pressed', (acts, knows) => {
+    freshDom()
+    const spec = knows ? tags : plain
+    navigation.pathname = '/admin/things'
+    navigation.searchParams = new URLSearchParams('search=ada&page=2')
+    const view = render(<ResourceFilters specs={[spec]} />)
+    fireEvent.click(screen.getByRole('button', { name: /^Tags/ }))
+    for (const name of acts) {
+      const control = pressable(name)
+      if (!control) continue
+      navigation.push.mockClear()
+      fireEvent.click(control)
+      const pushed = navigation.push.mock.calls.at(-1)
+      if (!pushed) continue
+      navigation.searchParams = new URL(pushed[0], 'http://x').searchParams
+      view.rerender(<ResourceFilters specs={[spec]} />)
+    }
+
+    const params = navigation.searchParams
+    const asked: Asked = {
+      tags: params.getAll('tags'),
+      tags_match: params.get('tags_match') ?? undefined,
+      tagged: params.get('tagged') ?? undefined,
+    }
+    const on = (name: string) => pressable(name)?.checked
+    const ticked = VALUES.filter((value) => on(`Tag ${value}`))
+    let sent: Query = {}
+    if (on('With any tag')) sent = { tagged: true }
+    if (on('Without a tag')) sent = { tagged: false }
+    if (ticked.length > 0) sent = { tags: ticked }
+    if (on('All of them')) sent.tags_match = 'all'
+    expect(queryFrom([spec], asked)).toEqual(sent)
+    expect(params.get('search')).toBe('ada')
+  })
 })
 
 describe('an empty listing', () => {
@@ -139,6 +242,36 @@ describe('an empty listing', () => {
 
     expect(emptyLine([active], { is_active: held, page }, 'none', 'no match')).toBe(narrowed ? 'no match' : 'none')
   })
+})
+
+test.prop([fc.subarray(['en', 'de', 'tr'])])(
+  'people are narrowed by language only where there is a choice of one',
+  async (spoken) => {
+    const api = { labels: async () => ({}), groups: async () => ({}) }
+    const specs = await peopleFilters(api as never, ((key: string) => key) as never, spoken as never)
+    const language = specs.find((spec) => spec.name === 'language')
+    expect(language?.options.map((option) => option.value) ?? []).toEqual(spoken.length > 1 ? spoken : [])
+  }
+)
+
+describe('a filter on a day', () => {
+  const since = filtersFor<Query>().date({ name: 'since', label: 'Since' })
+  test.prop([fc.date({ min: new Date('1970-01-01'), max: new Date('2100-01-01'), noInvalidDate: true }), word])(
+    'sends a day there is, and nothing for anything else',
+    (when, junk) => {
+      const day = when.toISOString().slice(0, 10)
+      expect(queryFrom([since], { since: day })).toEqual({ since: day })
+      for (const held of [
+        undefined,
+        [day],
+        junk,
+        `${day}${junk}x`,
+        `${day.slice(0, 5)}02-30`,
+        `${day.slice(0, 5)}13-01`,
+      ])
+        expect(queryFrom([since], { since: held })).toEqual({})
+    }
+  )
 })
 
 describe("a listing's filter bar", () => {
@@ -172,6 +305,7 @@ describe("a listing's filter bar", () => {
           specs={[
             filters.ordering({ name: 'ordering', fields: ['status'] }),
             filters.search({ name: 'search', label: 'Search', placeholder: '' }),
+            filters.date({ name: 'since', label: 'Since' }),
             filters.remote({
               name: 'owner',
               label: 'Owner',
@@ -185,6 +319,9 @@ describe("a listing's filter bar", () => {
       )
       expect(screen.getByLabelText('Search')).toBeTruthy()
       expect(screen.getByLabelText('Status').tagName).toBe('SELECT')
+      fireEvent.change(screen.getByLabelText('Since'), { target: { value: '2026-01-02' } })
+      expect(new URL(navigation.push.mock.calls[0][0], 'http://x').searchParams.get('since')).toBe('2026-01-02')
+      navigation.push.mockClear()
       const picker = screen.getByRole('combobox', { name: 'Owner' }) as HTMLInputElement
       expect(picker.value).toBe(held && labelled ? 'Chosen' : held || 'Anyone')
 

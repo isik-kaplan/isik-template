@@ -50,6 +50,7 @@ LEFT_OUT = {
     "attachments": r"ATTACHMENTS|RichTextEditor",
     "profile_photo": r"PROFILE_PHOTO|[Pp]rofile photo",
     "data_export": r"DATA_EXPORT|data-export|users:export",
+    "offline": r"OFFLINE__|[Oo]ffline sync|offline\.md",
 }
 
 

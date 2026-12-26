@@ -12,6 +12,7 @@ import {
 {%- if cookiecutter.data_export != "excluded" %}
   mayExportFor,
 {%- endif %}
+  mayForceOneOffNotices,
 {%- if cookiecutter.impersonation != "excluded" %}
   mayImpersonate,
 {%- endif %}
@@ -39,6 +40,7 @@ import {
   maySeeEveryWebhook,
 {%- endif %}
   maySeeNoticePolicies,
+  maySeeOneOffNotices,
   maySeePeople,
   maySeeScheduledTasks,
   maySeeSiteSettings,
@@ -47,6 +49,9 @@ import {
 {%- endif %}
 {%- if cookiecutter.webhooks != "excluded" %}
   maySeeWebhooks,
+{%- endif %}
+  maySendOneOffNotices,
+{%- if cookiecutter.webhooks != "excluded" %}
   mayTendWebhooks,
 {%- endif %}
   mfaIsOn,
@@ -130,6 +135,20 @@ describe('access', () => {
     expect(maySeeNoticePolicies(me({ is_superuser: true }))).toBe(true)
     expect(maySeeNoticePolicies(me({ permissions: ['notifications:manage:notice_policy'] }))).toBe(true)
     expect(maySeeNoticePolicies(me({ permissions: ['users:manage:user'] }))).toBe(false)
+  })
+
+  it('has superusers and holders send an announcement, others force one, and staff only see what was sent', () => {
+    const [send, force] = ['notifications:send:one_off_notice', 'notifications:force:one_off_notice']
+    expect(maySendOneOffNotices(me({ is_superuser: true }))).toBe(true)
+    expect(maySendOneOffNotices(me({ permissions: [send] }))).toBe(true)
+    expect(maySendOneOffNotices(me({ is_staff: true }))).toBe(false)
+    expect(mayForceOneOffNotices(me({ is_superuser: true }))).toBe(true)
+    expect(mayForceOneOffNotices(me({ permissions: [force] }))).toBe(true)
+    expect(mayForceOneOffNotices(me({ is_staff: true, permissions: [send] }))).toBe(false)
+    expect(maySeeOneOffNotices(me({ is_staff: true }))).toBe(true)
+    expect(maySeeOneOffNotices(me({ permissions: [send] }))).toBe(true)
+    expect(maySeeOneOffNotices(me({ permissions: ['users:manage:user'] }))).toBe(false)
+    expect(mayEnterAdmin(me({ permissions: [send] }))).toBe(true)
   })
 
   it('has superusers and holders of scheduling:manage:scheduled_task run the tasks, and staff only see them', () => {

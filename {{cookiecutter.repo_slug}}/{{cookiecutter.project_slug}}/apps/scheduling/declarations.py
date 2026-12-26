@@ -42,6 +42,17 @@ def declare_switched_tasks():
         description=_("Deletes signups whose email link expired unused, so their address is free again."),
     )
 
+    # Each minute: a planned outage is worth little told late.
+    scheduled_task(
+        "send_one_off_notices",
+        task="send_one_off_notices",
+        crontab="* * * * *",
+        staff_may=StaffMay.VIEW | StaffMay.PAUSE | StaffMay.RUN_NOW,
+        on_restart=KEPT,
+        title=_("Send one-off notices"),
+        description=_("Writes the next batch of each one-off notice that is on its way."),
+    )
+
     # Declared even while it is off: a run then forgets the warnings sent before.
     scheduled_task(
         "sweep_inactive_accounts",
@@ -80,6 +91,19 @@ def declare_switched_tasks():
     )
 {%- endif %}
 
+{%- if cookiecutter.offline != "excluded" %}
+
+    # Declared even while it is off: the database logs changes all the same.
+    scheduled_task(
+        "prune_sync_log",
+        task="prune_sync_log",
+        crontab="30 2 * * *",
+        staff_may=HOUSEKEEPING,
+        on_restart=KEPT,
+        title=_("Prune the offline log"),
+        description=_("Deletes changes older than a device may stay offline. One gone longer starts afresh."),
+    )
+{%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
 
     if settings.LEGAL_DOCUMENTS_ENABLED:

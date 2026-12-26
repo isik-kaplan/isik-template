@@ -33,6 +33,14 @@ jest.mock('@/lib/secondFactor', () => ({
   useTotpSupported: () => mockTotpSupported(),
 }))
 
+{%- if cookiecutter.offline != "excluded" %}
+const mockForgetCopy = jest.fn()
+const mockMaySignOut = jest.fn()
+jest.mock('@/lib/offline', () => ({
+  forgetCopy: () => mockForgetCopy(),
+  maySignOut: () => mockMaySignOut(),
+}))
+{%- endif %}
 const mockForgetPush = jest.fn()
 jest.mock('@/lib/push', () => ({ forgetPush: () => mockForgetPush() }))
 jest.mock('@/lib/config', () => ({ webOrigin: () => 'https://example.test' }))
@@ -69,6 +77,10 @@ describe('ProfileTwoFactor', () => {
     mockTotpSupported.mockReturnValue(true)
     mockTotpStatus.mockResolvedValue(NOT_SET_UP)
     mockForgetPush.mockResolvedValue(undefined)
+{%- if cookiecutter.offline != "excluded" %}
+    mockForgetCopy.mockResolvedValue(undefined)
+    mockMaySignOut.mockResolvedValue(true)
+{%- endif %}
     mockPasskeysSupported.mockReturnValue(false)
     mockAuthenticators.mockResolvedValue({ data: { data: [{ type: 'totp' }] } })
   })
@@ -497,4 +509,27 @@ describe('ProfileTwoFactor requirement', () => {
     expect(mockForgetPush).toHaveBeenCalled()
     expect(mockLogout).toHaveBeenCalled()
   })
+{%- if cookiecutter.offline != "excluded" %}
+
+  it('stays signed in when they would rather keep what waits on this phone', async () => {
+    mockSecondFactor.mockReturnValue({ required: true, required_from: null, reason: 'policy', has: false })
+    mockMaySignOut.mockResolvedValue(false)
+    await render(<ProfileTwoFactor />)
+    await fireEvent.press(screen.getByTestId('profile-two-factor-logout'))
+    expect(mockForgetPush).not.toHaveBeenCalled()
+    expect(mockLogout).not.toHaveBeenCalled()
+    expect(mockForgetCopy).not.toHaveBeenCalled()
+    expect(mockReplace).not.toHaveBeenCalled()
+  })
+
+  it('leaves for the login even when the copy could not be deleted', async () => {
+    mockSecondFactor.mockReturnValue({ required: true, required_from: null, reason: 'policy', has: false })
+    mockMaySignOut.mockResolvedValue(true)
+    mockForgetCopy.mockRejectedValue(new Error('locked'))
+    await render(<ProfileTwoFactor />)
+    await fireEvent.press(screen.getByTestId('profile-two-factor-logout'))
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/login'))
+    expect(mockForgetCopy).toHaveBeenCalledTimes(1)
+  })
+{%- endif %}
 })

@@ -18,6 +18,7 @@ NOT_TRACKED = {
     "notifications.InboxDelivery": "what one delivery carried, written once beside it",
     "notifications.PushDelivery": "what one delivery carried, written once beside it",
     "notifications.Device": "last_seen_at moves on every app start, so an event per row would be noise",
+    "notifications.OneOffReceipt": "that somebody was told, written once and never changed",
 }
 
 TRACKED = {
@@ -25,6 +26,7 @@ TRACKED = {
     "notifications.EndpointKind",
     "notifications.InboxItem",
     "notifications.NoticeKindPolicy",
+    "notifications.OneOffNotice",
     "notifications.Subscription",
 {%- if cookiecutter.webhooks == "users" %}
     "notifications.WebhookLimits",

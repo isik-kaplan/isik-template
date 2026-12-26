@@ -3,7 +3,7 @@ import { RichTextEditor } from '@/components/app/RichTextEditor'
 
 import { freshDom } from '../../support/dom'
 import { test } from '@fast-check/vitest'
-import type { ReferenceOption, ResolvedReference } from '@isikk/core/richtext/references'
+import type { ReferenceFilter, ReferenceOption, ResolvedReference } from '@isikk/core/richtext/references'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { Editor } from '@tiptap/core'
 import fc from 'fast-check'
@@ -20,16 +20,24 @@ const options = fc
   })
   .map((all) => all.map(({ at, hint }): ReferenceOption => ({ id: `d${at}`, text: NAMES[at], ...(hint && { hint }) })))
 
-type Drawn = { ways: string[]; found: ReferenceOption[]; more: boolean; failing: boolean }
+type Drawn = {
+  ways: string[]
+  found: ReferenceOption[]
+  more: boolean
+  failing: boolean
+  filters?: ReferenceFilter[]
+  asked?: (filters: Record<string, Record<string, string[]>>) => void
+}
 
 /** A backend holding `found`, with a second page where there is `more`, its first answer failing on `failing`. */
-function backend({ ways, found, more, failing }: Drawn): RichTextReferences['find'] {
+function backend({ ways, found, more, failing, filters = [], asked = () => {} }: Drawn): RichTextReferences['find'] {
   const labelled = ways.map((key) => ({ key, label: `As ${key}` }))
   const group = { kind: 'document', label: 'Document', shows: labelled }
   let fails = failing
   return {
-    kinds: async () => [{ ...group, mentions: [{ opens: '@', closes: null }], filters: [] }],
-    search: async ({ cursor }) => {
+    kinds: async () => [{ ...group, mentions: [{ opens: '@', closes: null }], filters }],
+    search: async ({ cursor, filters: values }) => {
+      asked(values)
       if (fails) {
         fails = false
         throw new Error('offline')
@@ -145,4 +153,87 @@ describe('the list a mention opens', () => {
       cleanup()
     }
   )
+})
+
+describe('the filters of a mention', () => {
+  const terms = fc.uniqueArray(
+    fc
+      .record({
+        name: fc.constantFrom('status', 'gift', 'city', 'owner'),
+        type: fc.constantFrom('choice' as const, 'boolean' as const, 'text' as const),
+        multiple: fc.boolean(),
+        listed: fc.option(fc.uniqueArray(fc.constantFrom('open', 'paid', 'sent'), { maxLength: 3 }), { nil: null }),
+      })
+      .map(({ name, type, multiple, listed }): ReferenceFilter => {
+        const choices = type === 'choice' && listed ? listed.map((value) => ({ value, label: `Is ${value}` })) : null
+        return { name, label: name, type, multiple: multiple && type === 'choice', choices }
+      }),
+    { selector: ({ name }) => name, maxLength: 4 }
+  )
+  const steps = fc.array(fc.nat(9), { maxLength: 6 })
+  const each: ReferenceFilter[] = [
+    { name: 'status', label: 'status', type: 'choice', multiple: true, choices: [{ value: 'open', label: 'Is open' }] },
+    { name: 'gift', label: 'gift', type: 'boolean', multiple: false, choices: null },
+    { name: 'city', label: 'city', type: 'text', multiple: false, choices: null },
+    { name: 'owner', label: 'owner', type: 'choice', multiple: false, choices: null },
+  ]
+
+  test.prop([terms, steps, fc.constantFrom('Enter', 'Escape')], {
+    examples: [
+      [each, [0, 1, 2, 3, 3], 'Enter'],
+      [each.slice(3), [], 'Escape'],
+    ],
+  })('search by what is on, say how much that is, and leave out one nobody can set', async (filters, given, back) => {
+    freshDom()
+    let editor!: Editor
+    const asked = vi.fn()
+    const found = [{ id: 'd0', text: NAMES[0] }]
+    const find = backend({ ways: ['latest'], found, more: false, failing: false, filters, asked })
+    const references = { find, resolved: [], onNamed: vi.fn() }
+    render(
+      <RichTextEditor content={EMPTY} label="Body" references={references} onReady={(ready) => (editor = ready)} />
+    )
+    await waitFor(() => expect(editor).toBeDefined())
+    await act(async () => {})
+    act(() => editor.view.dispatch(editor.state.tr.insertText('@')))
+    const list = await screen.findByRole('listbox')
+    await within(list).findByText(NAMES[0])
+
+    const settable = filters.filter(({ type, choices }) => type !== 'choice' || choices?.length)
+    fireEvent.keyDown(editor.view.dom, { key: 'ArrowDown', altKey: true })
+    const shown = within(list)
+      .queryAllByRole('group')
+      .map((group) => group.getAttribute('aria-label'))
+    expect(shown).toEqual([...settable.map(({ label }) => `Document: ${label}`), 'Document'])
+
+    const values: Record<string, string[]> = {}
+    for (const at of settable.length > 0 ? given : []) {
+      const { name, type, multiple, choices } = settable[at % settable.length]
+      const group = within(within(list).getByRole('group', { name: `Document: ${name}` }))
+      const before = values[name] ?? []
+      if (type === 'text') {
+        fireEvent.mouseDown(group.getByRole('option'))
+        const field = group.getByRole('textbox')
+        expect(document.activeElement).toBe(field)
+        fireEvent.change(field, { target: { value: before.length > 0 ? '' : 'Ber' } })
+        fireEvent.keyDown(field, { key: 'x' })
+        fireEvent.keyDown(field, { key: back })
+        expect(document.activeElement).toBe(editor.view.dom)
+        values[name] = before.length > 0 ? [] : ['Ber']
+      } else {
+        const all = choices?.map(({ value }) => value) ?? ['true', 'false']
+        const value = all[at % all.length]
+        fireEvent.mouseDown(group.getAllByRole('option')[at % all.length])
+        const others = multiple ? before.filter((other) => other !== value) : []
+        values[name] = before.includes(value) ? others : [...others, value]
+      }
+      const on = Object.entries(values).filter(([, chosen]) => chosen.length > 0)
+      await waitFor(() =>
+        expect(asked).toHaveBeenLastCalledWith(on.length > 0 ? { document: Object.fromEntries(on) } : {})
+      )
+      const number = on.flatMap(([, chosen]) => chosen).length
+      expect(within(list).getByRole('button', { name: number > 0 ? `Filters (${number} on)` : 'Filters' })).toBeTruthy()
+    }
+    cleanup()
+  })
 })

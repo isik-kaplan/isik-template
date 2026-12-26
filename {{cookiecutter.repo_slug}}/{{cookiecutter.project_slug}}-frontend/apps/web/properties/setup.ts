@@ -138,3 +138,6 @@ if (typeof window !== 'undefined') {
     ({ length: 0, item: () => null, [Symbol.iterator]: [][Symbol.iterator] }) as unknown as DOMRectList
   Range.prototype.getBoundingClientRect ??= () => new DOMRect()
 }
+
+// jsdom lays nothing out, so there is nowhere to scroll.
+if (typeof window !== 'undefined') Element.prototype.scrollIntoView ??= () => {}

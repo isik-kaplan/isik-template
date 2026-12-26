@@ -107,6 +107,8 @@ def test_every_kind_but_allauths_own_mail_is_listed_and_only_some_may_be_turned_
 {%- if cookiecutter.oauth_provider != "excluded" %}
         "application_reviewed",
 {%- endif %}
+        "one_off",
+        "one_off_marketing",
 {%- if cookiecutter.billing != "excluded" %}
         "subscription_changed",
         "trial_ending",
@@ -115,6 +117,7 @@ def test_every_kind_but_allauths_own_mail_is_listed_and_only_some_may_be_turned_
     assert not any(kind.startswith("mail_") for kind in kinds)
     assert "notification_settings_forced" in kinds
     assert "application_taken_down" not in kinds
+    assert "one_off_forced" not in kinds
 
 
 @pytest.mark.django_db

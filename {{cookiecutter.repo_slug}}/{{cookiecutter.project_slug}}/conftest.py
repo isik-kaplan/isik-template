@@ -334,6 +334,23 @@ def data_export_off(settings):
     settings.DATA_EXPORT = False
 {%- endif %}
 
+{%- if cookiecutter.offline != "excluded" %}
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _offline_on():
+    """Whatever OFFLINE__* the environment holds: a test of it off asks for the fixture below."""
+    from django.test import override_settings
+
+    with override_settings(OFFLINE=True, OFFLINE_DAYS=30):
+        yield
+
+
+@pytest.fixture
+def offline_off(settings):
+    settings.OFFLINE = False
+{%- endif %}
+
 
 def declare_switched_tasks(monkeypatch, settings, *, oauth_provider_mode):
     """The project's declarations as a deployment with these switches makes them, read afresh."""

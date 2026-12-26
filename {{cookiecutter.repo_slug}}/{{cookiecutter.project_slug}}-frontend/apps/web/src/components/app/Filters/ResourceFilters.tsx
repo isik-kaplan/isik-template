@@ -2,7 +2,9 @@
 
 import type { ReactNode } from 'react'
 
+import { DateFilter } from './DateFilter'
 import { FilterBar } from './FilterBar'
+import { ManyFilter } from './ManyFilter'
 import { RemoteFilter } from './RemoteFilter'
 import { SearchFilter } from './SearchFilter'
 import { SelectFilter } from './SelectFilter'
@@ -19,6 +21,23 @@ export function ResourceFilters<Query>({ specs, children }: { specs: FilterSpec<
         }
         if (spec.kind === 'search') {
           return <SearchFilter key={spec.name} name={spec.name} label={spec.label} placeholder={spec.placeholder} />
+        }
+        if (spec.kind === 'date') {
+          return <DateFilter key={spec.name} name={spec.name} label={spec.label} />
+        }
+        if (spec.kind === 'many') {
+          return (
+            <ManyFilter
+              key={spec.name}
+              name={spec.name}
+              match={spec.match!}
+              presence={spec.presence}
+              label={spec.label}
+              anyLabel={spec.anyLabel}
+              words={spec.words!}
+              options={spec.options}
+            />
+          )
         }
         if (spec.kind === 'remote') {
           return (

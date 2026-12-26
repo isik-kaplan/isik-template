@@ -4,6 +4,9 @@ import { Button, Heading, ListRow, Screen, Text, TextButton } from '@/components
 import { billingIsOn } from '@/lib/billing'
 {% endif -%}
 import { useTranslation } from '@/lib/i18n'
+{% if cookiecutter.offline != "excluded" -%}
+import { useDeviceCopy } from '@/lib/offline'
+{% endif -%}
 {% if cookiecutter.personal_access_tokens != "excluded" -%}
 import { personalAccessTokensAreOn } from '@/lib/personalAccessTokens'
 {% endif -%}
@@ -80,6 +83,9 @@ export default function Profile() {
   const { t } = useTranslation()
   const { appearance, choose } = useAppearance()
   const totp = useTotpSupported()
+{%- if cookiecutter.offline != "excluded" %}
+  const copy = useDeviceCopy()
+{%- endif %}
   const { selfDeletion{% if cookiecutter.oauth_provider != "excluded" %}, applicationsOn{% endif %} } = useServerSwitches()
 {%- if cookiecutter.data_export != "excluded" %}
   const dataExportOffered = useDataExportOffered()
@@ -121,6 +127,15 @@ export default function Profile() {
           testID="profile-membership-link"
           label={t('profileMembershipLinkLabel')}
           onPress={() => router.push('/profile/membership')}
+        />
+      )}
+{%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+      {copy !== null && (
+        <Button
+          testID="profile-offline-link"
+          label={t('profileOfflineLinkLabel')}
+          onPress={() => router.push('/profile/offline')}
         />
       )}
 {%- endif %}

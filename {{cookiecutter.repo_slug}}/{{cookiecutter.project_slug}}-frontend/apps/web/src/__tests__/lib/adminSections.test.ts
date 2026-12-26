@@ -26,6 +26,7 @@ describe('adminSections', () => {
     expect(hrefs(me({ is_staff: true, is_superuser: true }))).toEqual([
       '/people',
       '/groups',
+      '/labels',
 {%- if cookiecutter.invitations != "excluded" %}
       '/invitations',
       '/join-links',
@@ -48,6 +49,7 @@ describe('adminSections', () => {
       '/libraries',
 {%- endif %}
       '/notifications',
+      '/announcements',
       '/scheduled-tasks',
 {%- if cookiecutter.webhooks != "excluded" %}
       '/webhooks',
@@ -78,6 +80,10 @@ describe('adminSections', () => {
     }
   })
 {%- endif %}
+
+  it('lists the announcements for whoever may send one', () => {
+    expect(hrefs(me({ permissions: ['notifications:send:one_off_notice'] }))).toEqual(['/announcements'])
+  })
 
   it('lists the features for whoever may grant them, and nothing else of the staff pages', () => {
     expect(hrefs(me({ permissions: ['features:grant:feature'] }))).toEqual(['/features'])
@@ -115,12 +121,12 @@ describe('adminSections', () => {
 {%- endif %}
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
 
-  it("lists the people and groups, and everybody's tokens, for whoever only manages people", () => {
-    expect(hrefs(me({ permissions: ['users:manage:user'] }))).toEqual(['/people', '/groups', '/tokens'])
+  it("lists the people, groups and labels, and everybody's tokens, for whoever only manages people", () => {
+    expect(hrefs(me({ permissions: ['users:manage:user'] }))).toEqual(['/people', '/groups', '/labels', '/tokens'])
 {%- else %}
 
-  it('lists the people and groups alone for whoever only manages people', () => {
-    expect(hrefs(me({ permissions: ['users:manage:user'] }))).toEqual(['/people', '/groups'])
+  it('lists the people, groups and labels alone for whoever only manages people', () => {
+    expect(hrefs(me({ permissions: ['users:manage:user'] }))).toEqual(['/people', '/groups', '/labels'])
 {%- endif %}
   })
 

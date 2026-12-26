@@ -70,6 +70,8 @@ GATED = {
     "DirectInvitationViewSet": {"create"},
     "PublicInvitationViewSet": {"revoke", "revoke_many"},
 {%- endif %}
+    # It can't be taken back, and may reach everybody.
+    "OneOffNoticeViewSet": {"send"},
     "FeatureGrantViewSet": {"create", "destroy"},
     "FeatureChangesViewSet": {"change"},
     "FeatureSettingViewSet": {"force", "release"},

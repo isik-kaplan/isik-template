@@ -69,6 +69,18 @@ const person = fc.record({
     }),
     { maxLength: 3 }
   ),
+  // What staff marked them with, by one of the staff or by code.
+  labellings: fc.uniqueArray(
+    fc.record({
+      label: fc.uuid(),
+      slug: fc.stringMatching(/^[a-z]{3,12}$/),
+      name: text,
+      reason: fc.oneof(fc.constant(''), text),
+      added_by: fc.option(fc.emailAddress(), { nil: null }),
+      created_at: when,
+    }),
+    { selector: (each) => each.label, maxLength: 2 }
+  ),
   created_at: when,
   updated_at: when,
 })
@@ -237,7 +249,44 @@ const authenticator = fc.oneof(
   })
 )
 
+// Said once to the people it is for: one being written and one sent.
+export const ONE_OFF_DRAFT = {
+  id: '00000000-0000-1000-8000-0000000000a1',
+  title: 'Down on Sunday',
+  body: 'From 8 to 9.',
+  audience: { is_staff: ['true'] } as Record<string, string[]> | undefined,
+  channels: ['inbox', 'email'],
+  forced: false,
+  marketing: false,
+  status: 'draft',
+  sent_by_label: null as string | null,
+  sending_from: null as string | null,
+  reached: 0,
+  created_at: '2026-01-02T00:00:00Z',
+  updated_at: '2026-01-02T00:00:00Z',
+}
+export const ONE_OFF_SENT = {
+  ...ONE_OFF_DRAFT,
+  id: '00000000-0000-1000-8000-0000000000a2',
+  title: 'Welcome back',
+  status: 'sent',
+  sent_by_label: 'Ada',
+  sending_from: '2026-01-03T00:00:00Z',
+  reached: 41,
+}
+
 // What a group gives may be left out of an answer, as the API document allows.
+const label = fc.record(
+  {
+    id: fc.uuid(),
+    slug: fc.stringMatching(/^[a-z]{3,12}$/),
+    name: text,
+    reason: text,
+    created_at: when,
+    updated_at: when,
+  },
+  { requiredKeys: ['id', 'slug', 'name', 'created_at', 'updated_at'] }
+)
 const group = fc.record(
   {
     id: fc.uuid(),
@@ -284,6 +333,10 @@ const siteSettings = fc.record(
     data_export_every_days: fc.integer({ min: 0, max: 365 }),
     data_export_keep_days: fc.integer({ min: 1, max: 90 }),
 {%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+    offline: fc.boolean(),
+    offline_days: fc.integer({ min: 1, max: 90 }),
+{%- endif %}
     // What the server configuration fixes, each left to the site or not.
     fixed: fc.record({
       mfa_required: fc.option(fc.constantFrom('off', 'staff'), { nil: null }),
@@ -308,6 +361,10 @@ const siteSettings = fc.record(
       data_export: fc.option(fc.boolean(), { nil: null }),
       data_export_every_days: fc.option(fc.integer({ min: 0, max: 365 }), { nil: null }),
       data_export_keep_days: fc.option(fc.integer({ min: 1, max: 90 }), { nil: null }),
+{%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+      offline: fc.option(fc.boolean(), { nil: null }),
+      offline_days: fc.option(fc.integer({ min: 1, max: 90 }), { nil: null }),
 {%- endif %}
     }),
     created_at: when,
@@ -339,6 +396,10 @@ const siteSettings = fc.record(
       'data_export',
       'data_export_every_days',
       'data_export_keep_days',
+{%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+      'offline',
+      'offline_days',
 {%- endif %}
       'fixed',
       'created_at',
@@ -476,6 +537,7 @@ export const world = fc.record({
   // How many pages the account's history spans: a second one brings the paginator.
   historyPages: fc.integer({ min: 1, max: 2 }),
   groups: rows(group),
+  labels: rows(label),
   legalVersions: rows(legalVersion),
   legalText,
   siteSettings,
@@ -1000,6 +1062,14 @@ function routesFor(w: World, visitor: Visitor, holding: boolean): [RegExp, () =>
     [/^\/v0\/notifications\/devices\/$/, () => page(w.devices, holding)],
     [/^\/v0\/groups\/[^/]+\/$/, () => w.groups[0] ?? fc.sample(group, 1)[0]],
     [/^\/v0\/groups\/$/, () => page(w.groups, holding)],
+    [/^\/v0\/labels\/[^/]+\/$/, () => w.labels[0] ?? fc.sample(label, 1)[0]],
+    [/^\/v0\/labels\/$/, () => page(w.labels, holding)],
+    [/^\/v0\/one-off-notices\/$/, () => page([ONE_OFF_DRAFT, ONE_OFF_SENT], holding)],
+    [
+      /^\/v0\/one-off-notices\/reach\/$/,
+      () => (holding ? { people: w.people.length, channels: ['inbox', 'email'] } : undefined),
+    ],
+    [/^\/v0\/one-off-notices\/[^/]+\/$/, () => (w.people.length ? ONE_OFF_DRAFT : ONE_OFF_SENT)],
     [/^\/v0\/site-settings\/$/, () => w.siteSettings],
     [/^\/v0\/release-notes\/$/, () => list(w.releaseNotes)],
     [/^\/v0\/languages\/$/, () => ({ offered: w.siteSettings.offered_languages ?? [...languages], default: 'en' })],

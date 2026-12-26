@@ -49,10 +49,11 @@
   "minimum_age": ["0", "13", "16", "18", "site"],
   "store_age_check": ["off", "on", "site"],
   "data_export": ["on", "off", "site", "excluded"],
+  "offline": ["off", "on", "site", "excluded"],
   "analytics": ["none", "plausible", "umami", "google"],
-  "isik_version": "0.81.0",
-  "isikk_core_version": "0.35.0",
-  "_template_version": "0.6.0",
+  "isik_version": "0.82.0",
+  "isikk_core_version": "0.36.0",
+  "_template_version": "0.7.0",
   "_copy_without_render": [
     "*/e2e/authentik-blueprints/*",
     "*/packages/brand/icon.png"
@@ -210,6 +211,13 @@
       "__prompt__": "May people download their own data? (DATA_EXPORT__ENABLED; changeable later)",
       "on": "On",
       "off": "Off; an env var turns it on later",
+      "site": "The admin's site settings decide",
+      "excluded": "Leave the code out"
+    },
+    "offline": {
+      "__prompt__": "May people use it without internet, from a copy kept on their device? (OFFLINE__ENABLED; changeable later)",
+      "off": "Off; an env var turns it on later",
+      "on": "On",
       "site": "The admin's site settings decide",
       "excluded": "Leave the code out"
     },

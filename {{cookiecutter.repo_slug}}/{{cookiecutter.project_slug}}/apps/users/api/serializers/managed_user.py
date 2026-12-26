@@ -8,9 +8,11 @@ from apps.common.api.serializers import BaseModelSerializer
 {%- if cookiecutter.legal_documents != "excluded" %}
 from apps.documents.api.serializers.acceptance import AcceptanceSerializer
 {%- endif %}
+from apps.users.api.serializers.user_label import UserLabelSerializer
 from apps.users.granting import refuse_a_grant_beyond_the_giver, refuse_a_grant_that_can_never_apply
 from apps.users.models.group import Group
 from apps.users.models.group_permission import GroupPermission
+from apps.users.models.label import Label
 from apps.users.models.user import User
 from apps.users.permissions import VOCABULARY
 {%- if cookiecutter.profile_photo != "excluded" %}
@@ -45,6 +47,14 @@ class ManagedUserSerializer(BaseModelSerializer):
         help_text="The groups they are in, whose permissions they hold too.",
     )
 
+    labels = serializers.PrimaryKeyRelatedField(
+        many=True,
+        queryset=Label.objects.all(),
+        required=False,
+        help_text="The labels on their account, which change nothing about it.",
+    )
+    labellings = UserLabelSerializer(many=True, read_only=True, help_text="The same labels, each with who and why.")
+
     class Meta:
         model = User
         fields = [
@@ -61,6 +71,8 @@ class ManagedUserSerializer(BaseModelSerializer):
             "is_superuser",
             "permissions",
             "groups",
+            "labels",
+            "labellings",
             "last_login",
 {%- if cookiecutter.legal_documents != "excluded" %}
             "acceptances",
@@ -116,7 +128,10 @@ class ManagedUserSerializer(BaseModelSerializer):
     @transaction.atomic
     def update(self, user, validated_data):
         names = validated_data.pop("permissions", None)
+        labels = validated_data.pop("labels", None)
         user = super().update(user, validated_data)
         if names is not None:
             user.user_permissions.set(rows_named(names))
+        if labels is not None:
+            user.labels.set(labels, through_defaults={"added_by": self.context["request"].user})
         return user

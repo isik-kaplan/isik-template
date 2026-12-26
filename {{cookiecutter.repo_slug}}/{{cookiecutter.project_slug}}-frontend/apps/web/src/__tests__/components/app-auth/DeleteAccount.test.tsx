@@ -10,6 +10,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 const broadcastSessionCleared = vi.fn()
 vi.mock('@/lib/sessionChannel', () => ({ broadcastSessionCleared: () => broadcastSessionCleared() }))
+{%- if cookiecutter.offline != "excluded" %}
+const offline = vi.hoisted(() => ({ copy: null as unknown, letGo: vi.fn(async (_options?: object) => true) }))
+vi.mock('@/components/app/OfflineProvider', () => ({ useOffline: () => offline }))
+{%- endif %}
 
 const ERASE = { deletion_mode: 'erase' as const, after_days: 14, self_deletion: true, store_subscription_renews: false }
 const ANONYMIZE_TOMORROW = {
@@ -56,6 +60,24 @@ describe('DeleteAccount', () => {
     expect(globalThis.fetch).not.toHaveBeenCalled()
   })
 
+{%- if cookiecutter.offline != "excluded" %}
+  it("deletes the device's copy once the account is to go, asking nothing about what waits", async () => {
+    globalThis.fetch = vi.fn(async () => jsonResponse(500, {}))
+    render(<DeleteAccount deletion={ERASE} />)
+    const ask = async () => {
+      await userEvent.click(screen.getByRole('button', { name: 'Yes, delete my account' }))
+    }
+    await userEvent.click(screen.getByRole('button', { name: 'Delete my account' }))
+    await ask()
+    expect(offline.letGo).not.toHaveBeenCalled()
+
+    globalThis.fetch = vi.fn(async () => jsonResponse(200, { deletes_at: '2026-03-04T00:00:00Z' }))
+    await ask()
+    expect(offline.letGo).toHaveBeenCalledExactlyOnceWith({ ask: false })
+    expect(broadcastSessionCleared).toHaveBeenCalledOnce()
+  })
+
+{%- endif %}
   it('says what anonymizing keeps, a day ahead', () => {
     render(<DeleteAccount deletion={ANONYMIZE_TOMORROW} />)
 

@@ -8,21 +8,21 @@ const ok = () => vi.fn<typeof fetch>(async () => new Response('{}', { status: 20
 
 describe('isGated', () => {
   it('gates the whole of an operation listed without fields, and nothing unlisted', () => {
-    expect(GATED_OPERATIONS['PATCH /v0/users/{id}/']).toBeNull()
-    expect(isGated('PATCH /v0/users/{id}/', null)).toBe(true)
+    expect(GATED_OPERATIONS['PATCH /v0/groups/{id}/']).toBeNull()
+    expect(isGated('PATCH /v0/groups/{id}/', null)).toBe(true)
     expect(isGated('GET /v0/users/me/', null)).toBe(false)
     // A name every object has is no operation.
     expect(isGated('constructor', null)).toBe(false)
   })
 
   it('gates an operation listed with fields only when its body names one of them', () => {
-    const operation = 'PATCH /v0/oauth-applications/{id}/'
-    expect(GATED_OPERATIONS[operation]).toEqual(['redirect_uris', 'requested_scopes'])
-    expect(isGated(operation, { redirect_uris: 'https://x.test/cb' })).toBe(true)
-    expect(isGated(operation, { requested_scopes: [] })).toBe(true)
-    expect(isGated(operation, { name: 'Renamed' })).toBe(false)
+    const operation = 'PATCH /v0/users/{id}/'
+    expect(GATED_OPERATIONS[operation]).toEqual(['groups', 'is_active', 'is_staff', 'is_superuser', 'permissions'])
+    expect(isGated(operation, { is_active: false })).toBe(true)
+    expect(isGated(operation, { groups: [] })).toBe(true)
+    expect(isGated(operation, { labels: ['l1'] })).toBe(false)
     expect(isGated(operation, null)).toBe(false)
-    expect(isGated(operation, 'redirect_uris')).toBe(false)
+    expect(isGated(operation, 'is_active')).toBe(false)
   })
 })
 

@@ -20,6 +20,7 @@ import { DetailPanel, DetailRow } from '@/components/app/DetailPanel'
 {%- if cookiecutter.profile_photo != "excluded" %}
 import { PersonPhoto } from '@/components/app/PersonPhoto'
 {%- endif %}
+import { Badge } from '@/components/base/badge'
 
 import { sUseTranslation } from '@/i18n'
 {% set rights = ["mayDeletePerson"]
@@ -72,7 +73,10 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
   const { t, i18n } = await sUseTranslation(['auth'])
 {%- endif %}
   const etag = etagOf(response)
+  const when = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' })
   const manages = me.permissions.includes('users:manage:user') && person.id !== me.id
+  // Nothing to pick from before staff have made a label.
+  const mayLabel = manages && !!(await api.labels({ page_size: 1 })).data?.count
   // What they may use and how their settings stand, for whoever reads the features.
   const features = maySeeFeatures(me)
   const [grants, declared, settings] = features
@@ -188,6 +192,25 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
           )}
         </DetailRow>
 {%- endif %}
+        {person.labellings.length > 0 && (
+          <DetailRow label={t('auth:adminLabels')}>
+            <ul className="flex flex-col gap-2">
+              {person.labellings.map((each) => (
+                <li key={each.label}>
+                  <Badge variant="outline">{each.name}</Badge> {each.reason && <span>{each.reason} </span>}
+                  <span className="text-muted-foreground">
+                    {each.added_by
+                      ? t('auth:peopleLabelAddedBy', {
+                          who: each.added_by,
+                          date: when.format(new Date(each.created_at)),
+                        })
+                      : t('auth:peopleLabelAdded', { date: when.format(new Date(each.created_at)) })}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </DetailRow>
+        )}
         {factor && (
           <>
             <DetailRow label={t('auth:peopleSecondFactor')}>
@@ -227,6 +250,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
           etag={etag}
           permissions={permissions ?? []}
           groups={memberOf.map((group) => ({ value: group.id, label: group.name }))}
+          mayLabel={mayLabel}
         />
       ) : (
         <p className="text-sm text-muted-foreground">

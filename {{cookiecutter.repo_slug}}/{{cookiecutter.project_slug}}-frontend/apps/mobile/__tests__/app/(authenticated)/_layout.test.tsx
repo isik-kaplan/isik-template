@@ -12,6 +12,10 @@ jest.mock('@/components', () => {
 })
 {%- endif %}
 
+{%- if cookiecutter.offline != "excluded" %}
+const mockUseKeepCopy = jest.fn()
+jest.mock('@/lib/useKeepCopy', () => ({ useKeepCopy: (signedIn: unknown) => mockUseKeepCopy(signedIn) }))
+{%- endif %}
 const mockRegisterForPush = jest.fn()
 const mockShowPushesWhileOpen = jest.fn()
 jest.mock('@/lib/push', () => ({
@@ -118,4 +122,12 @@ describe('AuthenticatedLayout', () => {
     expect(screen.getByTestId('slot')).toBeTruthy()
 {%- endif %}
   })
+{%- if cookiecutter.offline != "excluded" %}
+
+  it.each([null, false, true])('keeps the copy to work offline from while signed in (%s)', async (signedIn) => {
+    mockUseAuthenticated.mockReturnValue(signedIn)
+    await render(<AuthenticatedLayout />)
+    expect(mockUseKeepCopy).toHaveBeenLastCalledWith(signedIn)
+  })
+{%- endif %}
 })

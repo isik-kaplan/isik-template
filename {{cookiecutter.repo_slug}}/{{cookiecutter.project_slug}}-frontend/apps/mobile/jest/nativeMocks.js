@@ -32,3 +32,12 @@ jest.mock('expo-file-system', () => ({
 // RevenueCat's SDK is native through and through; lib/purchases.ts hands it to @isikk/core, whose tests cover it.
 jest.mock('react-native-purchases', () => ({ __esModule: true, default: {} }))
 {%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+// SQLite is native: what a phone keeps to work offline is kept in memory, by the engine's own store for tests.
+jest.mock('expo-sqlite', () => ({ openDatabaseAsync: jest.fn(), deleteDatabaseAsync: jest.fn() }))
+jest.mock('@isikk/core/sync', () => {
+  const sync = jest.requireActual('@isikk/core/sync')
+  const memory = sync.createMemoryAdapter()
+  return { ...sync, createSQLiteAdapter: jest.fn(() => memory) }
+})
+{%- endif %}

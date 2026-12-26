@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 
 import { getApi } from '@/lib/api'
+{%- if cookiecutter.offline != "excluded" %}
+import { forgetCopy } from '@/lib/offline'
+{%- endif %}
 import { getAuthApi } from '@/lib/session'
 
 import type { components } from '@{{ cookiecutter.repo_slug }}/api'
@@ -38,6 +41,9 @@ export function useAccountDeletion() {
     }
     // The session is already over on the server; this forgets its token here too.
     await getAuthApi().logout()
+{%- if cookiecutter.offline != "excluded" %}
+    await forgetCopy().catch(() => undefined)
+{%- endif %}
     router.replace({ pathname: '/deletion-scheduled', params: { on: data.deletes_at } })
   }
 

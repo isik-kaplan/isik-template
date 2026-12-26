@@ -46,6 +46,9 @@ export const COUNTED_PAGES: readonly string[] = [
   '/docs/legal/:doc/:version',
 {%- endif %}
   '/docs/storage',
+{%- if cookiecutter.offline != "excluded" %}
+  '/offline',
+{%- endif %}
   '/profile',
 {%- if cookiecutter.oauth_provider != "excluded" %}
   '/profile/applications',

@@ -14,3 +14,6 @@ packages/*/src/schema.ts
 apps/web/next-env.d.ts
 # Legal text is content, and reformatting it would change the version every signup records.
 apps/web/src/legal/**/*.md
+{%- if cookiecutter.offline != "excluded" %}
+packages/api/src/sync.json
+{%- endif %}

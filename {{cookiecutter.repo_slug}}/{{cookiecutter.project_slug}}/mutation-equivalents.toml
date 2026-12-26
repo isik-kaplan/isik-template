@@ -536,3 +536,15 @@ reason = """The header named "cache-control" instead of "Cache-Control". Its nam
 ["apps.exports.api.viewsets.data_export.xǁDataExportViewSetǁdownload__mutmut__8d06cbbad9f9"]
 reason = """The header named "CACHE-CONTROL" instead of "Cache-Control". Its name is read in any case."""
 {%- endif %}
+
+["apps.notifications.channels.xǁ_AsWrittenǁtargets__mutmut__304bc1c3547e"]
+reason = """Hands isik's inbox, email and push channels no kind. They read only the users chosen, never the kind."""
+
+["apps.notifications.channels.xǁ_AsWrittenǁtargets__mutmut__fc6aff8a1a7c"]
+reason = """Hands isik's inbox, email and push channels no notice. They read only the users chosen, never the notice."""
+
+["apps.notifications.api.serializers.one_off_notice.xǁOneOffNoticeSerializerǁvalidate__mutmut__2056190c42f6"]
+reason = """`forced` of a notice not made yet falls back to None instead of False. Only whether it is true is asked."""
+
+["apps.notifications.api.serializers.one_off_notice.xǁOneOffNoticeSerializerǁvalidate__mutmut__d9b4177999a9"]
+reason = """`marketing` of a notice not made yet falls back to None instead of False. Only whether it is true is asked."""

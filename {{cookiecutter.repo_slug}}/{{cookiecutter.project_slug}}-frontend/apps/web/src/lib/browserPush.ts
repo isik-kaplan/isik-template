@@ -1,5 +1,8 @@
 import { createApi } from './apiClients'
 import { apiOrigin } from './apiOrigin'
+{%- if cookiecutter.offline != "excluded" %}
+import { readKept } from './offlineKept'
+{%- endif %}
 import {
   type WebPushDevice,
   type WebPushState,
@@ -51,7 +54,12 @@ export async function turnOffBrowserPush(): Promise<void> {
 export async function removeBrowserPush(): Promise<void> {
   const registration = await worker()
   await turnOffBrowserPush()
+{%- if cookiecutter.offline != "excluded" %}
+  // Without internet, the same worker opens the offline page.
+  if (!readKept()) await registration?.unregister()
+{%- else %}
   await registration?.unregister()
+{%- endif %}
 }
 
 /** Before signing out, so the next person here doesn't get this one's pushes. Never stops the sign-out. */

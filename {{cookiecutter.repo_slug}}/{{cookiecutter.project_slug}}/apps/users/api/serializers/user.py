@@ -17,7 +17,20 @@ from apps.users.names import NAMES, NameRequirement{% if cookiecutter.impersonat
 from apps.users.profile_photo import photo_path
 {%- endif %}
 from apps.users.second_factor_requirement import requirement
-from apps.users.site_decides import {% if cookiecutter.oauth_provider != "excluded" %}oauth_provider_mode, {% endif %}offered_languages, {% if cookiecutter.profile_photo != "excluded" %}profile_photo, {% endif %}self_deletion
+from apps.users.site_decides import (
+{%- if cookiecutter.oauth_provider != "excluded" %}
+    oauth_provider_mode,
+{%- endif %}
+    offered_languages,
+{%- if cookiecutter.offline != "excluded" %}
+    offline,
+    offline_days,
+{%- endif %}
+{%- if cookiecutter.profile_photo != "excluded" %}
+    profile_photo,
+{%- endif %}
+    self_deletion,
+)
 
 
 class UserSerializer(BaseModelSerializer):
@@ -38,6 +51,11 @@ class UserSerializer(BaseModelSerializer):
     )
     photos_on = serializers.SerializerMethodField(
         help_text="Whether people may have a photo here (ACCOUNTS__PROFILE_PHOTO)."
+    )
+{%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+    offline_days = serializers.SerializerMethodField(
+        help_text="Days their device may keep a copy to work offline, or null while that is off (OFFLINE__ENABLED)."
     )
 {%- endif %}
 {%- if cookiecutter.oauth_provider != "excluded" %}
@@ -70,6 +88,9 @@ class UserSerializer(BaseModelSerializer):
             "self_deletion",
 {%- if cookiecutter.profile_photo != "excluded" %}
             "photos_on",
+{%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+            "offline_days",
 {%- endif %}
 {%- if cookiecutter.oauth_provider != "excluded" %}
             "applications_on",
@@ -123,6 +144,11 @@ class UserSerializer(BaseModelSerializer):
 
     def get_photos_on(self, user) -> bool:
         return profile_photo()
+{%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+
+    def get_offline_days(self, user) -> int | None:
+        return offline_days() if offline() else None
 {%- endif %}
 {%- if cookiecutter.oauth_provider != "excluded" %}
 

@@ -2,6 +2,10 @@
 
 import { useState } from 'react'
 
+{% if cookiecutter.offline != "excluded" -%}
+import { useOffline } from '@/components/app/OfflineProvider'
+
+{% endif -%}
 import { useClientTranslation } from '@/i18n/client'
 
 import { createApi } from './apiClients'
@@ -18,6 +22,9 @@ export function useAccountDeletion() {
   const [confirming, setConfirming] = useState(false)
   const [asking, setAsking] = useState(false)
   const deleting = useIdempotencyKey()
+{%- if cookiecutter.offline != "excluded" %}
+  const { letGo } = useOffline()
+{%- endif %}
 
   // Resumes on the way back from proving it's them.
   const ask = useResumableAct('account:request-deletion', async () => {
@@ -25,6 +32,10 @@ export function useAccountDeletion() {
     const { data } = await createApi(apiOrigin()).requestAccountDeletion(deleting.keyFor('me'))
     if (data) {
       deleting.used()
+{%- if cookiecutter.offline != "excluded" %}
+      // Nothing waiting can be sent any more.
+      await letGo({ ask: false })
+{%- endif %}
       // Every session of theirs is over, this tab's too: the other tabs sign out, and this one leaves in full.
       broadcastSessionCleared()
       const scheduled = new URL(DELETION_SCHEDULED_PATH, window.location.origin)

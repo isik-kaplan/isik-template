@@ -2,9 +2,16 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react'
 
+{% if cookiecutter.offline != "excluded" -%}
+import { useOffline } from '@/components/app/OfflineProvider'
+
+{% endif -%}
 import { useClientTranslation } from '@/i18n/client'
 import { chooseAnalytics, useAnalyticsChoice } from '@/lib/analyticsChoice'
 import { browserPushState, removeBrowserPush } from '@/lib/browserPush'
+{%- if cookiecutter.offline != "excluded" %}
+import { OFFLINE_COPY } from '@/lib/offlineKept'
+{%- endif %}
 import { chooseToKeep, useMayKeep } from '@/lib/storageChoices'
 import type { StorageItem } from '@/lib/storageDisclosure'
 
@@ -62,6 +69,22 @@ function Analytics({ name }: { name: string }) {
   )
 }
 
+{%- if cookiecutter.offline != "excluded" %}
+/** What working offline stores comes and goes together. Unticking asks first about changes that would be lost. */
+function Offline({ name }: { name: string }) {
+  const { letGo } = useOffline()
+  return (
+    <Box
+      name={name}
+      checked={useMayKeep(OFFLINE_COPY)}
+      onChange={async (on) => {
+        if (on || (await letGo())) chooseToKeep(OFFLINE_COPY, on)
+      }}
+    />
+  )
+}
+
+{%- endif %}
 /** Turned on in the notification settings, where the browser asks; turned off there or here. */
 function Push({ name }: { name: string }) {
   const { t } = useClientTranslation(['legal'])
@@ -84,5 +107,8 @@ export function StorageAllowed({ item: { name, choice } }: { item: StorageItem }
   if (choice === 'keep') return <Kept name={name} />
   if (choice === 'analytics') return <Analytics name={name} />
   if (choice === 'push') return <Push name={name} />
+{%- if cookiecutter.offline != "excluded" %}
+  if (choice === 'offline') return <Offline name={name} />
+{%- endif %}
   return <Box name={name} checked note={t('legal:storageNeeded')} />
 }

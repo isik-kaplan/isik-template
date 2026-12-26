@@ -9,6 +9,7 @@ import type {
   ReferenceKind,
   ReferenceSearchRequest,
   ReferenceShown,
+  ReferenceTypedMatch,
 } from '@isikk/core/richtext/references'
 {%- endif %}
 
@@ -299,6 +300,82 @@ export function dataExportPath(id: string): string {
       params: { header: { 'Idempotency-Key': idempotencyKey } },
       body: { ids },
     })
+  }
+
+  async labels(query?: ApiQuery<'/v0/labels/'>) {
+    return this.client.GET('/v0/labels/', { params: { query } })
+  }
+
+  async label(id: string) {
+    return this.client.GET('/v0/labels/{id}/', { params: { path: { id } } })
+  }
+
+  async createLabel(
+    data: paths['/v0/labels/']['post']['requestBody']['content']['application/json'],
+    idempotencyKey: IdempotencyKey
+  ) {
+    return this.client.POST('/v0/labels/', { body: data, params: { header: { 'Idempotency-Key': idempotencyKey } } })
+  }
+
+  async updateLabel(
+    id: string,
+    data: NonNullable<paths['/v0/labels/{id}/']['patch']['requestBody']>['content']['application/json'],
+    headers: VersionedKeyedHeaders
+  ) {
+    return this.client.PATCH('/v0/labels/{id}/', {
+      params: { path: { id }, header: versionedKeyed(headers) },
+      body: data,
+    })
+  }
+
+  async deleteLabel(id: string, headers: VersionedKeyedHeaders) {
+    return this.client.DELETE('/v0/labels/{id}/', { params: { path: { id }, header: versionedKeyed(headers) } })
+  }
+
+  async oneOffNotices(query?: ApiQuery<'/v0/one-off-notices/'>) {
+    return this.client.GET('/v0/one-off-notices/', { params: { query } })
+  }
+
+  async oneOffNotice(id: string) {
+    return this.client.GET('/v0/one-off-notices/{id}/', { params: { path: { id } } })
+  }
+
+  async createOneOffNotice(
+    data: paths['/v0/one-off-notices/']['post']['requestBody']['content']['application/json'],
+    idempotencyKey: IdempotencyKey
+  ) {
+    return this.client.POST('/v0/one-off-notices/', {
+      body: data,
+      params: { header: { 'Idempotency-Key': idempotencyKey } },
+    })
+  }
+
+  async updateOneOffNotice(
+    id: string,
+    data: NonNullable<paths['/v0/one-off-notices/{id}/']['patch']['requestBody']>['content']['application/json'],
+    headers: VersionedKeyedHeaders
+  ) {
+    return this.client.PATCH('/v0/one-off-notices/{id}/', {
+      params: { path: { id }, header: versionedKeyed(headers) },
+      body: data,
+    })
+  }
+
+  async deleteOneOffNotice(id: string, headers: VersionedKeyedHeaders) {
+    return this.client.DELETE('/v0/one-off-notices/{id}/', {
+      params: { path: { id }, header: versionedKeyed(headers) },
+    })
+  }
+
+  async sendOneOffNotice(id: string, headers: VersionedKeyedHeaders) {
+    return this.client.POST('/v0/one-off-notices/{id}/send/', {
+      params: { path: { id }, header: versionedKeyed(headers) },
+    })
+  }
+
+  // Counts only, so it takes no key.
+  async oneOffReach(audience: Record<string, string[]>) {
+    return this.client.POST('/v0/one-off-notices/reach/', { body: { audience } })
   }
 
   async featureGrants(query?: ApiQuery<'/v0/feature-grants/'>) {
@@ -746,6 +823,12 @@ export function dataExportPath(id: string): string {
             params: { path: { kind, target }, query: { field } },
           })
         ),
+      typed: async (texts: string[], signal: AbortSignal) =>
+        answered<{ matches: ReferenceTypedMatch[] }>(
+          await this.client.POST('/v0/references/typed/', { params: { query: { field } }, body: { texts }, signal })
+        ),
+      // The server's typed_limit: more texts in one request are refused.
+      typedLimit: 100,
     }
   }
 {%- endif %}

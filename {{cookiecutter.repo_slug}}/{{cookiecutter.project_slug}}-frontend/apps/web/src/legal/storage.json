@@ -45,6 +45,43 @@
       "lasts": "cleared",
       "choice": "push"
     },
+{%- if cookiecutter.offline != "excluded" %}
+    {
+      "name": "offline-copy",
+      "kind": "localStorage",
+      "purpose": "offlineCopy",
+      "setBy": "site",
+      "lasts": "offline",
+      "onlyWith": "offline",
+      "choice": "offline"
+    },
+    {
+      "name": "offline-signed-out",
+      "kind": "cookie",
+      "purpose": "offlineSignedOut",
+      "setBy": "site",
+      "lasts": "offline",
+      "onlyWith": "offline"
+    },
+    {
+      "name": "sync-<account>",
+      "kind": "indexedDB",
+      "purpose": "offlineData",
+      "setBy": "site",
+      "lasts": "offline",
+      "onlyWith": "offline",
+      "choice": "offline"
+    },
+    {
+      "name": "offline-page",
+      "kind": "cacheStorage",
+      "purpose": "offlinePage",
+      "setBy": "site",
+      "lasts": "offline",
+      "onlyWith": "offline",
+      "choice": "offline"
+    },
+{%- endif %}
     { "name": "storage-off", "kind": "localStorage", "purpose": "storageOff", "setBy": "site", "lasts": "cleared" },
     {
       "name": "analytics-choice",

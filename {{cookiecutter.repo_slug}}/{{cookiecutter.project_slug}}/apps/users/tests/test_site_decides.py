@@ -36,6 +36,8 @@ def _groundwork():
         site_decides.data_export(),
         site_decides.data_export_every_days(),
         site_decides.data_export_keep_days(),
+        site_decides.offline(),
+        site_decides.offline_days(),
     )
 
 
@@ -47,6 +49,7 @@ def test_the_environment_decides_unless_it_says_site(settings):
     settings.PROFILE_PHOTO, settings.MINIMUM_AGE, settings.STORE_AGE_CHECK = False, 16, True
     settings.DELETE_INACTIVE, settings.INACTIVE_AFTER_DAYS, settings.INACTIVE_WARNING_DAYS = True, 400, 20
     settings.DATA_EXPORT, settings.DATA_EXPORT_EVERY_DAYS, settings.DATA_EXPORT_KEEP_DAYS = False, 2, 3
+    settings.OFFLINE, settings.OFFLINE_DAYS = True, 9
     _site(
         mfa_required="everyone",
         self_deletion=True,
@@ -64,7 +67,7 @@ def test_the_environment_decides_unless_it_says_site(settings):
     assert site_decides.oauth_provider_mode() == "auto"
     assert site_decides.app_session_days() == 0
     assert site_decides.offered_languages() == ["en"]
-    assert _groundwork() == (False, True, 400, 20, 16, True, False, 2, 3)
+    assert _groundwork() == (False, True, 400, 20, 16, True, False, 2, 3, True, 9)
     assert site_decides.fixed() == {
         "mfa_required": "staff",
         "mfa_required_from": "2027-01-02",
@@ -83,6 +86,8 @@ def test_the_environment_decides_unless_it_says_site(settings):
         "data_export": False,
         "data_export_every_days": 2,
         "data_export_keep_days": 3,
+        "offline": True,
+        "offline_days": 9,
     }
 
 
@@ -95,7 +100,7 @@ def test_site_hands_each_to_the_site_settings(settings):
     settings.MFA_REQUIRED = settings.ACCOUNT_SELF_DELETION = settings.OAUTH_PROVIDER_MODE = "site"
     settings.ACCOUNT_APP_SESSION_DAYS = settings.OFFERED_LANGUAGES = "site"
     settings.PROFILE_PHOTO = settings.DELETE_INACTIVE = settings.MINIMUM_AGE = "site"
-    settings.STORE_AGE_CHECK = settings.DATA_EXPORT = "site"
+    settings.STORE_AGE_CHECK = settings.DATA_EXPORT = settings.OFFLINE = "site"
     _site(
         mfa_required="superusers",
         mfa_required_from=datetime.date(2027, 3, 4),
@@ -114,6 +119,8 @@ def test_site_hands_each_to_the_site_settings(settings):
         data_export=False,
         data_export_every_days=4,
         data_export_keep_days=5,
+        offline=True,
+        offline_days=6,
     )
 
     assert site_decides.mfa_required() == "superusers"
@@ -125,7 +132,7 @@ def test_site_hands_each_to_the_site_settings(settings):
     assert site_decides.app_session_days() == 30
     # A code the build no longer ships drops out.
     assert site_decides.offered_languages() == ["en"]
-    assert _groundwork() == (False, True, 500, 40, 13, True, False, 4, 5)
+    assert _groundwork() == (False, True, 500, 40, 13, True, False, 4, 5, True, 6)
     assert site_decides.fixed() == dict.fromkeys(site_decides.fixed(), None)
 
 
@@ -170,6 +177,7 @@ def test_staff_see_what_the_environment_fixes(client, staff, settings):  # noqa:
     settings.PROFILE_PHOTO, settings.MINIMUM_AGE, settings.STORE_AGE_CHECK = False, 16, "site"
     settings.DELETE_INACTIVE, settings.DATA_EXPORT = "site", True
     settings.DATA_EXPORT_EVERY_DAYS, settings.DATA_EXPORT_KEEP_DAYS = 2, 3
+    settings.OFFLINE, settings.OFFLINE_DAYS = False, 12
 
     fixed = client.get(URL).json()["fixed"]
 
@@ -196,6 +204,10 @@ def test_staff_see_what_the_environment_fixes(client, staff, settings):  # noqa:
         "data_export": True,
         "data_export_every_days": 2,
         "data_export_keep_days": 3,
+{%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+        "offline": False,
+        "offline_days": 12,
 {%- endif %}
     }
 

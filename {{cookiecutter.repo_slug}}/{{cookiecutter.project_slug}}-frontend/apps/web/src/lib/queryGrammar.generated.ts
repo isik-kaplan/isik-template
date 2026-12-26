@@ -5,9 +5,21 @@ export type QueryField = { values?: readonly string[] }
 
 export const QUERY_GRAMMAR: Readonly<Record<string, Readonly<Record<string, QueryField>>>> = {
   users: {
+    email_confirmed: {},
+    groups: {},
+    groups_match: { values: ['all', 'any'] },
     is_active: {},
     is_staff: {},
     is_superuser: {},
+    joined_from: {},
+    joined_until: {},
+    labelled: {},
+    labels: {},
+    labels_match: { values: ['all', 'any'] },
+    language: {% if ',' in cookiecutter.languages %}{ values: ['{{ cookiecutter.languages.split(',') | map('trim') | join("', '") }}'] }{% else %}{}{% endif %},
+    second_factor: {},
+    used_from: {},
+    used_until: {},
   },
 {%- if cookiecutter.oauth_provider != "excluded" %}
   applications: {},

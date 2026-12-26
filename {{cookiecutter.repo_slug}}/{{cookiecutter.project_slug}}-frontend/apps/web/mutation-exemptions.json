@@ -9,6 +9,104 @@
       ]
     }
   ],
+  "src/app/admin/announcements/[id]/page.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "2c53237c3778",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "2c53237c3778",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    }
+  ],
+  "src/app/admin/announcements/new/page.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "8abfebfaf906",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "8abfebfaf906",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    }
+  ],
+  "src/app/admin/announcements/page.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "2c53237c3778",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "2c53237c3778",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    }
+  ],
+  "src/components/app/Filters/filterSpec.ts": [
+    {
+      "mutator": "Regex",
+      "fingerprint": "34f6847f5002",
+      "reason": [
+        "equivalent mutant. Text after the day either makes no date at all, or isn't in the date written back,",
+        "which the last comparison asks for."
+      ]
+    }
+  ],
+  "src/components/app-admin/AnnouncementForm.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "1214431979d6",
+      "reason": [
+        "equivalent mutant. The name only finds this act again after proving who is sending; no other act in a",
+        "test shares the page, so an empty name finds it just the same."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "38bf3dacc7ac",
+      "reason": [
+        "equivalent mutant. cva reads an empty variant as none given and falls back to its default, so '' draws the",
+        "same button as 'default'."
+      ]
+    }
+  ],
   "src/components/app-admin/NoticePolicyForm.tsx": [
     {
       "mutator": "ArrayDeclaration",
@@ -1421,6 +1519,24 @@
       ]
     }
   ],
+  "src/components/app/Filters/ManyFilter.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    }
+  ],
   "src/components/app/Filters/RemoteFilter.tsx": [
     {
       "mutator": "ArrayDeclaration",
@@ -1949,6 +2065,24 @@
     {
       "mutator": "StringLiteral",
       "fingerprint": "2c53237c3778",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    }
+  ],
+  "src/components/app-admin/LabelForm.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "56eb6d8002e5",
       "reason": [
         "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
         "unprefixed lookup - none of them are."
@@ -4250,6 +4384,60 @@
       ]
     }
   ],
+  "src/app/admin/labels/[id]/page.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "8abfebfaf906",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "8abfebfaf906",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    }
+  ],
+  "src/app/admin/labels/new/page.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "8abfebfaf906",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "8abfebfaf906",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    }
+  ],
+  "src/app/admin/labels/page.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "8abfebfaf906",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "8abfebfaf906",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    }
+  ],
   "src/app/admin/groups/new/page.tsx": [
     {
       "mutator": "ArrayDeclaration",
@@ -4745,7 +4933,12 @@
         "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
         "unprefixed lookup - none of them are."
       ]
-    }
+    }{%- if cookiecutter.offline != "excluded" %},
+    {
+      "mutator": "ArrowFunction",
+      "fingerprint": "0fad47d86a61",
+      "reason": ["equivalent mutant. Only whether there was an answer is asked, and undefined is none as well."]
+    }{%- endif %}
   ]{% if cookiecutter.personal_access_tokens != "excluded" %},
   "src/components/app-auth/PersonalAccessTokensList.tsx": [
     {
@@ -5120,5 +5313,370 @@
         "unprefixed lookup - none of them are."
       ]
     }
-  ]{% endif %}
+  ]{% endif %}{%- if cookiecutter.offline != "excluded" %},
+  "src/app/offline/page.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "8abfebfaf906",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "8abfebfaf906",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    }
+  ],
+  "src/components/app-auth/OfflinePanel.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "BooleanLiteral",
+      "fingerprint": "8ded770d7275",
+      "reason": [
+        "equivalent mutant. Only a production build fetches a link ahead, so nothing the tests see depends on it."
+      ]
+    },
+    {
+      "mutator": "ObjectLiteral",
+      "fingerprint": "8ded770d7275",
+      "reason": [
+        "equivalent mutant. How the link is drawn, which the stylesheet alone shows and the test environment never",
+        "applies."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "8ded770d7275",
+      "reason": [
+        "equivalent mutant. How the link is drawn, which the stylesheet alone shows and the test environment never",
+        "applies."
+      ]
+    }
+  ],
+  "src/components/app-offline/OfflineDesk.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    }
+  ],
+  "src/components/app-offline/OfflineInbox.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "5dd39f3bce39",
+      "reason": ["equivalent mutant. The read depends on nothing that changes, and any constant here says so as well."]
+    },
+    {
+      "mutator": "ObjectLiteral",
+      "fingerprint": "f7e27c5dc467",
+      "reason": [
+        "equivalent mutant. Without it the copy is read again after a change to any table, and answers the same."
+      ]
+    }
+  ],
+  "src/components/app-offline/OfflineProfile.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "ObjectLiteral",
+      "fingerprint": "1c0a163ed8d5",
+      "reason": ["equivalent mutant. The table holds one row, its person's own, so neither order nor limit changes it."]
+    },
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "5dd39f3bce39",
+      "reason": ["equivalent mutant. The read depends on nothing that changes, and any constant here says so as well."]
+    },
+    {
+      "mutator": "ObjectLiteral",
+      "fingerprint": "3ece12c86098",
+      "reason": [
+        "equivalent mutant. Without it the copy is read again after a change to any table, and answers the same."
+      ]
+    }
+  ],
+  "src/components/app-offline/OfflineStatus.tsx": [
+    {
+      "mutator": "ArrowFunction",
+      "fingerprint": "49042438683c",
+      "reason": ["equivalent mutant. There is nothing to unsubscribe from, and React takes no answer for that as well."]
+    },
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "ArrowFunction",
+      "fingerprint": "5eb1ab60b611",
+      "reason": ["equivalent mutant. Only the server's render reads this, and it is only asked whether there is one."]
+    },
+    {
+      "mutator": "ObjectLiteral",
+      "fingerprint": "c5e669d724ee",
+      "reason": [
+        "equivalent mutant. How the link is drawn, which the stylesheet alone shows and the test environment never",
+        "applies."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "c5e669d724ee",
+      "reason": [
+        "equivalent mutant. How the link is drawn, which the stylesheet alone shows and the test environment never",
+        "applies."
+      ]
+    }
+  ],
+  "src/components/app-offline/OfflineWaiting.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "OptionalChaining",
+      "fingerprint": "26359b21e684",
+      "reason": [
+        "equivalent mutant. This is drawn for conflicts only, which always carry one; the type allows for none."
+      ]
+    },
+    {
+      "mutator": "OptionalChaining",
+      "fingerprint": "33bb6d5be34e",
+      "reason": [
+        "equivalent mutant. This is drawn for conflicts only, which always carry one; the type allows for none."
+      ]
+    },
+    {
+      "mutator": "OptionalChaining",
+      "fingerprint": "51e5fe8003ed",
+      "reason": [
+        "equivalent mutant. This is drawn for conflicts only, which always carry one; the type allows for none."
+      ]
+    }
+  ],
+  "src/components/app/OfflineProvider.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "OptionalChaining",
+      "fingerprint": "e6537ce83c0e",
+      "reason": ["equivalent mutant. Somebody signed in always has one by now: whose() wrote it down."]
+    },
+    {
+      "mutator": "ConditionalExpression",
+      "fingerprint": "1b24b1779c55",
+      "reason": ["equivalent mutant. An owner with nobody signed in was read from what is kept, so there is one."]
+    },
+    {
+      "mutator": "ConditionalExpression",
+      "fingerprint": "ae2b670628c2",
+      "reason": [
+        "equivalent mutant. whose() names an owner for somebody signed in only where days is a number; the check",
+        "is there for the type."
+      ]
+    },
+    {
+      "mutator": "LogicalOperator",
+      "fingerprint": "ae2b670628c2",
+      "reason": [
+        "equivalent mutant. whose() names an owner for somebody signed in only where days is a number; the check",
+        "is there for the type."
+      ]
+    },
+    {
+      "mutator": "OptionalChaining",
+      "fingerprint": "0667b5e340bb",
+      "reason": [
+        "equivalent mutant. The subscription is made on the copy itself, so there is one whenever it is called."
+      ]
+    },
+    {
+      "mutator": "ConditionalExpression",
+      "fingerprint": "27dab4d5db55",
+      "reason": ["equivalent mutant. It would write down again what is already written."]
+    },
+    {
+      "mutator": "OptionalChaining",
+      "fingerprint": "9567c594a0a2",
+      "reason": ["equivalent mutant. The dialog this answers is open only while something was asked."]
+    }
+  ],
+  "src/components/app/WaitingChanges.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "BooleanLiteral",
+      "fingerprint": "6b3dcf26a8f0",
+      "reason": [
+        "equivalent mutant. Only a production build fetches a link ahead, so nothing the tests see depends on it."
+      ]
+    }
+  ],
+  "src/lib/offline.ts": [
+    {
+      "mutator": "ConditionalExpression",
+      "fingerprint": "b6f1877752cb",
+      "reason": [
+        "equivalent mutant. Writing to no copy throws, which is answered with false just below; the check is there",
+        "for the type."
+      ]
+    }
+  ],
+  "src/lib/offlineChanges.ts": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "23a0abc7427f",
+      "reason": [
+        "never finishes. A text's words would have words of their own without end, so the run is cut short, which",
+        "counts as neither caught nor missed."
+      ]
+    },
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "ff3de36278e5",
+      "reason": [
+        "never finishes. A text's words would have words of their own without end, so the run is cut short, which",
+        "counts as neither caught nor missed."
+      ]
+    }
+  ],
+  "src/lib/useStaffEdit.ts": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "ObjectLiteral",
+      "fingerprint": "a51ae0b72900",
+      "reason": [
+        "equivalent mutant. Without it the copy is read again after a change to any table, and answers the same."
+      ]
+    }
+  ]
+{%- endif %}
 }

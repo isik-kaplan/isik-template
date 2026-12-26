@@ -52,14 +52,15 @@ from apps.invitations.tokens import digest
 {%- endif %}
 from apps.notifications.kinds import ACCOUNT_CHANGED
 {%- if cookiecutter.webhooks != "excluded" %}
-from apps.notifications.models import Delivery, Device, Endpoint{% if cookiecutter.personal_access_tokens != "excluded" %}, EndpointKind, NoticeKindPolicy{% endif %}
+from apps.notifications.models import Delivery, Device, Endpoint{% if cookiecutter.personal_access_tokens != "excluded" %}, EndpointKind, NoticeKindPolicy{% endif %}, OneOffNotice
 {%- else %}
-from apps.notifications.models import Delivery, Device
+from apps.notifications.models import Delivery, Device, OneOffNotice
 {%- endif %}
 {%- if cookiecutter.oauth_provider != "excluded" %}
 from apps.oauth_provider import services
 {%- endif %}
 from apps.users.models.group import Group
+from apps.users.models.label import Label
 from apps.users.models.user import User
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
 from apps.users.personal_access_tokens import make_token
@@ -90,8 +91,13 @@ DATA_EXPORT_ID = "01900000-0000-7000-8000-00000000de00"
 # A join link's token, which the holder's routes look up by.
 LINK_TOKEN = "fuzzed-join-link-token"
 {%- endif %}
+# The caller's own.
+PERSON_ID = "01900000-0000-7000-8000-00000000fe25"
 # A collection with no list to read an id off.
 UNLISTED = {
+{%- if cookiecutter.offline != "excluded" %}
+    "/v0/profiles/": PERSON_ID,
+{%- endif %}
     # A summary is read by a feature's name, never listed. Without per-person webhooks no feature is declared, so the
     # route is asked about one that isn't.
     "/v0/feature-summaries/": "{% if cookiecutter.webhooks == "users" %}webhooks{% else %}undeclared{% endif %}",
@@ -130,7 +136,8 @@ SCALARS = (
 FIELD_NAMES = (
     "name url is_active is_staff scopes requested_scopes approved_scopes redirect_uris description revoke value "
     "kinds first_name last_name username language email note effective_at document from_version version body "
-    "markdown label max_uses expires_at names_issuer strict_to_email grants_is_staff grants_permissions".split()
+    "markdown label max_uses expires_at names_issuer strict_to_email grants_is_staff grants_permissions read_at "
+    "title audience channels forced marketing".split()
 )
 FIELDS = st.sampled_from(FIELD_NAMES)
 BODIES = st.dictionaries(FIELDS | st.text(min_size=1, max_size=12), SCALARS, max_size=5)
@@ -141,7 +148,9 @@ def caller(client, settings, db):
 {%- if cookiecutter.oauth_provider != "excluded" %}
     settings.OAUTH_PROVIDER_MODE = "approval"
 {%- endif %}
-    person = User.objects.create_user(email="fuzz@example.test", username="fuzz", is_staff=True, is_superuser=True)
+    person = User.objects.create_user(
+        id=PERSON_ID, email="fuzz@example.test", username="fuzz", is_staff=True, is_superuser=True
+    )
     client.force_login(person)
     session = client.session
     give_authentication_records(session, person, [{"method": "password", "at": time.time(), "reauthenticated": True}])
@@ -157,6 +166,8 @@ def caller(client, settings, db):
     make_token(user=person, scopes=[], name="fuzzed")
 {%- endif %}
     Group.objects.create(name="fuzzed")
+    Label.objects.create(slug="fuzzed", name="Fuzzed")
+    OneOffNotice.objects.create(title="Fuzzed", body="Fuzzed", channels=["inbox"])
 {%- if cookiecutter.billing != "excluded" %}
     InboundEvent.objects.create(
         source="revenuecat", event_id="fuzzed", event_type="RENEWAL", state="abandoned", payload={"event": {}}

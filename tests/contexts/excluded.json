@@ -20,5 +20,6 @@
   "attachments": "excluded",
   "billing": "excluded",
   "profile_photo": "excluded",
-  "data_export": "excluded"
+  "data_export": "excluded",
+  "offline": "excluded"
 }

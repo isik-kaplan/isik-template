@@ -33,6 +33,17 @@ describe('useFilterParams', () => {
     expect(push).toHaveBeenCalledExactlyOnceWith('/profile/details?owner=ada&action=update')
   })
 
+  it('reads and writes several values of one, and several filters at once', () => {
+    search = 'labels=a&labels=b&labelled=true&owner=ada&page=2'
+    const { result } = renderHook(() => useFilterParams())
+
+    expect(result.current.heldAll('labels')).toEqual(['a', 'b'])
+    expect(result.current.heldAll('other')).toEqual([])
+    result.current.showAll({ labels: ['b', 'c'], labelled: '' })
+
+    expect(push).toHaveBeenCalledExactlyOnceWith('/profile/details?owner=ada&labels=b&labels=c')
+  })
+
   it('clears a filter set back to any, or to nothing', () => {
     search = 'action=update&owner=ada'
     const { result } = renderHook(() => useFilterParams())

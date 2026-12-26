@@ -27,3 +27,7 @@ class FixedSettingsSerializer(serializers.Serializer):
     data_export_every_days = serializers.IntegerField(allow_null=True)
     data_export_keep_days = serializers.IntegerField(allow_null=True)
 {%- endif %}
+{%- if cookiecutter.offline != "excluded" %}
+    offline = serializers.BooleanField(allow_null=True)
+    offline_days = serializers.IntegerField(allow_null=True)
+{%- endif %}

@@ -795,6 +795,36 @@ def test_a_project_generated_without_billing_has_none_of_its_code(cookies):
     assert leftovers == []
 
 
+def test_a_project_generated_without_offline_has_none_of_its_code(cookies):
+    """The site settings keep their columns: every project has the same site settings table."""
+    result = cookies.bake(extra_context={**load_context("default"), "offline": "excluded"})
+    assert result.exit_code == 0, result.exception
+    backend = result.project_path / result.context["project_slug"]
+
+    assert not (backend / "apps/offline").exists() and not (backend / "properties/offline").exists()
+    assert not (result.project_path / "docs/offline.md").exists()
+    migrations = [path.name for path in backend.glob("apps/*/migrations/*offline.py")]
+    assert migrations == ["0010_site_settings_offline.py"]
+    for path in backend.rglob("*.py"):
+        source = path.read_text()
+        assert "isik.django.apps.sync" not in source and "apps.offline" not in source, path
+        assert "sync-protocol" not in source, path
+
+    frontend = result.project_path / f"{result.context['project_slug']}-frontend"
+    names = re.compile(
+        r"OfflineProvider|OfflinePanel|useOffline|useStaffEdit|DeviceCopy|expo-sqlite|lib/offline|offline-copy"
+    )
+    leftovers = [
+        path.relative_to(frontend)
+        for path in frontend.rglob("*")
+        if path.is_file()
+        and path.suffix in {".ts", ".tsx", ".js", ".mjs", ".json"}
+        and "node_modules" not in path.parts
+        and names.search(path.read_text())
+    ]
+    assert leftovers == []
+
+
 def test_a_project_generated_without_profile_photos_has_none_of_their_code(cookies):
     """The site setting's column stays, as the other switches' do: only the photos themselves are left out."""
     result = cookies.bake(extra_context={**load_context("default"), "profile_photo": "excluded"})

@@ -1,3 +1,4 @@
+from django.db.models import Prefetch
 from drf_spectacular.utils import extend_schema
 from isik.django.drf.permissions import guarding
 from isik.django.drf.viewsets import HistoryMixin
@@ -19,6 +20,8 @@ from apps.users.api.serializers.user import UserSerializer
 from apps.users.history_actor import SupportActorSerializer
 {%- endif %}
 from apps.users.models.user import User
+from apps.users.models.user_label import UserLabel
+from apps.users.people_filters import PEOPLE_FIELDS, PEOPLE_FILTERS
 from apps.users.permissions import VOCABULARY
 from apps.users.reauthentication.proof import ways_to_prove
 
@@ -45,14 +48,16 @@ class UserViewSet(ProvesWhoTheyAre, HistoryMixin, BaseModelViewSet):
     ]
     # No create or delete: accounts are made by signing up, and deleted by their own person alone.
     http_method_names = ["get", "patch", "head", "options"]
-    filterset_fields = {"is_active": ["exact"], "is_staff": ["exact"], "is_superuser": ["exact"]}
+    filterset_fields = PEOPLE_FIELDS
+    declared_filters = PEOPLE_FILTERS
     search_fields = ["username", "email", "first_name", "last_name"]
     ordering_fields = ["username", "email", "created_at", "last_login"]
     # The address, which everybody has; a handle is optional.
     ordering = ["email"]
     history_list_permission_classes = [IsAuthenticated]
     history_list_scoped_to_queryset = True
-    reauthentication_acts = {"partial_update": None}
+    # Not labels, which change nothing about what somebody may do.
+    reauthentication_acts = {"partial_update": {"is_active", "is_staff", "is_superuser", "permissions", "groups"}}
     # Always in full: permissions and second_factor come from other tables, so a change to them leaves the row's
     # version as it was. The ETag still goes out, for If-Match.
     precondition_not_modified = False
@@ -71,14 +76,10 @@ class UserViewSet(ProvesWhoTheyAre, HistoryMixin, BaseModelViewSet):
         return super().get_serializer_class()
 
     def get_queryset(self):
+        labellings = Prefetch("labellings", UserLabel.objects.select_related("label", "added_by"))
+        queryset = super().get_queryset().prefetch_related("user_permissions", "groups", "labels", labellings)
 {%- if cookiecutter.legal_documents != "excluded" %}
-        queryset = (
-            super()
-            .get_queryset()
-            .prefetch_related("user_permissions", "groups", "acceptances__text__version__document")
-        )
-{%- else %}
-        queryset = super().get_queryset().prefetch_related("user_permissions", "groups")
+        queryset = queryset.prefetch_related("acceptances__text__version__document")
 {%- endif %}
 {%- if cookiecutter.profile_photo != "excluded" %}
         queryset = queryset.select_related("photo")
@@ -87,6 +88,10 @@ class UserViewSet(ProvesWhoTheyAre, HistoryMixin, BaseModelViewSet):
         if not getattr(self.request.user, "may_see_every_account", False):
             return queryset.filter(pk=self.request.user.pk)
         return queryset
+
+    def filter_queryset(self, queryset):
+        # The list alone: one person is found by their id, whatever else the address says.
+        return super().filter_queryset(queryset) if self.action == "list" else queryset
 
     @action(detail=False, methods=["get"], permission_classes=[IsAuthenticated])
     def me(self, request):

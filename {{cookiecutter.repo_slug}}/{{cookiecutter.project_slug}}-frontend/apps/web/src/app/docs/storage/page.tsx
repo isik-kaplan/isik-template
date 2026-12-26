@@ -12,6 +12,9 @@ import { CONFIG } from '@/config/public'
 {% endif -%}
 import { sUseTranslation } from '@/i18n'
 import { analytics } from '@/lib/analytics'
+{%- if cookiecutter.offline != "excluded" %}
+import { getSession } from '@/lib/getSession'
+{%- endif %}
 import { isAdminHost } from '@/lib/hosts'
 {%- if cookiecutter.legal_documents != "excluded" %}
 import { legalDocuments } from '@/lib/legalDocumentList'
@@ -36,6 +39,10 @@ export default async function StoragePage() {
     // Inlined when the web app is built, as the browser's Sentry reads it.
     sentry: Boolean(process.env.NEXT_PUBLIC_SENTRY_DSN),
     minimumAge: (await minimumAge()) !== null,
+{%- if cookiecutter.offline != "excluded" %}
+    // Whether it is on is said to whoever is signed in: only their browser ever holds a copy.
+    offline: Boolean((await getSession())?.user.offline_days),
+{%- endif %}
 {%- if cookiecutter.impersonation != "excluded" %}
     impersonation: CONFIG.IMPERSONATION.ENABLED,
 {%- endif %}

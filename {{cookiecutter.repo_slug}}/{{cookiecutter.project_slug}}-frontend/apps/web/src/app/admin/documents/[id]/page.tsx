@@ -76,6 +76,9 @@ export default async function DocumentVersionPage({ params }: { params: Promise<
       <LegalVersionEditor
         // The version alone: a save of their own must not remount it over what they typed since.
         key={version.id}
+{%- if cookiecutter.offline != "excluded" %}
+        title={document.title}
+{%- endif %}
         version={version}
         etag={etagOf(response.response)}
         texts={texts}

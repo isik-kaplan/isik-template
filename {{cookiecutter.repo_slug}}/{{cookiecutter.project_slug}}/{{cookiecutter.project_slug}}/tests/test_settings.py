@@ -279,6 +279,24 @@ def test_the_frontend_may_send_an_idempotency_key_across_origins(client):
     assert "x-csrftoken" in response["Access-Control-Allow-Headers"].split(", ")
 
 
+{% if cookiecutter.offline != "excluded" -%}
+@pytest.mark.parametrize("host", [config.DOMAIN, f"admin.{config.DOMAIN}"])
+@pytest.mark.django_db
+def test_a_device_may_send_what_its_sync_sends_across_origins(client, host):
+    sends = {"content-type", "idempotency-key", "if-match", "if-none-match", "sync-protocol", "x-csrftoken"}
+    response = client.options(
+        "/v0/sync/capabilities",
+        HTTP_HOST=f"api.{config.DOMAIN}",
+        HTTP_ORIGIN=_origins([host], config.DEBUG)[0],
+        HTTP_ACCESS_CONTROL_REQUEST_METHOD="GET",
+        HTTP_ACCESS_CONTROL_REQUEST_HEADERS=",".join(sorted(sends)),
+    )
+
+    assert sends <= set(response["Access-Control-Allow-Headers"].split(", "))
+    assert {"ETag", "Retry-After"} <= set(settings.CORS_EXPOSE_HEADERS)
+
+
+{% endif -%}
 def test_cors_allows_only_the_frontends_origins():
     assert settings.CORS_ALLOWED_ORIGINS == _origins([config.DOMAIN, f"admin.{config.DOMAIN}"], config.DEBUG)
 

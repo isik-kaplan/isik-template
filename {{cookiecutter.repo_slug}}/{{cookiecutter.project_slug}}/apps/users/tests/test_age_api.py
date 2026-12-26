@@ -323,6 +323,16 @@ def test_the_session_says_whether_the_app_asks_its_store(client, signed_in, sett
     settings.MINIMUM_AGE, settings.STORE_AGE_CHECK = minimum_age, check
 
     assert _session_user(client).get("store_age_check", False) is asks
+{%- if cookiecutter.offline != "excluded" %}
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(("enabled", "said"), [(True, 9), (False, None)])
+def test_the_session_says_how_long_a_device_may_keep_a_copy(client, signed_in, settings, enabled, said):
+    settings.OFFLINE, settings.OFFLINE_DAYS = enabled, 9
+
+    assert _session_user(client).get("offline_days") == said
+{%- endif %}
 
 
 @pytest.mark.django_db

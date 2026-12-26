@@ -87,6 +87,34 @@ The label, description and message are rendered in the request's language. `/v0/
 with what the caller gets of it and whether they may change it, and every inbox item carries its sentence, so a client
 needs no text of its own for either.
 
+## Saying something once
+
+Staff holding `notifications:send:one_off_notice` write an announcement in the admin's **Announcements**: a title, a
+message, the channels, and who gets it, by the same filters as the list of people. It is saved as a draft and says how
+many people it is for; sending it asks for a fresh proof of who is acting and can't be undone. The scheduled task
+`send_one_off_notices` writes it to 100 people a minute (`AT_ONCE` in `apps/notifications/tasks.py`), each of them once.
+Somebody who joins after it was sent doesn't get it, nor does an account that is closed or whose address nobody
+confirmed.
+
+An announcement leaves out whoever turned announcements off. Marketing is a kind of its own, off until somebody turns it
+on, and can never be forced. Reaching people who turned announcements off takes `notifications:force:one_off_notice`
+too: keep it for what somebody has to know. It is sent as written, in one language.
+
+Code says the same with `apps/notifications/one_off.py`:
+
+```python
+announce("Down on Sunday", "From 8 to 9.", channels=["inbox", "email"], audience={"groups": [str(editors.pk)]})
+```
+
+`audience` takes the list's filters, each with its values, and none is everybody. A filter there isn't is refused rather
+than ignored, which would mean everybody. For something said the first time it happens to a person, name it:
+
+```python
+tell_once(user, "first-report", "Your first report", "Here is how to share it.", channels=["inbox"])
+```
+
+A second call with the same name for the same person sends nothing.
+
 ## Watch out for
 
 - The snapshot is what the notice says forever. Put in it what the text needs, not a row to look up later.
