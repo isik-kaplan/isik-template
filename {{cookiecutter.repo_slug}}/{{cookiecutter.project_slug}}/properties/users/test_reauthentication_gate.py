@@ -157,6 +157,24 @@ def test_an_act_goes_through_only_with_a_proof_and_spends_it(client, logged, act
             assert response[REAUTHENTICATION_REQUIRED_HEADER] == "1"
             assert (len(demanded), len(spent)) == (1, 0)
         transaction.set_rollback(True)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("proven", [False, True], ids=["unproven", "proven"])
+@given(email=EMAILS)
+def test_asking_for_a_confirmation_again_takes_no_proof(client, logged, proven, email):
+    with transaction.atomic():
+        cache.clear()
+        user = _sign_in(client, proven)
+        EmailAddress.objects.create(user=user, email=email, verified=False, primary=False)
+        logged.clear()
+
+        response = _call(client, "PUT", "account:manage_email", {"email": email})
+
+        assert response.status_code == 200, response.content
+        assert REAUTHENTICATION_REQUIRED_HEADER not in response
+        assert _events(logged, "reauthentication.demanded") == _events(logged, "reauthentication.spent") == []
+        transaction.set_rollback(True)
 {%- if cookiecutter.social_login != "excluded" %}
 
 

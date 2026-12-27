@@ -8,6 +8,13 @@ a project taking it, listed under its **Upgrading**; a patch release (0.1.1) nev
 A generated project's `.template-version` says which release it came from. Note each change under Unreleased as it
 lands.
 
+## [0.10.1] - 2026-12-27
+
+### Fixed
+
+- `isik`'s own scheduled tasks no longer add a run to the task history each time they find nothing to do, one of them
+  every ten seconds. The fix is in `isik` 0.85.0, which also gives each run's `partition` in the API.
+
 ## [0.10.0] - 2026-12-27
 
 ### Added

@@ -1,6 +1,7 @@
 import pytest
 from celery import current_app
-from isik.django.apps.tasks.declarations import declared
+from isik.django import scheduling
+from isik.django.apps.tasks.declarations import NOTHING_DONE, declared
 
 from apps.tasks import declared as ours
 from apps.tasks.models.task import Task
@@ -44,3 +45,11 @@ def test_a_scheduled_task_goes_by_the_words_staff_know_it_by():
     named = declared["remove_unverified_accounts"]
     assert named.description
     assert named.log == ours.Log.WHEN_USEFUL
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("name", sorted({scheduled.task for scheduled in scheduling.declared_tasks().values()}))
+def test_a_scheduled_task_with_nothing_to_do_says_so(name):
+    """Otherwise each of its runs is kept, and one of them runs every ten seconds."""
+    current_app.loader.import_default_modules()
+    assert current_app.tasks[name]() is NOTHING_DONE

@@ -7722,6 +7722,8 @@ export interface components {
             /** @description The run that sent it, where one did. */
             readonly parent_task_id: string | null;
             readonly parent_id: string | null;
+            /** @description The partition it was sent in. */
+            readonly partition: string | null;
             readonly may: components["schemas"]["TaskRunActionEnum"][];
             /** @description Where it is. */
             readonly state: components["schemas"]["TaskRunState"];
