@@ -1,4 +1,4 @@
-import { GrantFeatureDialog } from '@/components/app-admin/GrantFeatureDialog'
+import { GrantFeatureForm } from '@/components/app-admin/GrantFeatureForm'
 
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -19,10 +19,10 @@ const people = vi.hoisted(() =>
 )
 vi.mock('@/components/app/Filters/RemoteFilter', () => ({ REMOTE_SOURCES: { people } }))
 
-type Props = Parameters<typeof GrantFeatureDialog>[0]
+type Props = Parameters<typeof GrantFeatureForm>[0]
 const DECLARED = [{ name: 'webhooks', label: 'Webhooks', description: '', holders: 1 }] as Props['declared']
 
-describe('GrantFeatureDialog, with nobody given', () => {
+describe('GrantFeatureForm, with nobody given', () => {
   const originalFetch = globalThis.fetch
   beforeEach(() => vi.clearAllMocks())
   afterEach(() => {
@@ -32,13 +32,13 @@ describe('GrantFeatureDialog, with nobody given', () => {
   it('grants nothing until a person is picked, then grants to them, named as picked', async () => {
     const fetchMock = vi.fn(async () => new Response('{}', { status: 201 }))
     globalThis.fetch = fetchMock
-    render(<GrantFeatureDialog declared={DECLARED} />)
+    render(<GrantFeatureForm declared={DECLARED} />)
 
     await userEvent.click(screen.getByRole('button', { name: 'Grant' }))
-    const dialog = screen.getByRole('dialog')
-    const grant = within(dialog).getByRole('button', { name: 'Grant' }) as HTMLButtonElement
+    const form = screen.getByRole('region')
+    const grant = within(form).getByRole('button', { name: 'Grant' }) as HTMLButtonElement
     expect(grant.disabled).toBe(true)
-    const person = within(dialog).getByRole('combobox', { name: 'Person' }) as HTMLInputElement
+    const person = within(form).getByRole('combobox', { name: 'Person' }) as HTMLInputElement
 
     fireEvent.focus(person)
     fireEvent.click(await screen.findByRole('option', { name: 'Cy' }))
@@ -67,7 +67,7 @@ describe('GrantFeatureDialog, with nobody given', () => {
   it('searches in the words of the other people pickers', async () => {
     let answer!: (found: { options: never[]; hasMore: boolean }) => void
     people.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)))
-    render(<GrantFeatureDialog declared={DECLARED} />)
+    render(<GrantFeatureForm declared={DECLARED} />)
     await userEvent.click(screen.getByRole('button', { name: 'Grant' }))
     const person = screen.getByRole('combobox', { name: 'Person' }) as HTMLInputElement
 
@@ -82,26 +82,26 @@ describe('GrantFeatureDialog, with nobody given', () => {
 
   it('says so when the grant fails, and stays open', async () => {
     globalThis.fetch = vi.fn(async () => new Response('{}', { status: 400 }))
-    render(<GrantFeatureDialog holder="u2" declared={DECLARED} />)
+    render(<GrantFeatureForm holder="u2" declared={DECLARED} />)
 
     await userEvent.click(screen.getByRole('button', { name: 'Grant' }))
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Grant' }))
+    await userEvent.click(within(screen.getByRole('region')).getByRole('button', { name: 'Grant' }))
 
     await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith("That didn't work - try again."))
-    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(screen.getByRole('region')).toBeTruthy()
   })
 
   it('asks for nobody when the person is given', async () => {
-    render(<GrantFeatureDialog holder="u2" declared={DECLARED} />)
+    render(<GrantFeatureForm holder="u2" declared={DECLARED} />)
 
     await userEvent.click(screen.getByRole('button', { name: 'Grant' }))
 
-    expect(within(screen.getByRole('dialog')).queryByRole('combobox', { name: 'Person' })).toBeNull()
+    expect(within(screen.getByRole('region')).queryByRole('combobox', { name: 'Person' })).toBeNull()
     expect(people).not.toHaveBeenCalled()
   })
 
   it('shows nothing while no feature is declared', () => {
-    const { container } = render(<GrantFeatureDialog declared={[]} />)
+    const { container } = render(<GrantFeatureForm declared={[]} />)
 
     expect(container.innerHTML).toBe('')
   })

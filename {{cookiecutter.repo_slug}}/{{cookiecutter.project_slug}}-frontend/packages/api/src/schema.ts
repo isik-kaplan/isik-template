@@ -535,6 +535,58 @@ export interface paths {
         trace?: never;
     };
 {%- endif %}
+    "/v0/email-domain-lists/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The email domains temporary addresses are known by: staff read the lists, holders of
+         *     `users:manage:site_settings` change them.
+         */
+        get: operations["email_domain_lists_list"];
+        put?: never;
+        /**
+         * @description The email domains temporary addresses are known by: staff read the lists, holders of
+         *     `users:manage:site_settings` change them.
+         */
+        post: operations["email_domain_lists_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/email-domain-lists/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The email domains temporary addresses are known by: staff read the lists, holders of
+         *     `users:manage:site_settings` change them.
+         */
+        get: operations["email_domain_lists_retrieve"];
+        put?: never;
+        post?: never;
+        /**
+         * @description The email domains temporary addresses are known by: staff read the lists, holders of
+         *     `users:manage:site_settings` change them.
+         */
+        delete: operations["email_domain_lists_destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * @description The email domains temporary addresses are known by: staff read the lists, holders of
+         *     `users:manage:site_settings` change them.
+         */
+        patch: operations["email_domain_lists_partial_update"];
+        trace?: never;
+    };
     "/v0/feature-changes/": {
         parameters: {
             query?: never;
@@ -2663,6 +2715,127 @@ export interface paths {
         trace?: never;
     };
 {%- endif %}
+    "/v0/task-runs/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The runs you may see, newest first. */
+        get: operations["task_runs_list"];
+        put?: never;
+        /** @description Starts a task - `kwargs` its arguments, `keep_files_for` how long its file is kept. */
+        post: operations["task_runs_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/task-runs/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description One run. */
+        get: operations["task_runs_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/task-runs/{id}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Stops the run - a queued one now, a running one where it next says how far it is. */
+        post: operations["task_runs_cancel_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/task-runs/{id}/download/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The run's file. */
+        get: operations["task_runs_download_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/task-runs/{id}/run-again/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Starts the task again with this run's input. */
+        post: operations["task_runs_run_again_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/tasks/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The tasks you may start, see the runs of, or configure. */
+        get: operations["tasks_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/tasks/{name}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description One task. */
+        get: operations["tasks_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Changes how the task's runs are kept - `log`, `keep_runs_for`, `keep_files_for`; null for code's. */
+        patch: operations["tasks_partial_update"];
+        trace?: never;
+    };
     "/v0/users/": {
         parameters: {
             query?: never;
@@ -2787,6 +2960,23 @@ export interface paths {
         trace?: never;
     };
 {%- endif %}
+    "/v0/users/{id}/refused-email/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Whoever manages accounts says this person's is. */
+        delete: operations["users_refused_email_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v0/users/{id}/second-factor/": {
         parameters: {
             query?: never;
@@ -2808,6 +2998,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+{%- if cookiecutter.people_export != "excluded" %}
+    "/v0/users/columns/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The columns you may export, in their groups - a related column with its fields and layouts. */
+        get: operations["users_columns_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+{%- endif %}
     "/v0/users/delete-accounts/": {
         parameters: {
             query?: never;
@@ -3023,6 +3232,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v0/users/me/refused-email/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description The signed-in person says their address is right. */
+        delete: operations["users_me_refused_email_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 {%- if not (cookiecutter.impersonation == "excluded") %}
     "/v0/users/me/support-sessions/": {
         parameters: {
@@ -3059,6 +3285,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+{%- if cookiecutter.people_export != "excluded" %}
+    "/v0/users/preview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The first rows of an export of the list's own rows, and how many rows the export has. */
+        get: operations["users_preview_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+{%- endif %}
     "/v0/users/reset-second-factors/": {
         parameters: {
             query?: never;
@@ -4128,6 +4373,83 @@ export interface components {
         /** @enum {string} */
         EffectColumnKind: "boolean" | "list" | "integer" | "number" | "text";
 {%- endif %}
+        /** @description Email domains staff refuse or always allow: `text`, a domain a line, or `url`, read every day. */
+        EmailDomainList: {
+            /**
+             * Format: uuid
+             * @description Identifies this record. A UUIDv7, so ids sort roughly by when they were created.
+             */
+            readonly id: string;
+            /** @description What it reads as in the admin. */
+            name: string;
+            /**
+             * What it does
+             * @description A domain on any list that always allows is let in, whichever other list has it.
+             */
+            effect?: components["schemas"]["EmailDomainListEffect"];
+            /**
+             * Link
+             * @description Read every day: plain text, a domain a line. Empty for a list typed in here.
+             */
+            url?: string;
+            /**
+             * Domains
+             * @description A domain a line. What follows a # is a note.
+             */
+            text?: string;
+            /**
+             * Domains
+             * @description How many domains are in force.
+             */
+            readonly domain_count: number;
+            /**
+             * Last read
+             * Format: date-time
+             * @description When the link was last read. Empty for never, or for a list typed in.
+             */
+            readonly fetched_at: string | null;
+            /** @description Why the link could not be read the last time. The domains read before it stay in force. */
+            readonly problem: string;
+            /**
+             * Format: date-time
+             * @description When the row was created, by the database's clock. Never changes.
+             */
+            readonly created_at: string;
+            /**
+             * Format: date-time
+             * @description When the row last changed, by the database's clock.
+             */
+            readonly updated_at: string;
+        };
+        /** @enum {string} */
+        EmailDomainListEffect: "refuse" | "allow";
+        /** @description A 412's body: the object as it is now, in `current`. */
+        EmailDomainListPreconditionFailed: {
+            detail: string;
+            /** @description Always precondition_failed. */
+            code: string;
+            current: components["schemas"]["EmailDomainList"];
+        };
+        /** @description Email domains staff refuse or always allow: `text`, a domain a line, or `url`, read every day. */
+        EmailDomainListRequest: {
+            /** @description What it reads as in the admin. */
+            name: string;
+            /**
+             * What it does
+             * @description A domain on any list that always allows is let in, whichever other list has it.
+             */
+            effect?: components["schemas"]["EmailDomainListEffect"];
+            /**
+             * Link
+             * @description Read every day: plain text, a domain a line. Empty for a list typed in here.
+             */
+            url?: string;
+            /**
+             * Domains
+             * @description A domain a line. What follows a # is a note.
+             */
+            text?: string;
+        };
 {%- if not (cookiecutter.webhooks == "excluded") %}
         Endpoint: {
             /**
@@ -4297,10 +4619,15 @@ export interface components {
             inactive_warning_days: number | null;
             minimum_age: number | null;
             store_age_check: boolean | null;
+            refuse_temporary_emails: boolean | null;
+            unclear_bounces: number | null;
 {%- if cookiecutter.data_export != "excluded" %}
             data_export: boolean | null;
             data_export_every_days: number | null;
             data_export_keep_days: number | null;
+{%- endif %}
+{%- if cookiecutter.people_export != "excluded" %}
+            people_export: boolean | null;
 {%- endif %}
 {%- if cookiecutter.offline != "excluded" %}
             offline: boolean | null;
@@ -4778,6 +5105,10 @@ export interface components {
             /** @description What everything falls back to; always among the offered. */
             default: string;
         };
+{%- if cookiecutter.people_export != "excluded" %}
+        /** @enum {string} */
+        Layouts: "joined" | "numbered";
+{%- endif %}
 {%- if not (cookiecutter.__attachments == "excluded" or (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded")) %}
         /** @description A declared legal document, titled in the request's language. */
         LegalDocument: {
@@ -4803,6 +5134,13 @@ export interface components {
             readonly email: string;
             /** @description Whether they proved the address is theirs. */
             readonly email_confirmed: boolean;
+            /**
+             * Format: date-time
+             * @description When mail to their address was last refused, while our notices skip it for that; else null.
+             */
+            readonly email_refused_at: string | null;
+            /** @description What the mail server said then, in its own words. */
+            readonly email_refused_reason: string | null;
 {%- if cookiecutter.phone != "excluded" %}
             /** @description This user's phone number, or empty if they have none. */
             readonly phone: string | null;
@@ -5234,6 +5572,24 @@ export interface components {
             results: components["schemas"]["DocumentVersion"][];
         };
 {%- endif %}
+        PaginatedEmailDomainListList: {
+            /**
+             * @description Total number of items available.
+             * @example 1102
+             */
+            count: number;
+            /**
+             * @description Number of results to return per page.
+             * @example 100
+             */
+            page_size: number;
+            /**
+             * @description Total number of pages.
+             * @example 17
+             */
+            total_pages: number;
+            results: components["schemas"]["EmailDomainList"][];
+        };
 {%- if not (cookiecutter.webhooks == "excluded") %}
         PaginatedEndpointList: {
             /**
@@ -5614,6 +5970,24 @@ export interface components {
             results: components["schemas"]["SupportSessionHistory"][];
         };
 {%- endif %}
+        PaginatedTaskRunList: {
+            /**
+             * @description Total number of items available.
+             * @example 1102
+             */
+            count: number;
+            /**
+             * @description Number of results to return per page.
+             * @example 100
+             */
+            page_size: number;
+            /**
+             * @description Total number of pages.
+             * @example 17
+             */
+            total_pages: number;
+            results: components["schemas"]["TaskRun"][];
+        };
         PaginatedUserHistoryList: {
             /**
              * @description Total number of items available.
@@ -5773,6 +6147,26 @@ export interface components {
              */
             type: "duration";
             value?: string;
+        };
+        /** @description Email domains staff refuse or always allow: `text`, a domain a line, or `url`, read every day. */
+        PatchedEmailDomainListRequest: {
+            /** @description What it reads as in the admin. */
+            name?: string;
+            /**
+             * What it does
+             * @description A domain on any list that always allows is let in, whichever other list has it.
+             */
+            effect?: components["schemas"]["EmailDomainListEffect"];
+            /**
+             * Link
+             * @description Read every day: plain text, a domain a line. Empty for a list typed in here.
+             */
+            url?: string;
+            /**
+             * Domains
+             * @description A domain a line. What follows a # is a note.
+             */
+            text?: string;
         };
 {%- if not (cookiecutter.webhooks == "excluded") %}
         PatchedEndpointRequest: {
@@ -6007,6 +6401,16 @@ export interface components {
              * @description The mobile app asks where the law requires it. Needs an age above.
              */
             store_age_check?: boolean;
+            /**
+             * Refuse temporary email addresses
+             * @description By the lists of email domains. Accounts already made and the invited are not touched.
+             */
+            refuse_temporary_emails?: boolean;
+            /**
+             * Refusals before an address counts as bad
+             * @description Emails sent back without a clear reason. An address that doesn't exist counts at once.
+             */
+            unclear_bounces?: number;
 {%- if cookiecutter.data_export != "excluded" %}
             /**
              * People may download their data
@@ -6023,6 +6427,13 @@ export interface components {
              * @description After that the file is deleted, and they can ask for a new one.
              */
             data_export_keep_days?: number;
+{%- endif %}
+{%- if cookiecutter.people_export != "excluded" %}
+            /**
+             * Staff may export people
+             * @description Only those with the permission to. Files already made stay as they are.
+             */
+            people_export?: boolean;
 {%- endif %}
 {%- if cookiecutter.offline != "excluded" %}
             /**
@@ -6041,6 +6452,12 @@ export interface components {
              * @default false
              */
             mail_the_people_signed_out: boolean;
+        };
+        /** @description A task as a person sees it (`TaskReadSerializer`) - and, PATCHed, staff's choices of its log and periods. */
+        PatchedTaskRequest: {
+            log?: components["schemas"]["TaskLogged"] | null;
+            keep_runs_for?: (number | "forever") | null;
+            keep_files_for?: (number | "forever") | null;
         };
         /** @description What a PATCH names, whatever the setting's type - each type's own serializer adds its typed value. */
         PatchedTextOrNullSettingValueRequest: {
@@ -6095,7 +6512,7 @@ export interface components {
             readonly requires: string[];
         };
         /** @enum {string} */
-        Permissions: {% if cookiecutter.__attachments != "excluded" %}"attachments:manage:attachment" | {% endif %}{% if cookiecutter.billing != "excluded" %}"billing:retry:store_event" | {% endif %}{% if cookiecutter.billing != "excluded" %}"billing:view:store_event" | {% endif %}{% if cookiecutter.legal_documents != "excluded" %}"documents:manage:legal" | {% endif %}"features:grant:feature" | {% if cookiecutter.invitations != "excluded" %}"invitations:issue:invitation" | {% endif %}{% if cookiecutter.invitations != "excluded" %}"invitations:issue:public_invitation" | {% endif %}"notifications:force:one_off_notice" | "notifications:manage:notice_policy" | {% if cookiecutter.webhooks == "staff" %}"notifications:manage:webhook_endpoint" | {% endif %}"notifications:send:one_off_notice" | "scheduling:manage:scheduled_task" | "users:delete:user" | {% if cookiecutter.data_export != "excluded" %}"users:export:user" | {% endif %}"users:grant:rights" | {% if cookiecutter.impersonation != "excluded" %}"users:impersonate:user" | {% endif %}"users:manage:site_settings" | "users:manage:user";
+        Permissions: {% if cookiecutter.__attachments != "excluded" %}"attachments:manage:attachment" | {% endif %}{% if cookiecutter.billing != "excluded" %}"billing:retry:store_event" | {% endif %}{% if cookiecutter.billing != "excluded" %}"billing:view:store_event" | {% endif %}{% if cookiecutter.legal_documents != "excluded" %}"documents:manage:legal" | {% endif %}"features:grant:feature" | {% if cookiecutter.invitations != "excluded" %}"invitations:issue:invitation" | {% endif %}{% if cookiecutter.invitations != "excluded" %}"invitations:issue:public_invitation" | {% endif %}"notifications:force:one_off_notice" | "notifications:manage:notice_policy" | {% if cookiecutter.webhooks == "staff" %}"notifications:manage:webhook_endpoint" | {% endif %}"notifications:send:one_off_notice" | "scheduling:manage:scheduled_task" | "tasks:manage:task" | "tasks:view:task_run" | "users:delete:user" | {% if cookiecutter.people_export != "excluded" %}"users:export:people" | {% endif %}{% if cookiecutter.data_export != "excluded" %}"users:export:user" | {% endif %}"users:grant:rights" | {% if cookiecutter.impersonation != "excluded" %}"users:impersonate:user" | {% endif %}"users:manage:site_settings" | "users:manage:user";
 {%- if cookiecutter.data_export != "excluded" %}
         /** @description How a person's exports stand, for staff: never what is in one. */
         PersonDataExport: {
@@ -6756,6 +7173,16 @@ export interface components {
              * @description The mobile app asks where the law requires it. Needs an age above.
              */
             store_age_check?: boolean;
+            /**
+             * Refuse temporary email addresses
+             * @description By the lists of email domains. Accounts already made and the invited are not touched.
+             */
+            refuse_temporary_emails?: boolean;
+            /**
+             * Refusals before an address counts as bad
+             * @description Emails sent back without a clear reason. An address that doesn't exist counts at once.
+             */
+            unclear_bounces?: number;
 {%- if cookiecutter.data_export != "excluded" %}
             /**
              * People may download their data
@@ -6772,6 +7199,13 @@ export interface components {
              * @description After that the file is deleted, and they can ask for a new one.
              */
             data_export_keep_days?: number;
+{%- endif %}
+{%- if cookiecutter.people_export != "excluded" %}
+            /**
+             * Staff may export people
+             * @description Only those with the permission to. Files already made stay as they are.
+             */
+            people_export?: boolean;
 {%- endif %}
 {%- if cookiecutter.offline != "excluded" %}
             /**
@@ -7237,6 +7671,126 @@ export interface components {
             readonly actor_id: string | null;
         };
 {%- endif %}
+        TaskArgument: {
+            name: string;
+            required: boolean;
+            secret: boolean;
+        };
+        TaskLog: {
+            effective: components["schemas"]["TaskLogged"];
+            code: components["schemas"]["TaskLogged"] | null;
+            choices: components["schemas"]["TaskLogged"][];
+        };
+        /** @enum {string} */
+        TaskLogged: "always" | "when_useful" | "failures" | "never";
+        TaskPeriod: {
+            effective: number | "forever";
+            code: number | "forever";
+            least: number | null;
+            most: number | null;
+            forever_allowed: boolean;
+        };
+        /** @description A task as the API answers it - every key there for a task nobody declared too, empty or null. */
+        TaskRead: {
+            name: string;
+            title: string;
+            description: string;
+            declared: boolean;
+            may_start: boolean;
+            may_configure: boolean;
+            locked: boolean;
+            files: boolean;
+            one_at_a_time: (("everywhere" | "per_person") | string[]) | null;
+            takes: components["schemas"]["TaskArgument"][];
+            log: components["schemas"]["TaskLog"];
+            keep_runs_for: components["schemas"]["TaskPeriod"] | null;
+            keep_files_for: components["schemas"]["TaskPeriod"] | null;
+        };
+        TaskRun: {
+            /**
+             * Format: uuid
+             * @description The row's identifier, assigned when it's created.
+             */
+            readonly id: string;
+            /**
+             * Task
+             * @description The task's Celery name.
+             */
+            readonly task_name: string;
+            /** @description Celery's id of the run. */
+            readonly task_id: string;
+            /** @description The run that sent it, where one did. */
+            readonly parent_task_id: string | null;
+            readonly parent_id: string | null;
+            readonly may: components["schemas"]["TaskRunActionEnum"][];
+            /** @description Where it is. */
+            readonly state: components["schemas"]["TaskRunState"];
+            /** @description What it was started from. */
+            readonly via: string;
+            /** @description The scheduled task that sent it. */
+            readonly schedule: string | null;
+            /** @description Who started it. */
+            readonly person_id: string | null;
+            /** @description Their name then. */
+            readonly person_name: string;
+            /** @description Who acted as them, where somebody did. */
+            readonly impersonator_id: string | null;
+            /** @description Their name then. */
+            readonly impersonator_name: string;
+            /** @description What it was given, its secrets hidden. */
+            readonly input: unknown;
+            /** @description Whether its whole input is hidden. */
+            readonly input_hidden: boolean;
+            /** @description What it returned. */
+            readonly result: unknown;
+            /** @description What it raised. */
+            readonly error: string;
+            /** @description How many times a worker started it. */
+            readonly attempts: number;
+            /** @description How much it has done. */
+            readonly progress_done: number | null;
+            /** @description How much there is to do. */
+            readonly progress_total: number | null;
+            /** @description What it's doing. */
+            readonly progress_note: string;
+            /**
+             * Format: date-time
+             * @description When somebody asked it to stop.
+             */
+            readonly cancel_asked_at: string | null;
+            readonly has_file: boolean;
+            /**
+             * Format: date-time
+             * @description When its file is deleted.
+             */
+            readonly file_expires_at: string | null;
+            /**
+             * Format: date-time
+             * @description When it was sent.
+             */
+            readonly queued_at: string | null;
+            /**
+             * Format: date-time
+             * @description When a worker last started it.
+             */
+            readonly started_at: string | null;
+            /**
+             * Format: date-time
+             * @description When it ended.
+             */
+            readonly finished_at: string | null;
+        };
+        /** @enum {string} */
+        TaskRunActionEnum: "cancel" | "run_again" | "download";
+        /** @enum {string} */
+        TaskRunState: "queued" | "running" | "retrying" | "succeeded" | "nothing_done" | "failed" | "cancelled" | "lost";
+        TaskStartRequest: {
+            task: string;
+            kwargs?: {
+                [key: string]: unknown;
+            };
+            keep_files_for?: (number | "forever") | null;
+        };
         /** @description A setting holding a text value, or None. */
         TextOrNullSetting: {
             /** @description The setting's name - the key it's changed by. */
@@ -7358,6 +7912,27 @@ export interface components {
              */
             readonly updated_at: string;
         };
+{%- if cookiecutter.people_export != "excluded" %}
+        UserColumns: {
+            name: string;
+            title: string;
+            groups: components["schemas"]["UserColumnsGroup"][];
+        };
+        UserColumnsColumn: {
+            key: string;
+            label: string;
+            fields?: components["schemas"]["UserColumnsField"][];
+            layouts?: components["schemas"]["Layouts"][];
+        };
+        UserColumnsField: {
+            key: string;
+            label: string;
+        };
+        UserColumnsGroup: {
+            label: string;
+            columns: components["schemas"]["UserColumnsColumn"][];
+        };
+{%- endif %}
 {%- if not (cookiecutter.impersonation == "excluded") %}
         /**
          * @description Mixed into the account history: the name of whoever from support made a change while signed in as the
@@ -7455,6 +8030,13 @@ export interface components {
             /** @description Always precondition_failed. */
             code: string;
             current: components["schemas"]["User"];
+        };
+{%- endif %}
+{%- if cookiecutter.people_export != "excluded" %}
+        UserPreview: {
+            header: string[];
+            rows: string[][];
+            total: number;
         };
 {%- endif %}
         WebPushKey: {
@@ -8958,6 +9540,266 @@ export interface operations {
         };
     };
 {%- endif %}
+    email_domain_lists_list: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedEmailDomainListList"];
+                };
+            };
+        };
+    };
+    email_domain_lists_create: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailDomainListRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["EmailDomainListRequest"];
+                "multipart/form-data": components["schemas"]["EmailDomainListRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailDomainList"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
+    email_domain_lists_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header?: {
+                /** @description The ETag of the version already held - a 304 with no body if it's still current. */
+                "If-None-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailDomainList"];
+                };
+            };
+            /** @description The version If-None-Match named is still current. */
+            304: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    email_domain_lists_destroy: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+                /** @description The ETag of the version this request was made against, or * for whatever is current. */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            412: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailDomainListPreconditionFailed"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreconditionRequired"];
+                };
+            };
+        };
+    };
+    email_domain_lists_partial_update: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+                /** @description The ETag of the version this request was made against, or * for whatever is current. */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedEmailDomainListRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedEmailDomainListRequest"];
+                "multipart/form-data": components["schemas"]["PatchedEmailDomainListRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailDomainList"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            412: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailDomainListPreconditionFailed"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreconditionRequired"];
+                };
+            };
+        };
+    };
     feature_changes_retrieve: {
         parameters: {
             query?: {
@@ -14635,11 +15477,337 @@ export interface operations {
         };
     };
 {%- endif %}
+    task_runs_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description Only runs that this one, by its task id, sent. */
+                parent?: string;
+                /** @description Only runs this person started. */
+                person?: string;
+                /** @description Only runs from this day or later. */
+                queued_from?: string;
+                /** @description Only runs from this day or earlier. */
+                queued_until?: string;
+                /** @description A search term. */
+                search?: string;
+                /** @description Only runs that are, or ended, so. */
+                state?: "cancelled" | "failed" | "lost" | "nothing_done" | "queued" | "retrying" | "running" | "succeeded";
+                /** @description Only runs of this task. */
+                task?: string;
+                /** @description Only runs started from there. */
+                via?: "admin" | "api" | "app" | "code" | "request" | "schedule" | "task" | "website";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedTaskRunList"];
+                };
+            };
+        };
+    };
+    task_runs_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskStartRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["TaskStartRequest"];
+                "multipart/form-data": components["schemas"]["TaskStartRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskRun"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
+    task_runs_retrieve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The ETag of the version already held - a 304 with no body if it's still current. */
+                "If-None-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskRun"];
+                };
+            };
+            /** @description The version If-None-Match named is still current. */
+            304: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    task_runs_cancel_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskRun"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
+    task_runs_download_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+        };
+    };
+    task_runs_run_again_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskRun"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
+    tasks_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskRead"][];
+                };
+            };
+        };
+    };
+    tasks_retrieve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The ETag of the version already held - a 304 with no body if it's still current. */
+                "If-None-Match"?: string;
+            };
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskRead"];
+                };
+            };
+            /** @description The version If-None-Match named is still current. */
+            304: {
+                headers: {
+                    /** @description The version of the object this response shows. Send it back as it is, in If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    tasks_partial_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedTaskRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedTaskRequest"];
+                "multipart/form-data": components["schemas"]["PatchedTaskRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskRead"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyInFlight"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
     users_list: {
         parameters: {
             query?: {
                 /** @description Only people who confirmed their address, or only those who haven't. */
                 email_confirmed?: boolean;
+                /** @description Only people whose address mail comes back from, or only the others. */
+                email_refused?: boolean;
                 /** @description Drop these fields from the response - applied last, wins over only=/include=. */
                 exclude?: string[];
                 /** @description Only people in these groups. */
@@ -15025,6 +16193,45 @@ export interface operations {
         };
     };
 {%- endif %}
+    users_refused_email_destroy: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyConflict"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
     users_second_factor_retrieve: {
         parameters: {
             query?: never;
@@ -15085,6 +16292,32 @@ export interface operations {
             };
         };
     };
+{%- if cookiecutter.people_export != "excluded" %}
+    users_columns_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserColumns"];
+                };
+            };
+        };
+    };
+{%- endif %}
     users_delete_accounts_create: {
         parameters: {
             query?: {
@@ -15601,6 +16834,8 @@ export interface operations {
             query?: {
                 /** @description Only people who confirmed their address, or only those who haven't. */
                 email_confirmed?: boolean;
+                /** @description Only people whose address mail comes back from, or only the others. */
+                email_refused?: boolean;
                 /** @description Drop these fields from the response - applied last, wins over only=/include=. */
                 exclude?: string[];
                 /** @description Only people in these groups. */
@@ -15651,12 +16886,51 @@ export interface operations {
             };
         };
     };
+    users_me_refused_email_destroy: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID the client makes for this request and sends again on each retry of it - a retry answers with the first request's response rather than doing the work twice. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyConflict"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdempotencyKeyReused"];
+                };
+            };
+        };
+    };
 {%- if not (cookiecutter.impersonation == "excluded") %}
     users_me_support_sessions_list: {
         parameters: {
             query?: {
                 /** @description Only people who confirmed their address, or only those who haven't. */
                 email_confirmed?: boolean;
+                /** @description Only people whose address mail comes back from, or only the others. */
+                email_refused?: boolean;
                 /** @description Drop these fields from the response - applied last, wins over only=/include=. */
                 exclude?: string[];
                 /** @description Only people in these groups. */
@@ -15713,6 +16987,8 @@ export interface operations {
             query?: {
                 /** @description Only people who confirmed their address, or only those who haven't. */
                 email_confirmed?: boolean;
+                /** @description Only people whose address mail comes back from, or only the others. */
+                email_refused?: boolean;
                 /** @description Drop these fields from the response - applied last, wins over only=/include=. */
                 exclude?: string[];
                 /** @description Only people in these groups. */
@@ -15763,6 +17039,35 @@ export interface operations {
             };
         };
     };
+{%- if cookiecutter.people_export != "excluded" %}
+    users_preview_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+                tabular_columns?: string[];
+                tabular_numbered?: string[];
+                tabular_rows?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserPreview"];
+                };
+            };
+        };
+    };
+{%- endif %}
     users_reset_second_factors_create: {
         parameters: {
             query?: never;

@@ -19,6 +19,9 @@ NOT_TRACKED = {
     "notifications.PushDelivery": "what one delivery carried, written once beside it",
     "notifications.Device": "last_seen_at moves on every app start, so an event per row would be noise",
     "notifications.OneOffReceipt": "that somebody was told, written once and never changed",
+{%- if cookiecutter.billing == "excluded" %}
+    "notifications.InboundEvent": "a mail server's report, worked once and then dropped",
+{%- endif %}
 }
 
 TRACKED = {

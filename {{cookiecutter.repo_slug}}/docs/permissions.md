@@ -28,20 +28,52 @@ REPORTS_VIEW_REPORT = PermissionDeclaration(
 ```
 
 ```python
-from isik.django.drf.permissions import SignedInPermission
-
+from apps.users.api.permissions.holders_only import HoldersOnly
 from apps.users.permissions import Permission
 
 
-class MaySeeReports(SignedInPermission):
+class MaySeeReports(HoldersOnly):
+    permission = Permission.REPORTS_VIEW_REPORT
     message = _("You may not see reports.")
-
-    def allows(self, user, request, view):
-        return user.has_perm(Permission.REPORTS_VIEW_REPORT)
 ```
 
 `migrate` writes it, and the admin offers it on people's and groups' pages. `StaffReadHoldersChange`
 (`apps/users/api/permissions/staff_read_holders_change.py`) is the ready-made rule for "staff read, holders change".
+
+## What a refusal says
+
+A 403 names what would lift it, to staff and to whoever holds a permission already. Everybody else gets the sentence
+alone:
+
+```json
+{
+  "detail": "You cannot change groups.",
+  "code": "permission_denied",
+  "missing": {"all_of": [{"name": "users:grant:rights", "title": "Change what other people may do"}]}
+}
+```
+
+`missing` holds `all_of` or `any_of`, one inside the other where a check asks for that, and leaves out what the caller
+has. The website says it beside whatever went wrong. A refusal no permission would lift has a code of its own from
+`apps/common/api/refusals.py`: `switched_off`, `staff_only`, `superusers_only` or `may_not_grant`.
+
+A check of your own that asks for more than one permission says so in `required`:
+
+```python
+from isik.django.permissions import all_of, any_of
+
+
+class MayCloseReports(SignedInPermission):
+    message = _("You may not close reports.")
+    required = all_of(Permission.REPORTS_VIEW_REPORT, any_of(Permission.REPORTS_CLOSE, Permission.USERS_MANAGE_USER))
+
+    def allows(self, user, request, view):
+        return self.required.held_by(user)
+```
+
+The API's documentation pages show each operation's permissions as `x-permissions`, and `x-staff-read` on what staff
+read without them. A test fails for a
+check that has neither `required` nor a `code`.
 
 ## Watch out for
 

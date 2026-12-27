@@ -33,12 +33,12 @@ describe('UploadAttachmentButton', () => {
 
   it('uploads the file picked into the libraries ticked, named and described as asked', async () => {
     render(<UploadAttachmentButton libraries={LIBRARIES} />)
-    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.queryByRole('region')).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Upload' }))
-    const dialog = screen.getByRole('dialog')
-    expect(within(dialog).getByRole('heading', { name: 'Upload' })).toBeTruthy()
-    expect(within(dialog).getByRole('group', { name: 'Put it in' })).toBeTruthy()
-    const upload = within(dialog).getByRole('button', { name: 'Upload' })
+    const form = screen.getByRole('region')
+    expect(within(form).getByRole('heading', { name: 'Upload' })).toBeTruthy()
+    expect(within(form).getByRole('group', { name: 'Put it in' })).toBeTruthy()
+    const upload = within(form).getByRole('button', { name: 'Upload' })
     // Nothing picked yet, so nothing to send.
     expect(upload.hasAttribute('disabled')).toBe(true)
 
@@ -59,7 +59,7 @@ describe('UploadAttachmentButton', () => {
     )
     expect(toast.success).toHaveBeenCalledWith('Uploaded.')
     expect(refresh).toHaveBeenCalled()
-    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.queryByRole('region')).toBeNull()
   })
 
   it("leaves the name and alt to the file's own where none is given, with no library ticked when none exist", async () => {

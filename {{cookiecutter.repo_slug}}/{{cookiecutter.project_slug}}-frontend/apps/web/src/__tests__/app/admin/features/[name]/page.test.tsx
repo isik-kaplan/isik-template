@@ -16,8 +16,8 @@ vi.mock('@/components/app/Filters/ResourceFilters', () => ({
 vi.mock('@/components/app/ResourcePaginator', () => ({
   ResourcePaginator: async ({ totalPages }: { totalPages: number }) => <nav>pages {totalPages}</nav>,
 }))
-vi.mock('@/components/app-admin/GrantFeatureDialog', () => ({
-  GrantFeatureDialog: ({ declared }: { declared: { name: string }[] }) => (
+vi.mock('@/components/app-admin/GrantFeatureForm', () => ({
+  GrantFeatureForm: ({ declared }: { declared: { name: string }[] }) => (
     <button type="button">grant {declared.map((each) => each.name).join(',')}</button>
   ),
 }))

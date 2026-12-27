@@ -5,9 +5,9 @@ import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { RichTextEditor } from '@/components/app/RichTextEditor'
+import { Unfold } from '@/components/app/Unfold'
 import type { RichTextVariable } from '@/components/app/VariableChip'
 import { Button } from '@/components/base/button'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/base/dialog'
 import { Input } from '@/components/base/input'
 import { Label } from '@/components/base/label'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/base/tabs'
@@ -323,6 +323,38 @@ export function LegalVersionEditor({
             )}
             {/* Hidden rather than unmounted, so the undo history outlasts a look at the preview. */}
             <div hidden={previewing}>
+              {mayManage && (
+                <div className="mb-2 flex flex-wrap justify-end gap-2">
+                  <Unfold
+                    label={t('auth:documentsImportOpen')}
+                    title={t('auth:documentsImportOpen')}
+                    open={importing === language}
+                    onOpenChange={(open) => setImporting(open ? language : null)}
+                    submit={
+                      <Button
+                        disabled={isSubmitting || !markdown[language]?.trim()}
+                        onClick={async () => {
+                          if (await saveText(language, { markdown: markdown[language] })) setImporting(null)
+                        }}
+                      >
+                        {t('auth:documentsImport')}
+                      </Button>
+                    }
+                  >
+                    <div className="flex flex-col gap-2">
+                      <Label htmlFor={`markdown_${language}`}>
+                        {t('auth:documentsImportLabel', { language: languageName(language) })}
+                      </Label>
+                      <textarea
+                        id={`markdown_${language}`}
+                        className="min-h-48 border border-border bg-background p-3 font-mono text-sm"
+                        value={markdown[language] ?? ''}
+                        onChange={(event) => setMarkdown((current) => ({ ...current, [language]: event.target.value }))}
+                      />
+                    </div>
+                  </Unfold>
+                </div>
+              )}
               <RichTextEditor
                 content={docs[language]}
                 editable={mayManage}
@@ -345,40 +377,6 @@ export function LegalVersionEditor({
                 actions={
                   mayManage && (
                     <>
-                      <Dialog
-                        open={importing === language}
-                        onOpenChange={(open) => setImporting(open ? language : null)}
-                      >
-                        <DialogTrigger render={<Button variant="ghost" size="sm" />}>
-                          {t('auth:documentsImportOpen')}
-                        </DialogTrigger>
-                        <DialogContent>
-                          <DialogHeader>
-                            <DialogTitle>{t('auth:documentsImportOpen')}</DialogTitle>
-                          </DialogHeader>
-                          <Label htmlFor={`markdown_${language}`}>
-                            {t('auth:documentsImportLabel', { language: languageName(language) })}
-                          </Label>
-                          <textarea
-                            id={`markdown_${language}`}
-                            className="min-h-48 border border-border bg-transparent p-3 font-mono text-sm"
-                            value={markdown[language] ?? ''}
-                            onChange={(event) =>
-                              setMarkdown((current) => ({ ...current, [language]: event.target.value }))
-                            }
-                          />
-                          <DialogFooter>
-                            <Button
-                              disabled={isSubmitting || !markdown[language]?.trim()}
-                              onClick={async () => {
-                                if (await saveText(language, { markdown: markdown[language] })) setImporting(null)
-                              }}
-                            >
-                              {t('auth:documentsImport')}
-                            </Button>
-                          </DialogFooter>
-                        </DialogContent>
-                      </Dialog>
                       <Button
                         size="sm"
                         disabled={isSubmitting}

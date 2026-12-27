@@ -181,13 +181,18 @@ describe("a legal document's version", () => {
         }
         if (act === 'save text') fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
         if (act === 'read markdown') {
-          fireEvent.click(screen.getAllByRole('button', { name: 'Import Markdown' })[0])
+          const opener = screen.getAllByRole('button', { name: 'Import Markdown' })[0]
+          fireEvent.click(opener)
+          fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+          expect([screen.queryByRole('button', { name: 'Read Markdown' }), document.activeElement]).toEqual([
+            null,
+            opener,
+          ])
+          fireEvent.click(opener)
           fireEvent.change(await screen.findByLabelText(`Or read Markdown into the ${languageName(first)} text`), {
             target: { value: typed },
           })
           fireEvent.click(screen.getByRole('button', { name: 'Read Markdown' }))
-          // Shut by hand if the save left it open.
-          fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
         }
         if (act === 'save version') fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[1])
         if (act === 'publish') {

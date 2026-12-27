@@ -6,8 +6,8 @@ import { useCallback, useRef, useState } from 'react'
 
 import { REMOTE_SOURCES } from '@/components/app/Filters/RemoteFilter'
 import { RemoteCombobox, type RemoteOption } from '@/components/app/RemoteCombobox'
+import { Unfold } from '@/components/app/Unfold'
 import { Button } from '@/components/base/button'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/base/dialog'
 import { Input } from '@/components/base/input'
 import { Label } from '@/components/base/label'
 
@@ -24,7 +24,7 @@ import { useIdempotencyKey } from '@isikk/core/hooks'
 type Declared = ApiType<'DeclaredFeature'>
 
 /** Grant one of the declared features - nothing while none is - to `holder`, or with none given to whoever is picked. */
-export function GrantFeatureDialog({ holder, declared }: { holder?: string; declared: Declared[] }) {
+export function GrantFeatureForm({ holder, declared }: { holder?: string; declared: Declared[] }) {
   const { t } = useClientTranslation(['auth'])
   const router = useRouter()
   const { isSubmitting, submit } = useAPISubmit()
@@ -62,12 +62,18 @@ export function GrantFeatureDialog({ holder, declared }: { holder?: string; decl
 
   if (declared.length === 0) return null
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button variant="outline" size="sm" />}>{t('auth:personFeatureGrant')}</DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t('auth:personFeatureGrantTitle')}</DialogTitle>
-        </DialogHeader>
+    <Unfold
+      label={t('auth:personFeatureGrant')}
+      title={t('auth:personFeatureGrantTitle')}
+      open={open}
+      onOpenChange={setOpen}
+      submit={
+        <Button disabled={isSubmitting || !to} onClick={grantIt}>
+          {t('auth:personFeatureGrant')}
+        </Button>
+      }
+    >
+      <div className="flex flex-wrap items-end gap-4">
         {holder === undefined && (
           <RemoteCombobox
             label={t('auth:featureGrantPersonLabel')}
@@ -82,27 +88,26 @@ export function GrantFeatureDialog({ holder, declared }: { holder?: string; decl
             onPick={(value) => setPicked(offered.current.get(value) ?? null)}
           />
         )}
-        <Label htmlFor="grant_feature">{t('auth:personFeatureLabel')}</Label>
-        <select
-          id="grant_feature"
-          value={chosen}
-          onChange={(event) => setFeature(event.target.value)}
-          className="h-9 border border-input bg-transparent px-2 text-sm"
-        >
-          {declared.map((each) => (
-            <option key={each.name} value={each.name}>
-              {each.label}
-            </option>
-          ))}
-        </select>
-        <Label htmlFor="grant_until">{t('auth:personFeatureUntilLabel')}</Label>
-        <Input id="grant_until" type="date" value={until} onChange={(event) => setUntil(event.target.value)} />
-        <DialogFooter>
-          <Button disabled={isSubmitting || !to} onClick={grantIt}>
-            {t('auth:personFeatureGrant')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="grant_feature">{t('auth:personFeatureLabel')}</Label>
+          <select
+            id="grant_feature"
+            value={chosen}
+            onChange={(event) => setFeature(event.target.value)}
+            className="h-9 border border-input bg-transparent px-2 text-sm"
+          >
+            {declared.map((each) => (
+              <option key={each.name} value={each.name}>
+                {each.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="grant_until">{t('auth:personFeatureUntilLabel')}</Label>
+          <Input id="grant_until" type="date" value={until} onChange={(event) => setUntil(event.target.value)} />
+        </div>
+      </div>
+    </Unfold>
   )
 }

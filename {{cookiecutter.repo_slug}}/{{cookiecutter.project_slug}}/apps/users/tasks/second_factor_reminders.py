@@ -2,6 +2,7 @@ from allauth.mfa.models import Authenticator
 from celery import shared_task
 from django.utils import timezone
 from isik.django.apps.notifications.kinds import raise_notice
+from isik.django.apps.tasks.declarations import NOTHING_DONE
 
 from apps.common.logging import SECOND_FACTOR_REMINDED, log
 from apps.notifications.kinds import SECOND_FACTOR_REMINDER
@@ -36,7 +37,7 @@ def remind_of_second_factor(today=None):
     start = required_from()
     today = timezone.localdate() if today is None else today
     if start is None or start <= today:
-        return 0
+        return NOTHING_DONE
     variant = due((start - today).days)
     already = reminded(start, variant)
     having = Authenticator.objects.filter(type__in=FACTORS).values("user")
@@ -48,4 +49,4 @@ def remind_of_second_factor(today=None):
         raise_notice(SECOND_FACTOR_REMINDER, variant=variant, snapshot={"user": str(pk), "date": start.isoformat()})
         sent += 1
     log(SECOND_FACTOR_REMINDED, sent=sent)
-    return sent
+    return sent or NOTHING_DONE

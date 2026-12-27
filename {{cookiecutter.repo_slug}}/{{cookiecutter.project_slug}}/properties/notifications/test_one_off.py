@@ -207,10 +207,10 @@ def test_staff_send_only_a_draft_they_may_send_and_change_nothing_sent(client, m
 
         send = api_path("notifications:one-off-notices-send", row.pk)
         sent = client.post(send, content_type="application/json", headers=versioned(row))
-        if not is_draft:
-            assert sent.status_code == 400
-        elif forced and not may_force:
+        if forced and not may_force:
             assert sent.status_code == 403
+        elif not is_draft:
+            assert sent.status_code == 400
         else:
             assert sent.status_code == (200 if channel == "inbox" else 400)
 

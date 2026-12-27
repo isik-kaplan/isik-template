@@ -33,9 +33,12 @@ def _groundwork():
         site_decides.inactive_warning_days(),
         site_decides.minimum_age(),
         site_decides.store_age_check(),
+        site_decides.refuse_temporary_emails(),
+        site_decides.unclear_bounces(),
         site_decides.data_export(),
         site_decides.data_export_every_days(),
         site_decides.data_export_keep_days(),
+        site_decides.people_export(),
         site_decides.offline(),
         site_decides.offline_days(),
     )
@@ -48,8 +51,9 @@ def test_the_environment_decides_unless_it_says_site(settings):
     settings.ACCOUNT_APP_SESSION_DAYS, settings.OFFERED_LANGUAGES = 0, ["en"]
     settings.PROFILE_PHOTO, settings.MINIMUM_AGE, settings.STORE_AGE_CHECK = False, 16, True
     settings.DELETE_INACTIVE, settings.INACTIVE_AFTER_DAYS, settings.INACTIVE_WARNING_DAYS = True, 400, 20
+    settings.REFUSE_TEMPORARY_EMAILS, settings.UNCLEAR_BOUNCES = True, 4
     settings.DATA_EXPORT, settings.DATA_EXPORT_EVERY_DAYS, settings.DATA_EXPORT_KEEP_DAYS = False, 2, 3
-    settings.OFFLINE, settings.OFFLINE_DAYS = True, 9
+    settings.PEOPLE_EXPORT, settings.OFFLINE, settings.OFFLINE_DAYS = False, True, 9
     _site(
         mfa_required="everyone",
         self_deletion=True,
@@ -67,7 +71,7 @@ def test_the_environment_decides_unless_it_says_site(settings):
     assert site_decides.oauth_provider_mode() == "auto"
     assert site_decides.app_session_days() == 0
     assert site_decides.offered_languages() == ["en"]
-    assert _groundwork() == (False, True, 400, 20, 16, True, False, 2, 3, True, 9)
+    assert _groundwork() == (False, True, 400, 20, 16, True, True, 4, False, 2, 3, False, True, 9)
     assert site_decides.fixed() == {
         "mfa_required": "staff",
         "mfa_required_from": "2027-01-02",
@@ -83,9 +87,12 @@ def test_the_environment_decides_unless_it_says_site(settings):
         "inactive_warning_days": 20,
         "minimum_age": 16,
         "store_age_check": True,
+        "refuse_temporary_emails": True,
+        "unclear_bounces": 4,
         "data_export": False,
         "data_export_every_days": 2,
         "data_export_keep_days": 3,
+        "people_export": False,
         "offline": True,
         "offline_days": 9,
     }
@@ -101,6 +108,7 @@ def test_site_hands_each_to_the_site_settings(settings):
     settings.ACCOUNT_APP_SESSION_DAYS = settings.OFFERED_LANGUAGES = "site"
     settings.PROFILE_PHOTO = settings.DELETE_INACTIVE = settings.MINIMUM_AGE = "site"
     settings.STORE_AGE_CHECK = settings.DATA_EXPORT = settings.OFFLINE = "site"
+    settings.REFUSE_TEMPORARY_EMAILS = settings.UNCLEAR_BOUNCES = settings.PEOPLE_EXPORT = "site"
     _site(
         mfa_required="superusers",
         mfa_required_from=datetime.date(2027, 3, 4),
@@ -116,9 +124,12 @@ def test_site_hands_each_to_the_site_settings(settings):
         inactive_warning_days=40,
         minimum_age=13,
         store_age_check=True,
+        refuse_temporary_emails=True,
+        unclear_bounces=5,
         data_export=False,
         data_export_every_days=4,
         data_export_keep_days=5,
+        people_export=True,
         offline=True,
         offline_days=6,
     )
@@ -132,7 +143,7 @@ def test_site_hands_each_to_the_site_settings(settings):
     assert site_decides.app_session_days() == 30
     # A code the build no longer ships drops out.
     assert site_decides.offered_languages() == ["en"]
-    assert _groundwork() == (False, True, 500, 40, 13, True, False, 4, 5, True, 6)
+    assert _groundwork() == (False, True, 500, 40, 13, True, True, 5, False, 4, 5, True, True, 6)
     assert site_decides.fixed() == dict.fromkeys(site_decides.fixed(), None)
 
 
@@ -177,7 +188,7 @@ def test_staff_see_what_the_environment_fixes(client, staff, settings):  # noqa:
     settings.PROFILE_PHOTO, settings.MINIMUM_AGE, settings.STORE_AGE_CHECK = False, 16, "site"
     settings.DELETE_INACTIVE, settings.DATA_EXPORT = "site", True
     settings.DATA_EXPORT_EVERY_DAYS, settings.DATA_EXPORT_KEEP_DAYS = 2, 3
-    settings.OFFLINE, settings.OFFLINE_DAYS = False, 12
+    settings.PEOPLE_EXPORT, settings.OFFLINE, settings.OFFLINE_DAYS = True, False, 12
 
     fixed = client.get(URL).json()["fixed"]
 
@@ -200,10 +211,15 @@ def test_staff_see_what_the_environment_fixes(client, staff, settings):  # noqa:
         "inactive_warning_days": None,
         "minimum_age": 16,
         "store_age_check": None,
+        "refuse_temporary_emails": False,
+        "unclear_bounces": None,
 {%- if cookiecutter.data_export != "excluded" %}
         "data_export": True,
         "data_export_every_days": 2,
         "data_export_keep_days": 3,
+{%- endif %}
+{%- if cookiecutter.people_export != "excluded" %}
+        "people_export": True,
 {%- endif %}
 {%- if cookiecutter.offline != "excluded" %}
         "offline": False,

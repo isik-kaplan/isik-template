@@ -5,9 +5,9 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
 import { SettingsPanel, SettingsRow, SettingsRows } from '@/components/app/SettingsPanel'
+import { Unfold } from '@/components/app/Unfold'
 import { Badge } from '@/components/base/badge'
 import { Button } from '@/components/base/button'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/base/dialog'
 import { Input } from '@/components/base/input'
 import { Label } from '@/components/base/label'
 
@@ -31,7 +31,7 @@ export function valueFrom(current: unknown, text: string): unknown {
   return text
 }
 
-function ForceDialog({ holder, setting }: { holder: string; setting: Setting }) {
+function ForceForm({ holder, setting }: { holder: string; setting: Setting }) {
   const { t } = useClientTranslation(['auth'])
   const router = useRouter()
   const { isSubmitting, submit } = useAPISubmit()
@@ -56,40 +56,45 @@ function ForceDialog({ holder, setting }: { holder: string; setting: Setting }) 
   )
   const force = () => forceIt({ holder, name: setting.name, value: valueFrom(setting.value, value), reason })
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button variant="outline" size="sm" />}>{t('auth:personSettingForce')}</DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t('auth:personSettingForceTitle', { setting: setting.label })}</DialogTitle>
-        </DialogHeader>
-        <Label htmlFor={`${field}_value`}>{t('auth:personSettingValueLabel')}</Label>
-        {typeof setting.value === 'boolean' ? (
-          <select
-            id={`${field}_value`}
-            value={value}
-            onChange={(event) => setValue(event.target.value)}
-            className="h-9 border border-input bg-transparent px-2 text-sm"
-          >
-            <option value="true">true</option>
-            <option value="false">false</option>
-          </select>
-        ) : (
-          <Input
-            id={`${field}_value`}
-            type={typeof setting.value === 'number' ? 'number' : 'text'}
-            value={value}
-            onChange={(event) => setValue(event.target.value)}
-          />
-        )}
-        <Label htmlFor={`${field}_reason`}>{t('auth:personSettingReasonLabel')}</Label>
-        <Input id={`${field}_reason`} value={reason} onChange={(event) => setReason(event.target.value)} />
-        <DialogFooter>
-          <Button disabled={isSubmitting} onClick={force}>
-            {t('auth:personSettingForce')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <Unfold
+      label={t('auth:personSettingForce')}
+      title={t('auth:personSettingForceTitle', { setting: setting.label })}
+      open={open}
+      onOpenChange={setOpen}
+      submit={
+        <Button disabled={isSubmitting} onClick={force}>
+          {t('auth:personSettingForce')}
+        </Button>
+      }
+    >
+      <div className="flex flex-wrap items-end gap-4">
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={`${field}_value`}>{t('auth:personSettingValueLabel')}</Label>
+          {typeof setting.value === 'boolean' ? (
+            <select
+              id={`${field}_value`}
+              value={value}
+              onChange={(event) => setValue(event.target.value)}
+              className="h-9 border border-input bg-transparent px-2 text-sm"
+            >
+              <option value="true">{t('auth:personSettingYes')}</option>
+              <option value="false">{t('auth:personSettingNo')}</option>
+            </select>
+          ) : (
+            <Input
+              id={`${field}_value`}
+              type={typeof setting.value === 'number' ? 'number' : 'text'}
+              value={value}
+              onChange={(event) => setValue(event.target.value)}
+            />
+          )}
+        </div>
+        <div className="flex min-w-64 grow flex-col gap-2">
+          <Label htmlFor={`${field}_reason`}>{t('auth:personSettingReasonLabel')}</Label>
+          <Input id={`${field}_reason`} value={reason} onChange={(event) => setReason(event.target.value)} />
+        </div>
+      </div>
+    </Unfold>
   )
 }
 
@@ -140,14 +145,18 @@ export function PersonSettings({
                 : setting.description
             }
           >
-            <span className="font-mono">{settingValueText(setting.value)}</span>
+            {typeof setting.value === 'boolean' ? (
+              <span>{setting.value ? t('auth:personSettingYes') : t('auth:personSettingNo')}</span>
+            ) : (
+              <span className="font-mono">{settingValueText(setting.value)}</span>
+            )}
             {mayForce &&
               (setting.origin === 'forced' ? (
                 <Button variant="outline" size="sm" disabled={isSubmitting} onClick={() => release(setting.name)}>
                   {t('auth:personSettingRelease')}
                 </Button>
               ) : (
-                <ForceDialog holder={holder} setting={setting} />
+                <ForceForm holder={holder} setting={setting} />
               ))}
           </SettingsRow>
         ))}

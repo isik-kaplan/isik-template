@@ -1,3 +1,4 @@
+import { TryEmailAgainButton } from '@/components/app-admin/TryEmailAgainButton'
 {% if cookiecutter.oauth_provider != "excluded" -%}
 import { AuthorizedApplicationsList } from '@/components/app-auth/AuthorizedApplicationsList'
 {% endif -%}
@@ -5,6 +6,7 @@ import { AuthorizedApplicationsList } from '@/components/app-auth/AuthorizedAppl
 import { ConnectionsList } from '@/components/app-auth/ConnectionsList'
 {% endif -%}
 import { DeleteAccount } from '@/components/app-auth/DeleteAccount'
+import { RefusedEmailBanner } from '@/components/app-auth/RefusedEmailBanner'
 import { SecondFactorBanner } from '@/components/app-auth/SecondFactorBanner'
 import { SessionsList } from '@/components/app-auth/SessionsList'
 
@@ -79,6 +81,27 @@ describe('the second-factor reminder', () => {
       await new Promise((resolve) => setTimeout(resolve, 5))
       expect(screen.queryByRole('status')).toBeNull()
     }
+  })
+})
+
+describe('mail that comes back', () => {
+  test.prop([fc.emailAddress(), fc.boolean(), fc.boolean()], {
+    examples: [
+      ['a@example.test', true, true],
+      ['a@example.test', true, false],
+      ['a@example.test', false, true],
+      ['a@example.test', false, false],
+    ],
+  })('is said until trying the address again was heard, by them or by staff', async (email, heard, theirs) => {
+    freshDom()
+    const sent = vi.fn(async () => (heard ? new Response(null, { status: 204 }) : json(500, {})))
+    vi.stubGlobal('fetch', sent)
+    render(theirs ? <RefusedEmailBanner email={email} /> : <TryEmailAgainButton person="u2" />)
+    if (theirs) expect(screen.getByRole('status').textContent).toContain(email)
+    fireEvent.click(screen.getByRole('button'))
+    if (theirs && heard) await waitFor(() => expect(screen.queryByRole('status')).toBeNull())
+    else await waitFor(() => expect((screen.getByRole('button') as HTMLButtonElement).disabled).toBe(false))
+    expect(sent).toHaveBeenCalledOnce()
   })
 })
 

@@ -61,10 +61,15 @@ class SiteSettingsSerializer(BaseModelSerializer):
             "inactive_warning_days",
             "minimum_age",
             "store_age_check",
+            "refuse_temporary_emails",
+            "unclear_bounces",
 {%- if cookiecutter.data_export != "excluded" %}
             "data_export",
             "data_export_every_days",
             "data_export_keep_days",
+{%- endif %}
+{%- if cookiecutter.people_export != "excluded" %}
+            "people_export",
 {%- endif %}
 {%- if cookiecutter.offline != "excluded" %}
             "offline",
@@ -97,6 +102,9 @@ class SiteSettingsSerializer(BaseModelSerializer):
 {%- if cookiecutter.data_export == "excluded" %}
         for name in ("data_export", "data_export_every_days", "data_export_keep_days"):
             found.pop(name)
+{%- endif %}
+{%- if cookiecutter.people_export == "excluded" %}
+        found.pop("people_export")
 {%- endif %}
 {%- if cookiecutter.offline == "excluded" %}
         for name in ("offline", "offline_days"):

@@ -99,12 +99,15 @@ describe('AdminLayout', () => {
       ['/notifications', 'Notifications', 'Bell', 'Content'],
       ['/announcements', 'Announcements', 'Megaphone', 'Content'],
       ['/scheduled-tasks', 'Scheduled tasks', 'CalendarClock', 'System'],
+      ['/task-runs', 'Task runs', 'History', 'System'],
+      ['/tasks', 'Tasks', 'ListChecks', 'System'],
 {%- if cookiecutter.webhooks != "excluded" %}
       ['/webhooks', 'Webhooks', 'Webhook', 'System'],
 {%- endif %}
 {%- if cookiecutter.billing != "excluded" %}
       ['/store-events', 'Store events', 'Receipt', 'System'],
 {%- endif %}
+      ['/email-domains', 'Email domains', 'AtSign', 'System'],
     ])
     // Settings sit apart, in the sidebar's footer.
     expect(nav([props.settings as never])).toEqual([['/settings', 'Site settings', 'Settings', 'System']])

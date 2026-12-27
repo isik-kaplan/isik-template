@@ -2,9 +2,7 @@
 import os
 {% endif -%}
 import sys
-{% if cookiecutter.billing != "excluded" or cookiecutter.data_export != "excluded" or cookiecutter.offline != "excluded" -%}
 from datetime import timedelta
-{% endif -%}
 from pathlib import Path
 
 from corsheaders.defaults import default_headers
@@ -87,6 +85,9 @@ INACTIVE_AFTER_DAYS = between("ACCOUNTS__INACTIVE__AFTER_DAYS", config.ACCOUNTS.
 INACTIVE_WARNING_DAYS = between("ACCOUNTS__INACTIVE__WARNING_DAYS", config.ACCOUNTS.INACTIVE.WARNING_DAYS, 7, 89)
 MINIMUM_AGE = number_or_site("ACCOUNTS__MINIMUM_AGE", config.ACCOUNTS.MINIMUM_AGE)
 STORE_AGE_CHECK = on_off_or_site("ACCOUNTS__STORE_AGE_CHECK", config.ACCOUNTS.STORE_AGE_CHECK)
+REFUSE_TEMPORARY_EMAILS = on_off_or_site("ACCOUNTS__REFUSE_TEMPORARY_EMAILS", config.ACCOUNTS.REFUSE_TEMPORARY_EMAILS)
+UNCLEAR_BOUNCES = number_or_site("EMAIL__UNCLEAR_BOUNCES", config.EMAIL.UNCLEAR_BOUNCES)
+STALWART_WEBHOOK_KEY = config.EMAIL.STALWART_WEBHOOK_KEY
 STORE_AGE_REGIONS = [region.strip().upper() for region in config.ACCOUNTS.STORE_AGE_REGIONS if region.strip()]
 {%- if cookiecutter.data_export != "excluded" %}
 DATA_EXPORT = on_off_or_site("DATA_EXPORT__ENABLED", config.DATA_EXPORT.ENABLED)
@@ -94,6 +95,23 @@ DATA_EXPORT_EVERY_DAYS = between("DATA_EXPORT__EVERY_DAYS", config.DATA_EXPORT.E
 DATA_EXPORT_KEEP_DAYS = between("DATA_EXPORT__KEEP_DAYS", config.DATA_EXPORT.KEEP_DAYS, 1, 90)
 {%- else %}
 DATA_EXPORT, DATA_EXPORT_EVERY_DAYS, DATA_EXPORT_KEEP_DAYS = False, 1, 7
+{%- endif %}
+{%- if cookiecutter.people_export != "excluded" %}
+PEOPLE_EXPORT = on_off_or_site("PEOPLE_EXPORT__ENABLED", config.PEOPLE_EXPORT.ENABLED)
+PEOPLE_EXPORT_LEAST_DAYS = between("PEOPLE_EXPORT__LEAST_DAYS", config.PEOPLE_EXPORT.LEAST_DAYS, 1, 3650)
+PEOPLE_EXPORT_MOST_DAYS = (
+    between("PEOPLE_EXPORT__MOST_DAYS", int(config.PEOPLE_EXPORT.MOST_DAYS), PEOPLE_EXPORT_LEAST_DAYS, 3650)
+    if config.PEOPLE_EXPORT.MOST_DAYS
+    else None
+)
+PEOPLE_EXPORT_KEEP_DAYS = between(
+    "PEOPLE_EXPORT__KEEP_DAYS",
+    config.PEOPLE_EXPORT.KEEP_DAYS,
+    PEOPLE_EXPORT_LEAST_DAYS,
+    PEOPLE_EXPORT_MOST_DAYS or 3650,
+)
+{%- else %}
+PEOPLE_EXPORT = False
 {%- endif %}
 {%- if cookiecutter.offline != "excluded" %}
 OFFLINE = on_off_or_site("OFFLINE__ENABLED", config.OFFLINE.ENABLED)
@@ -142,6 +160,8 @@ INSTALLED_APPS = [
     "oauth2_provider",
 {%- endif %}
     "isik.django.apps.scheduling",
+    # isik's mechanism; the tables are apps.tasks'.
+    "isik.django.apps.tasks",
 {%- if cookiecutter.__attachments != "excluded" %}
     # isik's mechanisms again; the tables are apps.attachments', apps.references'{% if cookiecutter.legal_documents != "excluded" %} and apps.documents'{% endif %}.
     "isik.django.apps.attachments",
@@ -166,9 +186,10 @@ INSTALLED_APPS = [
 {%- if cookiecutter.oauth_provider != "excluded" %}
     "apps.oauth_provider.apps.OAuthProviderConfig",
 {%- endif %}
-{%- if cookiecutter.billing != "excluded" %}
-    # isik's mechanisms; the tables are apps.billing's.
+    # isik's mechanism; the table is {{ "apps.billing" if cookiecutter.billing != "excluded" else "apps.notifications" }}'s.
     "isik.django.apps.inbound",
+{%- if cookiecutter.billing != "excluded" %}
+    # isik's mechanism; the tables are apps.billing's.
     "isik.django.apps.billing",
     "apps.billing.apps.BillingConfig",
 {%- endif %}
@@ -185,6 +206,7 @@ INSTALLED_APPS = [
     "apps.notifications.apps.NotificationsConfig",
     "apps.features.apps.FeaturesConfig",
     "apps.scheduling.apps.SchedulingConfig",
+    "apps.tasks.apps.TasksConfig",
 {%- if cookiecutter.__attachments != "excluded" %}
     "apps.attachments.apps.AttachmentsConfig",
     "apps.references.apps.ReferencesConfig",
@@ -401,6 +423,9 @@ def _published_port(scheme: str) -> str:
 
 
 FRONTEND_ORIGIN = f"{FRONTEND_SCHEME}://{config.DOMAIN}{_published_port(FRONTEND_SCHEME)}"
+{%- if cookiecutter.people_export != "excluded" %}
+ADMIN_ORIGIN = f"{FRONTEND_SCHEME}://admin.{config.DOMAIN}{_published_port(FRONTEND_SCHEME)}"
+{%- endif %}
 # Backstop in case a proxy drops X-Forwarded-Proto: allauth's links stay https outside DEBUG.
 ACCOUNT_DEFAULT_HTTP_PROTOCOL = FRONTEND_SCHEME
 # Absolute: the frontend is a different origin from auth.<domain>. Concatenated, not an f-string,
@@ -683,6 +708,7 @@ ISIK = {
         },
         # The web app watches for this header to sign a tab out once the backend has dropped a dead session cookie.
         "SESSIONS": {"DEAD_SESSION_HEADER": "X-Session-Cleared"},
+        "DRF": {"SHOWS_MISSING_PERMISSIONS": "apps.common.api.refusals.shows_missing_permissions"},
         "IDEMPOTENCY": {"CLAIM_MODEL": "common.IdempotencyClaim"},
 {%- if cookiecutter.offline != "excluded" %}
         "SYNC": {
@@ -807,15 +833,16 @@ ISIK = {
             "SETTINGS_VISIBLE": "apps.features.visible.visible_settings",
 {%- endif %}
         },
-{%- if cookiecutter.billing != "excluded" %}
         "INBOUND": {
-            "EVENT_MODEL": "billing.InboundEvent",
+            "EVENT_MODEL": "{{ "billing" if cookiecutter.billing != "excluded" else "notifications" }}.InboundEvent",
+            "SOURCES": "apps.notifications.inbound_sources",
             # A webhook whose handling failed is tried again after a minute, five, then every half hour.
             "BACKOFF": (60, 300, 1800),
-            # About a day of tries; then it is given up on, and staff retry it from the admin's Store events.
+            # About a day of tries; then it is given up on{% if cookiecutter.billing != "excluded" %}, and staff retry a store's from the admin's Store events{% endif %}.
             "MAX_ATTEMPTS": 50,
             "STRANDED_AFTER": timedelta(minutes=10),
         },
+{%- if cookiecutter.billing != "excluded" %}
         "BILLING": {
             "BACKEND": "isik.django.apps.billing.revenuecat.RevenueCat",
             "OPTIONS": {"SECRETS": config.BILLING.REVENUECAT.WEBHOOK_SECRETS},
@@ -846,6 +873,23 @@ ISIK = {
             # Beat touches it every tick; the scheduler container's healthcheck reads its age.
             "HEARTBEAT": "/tmp/beat-heartbeat",
         },
+        "TASKS": {
+            "TASK_MODEL": "tasks.Task",
+            "RUN_MODEL": "tasks.TaskRun",
+            "DECLARATIONS": "apps.tasks.declared",
+            "UNDECLARED": "when_useful",
+{%- if cookiecutter.impersonation != "excluded" %}
+            "STARTER": "apps.tasks.starters.starter",
+{%- endif %}
+            # Unless a task names its own.
+            "MAY_SEE": "tasks:view:task_run",
+            "MAY_CANCEL": "tasks:manage:task",
+            "MAY_CONFIGURE": "tasks:manage:task",
+            # Private already: every download goes through a view.
+            "STORAGE": "default",
+            # Longer than any task may take, so only one a stopped worker left.
+            "LOST_AFTER": timedelta(hours=6),
+        },
     },
 }
 
@@ -863,6 +907,9 @@ SPECTACULAR_SETTINGS = {
 {%- endif %}
     ],
     "SERVE_INCLUDE_SCHEMA": False,
+    # The pages name each operation's permissions: x-permissions.
+    "SWAGGER_UI_SETTINGS": {"deepLinking": True, "showExtensions": True},
+    "REDOC_UI_SETTINGS": {"showExtensions": True},
     # Filled at startup by apps.common.enum_names.
     "ENUM_SUFFIX": "",
     "ENUM_NAME_OVERRIDES": {},

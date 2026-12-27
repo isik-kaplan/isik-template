@@ -5,6 +5,7 @@ from django.db import transaction
 from hypothesis import example, given
 from hypothesis import strategies as st
 from isik.django.apps.notifications.kinds import raise_notice
+from isik.django.apps.tasks.declarations import NOTHING_DONE
 
 from apps.notifications.kinds import ACCOUNT_CHANGED
 from apps.notifications.models import InboxItem
@@ -112,7 +113,7 @@ def test_pruning_forgets_no_change_a_device_may_still_ask_for(alice, names):
             User.objects.filter(pk=alice.pk).update(first_name=name)
         logged = SyncLogEntry.objects.count()
         assert logged > 0
-        assert prune_old_changes() == 0
+        assert prune_old_changes() is NOTHING_DONE
         assert SyncLogEntry.objects.count() == logged
         transaction.set_rollback(True)
 

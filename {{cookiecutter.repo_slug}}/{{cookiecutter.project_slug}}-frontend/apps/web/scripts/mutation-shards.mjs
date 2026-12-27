@@ -50,6 +50,7 @@ export const SHARDS = {
     'src/lib/afterSignIn.ts',
     'src/lib/SessionContext.tsx',
     'src/lib/apiClients.ts',
+    'src/lib/missingPermissions.ts',
     'src/lib/apiOrigin.ts',
     'src/lib/authOrigin.ts',
     'src/lib/getSession.ts',
@@ -222,6 +223,7 @@ export const SHARDS = {
     'src/components/app-auth/ProfileHeading.tsx',
     'src/components/app-auth/ProfileShell.tsx',
     'src/lib/profileSections.ts',
+    'src/components/app-auth/RefusedEmailBanner.tsx',
     'src/components/app-auth/SecondFactorBanner.tsx',
     'src/components/app-auth/SessionsList.tsx',
 {%- if cookiecutter.impersonation != "excluded" %}
@@ -276,15 +278,40 @@ export const SHARDS = {
     'src/lib/redirectUris.ts',
   ],
 {%- endif %}
+  // What runs in the background, and the exports it makes.
+  background: [
+    'src/app/admin/task-runs/[id]/page.tsx',
+    'src/app/admin/task-runs/page.tsx',
+    'src/app/admin/tasks/[name]/page.tsx',
+    'src/app/admin/tasks/page.tsx',
+    'src/components/app/KeepFresh.tsx',
+    'src/components/app/RunProgress.tsx',
+    'src/components/app/StopRunButton.tsx',
+    'src/components/app-admin/RunAgainButton.tsx',
+    'src/components/app-admin/StartTaskForm.tsx',
+    'src/components/app-admin/TaskSettingsForm.tsx',
+    'src/lib/runFiles.ts',
+    'src/lib/taskRuns.ts',
+{%- if cookiecutter.people_export != "excluded" %}
+    'src/app/admin/people/exports/page.tsx',
+    'src/components/app-admin/ColumnPicker.tsx',
+    'src/components/app-admin/LastExport.tsx',
+    'src/components/app-admin/PeopleExport.tsx',
+    'src/lib/peopleExport.ts',
+{%- endif %}
+  ],
   // The admin: its shell, managing people and groups, the site settings and the scheduled tasks.
   people: [
     'src/components/app-admin/AskAgesForm.tsx',
     'src/app/admin/groups/[id]/page.tsx',
     'src/app/admin/labels/[id]/page.tsx',
+    'src/app/admin/email-domains/[id]/page.tsx',
     'src/app/admin/groups/new/page.tsx',
     'src/app/admin/labels/new/page.tsx',
+    'src/app/admin/email-domains/new/page.tsx',
     'src/app/admin/groups/page.tsx',
     'src/app/admin/labels/page.tsx',
+    'src/app/admin/email-domains/page.tsx',
     'src/app/admin/announcements/[id]/page.tsx',
     'src/app/admin/announcements/new/page.tsx',
     'src/app/admin/announcements/page.tsx',
@@ -298,7 +325,6 @@ export const SHARDS = {
     'src/components/app/DashboardShell.tsx',
     'src/components/app/TopBar.tsx',
     'src/lib/navGroups.ts',
-    'src/components/app-admin/ScheduledTaskAbout.tsx',
     'src/app/admin/features/[name]/page.tsx',
     'src/app/admin/features/everyone/page.tsx',
     'src/app/admin/features/page.tsx',
@@ -308,7 +334,7 @@ export const SHARDS = {
     'src/components/app-admin/HistoryTable.tsx',
     'src/components/app-admin/NoticeChannels.tsx',
     'src/components/app-admin/NoticePolicyForm.tsx',
-    'src/components/app-admin/GrantFeatureDialog.tsx',
+    'src/components/app-admin/GrantFeatureForm.tsx',
     'src/components/app-admin/PersonFeatures.tsx',
     'src/components/app-admin/PersonSettings.tsx',
     'src/components/app-admin/FeatureChangesForm.tsx',
@@ -356,12 +382,14 @@ export const SHARDS = {
 {%- endif %}
     'src/components/app-admin/GroupForm.tsx',
     'src/components/app-admin/LabelForm.tsx',
+    'src/components/app-admin/EmailDomainListForm.tsx',
     'src/components/app-admin/AnnouncementForm.tsx',
     'src/lib/announcements.ts',
     'src/lib/peopleFilters.ts',
     'src/components/app-admin/GroupsBulkActions.tsx',
     'src/components/app-admin/PeopleBulkActions.tsx',
     'src/components/app-admin/ResetSecondFactorButton.tsx',
+    'src/components/app-admin/TryEmailAgainButton.tsx',
 {%- if cookiecutter.profile_photo != "excluded" %}
     'src/components/app-admin/RemovePersonPhotoButton.tsx',
 {%- endif %}
@@ -515,6 +543,7 @@ export const SHARDS = {
     'src/components/app/PersonPhoto.tsx',
 {%- endif %}
     'src/components/app/TablePanel.tsx',
+    'src/components/app/Unfold.tsx',
     'src/hooks/use-mobile.ts',
     'src/lib/queryGrammar.ts',
     'src/lib/searchableResources.ts',

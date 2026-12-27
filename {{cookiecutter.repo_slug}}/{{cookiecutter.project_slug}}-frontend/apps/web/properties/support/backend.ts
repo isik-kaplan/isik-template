@@ -26,6 +26,8 @@ const person = fc.record({
   username: fc.option(fc.stringMatching(/^[a-z][a-z0-9_]{1,11}$/), { nil: null }),
   email: fc.emailAddress(),
   email_confirmed: fc.boolean(),
+  email_refused_at: fc.option(when, { nil: null }),
+  email_refused_reason: fc.constantFrom('No such user', null),
 {%- if cookiecutter.phone != "excluded" %}
   phone: fc.option(fc.stringMatching(/^\+1415555[0-9]{4}$/), { nil: null }),
   phone_verified: fc.boolean(),
@@ -285,6 +287,18 @@ export const ONE_OFF_SENT = {
 }
 
 // What a group gives may be left out of an answer, as the API document allows.
+const emailDomainList = fc.record({
+  id: fc.uuid(),
+  name: text,
+  effect: fc.constantFrom('refuse' as const, 'allow' as const),
+  url: fc.constantFrom('', 'https://lists.example.test/all.txt'),
+  text: fc.constantFrom('', 'a.test'),
+  domain_count: fc.nat(100_000),
+  fetched_at: fc.option(when, { nil: null }),
+  problem: fc.constantFrom('', 'It answered 404.'),
+  created_at: when,
+  updated_at: when,
+})
 const label = fc.record(
   {
     id: fc.uuid(),
@@ -337,10 +351,15 @@ const siteSettings = fc.record(
     inactive_warning_days: fc.integer({ min: 7, max: 89 }),
     minimum_age: fc.integer({ min: 0, max: 25 }),
     store_age_check: fc.boolean(),
+    refuse_temporary_emails: fc.boolean(),
+    unclear_bounces: fc.integer({ min: 1, max: 20 }),
 {%- if cookiecutter.data_export != "excluded" %}
     data_export: fc.boolean(),
     data_export_every_days: fc.integer({ min: 0, max: 365 }),
     data_export_keep_days: fc.integer({ min: 1, max: 90 }),
+{%- endif %}
+{%- if cookiecutter.people_export != "excluded" %}
+    people_export: fc.boolean(),
 {%- endif %}
 {%- if cookiecutter.offline != "excluded" %}
     offline: fc.boolean(),
@@ -366,10 +385,15 @@ const siteSettings = fc.record(
       inactive_warning_days: fc.option(fc.integer({ min: 7, max: 89 }), { nil: null }),
       minimum_age: fc.option(fc.integer({ min: 0, max: 25 }), { nil: null }),
       store_age_check: fc.option(fc.boolean(), { nil: null }),
+      refuse_temporary_emails: fc.option(fc.boolean(), { nil: null }),
+      unclear_bounces: fc.option(fc.integer({ min: 1, max: 20 }), { nil: null }),
 {%- if cookiecutter.data_export != "excluded" %}
       data_export: fc.option(fc.boolean(), { nil: null }),
       data_export_every_days: fc.option(fc.integer({ min: 0, max: 365 }), { nil: null }),
       data_export_keep_days: fc.option(fc.integer({ min: 1, max: 90 }), { nil: null }),
+{%- endif %}
+{%- if cookiecutter.people_export != "excluded" %}
+      people_export: fc.option(fc.boolean(), { nil: null }),
 {%- endif %}
 {%- if cookiecutter.offline != "excluded" %}
       offline: fc.option(fc.boolean(), { nil: null }),
@@ -401,10 +425,15 @@ const siteSettings = fc.record(
       'inactive_warning_days',
       'minimum_age',
       'store_age_check',
+      'refuse_temporary_emails',
+      'unclear_bounces',
 {%- if cookiecutter.data_export != "excluded" %}
       'data_export',
       'data_export_every_days',
       'data_export_keep_days',
+{%- endif %}
+{%- if cookiecutter.people_export != "excluded" %}
+      'people_export',
 {%- endif %}
 {%- if cookiecutter.offline != "excluded" %}
       'offline',
@@ -547,6 +576,7 @@ export const world = fc.record({
   historyPages: fc.integer({ min: 1, max: 2 }),
   groups: rows(group),
   labels: rows(label),
+  emailDomainLists: rows(emailDomainList),
   legalVersions: rows(legalVersion),
   legalText,
   siteSettings,
@@ -1018,6 +1048,52 @@ const RETIRED_ACTION = {
   changes: null,
 }
 
+const FOREVER = { effective: 'forever', code: 'forever', least: null, most: null, forever_allowed: true }
+export const PING = {
+  name: 'ping',
+  title: 'Check the workers',
+  description: 'Answers.',
+  declared: true,
+  may_start: true,
+  may_configure: true,
+  locked: false,
+  files: true,
+  one_at_a_time: null,
+  takes: [],
+  log: { effective: 'always', code: 'always', choices: ['always', 'when_useful'] },
+  keep_runs_for: FOREVER,
+  keep_files_for: { ...FOREVER, effective: 604800, code: 604800 },
+}
+export const PINGED = {
+  id: 'r1',
+  task_name: 'ping',
+  task_id: 't1',
+  parent_task_id: null,
+  parent_id: null,
+  may: ['cancel', 'run_again', 'download'],
+  state: 'running',
+  via: 'admin',
+  schedule: null,
+  person_id: 'u1',
+  person_name: 'Ada Lovelace',
+  impersonator_id: null,
+  impersonator_name: '',
+  input: {},
+  input_hidden: false,
+  result: null,
+  error: '',
+  attempts: 1,
+  progress_done: 1,
+  progress_total: 2,
+  progress_note: '',
+  cancel_asked_at: null,
+  has_file: true,
+  file_expires_at: null,
+  queued_at: '2026-12-01T10:00:00Z',
+  started_at: '2026-12-01T10:00:01Z',
+  finished_at: null,
+}
+
 function routesFor(w: World, visitor: Visitor, holding: boolean): [RegExp, () => unknown][] {
   const me = {
     ...w.me,
@@ -1072,6 +1148,8 @@ function routesFor(w: World, visitor: Visitor, holding: boolean): [RegExp, () =>
     [/^\/v0\/groups\/[^/]+\/$/, () => w.groups[0] ?? fc.sample(group, 1)[0]],
     [/^\/v0\/groups\/$/, () => page(w.groups, holding)],
     [/^\/v0\/labels\/[^/]+\/$/, () => w.labels[0] ?? fc.sample(label, 1)[0]],
+    [/^\/v0\/email-domain-lists\/[^/]+\/$/, () => w.emailDomainLists[0] ?? fc.sample(emailDomainList, 1)[0]],
+    [/^\/v0\/email-domain-lists\/$/, () => page(w.emailDomainLists, holding)],
     [/^\/v0\/labels\/$/, () => page(w.labels, holding)],
     [/^\/v0\/one-off-notices\/$/, () => page([ONE_OFF_DRAFT, ONE_OFF_SENT], holding)],
     [
@@ -1082,6 +1160,13 @@ function routesFor(w: World, visitor: Visitor, holding: boolean): [RegExp, () =>
     [/^\/v0\/site-settings\/$/, () => w.siteSettings],
     [/^\/v0\/release-notes\/$/, () => list(w.releaseNotes)],
     [/^\/v0\/languages\/$/, () => ({ offered: w.siteSettings.offered_languages ?? [...languages], default: 'en' })],
+    [/^\/v0\/tasks\/$/, () => list([PING])],
+    [/^\/v0\/tasks\/[^/]+\/$/, () => PING],
+    [/^\/v0\/task-runs\/$/, () => page([PINGED], holding)],
+    [/^\/v0\/task-runs\/[^/]+\/$/, () => PINGED],
+{%- if cookiecutter.people_export != "excluded" %}
+    [/^\/v0\/users\/columns\/$/, () => ({ name: 'people', title: 'People', groups: [] })],
+{%- endif %}
     // The titled one or the untitled one, as the world holds groups or not.
     [/^\/v0\/scheduled-tasks\/[^/]+\/$/, () => w.scheduledTasks[w.groups.length ? 0 : 1]],
     [/^\/v0\/scheduled-tasks\/$/, () => page(w.scheduledTasks, holding)],

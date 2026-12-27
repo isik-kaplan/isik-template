@@ -2,6 +2,7 @@ from django.db import transaction
 from django.utils.translation import gettext_lazy as _
 from django_filters import ChoiceFilter, UUIDFilter
 from drf_spectacular.utils import extend_schema
+from isik.django.apps.billing.revenuecat import RevenueCat
 from isik.django.apps.inbound.pipeline import RetryRefused, retry_event
 from isik.django.drf.permissions import guarding
 from isik.django.drf.viewsets import NoPrecondition
@@ -35,7 +36,7 @@ class StoreEventViewSet(WhileBillingIsOn, BaseModelViewSet):
     serializer_class = StoreEventSerializer
     permission_classes = [
         MaySeeStoreEvents,
-        guarding(MayRetryStoreEvents, actions=["retry"], message=MayRetryStoreEvents.message),
+        guarding(MayRetryStoreEvents, actions=["retry"]),
     ]
     http_method_names = ["get", "post", "head", "options"]
     filterset_fields = {"event_type": ["exact"]}
@@ -55,6 +56,10 @@ class StoreEventViewSet(WhileBillingIsOn, BaseModelViewSet):
 
     def get_serializer_class(self):
         return StoreEventSerializer if self.action == "list" else StoreEventDetailSerializer
+
+    def get_queryset(self):
+        # The mail server's reports are kept in the same table.
+        return super().get_queryset().filter(source=RevenueCat.name)
 
     def paginate_queryset(self, queryset):
         return with_people(super().paginate_queryset(queryset))

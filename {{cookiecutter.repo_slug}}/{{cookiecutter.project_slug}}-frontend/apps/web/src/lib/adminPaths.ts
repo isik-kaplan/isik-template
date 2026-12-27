@@ -7,6 +7,9 @@ export const ADMIN_PATHS = [
   '/app-approvals',
   '/settings',
   '/scheduled-tasks',
+  '/task-runs',
+  '/tasks',
+  '/email-domains',
 {%- if cookiecutter.legal_documents != "excluded" %}
   '/documents',
 {%- endif %}

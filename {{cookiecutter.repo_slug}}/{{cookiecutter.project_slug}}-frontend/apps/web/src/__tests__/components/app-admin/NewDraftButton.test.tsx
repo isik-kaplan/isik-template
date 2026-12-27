@@ -29,7 +29,7 @@ describe('NewDraftButton', () => {
     render(<NewDraftButton document="terms-of-service" fromVersion={fromVersion} nextLabel="3" />)
 
     await userEvent.click(screen.getByRole('button', { name: 'New draft' }))
-    expect(within(await screen.findByRole('dialog')).getByRole('heading', { name: 'New draft' })).toBeTruthy()
+    expect(within(await screen.findByRole('region')).getByRole('heading', { name: 'New draft' })).toBeTruthy()
     expect(await screen.findByText('It will be version 3.')).toBeTruthy()
     expect(screen.queryByLabelText('Version')).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Start draft' }))
@@ -52,7 +52,7 @@ describe('NewDraftButton', () => {
     await userEvent.click(screen.getByRole('button', { name: 'New draft' }))
     const start = await screen.findByRole('button', { name: 'Start draft' })
     expect(start.hasAttribute('disabled')).toBe(true)
-    expect(screen.getByRole('dialog').textContent).not.toContain('It will be version')
+    expect(screen.getByRole('region').textContent).not.toContain('It will be version')
     await userEvent.type(screen.getByLabelText('Version'), '  ')
     expect(start.hasAttribute('disabled')).toBe(true)
     await userEvent.clear(screen.getByLabelText('Version'))

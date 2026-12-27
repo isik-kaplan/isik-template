@@ -11,7 +11,8 @@ class UserGroup(BaseModel):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name="+",
+        related_name="memberships",
+        related_query_name="memberships",
         verbose_name=_("user"),
         help_text="Who is in the group.",
         db_comment="The member; leaving goes with the account.",

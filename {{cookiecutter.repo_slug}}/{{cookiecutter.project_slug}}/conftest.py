@@ -284,6 +284,15 @@ def _second_factor_required_of_nobody():
 
 
 @pytest.fixture(autouse=True, scope="session")
+def _temporary_emails_allowed():
+    """Whatever ACCOUNTS__REFUSE_TEMPORARY_EMAILS says: a test of it sets its own."""
+    from django.test import override_settings
+
+    with override_settings(REFUSE_TEMPORARY_EMAILS=False):
+        yield
+
+
+@pytest.fixture(autouse=True, scope="session")
 def _no_age_asked():
     """Whatever ACCOUNTS__MINIMUM_AGE and ACCOUNTS__STORE_AGE_CHECK say: a test of them sets its own."""
     from django.test import override_settings
@@ -393,7 +402,9 @@ def _tasks_run_in_process(monkeypatch):
     monkeypatch.setattr(
         celery_app,
         "send_task",
-        lambda name, args=(), kwargs=None, **options: celery_app.tasks[name].apply(args, kwargs),
+        lambda name, args=(), kwargs=None, task_id=None, headers=None, **options: celery_app.tasks[name].apply(
+            args, kwargs, task_id=task_id, headers=headers
+        ),
     )
 
 

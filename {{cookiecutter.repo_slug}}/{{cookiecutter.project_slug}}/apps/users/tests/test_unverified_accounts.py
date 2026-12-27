@@ -7,6 +7,7 @@ from allauth.account import app_settings
 from allauth.account.models import EmailAddress
 from django.core.management import call_command
 from django.utils import timezone
+from isik.django.apps.tasks.declarations import NOTHING_DONE
 from isik.django.scheduling import beat_schedule
 
 from apps.users.models.user import User
@@ -34,7 +35,7 @@ def test_a_signup_that_never_proved_its_address_goes_once_its_link_has_expired(m
     proven = _signup("proven@example.test", verified=True)
     _later(monkeypatch, WINDOW + timedelta(minutes=1))
 
-    remove_unverified_accounts()
+    assert remove_unverified_accounts() == 1
 
     assert list(User.objects.values_list("pk", flat=True)) == [proven.pk]
     assert not EmailAddress.objects.filter(email="abandoned@example.test").exists()
@@ -79,7 +80,7 @@ def test_a_second_unverified_address_doesnt_undo_a_proven_one():
 
 @pytest.mark.django_db
 def test_a_run_with_nothing_to_remove_still_says_it_ran(audited):
-    remove_unverified_accounts()
+    assert remove_unverified_accounts() is NOTHING_DONE
 
     assert [(line["event"], line["removed"]) for line in audited] == [("accounts.unverified_removed", 0)]
 

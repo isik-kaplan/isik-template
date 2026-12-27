@@ -40,9 +40,9 @@ export async function startDraft(admin: Page, slug: string, text: string, reacce
   const documents = await legalDocuments(admin.request)
   const panel = admin.getByRole('main').getByRole('region').nth(documents.findIndex((document) => document.key === slug))
   await panel.getByRole('button', { name: 'New draft' }).click()
-  // Numbered versions: the draft takes the next label, so only the dialog's own button is left to press.
-  await admin.getByRole('dialog').getByLabel('People must agree to it again').setChecked(reaccept)
-  await admin.getByRole('dialog').getByRole('button', { name: 'Start draft' }).click()
+  // Numbered versions: the draft takes the next label, so only the form's own button is left to press.
+  await admin.getByRole('region', { name: 'New draft' }).getByLabel('People must agree to it again').setChecked(reaccept)
+  await admin.getByRole('region', { name: 'New draft' }).getByRole('button', { name: 'Start draft' }).click()
   await expect(admin).toHaveURL(new RegExp(`${ADMIN}/documents/[0-9a-f-]+$`))
   await admin.getByRole('button', { name: 'Import Markdown' }).first().click()
   await admin.getByLabel('Or read Markdown into the English text').fill(`# ${text}\n\n${body}\n`)

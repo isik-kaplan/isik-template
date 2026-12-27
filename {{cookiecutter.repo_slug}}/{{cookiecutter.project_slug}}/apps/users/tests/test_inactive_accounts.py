@@ -11,6 +11,7 @@ from django.core import mail
 from django.utils import timezone
 from isik.django.apps.notifications.choices import DeliveryState
 from isik.django.apps.notifications.kinds import rendered, text_of
+from isik.django.apps.tasks.declarations import NOTHING_DONE
 from isik.django.scheduling import StaffMay, beat_schedule, declared_tasks
 
 {% if cookiecutter.billing != "excluded" -%}
@@ -46,9 +47,10 @@ def sweep(monkeypatch):
             "apps.users.tasks.inactive_accounts.timezone",
             SimpleNamespace(localdate=lambda: timezone.localdate() + timedelta(days=days)),
         )
-        sweep_inactive_accounts()
+        came_of_it = sweep_inactive_accounts()
         if deliver:
             deliver_waiting_notices()
+        return came_of_it
 
     return run
 
@@ -300,11 +302,12 @@ def test_the_run_says_how_many_it_warns_and_deletes(sweep, logged):
     for name in ("bob", "carol", "dave"):
         _unused(AFTER, f"{name}@example.test")
 
-    sweep()
-    sweep(WARNING)
+    assert sweep() == {"deleting": 0, "warning": 3}
+    assert sweep(WARNING) == {"deleting": 3, "warning": 0}
+    assert sweep(WARNING) is NOTHING_DONE
 
     swept = [(line["deleting"], line["warning"]) for line in logged if line["event"] == "accounts.inactive_swept"]
-    assert swept == [(0, 3), (3, 0)]
+    assert swept == [(0, 3), (3, 0), (0, 0)]
 
 
 @pytest.mark.django_db

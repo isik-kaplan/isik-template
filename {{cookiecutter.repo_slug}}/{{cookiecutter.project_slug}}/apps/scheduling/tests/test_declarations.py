@@ -32,9 +32,10 @@ def test_no_deploy_undoes_what_staff_changed_of_the_projects_own(every_switch_on
 
 
 def test_isiks_own_tasks_keep_the_pace_isik_gives_them():
-    """Delivery, recovery and deletion run on time only at isik's pace: staff may pause them, never slow them."""
+    """Delivery, recovery and deletion run on time only at isik's pace: staff may pause them, never slow them. When old
+    runs go is theirs to say, though."""
     for name, task in declared_tasks().items():
-        if name.startswith("isik."):
+        if name.startswith("isik.") and name != "isik.tasks.clean_up":
             assert not task.staff_may & StaffMay.RESCHEDULE, name
 
 
@@ -106,6 +107,18 @@ def test_the_second_factor_reminders_go_daily_at_nine_once_a_start_date_is_set(m
         "Remind people to set up two-factor",
         "Tells everybody who will need two-factor authentication from MFA__REQUIRED_FROM and has none yet: "
         "once when it starts to cover them, a week before, and the day before.",
+    )
+
+
+def test_the_email_domain_lists_are_read_again_each_night(every_switch_on):
+    task = declared_tasks()["refresh_email_domain_lists"]
+    assert (task.task, task.crontab, task.staff_may, task.on_restart, str(task.title), str(task.description)) == (
+        "refresh_email_domain_lists",
+        "15 1 * * *",
+        StaffMay.VIEW | StaffMay.PAUSE | StaffMay.RUN_NOW | StaffMay.RESCHEDULE,
+        Source.DATABASE,
+        "Refresh the email domain lists",
+        "Reads again each list of email domains that comes from a link.",
     )
 
 

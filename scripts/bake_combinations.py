@@ -123,11 +123,24 @@ AXES = [
     Axis("minimum_age", ("0", "13", "16", "18", "site"), "default", why="ACCOUNTS__MINIMUM_AGE's default"),
     Axis("store_age_check", ("off", "on", "site"), "default", why="ACCOUNTS__STORE_AGE_CHECK's default"),
     Axis(
+        "refuse_temporary_emails",
+        ("off", "on", "site"),
+        "default",
+        why="ACCOUNTS__REFUSE_TEMPORARY_EMAILS's default",
+    ),
+    Axis(
         "data_export",
         ("on", "off", "site", "excluded"),
         "code",
         {"on": INCLUDED, "off": INCLUDED, "site": INCLUDED},
         "excluded drops the data export and its pages",
+    ),
+    Axis(
+        "people_export",
+        ("on", "off", "site", "excluded"),
+        "code",
+        {"on": INCLUDED, "off": INCLUDED, "site": INCLUDED},
+        "excluded drops the export of people and its page",
     ),
     Axis(
         "offline",

@@ -34,7 +34,7 @@ describe('PageTitle', () => {
     expect(back.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByText('Inactive')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Delete' }).parentElement?.className).toBe(
-      'flex flex-wrap items-start gap-2'
+      'flex flex-wrap items-start gap-2 has-[[data-unfolded]]:contents'
     )
   })
 })

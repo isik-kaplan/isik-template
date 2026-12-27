@@ -12,6 +12,7 @@ from hypothesis import example, given
 from hypothesis import strategies as st
 from isik.django.apps.inbound.pipeline import process
 from isik.django.apps.notifications.kinds import rendered, text_of
+from isik.django.apps.tasks.declarations import NOTHING_DONE
 from isik.django.scheduling import declared_tasks
 
 from apps.billing.models import InboundEvent, Subscription
@@ -129,7 +130,7 @@ def test_only_a_trial_about_to_be_charged_for_is_reminded_of_and_once(
         )
 
         due = enabled and renews and in_trial and 0 < minutes < 24 * 60
-        assert (remind_of_trials_ending(), remind_of_trials_ending()) == (int(due), 0)
+        assert (remind_of_trials_ending(), remind_of_trials_ending()) == (1 if due else NOTHING_DONE, NOTHING_DONE)
         if turns_first:
             Subscription.objects.update(in_trial=False)
         deliver_waiting_notices()

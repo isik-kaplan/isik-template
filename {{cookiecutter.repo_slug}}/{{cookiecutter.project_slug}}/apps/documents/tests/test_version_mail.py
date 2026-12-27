@@ -12,6 +12,7 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone, translation
 from django.utils.formats import date_format
 from isik.django.apps.notifications.kinds import rendered, text_of
+from isik.django.apps.tasks.declarations import NOTHING_DONE
 from isik.django.scheduling import Source, StaffMay, declared_tasks
 
 from apps.common.links import api_path
@@ -157,7 +158,7 @@ def test_each_version_gets_a_batch_of_its_own_a_run(monkeypatch):
     published()
     published("privacy-policy")
 
-    mail_new_legal_versions()
+    assert mail_new_legal_versions() == 6
 
     assert set(VersionMailing.objects.values_list("last_user", "finished_at")) == {(people[2].pk, None)}
 
@@ -167,7 +168,7 @@ def test_a_version_everybody_has_costs_a_run_nothing(django_assert_num_queries):
     _run()
 
     with django_assert_num_queries(1):
-        mail_new_legal_versions()
+        assert mail_new_legal_versions() is NOTHING_DONE
 
 
 def test_a_minutes_batch_is_a_hundred():
@@ -263,7 +264,7 @@ def test_a_batch_another_run_took_first_is_left_alone():
     version = published()
     VersionMailing.objects.filter(version=version).update(finished_at=timezone.now())
 
-    tasks._mail_a_batch(VersionMailing.objects.get(version=version).pk)
+    assert tasks._mail_a_batch(VersionMailing.objects.get(version=version).pk) == 0
 
     assert not Notice.objects.filter(kind__name="new_legal_version").exists()
 

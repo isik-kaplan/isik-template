@@ -57,6 +57,7 @@ def test_somebody_who_may_not_grant_at_all_is_refused_before_anything_else():
         refuse_a_grant_beyond_the_giver(holding(is_staff=True), raising_is_staff=True)
 
     assert str(refused.value.detail) == "You cannot change what other people may do."
+    assert refused.value.detail.code == "may_not_grant"
 
 
 @pytest.mark.django_db

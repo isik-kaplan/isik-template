@@ -36,6 +36,8 @@ its rules in the admin's **Notifications**.
   turned off, off unless turned on, or never. The kind's page in the admin does it, for holders of
   `notifications:manage:notice_policy`. A deploy keeps their choice; "Back to the default" undoes it.
 
+Email skips an address [mail comes back from](bounced-email.md).
+
 ## Push
 
 **To phones**, push goes straight to APNs and FCM over HTTP/2, with no SDK or middleman: set

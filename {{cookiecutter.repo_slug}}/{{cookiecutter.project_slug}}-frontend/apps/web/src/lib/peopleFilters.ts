@@ -111,6 +111,13 @@ export async function peopleFilters(
       yes: t('auth:peopleEmailConfirmed'),
       no: t('auth:peopleEmailNotConfirmed'),
     }),
+    filters.boolean({
+      name: 'email_refused',
+      label: t('auth:peopleRefusedFilter'),
+      anyLabel,
+      yes: t('auth:peopleEmailComesBack'),
+      no: t('auth:peopleEmailArrives'),
+    }),
     filters.date({ name: 'joined_from', label: t('auth:peopleJoinedFrom') }),
     filters.date({ name: 'joined_until', label: t('auth:peopleJoinedUntil') }),
     filters.date({ name: 'used_from', label: t('auth:peopleUsedFrom') }),

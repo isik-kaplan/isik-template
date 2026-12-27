@@ -2,7 +2,6 @@
 
 import { useRouter } from 'next/navigation'
 
-import { ScheduleEditor } from '@/components/app-admin/ScheduleEditor'
 import { Button } from '@/components/base/button'
 
 import { useClientTranslation } from '@/i18n/client'
@@ -14,9 +13,8 @@ import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
 
 import { useIdempotencyKey } from '@isikk/core/hooks'
 
-/** Pause or resume a task, run it now, or change its schedule - each only where its declaration lets staff. `etag`
- *  is the task's version, which a schedule change is made against. */
-export function ScheduledTaskActions({ task, etag = null }: { task: ApiType<'ScheduledTask'>; etag?: string | null }) {
+/** Pause or resume a task, or run it now - each only where its declaration lets staff. */
+export function ScheduledTaskActions({ task }: { task: ApiType<'ScheduledTask'> }) {
   const { t } = useClientTranslation(['auth'])
   const router = useRouter()
   const { isSubmitting, submit } = useAPISubmit()
@@ -35,8 +33,7 @@ export function ScheduledTaskActions({ task, etag = null }: { task: ApiType<'Sch
   })
 
   return (
-    <div className="flex justify-end gap-2">
-      {task.may.includes('reschedule') && <ScheduleEditor task={task} etag={etag} />}
+    <>
       {task.may.includes('pause') && (
         <Button
           variant="outline"
@@ -65,6 +62,6 @@ export function ScheduledTaskActions({ task, etag = null }: { task: ApiType<'Sch
           {t('auth:scheduledTasksRunNow')}
         </Button>
       )}
-    </div>
+    </>
   )
 }

@@ -42,6 +42,17 @@ def declare_switched_tasks():
         description=_("Deletes signups whose email link expired unused, so their address is free again."),
     )
 
+    # Declared even while temporary addresses are let in: the lists are ready when that changes.
+    scheduled_task(
+        "refresh_email_domain_lists",
+        task="refresh_email_domain_lists",
+        crontab="15 1 * * *",
+        staff_may=HOUSEKEEPING,
+        on_restart=KEPT,
+        title=_("Refresh the email domain lists"),
+        description=_("Reads again each list of email domains that comes from a link."),
+    )
+
     # Each minute: a planned outage is worth little told late.
     scheduled_task(
         "send_one_off_notices",
@@ -163,8 +174,12 @@ override_scheduled_task("isik.exports.sweep", every=timedelta(minutes=15))
 {% endif -%}
 # Hourly, not isik's minute: SWEEP next_boundary runs it at each boundary, so this only catches a run the broker lost.
 override_scheduled_task("isik.features.sweep", every=timedelta(hours=1))
-{%- if cookiecutter.billing != "excluded" %}
-# Each minute: a store's webhook whose handling failed is tried again on its backoff, and one a dead worker held is
-# taken back. isik gives it no schedule of its own; with billing off it finds nothing.
+# Quarter-hourly: a file goes soon after its day, and a run a stopped worker left doesn't look busy for long.
+override_scheduled_task("isik.tasks.sweep", every=timedelta(minutes=15))
+# Runs are kept for good until staff turn this on and give tasks a time to keep them for.
+override_scheduled_task(
+    "isik.tasks.clean_up", crontab="45 3 * * *", paused=True, staff_may=HOUSEKEEPING, on_restart=KEPT
+)
+# Each minute: a webhook whose handling failed is tried again on its backoff, and one a dead worker held comes back.
+# isik gives it no schedule of its own.
 override_scheduled_task("isik.inbound.work", every=timedelta(minutes=1))
-{%- endif %}

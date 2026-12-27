@@ -1,3 +1,6 @@
+from django.urls import path
+from isik.django.apps.inbound.views import receive
+
 from apps.common.api.routers import AppRouter
 {% if cookiecutter.webhooks != "excluded" -%}
 from apps.notifications.api.viewsets.delivery import DeliveryViewSet
@@ -15,6 +18,7 @@ from apps.notifications.api.viewsets.staff_webhook_delivery import StaffWebhookD
 from apps.notifications.api.viewsets.staff_webhook_endpoint import StaffWebhookEndpointViewSet
 {% endif -%}
 from apps.notifications.api.viewsets.subscription import SubscriptionViewSet
+from apps.notifications.inbound_sources import STALWART
 
 
 app_name = "notifications"
@@ -33,4 +37,8 @@ router.register("staff-webhook-endpoints", StaffWebhookEndpointViewSet, basename
 router.register("staff-webhook-deliveries", StaffWebhookDeliveryViewSet, basename=StaffWebhookDeliveryViewSet.endpoint)
 {%- endif %}
 
-urlpatterns = router.urls
+urlpatterns = [
+    *router.urls,
+    # Its signature is what lets it in.
+    path(f"inbound/{STALWART}/", receive, {"source": STALWART}, name="mail-reports"),
+]

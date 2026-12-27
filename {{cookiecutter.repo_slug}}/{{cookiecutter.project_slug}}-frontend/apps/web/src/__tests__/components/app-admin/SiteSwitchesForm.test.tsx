@@ -30,10 +30,15 @@ const OPEN = {
   inactive_warning_days: null,
   minimum_age: null,
   store_age_check: null,
+  refuse_temporary_emails: null,
+  unclear_bounces: null,
 {%- if cookiecutter.data_export != "excluded" %}
   data_export: null,
   data_export_every_days: null,
   data_export_keep_days: null,
+{%- endif %}
+{%- if cookiecutter.people_export != "excluded" %}
+  people_export: null,
 {%- endif %}
 {%- if cookiecutter.offline != "excluded" %}
   offline: null,
@@ -61,10 +66,15 @@ const SETTINGS = {
   inactive_warning_days: 30,
   minimum_age: 0,
   store_age_check: false,
+  refuse_temporary_emails: false,
+  unclear_bounces: 3,
 {%- if cookiecutter.data_export != "excluded" %}
   data_export: true,
   data_export_every_days: 1,
   data_export_keep_days: 7,
+{%- endif %}
+{%- if cookiecutter.people_export != "excluded" %}
+  people_export: false,
 {%- endif %}
 {%- if cookiecutter.offline != "excluded" %}
   offline: false,
@@ -81,6 +91,8 @@ const GROUPS = [
 {%- endif %}
   'Mobile app',
   'Languages',
+  'Temporary email addresses',
+  'Mail that comes back',
 {%- if cookiecutter.profile_photo != "excluded" %}
   'Profile photos',
 {%- endif %}
@@ -88,6 +100,9 @@ const GROUPS = [
   'Age',
 {%- if cookiecutter.data_export != "excluded" %}
   'Downloading your data',
+{%- endif %}
+{%- if cookiecutter.people_export != "excluded" %}
+  'Exporting people',
 {%- endif %}
 {%- if cookiecutter.offline != "excluded" %}
   'Working offline',
@@ -272,6 +287,19 @@ describe('SiteSwitchesForm', () => {
       true,
       'The mobile app asks where the law requires it. Needs an age above.',
     ],
+    [
+      'Refuse temporary email addresses',
+      'refuse_temporary_emails',
+      true,
+      'By the lists under Email domains. Accounts already made and the invited are not touched.',
+    ],
+    [
+      'Refusals before an address counts as bad',
+      'unclear_bounces',
+      5,
+      "Emails sent back without a clear reason. An address that doesn't exist counts at once. Notices then skip email; what people ask for is still sent.",
+      [1, 20],
+    ],
 {%- if cookiecutter.data_export != "excluded" %}
     ['People may download their data', 'data_export', false, 'Off, staff may still send somebody theirs.'],
     [
@@ -287,6 +315,14 @@ describe('SiteSwitchesForm', () => {
       9,
       'After that the file is deleted, and they can ask for a new one.',
       [1, 90],
+    ],
+{%- endif %}
+{%- if cookiecutter.people_export != "excluded" %}
+    [
+      'Staff may export people',
+      'people_export',
+      true,
+      'Only those with the permission to. Files already made stay as they are.',
     ],
 {%- endif %}
 {%- if cookiecutter.offline != "excluded" %}
@@ -325,10 +361,15 @@ describe('SiteSwitchesForm', () => {
     ['Days of warning before it', 'inactive_warning_days', 14],
     ['Youngest age for an account', 'minimum_age', 16],
     ['Ask the app stores for the age group', 'store_age_check', true],
+    ['Refuse temporary email addresses', 'refuse_temporary_emails', true],
+    ['Refusals before an address counts as bad', 'unclear_bounces', 5],
 {%- if cookiecutter.data_export != "excluded" %}
     ['People may download their data', 'data_export', false],
     ['Days between two exports', 'data_export_every_days', 3],
     ['Days an export can be downloaded', 'data_export_keep_days', 9],
+{%- endif %}
+{%- if cookiecutter.people_export != "excluded" %}
+    ['Staff may export people', 'people_export', true],
 {%- endif %}
 {%- if cookiecutter.offline != "excluded" %}
     ['People may keep a copy of their own data on their device', 'offline', true],

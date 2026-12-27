@@ -25,6 +25,8 @@ type User = {
   language?: string
   // This project's own, absent while nothing is owed: the day their account waits for a birth date from, or "now".
   age_due?: string
+  // This project's own: whether mail to their address comes back, so notices skip it.
+  email_refused?: boolean
 {%- if cookiecutter.offline != "excluded" %}
   // This project's own, absent while working offline is off: how many days a device may keep a copy of their data.
   offline_days?: number

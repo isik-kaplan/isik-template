@@ -3,9 +3,11 @@ from smtplib import SMTPException
 from celery import shared_task
 from django.contrib.auth import get_user_model
 from django.core.mail import send_mail
+from django.utils import timezone
 from isik.django.apps.notifications.pipeline import record_email
+from isik.django.bounces import smtp_bounces
 
-from apps.common.logging import ACCOUNT_MAIL_UNRECORDED, log
+from apps.common.logging import ACCOUNT_MAIL_REFUSED, ACCOUNT_MAIL_UNRECORDED, log
 from apps.notifications.kinds import RECORDED_MAIL
 
 from {{ cookiecutter.project_slug }}.celery_task import OnCommitTask
@@ -22,13 +24,21 @@ from {{ cookiecutter.project_slug }}.celery_task import OnCommitTask
 )
 def send_account_mail(self, subject, text, html, recipient, prefix=None, user_id=None, record=True):
     def send():
-        try:
-            send_mail(subject, text, None, [recipient], html_message=html)
-        except SMTPException as error:
-            # A server quotes the address it refused, and Celery logs what a task fails with.
-            said = f"{type(error).__name__}: {error}".replace(recipient, "<recipient>")
-            raise SMTPException(said) from None
+        send_mail(subject, text, None, [recipient], html_message=html)
 
+    try:
+        _send_and_record(self.request.id, send, recipient, prefix, user_id, record)
+    except SMTPException as error:
+        # Sending it again gets the same answer, so it ends here.
+        if any(bounce.permanent for bounce in smtp_bounces(error, recipient, timezone.now())):
+            log(ACCOUNT_MAIL_REFUSED, template=prefix, error=type(error).__name__)
+            return
+        # A server quotes the address it refused, and Celery logs what a task fails with.
+        said = f"{type(error).__name__}: {error}".replace(recipient, "<recipient>")
+        raise SMTPException(said) from None
+
+
+def _send_and_record(key, send, recipient, prefix, user_id, record):
     if not record:
         send()
         return
@@ -40,4 +50,4 @@ def send_account_mail(self, subject, text, html, recipient, prefix=None, user_id
         return
     user = get_user_model()._default_manager.filter(pk=user_id).first() if user_id else None
     # Its retries share the task's id, so they're attempts at one delivery rather than deliveries of their own.
-    record_email(kind, address=recipient, send=send, user=user, key=self.request.id)
+    record_email(kind, address=recipient, send=send, user=user, key=key)

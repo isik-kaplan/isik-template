@@ -12,6 +12,9 @@ import {
 {%- if cookiecutter.data_export != "excluded" %}
   mayExportFor,
 {%- endif %}
+{%- if cookiecutter.people_export != "excluded" %}
+  mayExportPeople,
+{%- endif %}
   mayForceOneOffNotices,
 {%- if cookiecutter.impersonation != "excluded" %}
   mayImpersonate,
@@ -47,6 +50,7 @@ import {
 {%- if cookiecutter.billing != "excluded" %}
   maySeeStoreEvents,
 {%- endif %}
+  maySeeTaskRuns,
 {%- if cookiecutter.webhooks != "excluded" %}
   maySeeWebhooks,
 {%- endif %}
@@ -277,6 +281,24 @@ describe('access', () => {
     CONFIG.BILLING.ENABLED = true
   })
 {%- endif %}
+
+{%- if cookiecutter.people_export != "excluded" %}
+  it('has whoever holds users:export:people export them, as long as they see everybody', () => {
+    const permissions = ['users:export:people']
+    expect(mayExportPeople(me({ is_superuser: true, is_staff: true }))).toBe(true)
+    expect(mayExportPeople(me({ is_staff: true, permissions }))).toBe(true)
+    expect(mayExportPeople(me({ is_staff: true }))).toBe(false)
+    expect(mayExportPeople(me({ permissions }))).toBe(false)
+  })
+{%- endif %}
+
+  it('shows what ran to superusers and holders of tasks:view:task_run, and lets them in for it', () => {
+    const seeing = me({ permissions: ['tasks:view:task_run'] })
+    expect(maySeeTaskRuns(me({ is_superuser: true }))).toBe(true)
+    expect(maySeeTaskRuns(seeing)).toBe(true)
+    expect(maySeeTaskRuns(me({ is_staff: true }))).toBe(false)
+    expect(mayEnterAdmin(seeing)).toBe(true)
+  })
 
   it('has superusers review applications, while there are any', () => {
 {%- if cookiecutter.oauth_provider != "excluded" %}

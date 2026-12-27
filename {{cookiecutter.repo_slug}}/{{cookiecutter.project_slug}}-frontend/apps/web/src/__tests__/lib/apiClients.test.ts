@@ -5,8 +5,10 @@ import { useResumableAct } from '@/lib/pendingAct'
 import { broadcastSessionCleared } from '@/lib/sessionChannel'
 
 import { renderHook } from '@testing-library/react'
+import { toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock('sonner', () => ({ toast: { error: vi.fn() } }))
 vi.mock('next/navigation', () => ({ redirect: vi.fn() }))
 vi.mock('@/lib/sessionChannel', () => ({ LOGIN_PATH: '/auth/login', broadcastSessionCleared: vi.fn() }))
 
@@ -32,6 +34,15 @@ describe('createApi auto-logout wrapping', () => {
     expect(baseFetch).toHaveBeenCalled()
     expect(redirect).not.toHaveBeenCalled()
     expect(broadcastSessionCleared).not.toHaveBeenCalled()
+  })
+
+  it('says which permission a refused act wanted', async () => {
+    const missing = { all_of: [{ name: 'a:b:c', title: 'Do that' }] }
+    const baseFetch = vi.fn(async () => Response.json({ missing }, { status: 403 }))
+
+    await createApi('http://api.test', { baseFetch }).tryMyEmailAgain('k' as never)
+
+    expect(toast.error).toHaveBeenCalledWith("This takes a permission you don't have: Do that.")
   })
 
   it('broadcasts and hard-navigates in the browser when the session was cleared', async () => {

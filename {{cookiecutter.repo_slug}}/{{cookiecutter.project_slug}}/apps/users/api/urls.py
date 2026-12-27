@@ -4,6 +4,7 @@ from apps.common.api.routers import AppRouter
 from apps.users.api.viewsets.account_deletion import AccountDeletionViewSet
 from apps.users.api.viewsets.age import AgeViewSet
 from apps.users.api.viewsets.age_asking import AgeAskingViewSet
+from apps.users.api.viewsets.email_domain_list import EmailDomainListViewSet
 from apps.users.api.viewsets.group import GroupViewSet
 {%- if cookiecutter.impersonation != "excluded" %}
 from apps.users.api.viewsets.impersonation import ImpersonationViewSet
@@ -19,6 +20,7 @@ from apps.users.api.viewsets.profile import ProfileViewSet
 {%- if cookiecutter.profile_photo != "excluded" %}
 from apps.users.api.viewsets.profile_photo import ProfilePhotoViewSet
 {%- endif %}
+from apps.users.api.viewsets.refused_email import RefusedEmailViewSet
 from apps.users.api.viewsets.site_settings import SiteSettingsViewSet
 from apps.users.api.viewsets.staff_account_deletion import StaffAccountDeletionViewSet
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
@@ -41,6 +43,8 @@ router.register("users", AgeViewSet, basename=AgeViewSet.endpoint)
 # Explicit basename: BaseModelViewSet has no class-level `.queryset` to derive one from.
 # Only users/<id>/second-factor/ and users/reset-second-factors/, which no route of UserViewSet's matches.
 router.register("users", StaffSecondFactorViewSet, basename=StaffSecondFactorViewSet.endpoint)
+# Only users/me/refused-email/ and users/<id>/refused-email/, likewise.
+router.register("users", RefusedEmailViewSet, basename=RefusedEmailViewSet.endpoint)
 # Only users/set-active/, ahead of UserViewSet's users/<id>/ like the one above.
 router.register("users", PeopleActivityViewSet, basename=PeopleActivityViewSet.endpoint)
 # Only users/<id>/account/ and users/delete-accounts/, likewise.
@@ -55,6 +59,7 @@ router.register("profiles", ProfileViewSet, basename=ProfileViewSet.endpoint)
 {%- endif %}
 router.register("groups", GroupViewSet, basename=GroupViewSet.endpoint)
 router.register("labels", LabelViewSet, basename=LabelViewSet.endpoint)
+router.register("email-domain-lists", EmailDomainListViewSet, basename=EmailDomainListViewSet.endpoint)
 {%- if cookiecutter.impersonation != "excluded" %}
 router.register("impersonation", ImpersonationViewSet, basename=ImpersonationViewSet.endpoint)
 {%- endif %}

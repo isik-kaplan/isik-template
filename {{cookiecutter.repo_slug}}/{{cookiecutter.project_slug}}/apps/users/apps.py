@@ -13,7 +13,11 @@ class UsersConfig(AppConfig):
         import_module("apps.users.account_deletion")
         import_module("apps.users.inactive_accounts")
         import_module("apps.users.age")
+        import_module("apps.users.refused_addresses")
         import_module("apps.users.last_use")
+{%- if cookiecutter.people_export != "excluded" %}
+        import_module("apps.users.people_export")
+{%- endif %}
 {%- if cookiecutter.profile_photo != "excluded" %}
         import_module("apps.users.profile_photo")
 {%- endif %}

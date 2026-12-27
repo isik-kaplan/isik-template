@@ -32,6 +32,15 @@ class Permission(PermissionDeclarations):
         delegatable=False,
         requires=("users:manage:user",),
     )
+{%- if cookiecutter.people_export != "excluded" %}
+
+    # Everybody's details in one file that leaves the site. Non-delegatable: an application could take them all.
+    USERS_EXPORT_PEOPLE = PermissionDeclaration(
+        "users:export:people",
+        label="Export people as a spreadsheet",
+        delegatable=False,
+    )
+{%- endif %}
 {%- if cookiecutter.data_export != "excluded" %}
 
     # Everything about somebody in one file, though only they can open it. Non-delegatable, like deleting.
@@ -55,6 +64,21 @@ class Permission(PermissionDeclarations):
         "scheduling:manage:scheduled_task",
         label="Pause, resume and run the scheduled tasks",
         delegatable=False,
+    )
+
+    # What ran names who started it and with what. Non-delegatable, like the tasks themselves.
+    TASKS_VIEW_TASK_RUN = PermissionDeclaration(
+        "tasks:view:task_run",
+        label="See what ran in the background, and who started it",
+        delegatable=False,
+    )
+
+    # Seeing is needed to choose what to stop. Starting a task is each task's own permission.
+    TASKS_MANAGE_TASK = PermissionDeclaration(
+        "tasks:manage:task",
+        label="Stop background tasks, and choose which runs and files are kept",
+        delegatable=False,
+        requires=("tasks:view:task_run",),
     )
 
 {%- if cookiecutter.legal_documents != "excluded" %}

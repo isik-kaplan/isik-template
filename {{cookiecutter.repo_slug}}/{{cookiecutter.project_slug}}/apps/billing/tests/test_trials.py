@@ -6,6 +6,7 @@ import pytest
 from django.core import mail
 from django.utils import timezone
 from isik.django.apps.notifications.kinds import get_kind, rendered, text_of
+from isik.django.apps.tasks.declarations import NOTHING_DONE
 from isik.django.scheduling import Source, StaffMay, declared_tasks
 
 from apps.billing import trials
@@ -70,7 +71,7 @@ def test_a_trial_is_reminded_of_once(alice):
     trial = _trial(alice)
     _sold_by("APP_STORE")
 
-    assert (remind_of_trials_ending(), remind_of_trials_ending()) == (1, 0)
+    assert (remind_of_trials_ending(), remind_of_trials_ending()) == (1, NOTHING_DONE)
     (notice,) = _reminded()
     assert notice.snapshot == {
         "user": str(alice.pk),

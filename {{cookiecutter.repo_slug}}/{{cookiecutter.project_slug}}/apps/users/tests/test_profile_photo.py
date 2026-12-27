@@ -378,7 +378,8 @@ def test_only_a_superuser_removes_a_superusers(client, manager, bob):
     User.objects.filter(pk=manager.pk).update(is_superuser=True)
     done = client.delete(_of(bob), headers=versioned(bob))
 
-    assert (refused.status_code, refused.json()["detail"]) == (403, "Only a superuser changes a superuser's account.")
+    detail = "Only a superuser changes a superuser's account."
+    assert (refused.status_code, refused.json()) == (403, {"detail": detail, "code": "superusers_only"})
     assert (kept, done.status_code) == (True, 204)
 
 

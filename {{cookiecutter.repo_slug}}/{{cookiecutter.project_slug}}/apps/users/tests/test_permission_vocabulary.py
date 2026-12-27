@@ -6,11 +6,16 @@ def test_the_live_vocabulary_declares_what_exists_today():
         "users:manage:user",
         "users:grant:rights",
         "users:delete:user",
+{%- if cookiecutter.people_export != "excluded" %}
+        "users:export:people",
+{%- endif %}
 {%- if cookiecutter.data_export != "excluded" %}
         "users:export:user",
 {%- endif %}
         "users:manage:site_settings",
         "scheduling:manage:scheduled_task",
+        "tasks:view:task_run",
+        "tasks:manage:task",
         "notifications:force:one_off_notice",
         "notifications:manage:notice_policy",
         "notifications:send:one_off_notice",
@@ -38,6 +43,7 @@ def test_the_live_vocabulary_declares_what_exists_today():
     }
     assert Permission.USERS_GRANT_RIGHTS.requires == ("users:manage:user",)
     assert Permission.USERS_DELETE_USER.requires == ("users:manage:user",)
+    assert Permission.TASKS_MANAGE_TASK.requires == ("tasks:view:task_run",)
 {%- if cookiecutter.data_export != "excluded" %}
     assert Permission.USERS_EXPORT_USER.requires == ("users:manage:user",)
 {%- endif %}
@@ -48,11 +54,16 @@ def test_the_live_vocabulary_declares_what_exists_today():
     # people, never a token.
     assert [str(declaration) for declaration in Permission.declared() if not declaration.delegatable] == [
         "users:delete:user",
+{%- if cookiecutter.people_export != "excluded" %}
+        "users:export:people",
+{%- endif %}
 {%- if cookiecutter.data_export != "excluded" %}
         "users:export:user",
 {%- endif %}
         "users:manage:site_settings",
         "scheduling:manage:scheduled_task",
+        "tasks:view:task_run",
+        "tasks:manage:task",
 {%- if cookiecutter.legal_documents != "excluded" %}
         "documents:manage:legal",
 {%- endif %}

@@ -21,6 +21,12 @@ def test_staff_review_every_support_session_newest_first(client, signed_in):
     assert rows[0]["created_at"] >= rows[1]["created_at"]
 
 
+def test_a_superuser_reads_them_without_being_staff(client, signed_in):
+    signed_in.is_superuser = True
+    signed_in.save()
+    assert client.get(LIST).status_code == 200
+
+
 def test_somebody_not_staff_reads_none(client, signed_in):
     assert client.get(LIST).status_code == 403
 

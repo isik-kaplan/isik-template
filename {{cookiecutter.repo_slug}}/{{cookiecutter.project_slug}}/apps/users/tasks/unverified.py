@@ -5,6 +5,7 @@ from allauth.account.models import EmailAddress
 from celery import shared_task
 from django.db.models import Exists, OuterRef
 from django.utils.timezone import now
+from isik.django.apps.tasks.declarations import NOTHING_DONE
 
 from apps.common.logging import UNVERIFIED_ACCOUNTS_REMOVED, audit
 from apps.users.models.user import User
@@ -32,4 +33,6 @@ def unverified_accounts(at):
 def remove_unverified_accounts():
     # Counted by model: the total delete() returns includes every row that cascaded with them.
     _, deleted = unverified_accounts(now()).delete()
-    audit(UNVERIFIED_ACCOUNTS_REMOVED, removed=deleted.get(User._meta.label, 0))
+    removed = deleted.get(User._meta.label, 0)
+    audit(UNVERIFIED_ACCOUNTS_REMOVED, removed=removed)
+    return removed or NOTHING_DONE

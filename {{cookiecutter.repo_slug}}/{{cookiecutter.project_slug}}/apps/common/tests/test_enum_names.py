@@ -123,6 +123,12 @@ def test_ready_hands_the_names_to_drf_spectacular():
     assert overrides["UserLanguage"] == list(settings.LANGUAGES)
 
 
+def test_a_name_isiks_answers_take_is_left_to_them():
+    names = enum_names.enum_name_overrides()
+    assert "TaskLogged" in names
+    assert "TaskLog" not in names
+
+
 def test_ready_names_the_overrides_in_the_setting_spectacular_reads(monkeypatch):
     """Run again here: the run at startup happened before any test could change what it does."""
     monkeypatch.setattr(settings, "SPECTACULAR_SETTINGS", {})

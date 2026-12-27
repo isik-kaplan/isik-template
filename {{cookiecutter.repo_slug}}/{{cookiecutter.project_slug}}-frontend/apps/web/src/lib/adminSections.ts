@@ -32,6 +32,7 @@ import {
 {%- if cookiecutter.impersonation != "excluded" %}
   maySeeSupportSessions,
 {%- endif %}
+  maySeeTaskRuns,
 } from './access'
 import { type AdminPath } from './adminPaths'
 {%- if cookiecutter.legal_documents != "excluded" %}
@@ -48,7 +49,10 @@ export type AdminSection = {
     | 'auth:adminLabels'
     | 'auth:adminApplications'
     | 'auth:adminSettings'
+    | 'auth:adminEmailDomains'
     | 'auth:adminScheduledTasks'
+    | 'auth:adminTaskRuns'
+    | 'auth:adminTasks'
     | 'auth:adminDocuments'
     | 'auth:adminFeatures'
     | 'auth:adminNotifications'
@@ -97,12 +101,15 @@ export function adminSections(me: Me): AdminSection[] {
     maySeeNoticePolicies(me) && { href: '/notifications', labelKey: 'auth:adminNotifications', group: 'content' },
     maySeeOneOffNotices(me) && { href: '/announcements', labelKey: 'auth:adminAnnouncements', group: 'content' },
     maySeeScheduledTasks(me) && { href: '/scheduled-tasks', labelKey: 'auth:adminScheduledTasks', group: 'system' },
+    maySeeTaskRuns(me) && { href: '/task-runs', labelKey: 'auth:adminTaskRuns', group: 'system' },
+    maySeeTaskRuns(me) && { href: '/tasks', labelKey: 'auth:adminTasks', group: 'system' },
 {%- if cookiecutter.webhooks != "excluded" %}
     maySeeEveryWebhook(me) && { href: '/webhooks', labelKey: 'auth:adminWebhooks', group: 'system' },
 {%- endif %}
 {%- if cookiecutter.billing != "excluded" %}
     maySeeStoreEvents(me) && { href: '/store-events', labelKey: 'auth:adminStoreEvents', group: 'system' },
 {%- endif %}
+    maySeeSiteSettings(me) && { href: '/email-domains', labelKey: 'auth:adminEmailDomains', group: 'system' },
     maySeeSiteSettings(me) && { href: '/settings', labelKey: 'auth:adminSettings', group: 'system' },
   ]
   return sections.filter((section) => section !== false)

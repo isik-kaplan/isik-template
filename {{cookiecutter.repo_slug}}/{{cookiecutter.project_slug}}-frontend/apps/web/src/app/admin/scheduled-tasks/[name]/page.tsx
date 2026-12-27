@@ -2,12 +2,16 @@ import { notFound } from 'next/navigation'
 
 import { AdminPage } from '@/components/app-admin/AdminPage'
 import { HistoryTable } from '@/components/app-admin/HistoryTable'
+import { ScheduleEditor } from '@/components/app-admin/ScheduleEditor'
+import { ScheduledTaskActions } from '@/components/app-admin/ScheduledTaskActions'
 import { DetailPanel, DetailRow } from '@/components/app/DetailPanel'
 
 import { sUseTranslation } from '@/i18n'
-import { maySeeScheduledTasks } from '@/lib/access'
+import { mayRunScheduledTasks, maySeeScheduledTasks } from '@/lib/access'
 import { scheduleLabel } from '@/lib/scheduledTasks'
 import { serverApi } from '@/lib/serverApi'
+
+import { etagOf } from '@{{ cookiecutter.repo_slug }}/api'
 
 /** One scheduled task: what it does, when it runs, and who paused, moved or ran it, newest first. */
 export default async function ScheduledTaskPage({ params }: { params: Promise<{ name: string }> }) {
@@ -15,7 +19,7 @@ export default async function ScheduledTaskPage({ params }: { params: Promise<{ 
   const api = await serverApi()
   const { data: me } = await api.me()
   if (!me || !maySeeScheduledTasks(me)) notFound()
-  const [{ data: task }, { data: history }] = await Promise.all([
+  const [{ data: task, response }, { data: history }] = await Promise.all([
     api.scheduledTask(name),
     api.scheduledTaskHistory(name),
   ])
@@ -29,7 +33,19 @@ export default async function ScheduledTaskPage({ params }: { params: Promise<{ 
   }
 
   return (
-    <AdminPage title={task.title ?? task.name} description={task.description ?? undefined} back={back}>
+    <AdminPage
+      title={task.title ?? task.name}
+      description={task.description ?? undefined}
+      back={back}
+      actions={
+        mayRunScheduledTasks(me) && (
+          <>
+            {task.may.includes('reschedule') && <ScheduleEditor task={task} etag={etagOf(response)} />}
+            <ScheduledTaskActions task={task} />
+          </>
+        )
+      }
+    >
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-6">
           <HistoryTable

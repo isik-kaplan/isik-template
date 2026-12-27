@@ -19,14 +19,13 @@ from django.core.files.base import ContentFile
 from django.core.files.storage import storages
 {%- endif %}
 from django.db import transaction
-{%- if cookiecutter.oauth_provider != "excluded" or cookiecutter.data_export != "excluded" %}
 from django.utils import timezone
-{%- endif %}
 from hypothesis import example, given
 from hypothesis import strategies as st
 from isik.django.apps.notifications import pipeline
 from isik.django.apps.notifications.choices import DeliveryState
 from isik.django.apps.notifications.kinds import raise_notice
+from isik.django.apps.tasks.mirror import mirror_tasks
 {%- if cookiecutter.oauth_provider != "excluded" %}
 from oauth2_provider.models import get_access_token_model, get_device_grant_model
 {%- endif %}
@@ -59,6 +58,8 @@ from apps.notifications.models import Delivery, Device, OneOffNotice
 {%- if cookiecutter.oauth_provider != "excluded" %}
 from apps.oauth_provider import services
 {%- endif %}
+from apps.tasks.models.task_run import TaskRun
+from apps.users.models.email_domain_list import EmailDomainList
 from apps.users.models.group import Group
 from apps.users.models.label import Label
 from apps.users.models.user import User
@@ -137,7 +138,7 @@ FIELD_NAMES = (
     "name url is_active is_staff scopes requested_scopes approved_scopes redirect_uris description revoke value "
     "kinds first_name last_name username language email note effective_at document from_version version body "
     "markdown label max_uses expires_at names_issuer strict_to_email grants_is_staff grants_permissions read_at "
-    "title audience channels forced marketing".split()
+    "title audience channels forced marketing log keep_runs_for keep_files_for".split()
 )
 FIELDS = st.sampled_from(FIELD_NAMES)
 BODIES = st.dictionaries(FIELDS | st.text(min_size=1, max_size=12), SCALARS, max_size=5)
@@ -165,7 +166,14 @@ def caller(client, settings, db):
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
     make_token(user=person, scopes=[], name="fuzzed")
 {%- endif %}
+    # A migration leaves a row for each task, and a test that empties the database takes them.
+    mirror_tasks()
+    now = timezone.now()
+    TaskRun.objects.create(
+        task_id="fuzzed", task_name="ping", state="succeeded", via="code", input={}, queued_at=now, finished_at=now
+    )
     Group.objects.create(name="fuzzed")
+    EmailDomainList.objects.create(name="Fuzzed", effect="refuse", text="fuzzed.test", domains=["fuzzed.test"])
     Label.objects.create(slug="fuzzed", name="Fuzzed")
     OneOffNotice.objects.create(title="Fuzzed", body="Fuzzed", channels=["inbox"])
 {%- if cookiecutter.billing != "excluded" %}

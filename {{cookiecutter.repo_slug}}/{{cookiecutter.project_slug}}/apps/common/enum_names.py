@@ -8,6 +8,10 @@ from drf_spectacular.plumbing import list_hash
 from isik.common.utils.strings import words_to_pascal
 
 
+# A name isik's own answers already take.
+TAKEN = {"TaskLog": "TaskLogged"}
+
+
 def _is_generated(model):
     return getattr(model, "isik_generated", None) is not None
 
@@ -39,5 +43,6 @@ def enum_name_overrides():
         if len(owners) != 1:
             continue
         model_name, field_name = owners.pop()
-        names[f"{model_name}{words_to_pascal(field_name)}"] = choices
+        name = f"{model_name}{words_to_pascal(field_name)}"
+        names[TAKEN.get(name, name)] = choices
     return names

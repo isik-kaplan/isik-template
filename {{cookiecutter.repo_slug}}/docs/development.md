@@ -97,7 +97,8 @@ will.
 - **`LoadingOverlay`** (`components/app/LoadingOverlay.tsx`): dims a table, form or panel while it loads
   without unmounting it, so scroll position and layout survive. Wrap the content and pass `loading`.
 - **`dialog`** (`components/base/dialog.tsx`): the modal primitives (`Dialog`, `DialogTrigger`,
-  `DialogContent`, ...), for a confirmation or a short form over the page.
+  `DialogContent`, ...), for a confirmation or a search to pick from. Never a form: a short one unfolds in place with
+  `Unfold` (`components/app/Unfold.tsx`), a long one gets a page, and `modalForms.test.ts` holds it.
 - **`skeleton`** (`components/base/skeleton.tsx`): a placeholder block that holds a shape while data loads.
   `<Skeleton className="h-4 w-32" />`.
 - **`EncryptedField`** (`apps/common/fields/encrypted.py`): a column for a secret to somebody else's system,

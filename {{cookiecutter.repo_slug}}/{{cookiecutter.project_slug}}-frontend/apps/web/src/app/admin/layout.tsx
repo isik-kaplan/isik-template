@@ -3,13 +3,16 @@ import { notFound } from 'next/navigation'
 
 import type React from 'react'
 
-{% set icons = ["AppWindow", "Bell", "CalendarClock"]
+{% set icons = ["AppWindow", "AtSign", "Bell", "CalendarClock"]
   + (["FileText"] if cookiecutter.legal_documents != "excluded" else [])
   + (["Headset"] if cookiecutter.impersonation != "excluded" else [])
+  + ["History"]
   + (["Images"] if cookiecutter.__attachments != "excluded" else [])
   + (["KeyRound"] if cookiecutter.personal_access_tokens != "excluded" else [])
   + (["Library"] if cookiecutter.__attachments != "excluded" else [])
-  + (["Link", "MailPlus"] if cookiecutter.invitations != "excluded" else [])
+  + (["Link"] if cookiecutter.invitations != "excluded" else [])
+  + ["ListChecks"]
+  + (["MailPlus"] if cookiecutter.invitations != "excluded" else [])
   + ["Megaphone"]
   + (["Receipt"] if cookiecutter.billing != "excluded" else [])
   + ["Settings", "Sparkles", "Tag", "Users", "UsersRound"]
@@ -38,9 +41,12 @@ const ICONS: Record<AdminSection['href'], React.ReactNode> = {
   '/people': <Users />,
   '/groups': <UsersRound />,
   '/labels': <Tag />,
+  '/email-domains': <AtSign />,
   '/app-approvals': <AppWindow />,
   '/settings': <Settings />,
   '/scheduled-tasks': <CalendarClock />,
+  '/task-runs': <History />,
+  '/tasks': <ListChecks />,
 {%- if cookiecutter.legal_documents != "excluded" %}
   '/documents': <FileText />,
 {%- endif %}

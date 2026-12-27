@@ -9,6 +9,7 @@ from isik.django.drf.filters import match_mode_filters
 from apps.users.models.group import Group
 from apps.users.models.label import Label
 from apps.users.models.user_label import UserLabel
+from apps.users.refused_addresses import with_refusals
 from apps.users.second_factor_requirement import FACTORS
 
 
@@ -28,6 +29,10 @@ def _labellings():
 
 def _second_factors():
     return Authenticator.objects.filter(type__in=FACTORS)
+
+
+def _refused(queryset, name, wanted):
+    return with_refusals(queryset).filter(email_refused_at__isnull=not wanted)
 
 
 def _confirmed_addresses():
@@ -60,6 +65,9 @@ PEOPLE_FILTERS = {
     "email_confirmed": BooleanFilter(
         method=_having(_confirmed_addresses),
         help_text="Only people who confirmed their address, or only those who haven't.",
+    ),
+    "email_refused": BooleanFilter(
+        method=_refused, help_text="Only people whose address mail comes back from, or only the others."
     ),
     "joined_from": DateFilter(
         field_name="created_at", lookup_expr="date__gte", help_text="Only accounts made on this day or later."

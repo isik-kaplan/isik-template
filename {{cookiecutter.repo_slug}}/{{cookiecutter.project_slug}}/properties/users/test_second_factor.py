@@ -19,6 +19,7 @@ from hypothesis import example, given
 from hypothesis import strategies as st
 from isik.django.apps.features.operations import set_setting
 from isik.django.apps.notifications.kinds import rendered, text_of
+from isik.django.apps.tasks.declarations import NOTHING_DONE
 {%- if cookiecutter.personal_access_tokens != "excluded" or cookiecutter.oauth_provider != "excluded" %}
 from rest_framework.exceptions import PermissionDenied
 {%- endif %}
@@ -328,7 +329,7 @@ def test_each_stage_goes_once_to_whoever_will_need_one_and_has_none(settings, sc
             if enabled and active and not has and not already:
                 expected.append(variant)
         # The day itself and after send nothing.
-        assert remind_of_second_factor(today=start) == 0
+        assert remind_of_second_factor(today=start) == NOTHING_DONE
 
         notices = Notice.objects.filter(kind__name=str(SECOND_FACTOR_REMINDER))
         assert sorted(notice.variant for notice in notices) == sorted(expected)

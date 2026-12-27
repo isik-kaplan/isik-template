@@ -6,6 +6,7 @@ from django.db import transaction
 from django.utils import timezone, translation
 from django.utils.formats import date_format
 from isik.django.apps.notifications.kinds import raise_notice
+from isik.django.apps.tasks.declarations import NOTHING_DONE
 
 from apps.common.language import saved_language
 from apps.common.logging import NEW_LEGAL_VERSION_MAILED, log
@@ -50,7 +51,7 @@ def _mail_a_batch(pk):
     # Skipped while another run holds it: that one is mailing this very batch.
     mailing = VersionMailing.objects.select_for_update(skip_locked=True).filter(pk=pk, finished_at__isnull=True).first()
     if mailing is None:
-        return
+        return 0
     version = mailing.version
     people = list(_people(mailing)[:AT_ONCE])
     for person in people:
@@ -66,6 +67,7 @@ def _mail_a_batch(pk):
         people=len(people),
         finished=finished,
     )
+    return len(people)
 
 
 @shared_task(name="mail_new_legal_versions", base=OnCommitTask)
@@ -73,9 +75,9 @@ def mail_new_legal_versions():
     """The next batch for each version still being mailed. Its notices are then delivered one by one, each retried
     on its own."""
     if not settings.LEGAL_DOCUMENTS_ENABLED:
-        return
+        return NOTHING_DONE
     # One taken out of the declarations has no page to link to.
     declared = [document.slug for document in legal_documents()]
     waiting = VersionMailing.objects.filter(finished_at__isnull=True, version__document__key__in=declared)
-    for pk in list(waiting.order_by("pk").values_list("pk", flat=True)):
-        _mail_a_batch(pk)
+    pks = list(waiting.order_by("pk").values_list("pk", flat=True))
+    return sum(_mail_a_batch(pk) for pk in pks) or NOTHING_DONE

@@ -187,6 +187,8 @@ CONFIG = config(
             "STORE_AGE_CHECK": string(missing_default={{ cookiecutter.store_age_check|tojson }}),
             # Countries it asks in where the store can't say itself that a law applies. A lawyer's list, not ours.
             "STORE_AGE_REGIONS": comma_separated_list(missing_default=[]),
+            # Whether an address on a domain staff list as temporary makes no account: on, off, or site.
+            "REFUSE_TEMPORARY_EMAILS": string(missing_default={{ cookiecutter.refuse_temporary_emails|tojson }}),
             # What a signup asks somebody to be called: one of apps/users/names.py's NameRequirement.
             "NAME_REQUIREMENT": string(missing_default={{ cookiecutter.name_requirement|tojson }}),
 {%- if cookiecutter.phone != "excluded" %}
@@ -206,6 +208,17 @@ CONFIG = config(
             # Days between one export and the next somebody may ask for, and days a finished one can be downloaded.
             "EVERY_DAYS": integer(missing_default=1),
             "KEEP_DAYS": integer(missing_default=7),
+        },
+{%- endif %}
+{%- if cookiecutter.people_export != "excluded" %}
+        "PEOPLE_EXPORT": {
+            # Whether staff with the permission may export people as a spreadsheet: on, off or site.
+            "ENABLED": string(missing_default={{ cookiecutter.people_export|tojson }}),
+            # Days a file is kept unless whoever makes it picks others, and the fewest and most they may pick.
+            # MOST_DAYS empty: also for good. Both the same: nobody picks.
+            "KEEP_DAYS": integer(missing_default=7),
+            "LEAST_DAYS": integer(missing_default=1),
+            "MOST_DAYS": string(missing_default=""),
         },
 {%- endif %}
 {%- if cookiecutter.offline != "excluded" %}
@@ -241,6 +254,9 @@ CONFIG = config(
             },
 {%- endif %}
             "DEFAULT_FROM": string(),
+            # Emails refused without a clear reason before our notices skip the address; or site.
+            "UNCLEAR_BOUNCES": string(missing_default="site"),
+            "STALWART_WEBHOOK_KEY": string(missing_default=""),
         },
 {%- if cookiecutter.phone != "excluded" %}
         "SMS": {

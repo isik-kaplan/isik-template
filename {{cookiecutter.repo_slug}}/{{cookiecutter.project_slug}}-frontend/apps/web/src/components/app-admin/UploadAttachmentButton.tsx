@@ -4,8 +4,8 @@ import { useRouter } from 'next/navigation'
 
 import { useState } from 'react'
 
+import { Unfold } from '@/components/app/Unfold'
 import { Button } from '@/components/base/button'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/base/dialog'
 import { Input } from '@/components/base/input'
 import { Label } from '@/components/base/label'
 
@@ -47,44 +47,44 @@ export function UploadAttachmentButton({ libraries }: { libraries: Library[] }) 
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button size="sm" />}>{t('auth:attachmentsUpload')}</DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t('auth:attachmentsUpload')}</DialogTitle>
-        </DialogHeader>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="attachment_file">{t('auth:attachmentsFileLabel')}</Label>
-          <Input id="attachment_file" type="file" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="attachment_name">{t('auth:attachmentNameLabel')}</Label>
-          <Input
-            id="attachment_name"
-            value={name}
-            placeholder={file?.name}
-            onChange={(event) => setName(event.target.value)}
-          />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="attachment_alt">{t('auth:attachmentAltLabel')}</Label>
-          <Input id="attachment_alt" value={alt} onChange={(event) => setAlt(event.target.value)} />
-        </div>
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm font-medium">{t('auth:attachmentsLibrariesLegend')}</legend>
-          {libraries.map((library) => (
-            <label key={library.key} className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={chosen.includes(library.key)} onChange={() => toggle(library.key)} />
-              {library.label}
-            </label>
-          ))}
-        </fieldset>
-        <DialogFooter>
-          <Button disabled={isSubmitting || file === null} onClick={() => file && upload(file)}>
-            {t('auth:attachmentsUploadAction')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <Unfold
+      label={t('auth:attachmentsUpload')}
+      title={t('auth:attachmentsUpload')}
+      variant="default"
+      open={open}
+      onOpenChange={setOpen}
+      submit={
+        <Button disabled={isSubmitting || file === null} onClick={() => file && upload(file)}>
+          {t('auth:attachmentsUploadAction')}
+        </Button>
+      }
+    >
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="attachment_file">{t('auth:attachmentsFileLabel')}</Label>
+        <Input id="attachment_file" type="file" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="attachment_name">{t('auth:attachmentNameLabel')}</Label>
+        <Input
+          id="attachment_name"
+          value={name}
+          placeholder={file?.name}
+          onChange={(event) => setName(event.target.value)}
+        />
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="attachment_alt">{t('auth:attachmentAltLabel')}</Label>
+        <Input id="attachment_alt" value={alt} onChange={(event) => setAlt(event.target.value)} />
+      </div>
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-1 text-sm font-medium">{t('auth:attachmentsLibrariesLegend')}</legend>
+        {libraries.map((library) => (
+          <label key={library.key} className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={chosen.includes(library.key)} onChange={() => toggle(library.key)} />
+            {library.label}
+          </label>
+        ))}
+      </fieldset>
+    </Unfold>
   )
 }

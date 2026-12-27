@@ -60,7 +60,7 @@ describe('PersonSettings', () => {
 
     expect(screen.getAllByRole('listitem').map((row) => row.textContent)).toEqual([
       'daysTheir choiceAbout days30',
-      'two_factorForcedForced: Billing team.true',
+      'two_factorForcedForced: Billing team.Yes',
       'noteDefaultAbout note-',
     ])
     expect(screen.queryAllByRole('button')).toEqual([])
@@ -92,8 +92,14 @@ describe('PersonSettings', () => {
     render(<PersonSettings holder="u2" settings={[setting('two_factor', false)]} mayForce />)
 
     await userEvent.click(screen.getByRole('button', { name: 'Force' }))
-    expect(within(screen.getByRole('dialog')).getByRole('heading', { name: 'Force two_factor' })).toBeTruthy()
-    await userEvent.selectOptions(screen.getByLabelText('Value'), 'true')
+    const form = screen.getByRole('region', { name: 'Force two_factor' })
+    expect(within(form).getByLabelText('Value')).toHaveProperty('value', 'false')
+    expect(
+      within(form)
+        .getAllByRole('option')
+        .map((option) => option.textContent)
+    ).toEqual(['Yes', 'No'])
+    await userEvent.selectOptions(screen.getByLabelText('Value'), 'Yes')
     await userEvent.type(screen.getByLabelText('Reason, shown to them (40 characters at least)'), 'Required here.')
     await userEvent.click(screen.getAllByRole('button', { name: 'Force' }).at(-1)!)
 
@@ -113,11 +119,30 @@ describe('PersonSettings', () => {
     expect((screen.getByLabelText('Value') as HTMLInputElement).type).toBe('number')
     await userEvent.clear(screen.getByLabelText('Value'))
     await userEvent.type(screen.getByLabelText('Value'), '45')
-    await userEvent.click(screen.getAllByRole('button', { name: 'Force' }).at(-1)!)
+    await userEvent.click(
+      within(screen.getByRole('region', { name: 'Force days' })).getByRole('button', { name: 'Force' })
+    )
     expect((await body(fetchMock))[1].value).toBe(45)
 
     await userEvent.click(screen.getAllByRole('button', { name: 'Force' })[1])
     expect((screen.getByLabelText('Value') as HTMLInputElement).type).toBe('text')
+  })
+
+  it('keeps two forms open at once apart, each label naming its own field', async () => {
+    render(<PersonSettings holder="u2" settings={[setting('days', 30), setting('label', 'x')]} mayForce />)
+
+    await userEvent.click(screen.getAllByRole('button', { name: 'Force' })[1])
+    await userEvent.click(screen.getAllByRole('button', { name: 'Force' })[0])
+
+    const values = screen.getAllByLabelText('Value') as HTMLInputElement[]
+    expect(values.map((field) => field.value)).toEqual(['30', 'x'])
+    expect(screen.getAllByLabelText('Reason, shown to them (40 characters at least)')).toHaveLength(2)
+  })
+
+  it('says No for a switch that is off', () => {
+    render(<PersonSettings holder="u2" settings={[setting('two_factor', false)]} mayForce={false} />)
+
+    expect(screen.getByRole('listitem').textContent).toBe('two_factorDefaultAbout two_factorNo')
   })
 
   it('releases a forced setting, and says so in its own words when that fails', async () => {

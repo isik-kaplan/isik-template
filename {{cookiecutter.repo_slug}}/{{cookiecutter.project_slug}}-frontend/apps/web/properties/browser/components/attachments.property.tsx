@@ -268,7 +268,7 @@ describe('managing an attachment', () => {
       fireEvent.click(screen.getAllByRole('button', { name: 'Upload' }).at(-1)!)
       await vi.waitFor(() => expect(sent).toHaveBeenCalled())
       await vi.waitFor(() => expect(status < 300 ? toast.success : toast.error).toHaveBeenCalled())
-      // A refused upload keeps its dialog open, over everything else.
+      // A refused upload keeps its form open.
       unmount()
       render(
         <>

@@ -8,7 +8,57 @@ a project taking it, listed under its **Upgrading**; a patch release (0.1.1) nev
 A generated project's `.template-version` says which release it came from. Note each change under Unreleased as it
 lands.
 
-## [Unreleased]
+## [0.10.0] - 2026-12-27
+
+### Added
+
+- Temporary email addresses can be refused, at signup and when somebody changes theirs. Staff list the domains under
+  **Email domains** in the admin: typed in, from a file, or from a link read every day, with lists that always allow
+  beside them. No list ships. Off by default: the `refuse_temporary_emails` answer,
+  `<PREFIX>__ACCOUNTS__REFUSE_TEMPORARY_EMAILS`, or a site setting under `site`.
+- Email that comes back is noticed. Notices stop going to an address that doesn't exist at once, and to one refused
+  without a clear reason after three emails (`<PREFIX>__EMAIL__UNCLEAR_BOUNCES`, or a site setting under `site`, the
+  default). The person is asked to change it or say it is right, on the website and in the app; staff see it in the
+  list of people, on the person's page and as a filter, and can have it tried again. Refusals while sending are seen
+  as they are; a Stalwart server can report later ones to `/v0/inbound/stalwart/`
+  (`<PREFIX>__EMAIL__STALWART_WEBHOOK_KEY`).
+- A history of what ran in the background: who or what started each task, from where, with what and what came of it. The
+  admin's **Task runs** shows it with live progress, stopping, running again and downloading; **Tasks** says what is kept,
+  and starts those that may be started by hand. New permissions: `tasks:view:task_run` and `tasks:manage:task`.
+- People can be exported as a spreadsheet from the People page: everybody the filters find, with the columns picked there
+  and related data in one column or numbered ones. Only whoever made a file can download it, it is deleted after 7 days
+  unless they pick otherwise, and who exported people is kept for good. The `people_export` answer,
+  `<PREFIX>__PEOPLE_EXPORT__ENABLED`, or a site setting under `site`. Nobody but superusers may until given
+  `users:export:people`.
+- A refused request says which permission it wanted, by name and in words, to staff and to whoever holds one already;
+  the website shows it. Refusals no permission lifts have codes of their own: `switched_off`, `staff_only`,
+  `superusers_only` and `may_not_grant`. The API's document lists each operation's permissions.
+- `Unfold`, a button whose form opens in place below its heading or row.
+
+### Changed
+
+- No form opens in a window any more. Giving a feature, forcing a setting, uploading an attachment, starting a draft,
+  importing Markdown and rescheduling a task unfold in place, and a scheduled task's name leads to its own page. Windows
+  only confirm, or search for something to pick; a test holds new ones to it.
+- An account mail the server refuses for good is no longer sent again five times.
+- Nobody is deleted for not using their account when mail to them comes back.
+
+### Upgrading
+
+- Raise `isik` to 0.83.0.
+- Run the migrations.
+- Describe your own tasks in `apps/tasks/declared.py`, naming their secret arguments. Until you do, their runs are
+  recorded with the input hidden. Return `NOTHING_DONE` from a scheduled one that found nothing to do, or each of its runs
+  is kept.
+- `isik.django.apps.inbound` is now installed in every project, with a table for the events it takes and the scheduled
+  task `isik.inbound.work`. If you left billing out and added inbound webhooks of your own, keep your event model and
+  leave out `apps/notifications/models/inbound_event.py` and its migration.
+- `MayManageGroups` and `MayManageLabels` are gone: `ReadsEveryAccount` reads both, `MayChangeGroups` changes groups and
+  `MayManageUsers` labels. Give your own permission checks a `required` or a `code`, as `test_refusals.py` asks;
+  subclass `HoldersOnly` for one that takes a single permission.
+- If you translated the web app, add its new keys: `missing*`, `emailRefused*`, `emailDomains*`, `peopleEmail*`,
+  `peopleRefusedFilter`, `peopleExport*`, `taskRuns*`, `tasks*`, `adminTask*`, `adminEmailDomains`, `settingsBounces*`,
+  `settingsPeopleExport*`, `settingsTemporary*` and `settingsUnclearBounces*`. In the app: `homeEmail*`.
 
 ## [0.9.0] - 2026-12-26
 

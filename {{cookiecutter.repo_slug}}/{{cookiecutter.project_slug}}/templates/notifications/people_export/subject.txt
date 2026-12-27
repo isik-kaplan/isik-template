@@ -1,0 +1,3 @@
+{% raw -%}
+{% load i18n %}{% if notice.variant == "ready" %}{% blocktrans %}Your export of people is ready{% endblocktrans %}{% else %}{% blocktrans %}Your export of people couldn't be made{% endblocktrans %}{% endif %}
+{%- endraw %}

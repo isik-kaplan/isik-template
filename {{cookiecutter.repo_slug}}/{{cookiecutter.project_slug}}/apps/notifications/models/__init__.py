@@ -5,6 +5,9 @@ from apps.notifications.models.email_delivery import EmailDelivery
 from apps.notifications.models.endpoint import Endpoint
 from apps.notifications.models.endpoint_kind import EndpointKind
 from apps.notifications.models.fan_out_shard import FanOutShard
+{%- if cookiecutter.billing == "excluded" %}
+from apps.notifications.models.inbound_event import InboundEvent
+{%- endif %}
 from apps.notifications.models.inbox_delivery import InboxDelivery
 from apps.notifications.models.inbox_item import InboxItem
 from apps.notifications.models.notice import Notice
@@ -27,6 +30,9 @@ __all__ = [
     "Endpoint",
     "EndpointKind",
     "FanOutShard",
+{%- if cookiecutter.billing == "excluded" %}
+    "InboundEvent",
+{%- endif %}
     "InboxDelivery",
     "InboxItem",
     "Notice",

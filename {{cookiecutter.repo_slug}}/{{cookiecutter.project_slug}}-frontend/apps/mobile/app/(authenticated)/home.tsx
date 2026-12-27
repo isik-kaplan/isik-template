@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 
-import { Button, Heading, Screen, Text, TextButton } from '@/components'
+import { Button, ErrorText, Heading, Screen, Text, TextButton } from '@/components'
 
 import { AGE_ROUTE, DUE_NOW } from '@/lib/age'
+import { getApi } from '@/lib/api'
 import { useTranslation } from '@/lib/i18n'
 {%- if cookiecutter.offline != "excluded" %}
 import { forgetCopy, maySignOut, useDeviceCopy } from '@/lib/offline'
@@ -11,6 +12,7 @@ import { forgetPush } from '@/lib/push'
 import { formatDay, mustEnroll, requiredFrom, useSecondFactor } from '@/lib/secondFactor'
 import { SECOND_FACTOR_ROUTE, getAuthApi } from '@/lib/session'
 
+import { useIdempotencyKey } from '@isikk/core/hooks'
 {% if cookiecutter.offline != "excluded" -%}
 import { useSyncStatus } from '@isikk/core/sync/react'
 {% endif -%}
@@ -18,8 +20,10 @@ import { router } from 'expo-router'
 
 export default function Home() {
   const { t, i18n } = useTranslation()
-  const [user, setUser] = useState<{ email: string; age_due?: string } | undefined>()
+  const [user, setUser] = useState<{ email: string; age_due?: string; email_refused?: boolean } | undefined>()
   const email = user?.email
+  const trying = useIdempotencyKey()
+  const [notTried, setNotTried] = useState(false)
 
   useEffect(() => {
     getAuthApi()
@@ -38,6 +42,16 @@ export default function Home() {
   const copy = useSyncStatus(useDeviceCopy())
 
 {%- endif %}
+  /** Has notices go to their address again, which they say is right. */
+  async function tryEmailAgain() {
+    const response = await getApi()
+      .tryMyEmailAgain(trying.keyFor(null))
+      .then((answer) => answer.response)
+      .catch(() => undefined)
+    setNotTried(!response?.ok)
+    if (response?.ok) setUser((current) => current && { ...current, email_refused: false })
+  }
+
   async function logout() {
 {%- if cookiecutter.offline != "excluded" %}
     if (!(await maySignOut())) return
@@ -58,6 +72,18 @@ export default function Home() {
         <>
           <Text testID="home-age-notice">{t('homeAgeNotice', { date: formatDay(user.age_due, i18n.language) })}</Text>
           <TextButton testID="home-age-link" label={t('homeAgeLink')} onPress={() => router.push(AGE_ROUTE)} />
+        </>
+      )}
+      {user?.email_refused && (
+        <>
+          <Text testID="home-email-notice">{t('homeEmailRefused', { email })}</Text>
+          <TextButton
+            testID="home-email-change"
+            label={t('homeEmailChange')}
+            onPress={() => router.push('/profile/emails')}
+          />
+          <TextButton testID="home-email-again" label={t('homeEmailTryAgain')} onPress={tryEmailAgain} />
+          {notTried && <ErrorText testID="home-email-error">{t('homeEmailError')}</ErrorText>}
         </>
       )}
       {from && (

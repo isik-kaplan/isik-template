@@ -75,7 +75,9 @@ describe('PersonFeatures', () => {
     render(<PersonFeatures holder="u2" grants={[]} declared={DECLARED} mayGrant />)
 
     await userEvent.click(screen.getByRole('button', { name: 'Grant' }))
-    expect(within(screen.getByRole('dialog')).getByRole('heading', { name: 'Grant a feature' })).toBeTruthy()
+    expect(
+      within(screen.getByRole('region', { name: 'Grant a feature' })).getByRole('heading', { name: 'Grant a feature' })
+    ).toBeTruthy()
     await userEvent.selectOptions(screen.getByLabelText('Feature'), 'long_lived_tokens')
     await userEvent.type(screen.getByLabelText('Until (empty for no end)'), '2027-03-04')
     await userEvent.click(screen.getAllByRole('button', { name: 'Grant' }).at(-1)!)
@@ -90,7 +92,7 @@ describe('PersonFeatures', () => {
     })
     expect(toast.success).toHaveBeenCalledWith('Granted.')
     expect(refresh).toHaveBeenCalled()
-    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Grant a feature' })).toBeNull()
   })
 
   it('starts on the first feature declared, even one declared after the first read', async () => {
@@ -100,7 +102,7 @@ describe('PersonFeatures', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Grant' }))
 
     expect((screen.getByLabelText('Feature') as HTMLSelectElement).value).toBe('webhooks')
-    const grant = within(screen.getByRole('dialog')).getByRole('button', { name: 'Grant' })
+    const grant = within(screen.getByRole('region', { name: 'Grant a feature' })).getByRole('button', { name: 'Grant' })
     expect(grant.hasAttribute('disabled')).toBe(false)
   })
 

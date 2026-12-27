@@ -58,6 +58,41 @@ scheduled_task(
 `staff_may` says what staff may do to it: `HOUSEKEEPING` lets them pause, run and reschedule it. With `KEPT`, a schedule
 they changed outlasts a restart. The title and description are required, since staff read them.
 
+## What has run
+
+**Task runs** in the admin lists what ran: who or what started it and from where, what it was given, what came of it,
+and how far it is while it runs. **Tasks** lists every task there is, with which of its runs are written down and for how
+long. Seeing both takes `tasks:view:task_run`, and changing what is kept `tasks:manage:task`; everybody can read the runs
+they started themselves over the API.
+
+A task is described in `apps/tasks/declared.py`. One that isn't is still recorded, under its Celery name and with its
+input hidden:
+
+```python
+adopt_task(
+    "send_weekly_report",
+    title=_("Send the weekly report"),
+    secret=[],
+    may_start=[Permission.REPORTS_SEND, any_of(Permission.REPORTS_SEE, Permission.TASKS_MANAGE_TASK)],
+    may_start_if=lambda user, kwargs: user.is_active,
+    one_at_a_time=EVERYWHERE,
+)
+```
+
+- `secret` names the arguments never written down. It is required, so nobody forgets to think about it.
+- `may_start` is who may start it by hand: a list needs all of them, `any_of()` one. Without it nobody can, superusers
+  included. `may_start_if` also has to agree, and holds for superusers too.
+- `log` says which runs are kept: `ALWAYS`, `WHEN_USEFUL` for a task that mostly finds nothing to do and returns
+  `NOTHING_DONE` then, `FAILURES`, or `NEVER`. Staff can choose another in the admin, unless it is `NEVER`.
+- `declare_task` describes a new task and makes it one at once, in place of `@shared_task`.
+- `runs.progress(done, total)` inside a task shows how far it is, and stops it there once somebody asked it to.
+- `runs.attach_file(content, name)` keeps a file with the run; the task then says `files=True`, and `keep_files_for` how
+  long.
+
+Runs are kept for good. The scheduled task **isik.tasks.clean_up** deletes those past their time; it is paused until
+somebody resumes it. A finished run can't be changed, not even by the code. An erased person's name leaves the runs they
+started; the runs stay.
+
 ## Watch out for
 
 - Hand `.delay()` ids, not objects: the task reads the row as it is when it runs.

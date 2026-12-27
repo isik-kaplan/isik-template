@@ -22,11 +22,16 @@ configuration. [settings.md](settings.md) marks these with **staff**:
 - `{{ cookiecutter.config_prefix }}__ACCOUNTS__INACTIVE__DELETE`, with its days: [unused accounts](inactive-accounts.md)
 - `{{ cookiecutter.config_prefix }}__ACCOUNTS__MINIMUM_AGE` and `{{ cookiecutter.config_prefix }}__ACCOUNTS__STORE_AGE_CHECK`: [minimum age](minimum-age.md)
 - `{{ cookiecutter.config_prefix }}__ACCOUNTS__APP_SESSION_DAYS`{% if cookiecutter.include_mobile %}: [app sessions](app-sessions.md){% endif %}
+- `{{ cookiecutter.config_prefix }}__ACCOUNTS__REFUSE_TEMPORARY_EMAILS`: [temporary email addresses](temporary-emails.md)
+- `{{ cookiecutter.config_prefix }}__EMAIL__UNCLEAR_BOUNCES`: [email that comes back](bounced-email.md)
 {%- if cookiecutter.profile_photo != "excluded" %}
 - `{{ cookiecutter.config_prefix }}__ACCOUNTS__PROFILE_PHOTO`: [profile photos](profile-photos.md)
 {%- endif %}
 {%- if cookiecutter.data_export != "excluded" %}
 - `{{ cookiecutter.config_prefix }}__DATA_EXPORT__ENABLED`, with its days: [downloading your data](data-export.md)
+{%- endif %}
+{%- if cookiecutter.people_export != "excluded" %}
+- `{{ cookiecutter.config_prefix }}__PEOPLE_EXPORT__ENABLED`: [exporting people](people-export.md)
 {%- endif %}
 - `{{ cookiecutter.config_prefix }}__LANGUAGES__OFFERED`: [languages](languages.md)
 {%- if cookiecutter.offline != "excluded" %}

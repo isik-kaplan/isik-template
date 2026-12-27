@@ -1,7 +1,7 @@
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { AdminPage } from '@/components/app-admin/AdminPage'
-import { ScheduledTaskAbout } from '@/components/app-admin/ScheduledTaskAbout'
 import { ScheduledTaskActions } from '@/components/app-admin/ScheduledTaskActions'
 import { ScheduledTasksBulkActions } from '@/components/app-admin/ScheduledTasksBulkActions'
 import { BulkSelection, RowBox, SelectAllBox } from '@/components/app/BulkSelection'
@@ -16,7 +16,7 @@ import { mayRunScheduledTasks, maySeeScheduledTasks } from '@/lib/access'
 import { runDuration, runFlag, scheduleLabel, wasMoved } from '@/lib/scheduledTasks'
 import { serverApi } from '@/lib/serverApi'
 
-import { type ApiType, etagOf } from '@{{ cookiecutter.repo_slug }}/api'
+import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
 
 /** What the scheduler runs and when: staff see it, holders of the permission pause, resume or run each as allowed. */
 export default async function ScheduledTasksPage() {
@@ -27,14 +27,6 @@ export default async function ScheduledTasksPage() {
   const { t, i18n } = await sUseTranslation(['auth'])
   const { data } = await api.scheduledTasks()
   const tasks = data?.results ?? []
-  // A schedule change is made against the task's version, which only its own page answers with.
-  const etags = Object.fromEntries(
-    await Promise.all(
-      tasks
-        .filter((task) => mayRun && task.may.includes('reschedule'))
-        .map(async (task) => [task.name, etagOf((await api.scheduledTask(task.name)).response)])
-    )
-  )
   const when = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })
   // Only tasks a bulk action can reach are picked: pausing, resuming or running them now.
   const actable = tasks.filter((task) => task.may.some((act) => act === 'pause' || act === 'run_now'))
@@ -70,7 +62,12 @@ export default async function ScheduledTasksPage() {
                     </TableCell>
                   )}
                   <TableCell className="whitespace-normal">
-                    <ScheduledTaskAbout task={task} />
+                    <Link
+                      href={`/scheduled-tasks/${encodeURIComponent(task.name)}`}
+                      className="font-medium underline-offset-4 hover:underline"
+                    >
+                      {task.title ?? task.name}
+                    </Link>
                   </TableCell>
                   <TableCell>
                     {scheduleLabel(task.effective, t)}
@@ -86,7 +83,9 @@ export default async function ScheduledTasksPage() {
                   </TableCell>
                   {mayRun && (
                     <TableCell className="text-right">
-                      <ScheduledTaskActions task={task} etag={etags[task.name]} />
+                      <div className="flex justify-end gap-2">
+                        <ScheduledTaskActions task={task} />
+                      </div>
                     </TableCell>
                   )}
                 </TableRow>

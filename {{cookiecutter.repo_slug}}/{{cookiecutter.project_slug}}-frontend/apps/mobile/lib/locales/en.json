@@ -60,6 +60,10 @@
   "ageError": "We couldn't check that. Try again.",
   "homeAgeNotice": "From {{date}} you'll need to give your date of birth to use your account.",
   "homeAgeLink": "Give it now",
+  "homeEmailRefused": "Mail to {{email}} comes back, so we stopped sending notices there.",
+  "homeEmailChange": "Change it",
+  "homeEmailTryAgain": "It's correct, try again",
+  "homeEmailError": "Could not do that. Try again.",
   "signupVerifyEmailHeading": "Check your email",
   "signupVerifyEmailMessage": "We've sent a link to {{email}}. Open it to finish signing up, then log in.",
 

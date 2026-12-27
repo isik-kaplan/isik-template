@@ -223,6 +223,18 @@ export function dataExportPath(id: string): string {
     })
   }
 
+  async tryMyEmailAgain(idempotencyKey: IdempotencyKey) {
+    return this.client.DELETE('/v0/users/me/refused-email/', {
+      params: { header: { 'Idempotency-Key': idempotencyKey } },
+    })
+  }
+
+  async tryEmailAgain(id: string, idempotencyKey: IdempotencyKey) {
+    return this.client.DELETE('/v0/users/{id}/refused-email/', {
+      params: { path: { id }, header: { 'Idempotency-Key': idempotencyKey } },
+    })
+  }
+
   async resetSecondFactors(ids: string[], idempotencyKey: IdempotencyKey) {
     return this.client.POST('/v0/users/reset-second-factors/', {
       params: { header: { 'Idempotency-Key': idempotencyKey } },
@@ -330,6 +342,41 @@ export function dataExportPath(id: string): string {
 
   async deleteLabel(id: string, headers: VersionedKeyedHeaders) {
     return this.client.DELETE('/v0/labels/{id}/', { params: { path: { id }, header: versionedKeyed(headers) } })
+  }
+
+  async emailDomainLists(query?: ApiQuery<'/v0/email-domain-lists/'>) {
+    return this.client.GET('/v0/email-domain-lists/', { params: { query } })
+  }
+
+  async emailDomainList(id: string) {
+    return this.client.GET('/v0/email-domain-lists/{id}/', { params: { path: { id } } })
+  }
+
+  async createEmailDomainList(
+    data: paths['/v0/email-domain-lists/']['post']['requestBody']['content']['application/json'],
+    idempotencyKey: IdempotencyKey
+  ) {
+    return this.client.POST('/v0/email-domain-lists/', {
+      body: data,
+      params: { header: { 'Idempotency-Key': idempotencyKey } },
+    })
+  }
+
+  async updateEmailDomainList(
+    id: string,
+    data: NonNullable<paths['/v0/email-domain-lists/{id}/']['patch']['requestBody']>['content']['application/json'],
+    headers: VersionedKeyedHeaders
+  ) {
+    return this.client.PATCH('/v0/email-domain-lists/{id}/', {
+      params: { path: { id }, header: versionedKeyed(headers) },
+      body: data,
+    })
+  }
+
+  async deleteEmailDomainList(id: string, headers: VersionedKeyedHeaders) {
+    return this.client.DELETE('/v0/email-domain-lists/{id}/', {
+      params: { path: { id }, header: versionedKeyed(headers) },
+    })
   }
 
   async oneOffNotices(query?: ApiQuery<'/v0/one-off-notices/'>) {
@@ -570,6 +617,58 @@ export function dataExportPath(id: string): string {
     })
   }
 {%- endif %}
+
+{%- if cookiecutter.people_export != "excluded" %}
+  /** What an export of people may hold, in its groups. */
+  async peopleColumns() {
+    return this.client.GET('/v0/users/columns/')
+  }
+
+  /** The first rows of an export: the People page's own filters, and what was ticked. */
+  async peoplePreview(query: ApiQuery<'/v0/users/preview/'>) {
+    return this.client.GET('/v0/users/preview/', { params: { query } })
+  }
+{%- endif %}
+
+  /** Every background task the caller may see, start or configure. */
+  async tasks() {
+    return this.client.GET('/v0/tasks/')
+  }
+
+  async task(name: string) {
+    return this.client.GET('/v0/tasks/{name}/', { params: { path: { name } } })
+  }
+
+  async configureTask(name: string, body: components['schemas']['PatchedTaskRequest'], idempotencyKey: IdempotencyKey) {
+    return this.client.PATCH('/v0/tasks/{name}/', {
+      params: { path: { name }, header: { 'Idempotency-Key': idempotencyKey } },
+      body,
+    })
+  }
+
+  async taskRuns(query?: ApiQuery<'/v0/task-runs/'>) {
+    return this.client.GET('/v0/task-runs/', { params: { query } })
+  }
+
+  async taskRun(id: string) {
+    return this.client.GET('/v0/task-runs/{id}/', { params: { path: { id } } })
+  }
+
+  async startTask(body: components['schemas']['TaskStartRequest'], idempotencyKey: IdempotencyKey) {
+    return this.client.POST('/v0/task-runs/', { params: { header: { 'Idempotency-Key': idempotencyKey } }, body })
+  }
+
+  async cancelTaskRun(id: string, idempotencyKey: IdempotencyKey) {
+    return this.client.POST('/v0/task-runs/{id}/cancel/', {
+      params: { path: { id }, header: { 'Idempotency-Key': idempotencyKey } },
+    })
+  }
+
+  async runTaskAgain(id: string, idempotencyKey: IdempotencyKey) {
+    return this.client.POST('/v0/task-runs/{id}/run-again/', {
+      params: { path: { id }, header: { 'Idempotency-Key': idempotencyKey } },
+    })
+  }
 
   async scheduledTasks() {
     return this.client.GET('/v0/scheduled-tasks/')

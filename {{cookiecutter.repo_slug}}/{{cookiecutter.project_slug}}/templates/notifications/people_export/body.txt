@@ -1,0 +1,10 @@
+{% raw -%}
+{% extends "account/email/base/base.txt" %}
+{% load i18n %}
+
+{% block content %}
+        {% if notice.variant == "ready" %}{% blocktrans %}The spreadsheet of people you asked for is ready. Sign in to the {{ site_name }} admin to download it: only you can.{% endblocktrans %}{% else %}{% blocktrans %}The spreadsheet of people you asked for couldn't be made. Try again from the {{ site_name }} admin.{% endblocktrans %}{% endif %} {% if data.until %}{% blocktrans with until=data.until %}It is deleted on {{ until }}.{% endblocktrans %}{% endif %}
+
+        {{ data.page }}
+{% endblock content %}
+{%- endraw %}

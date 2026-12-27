@@ -33,7 +33,7 @@ export function SettingsPanel({
       )}
     >
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border px-5 py-4">
-        <div className="flex min-w-0 flex-col gap-1">
+        <div className="flex min-w-0 grow flex-col gap-1">
           <h2
             id={heading}
             className={cn('font-heading text-sm font-semibold', tone === 'danger' && 'text-destructive')}
@@ -42,7 +42,9 @@ export function SettingsPanel({
           </h2>
           {description && <p className="max-w-prose text-sm text-muted-foreground">{description}</p>}
         </div>
-        {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+        {actions && (
+          <div className="flex shrink-0 flex-wrap items-center gap-2 has-[[data-unfolded]]:contents">{actions}</div>
+        )}
       </div>
       {children}
       {footer && (
@@ -88,7 +90,11 @@ export function SettingsRow({
         </div>
         {description && <div className="text-sm text-muted-foreground">{description}</div>}
       </div>
-      {children !== undefined && <div className="flex shrink-0 flex-wrap items-center gap-2 text-sm">{children}</div>}
+      {children !== undefined && (
+        <div className="flex shrink-0 flex-wrap items-center gap-2 text-sm has-[[data-unfolded]]:contents">
+          {children}
+        </div>
+      )}
     </Tag>
   )
 }

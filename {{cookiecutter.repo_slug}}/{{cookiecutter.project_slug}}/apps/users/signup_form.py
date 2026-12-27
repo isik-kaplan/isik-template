@@ -5,11 +5,13 @@ from django.utils.translation import gettext_lazy as _
 from apps.common.logging import TOO_YOUNG_TURNED_AWAY, log
 {% if cookiecutter.invitations != "excluded" -%}
 from apps.invitations.lookup import carried_by
+from apps.invitations.models import DirectInvitation
 from apps.invitations.services import meant_for
 {% endif -%}
 from apps.users.age import TOO_YOUNG, refusal
 from apps.users.names import NAMES, NameRequirement
 from apps.users.site_decides import minimum_age
+from apps.users.temporary_emails import TEMPORARY_EMAIL, is_refused
 
 
 {% if cookiecutter.invitations != "excluded" -%}
@@ -36,12 +38,18 @@ class SignupNames(forms.Form):
         for name, (message, code) in NameRequirement.current().refusals(given).items():
             self.add_error(name, forms.ValidationError(message, code=code))
         self._judge_age(cleaned_data)
-{%- if cookiecutter.invitations != "excluded" %}
         email = cleaned_data.get("email")
+{%- if cookiecutter.invitations != "excluded" %}
         invitation = carried_by(allauth_context.request)
         # Not naming the address it was sent to: whoever holds the token may not be whom the mail reached.
         if email and invitation is not None and not meant_for(invitation, [email]):
             self.add_error("email", forms.ValidationError(INVITED_ELSEWHERE, code="invited_elsewhere"))
+        # Whoever staff invited themselves comes in as they are; a join link names nobody, so it lets none in.
+        elif email and not isinstance(invitation, DirectInvitation) and is_refused(email):
+            self.add_error("email", TEMPORARY_EMAIL)
+{%- else %}
+        if email and is_refused(email):
+            self.add_error("email", TEMPORARY_EMAIL)
 {%- endif %}
         return cleaned_data
 

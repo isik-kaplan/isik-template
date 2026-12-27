@@ -87,6 +87,13 @@ def store_age_check():
     return _site().store_age_check if settings.STORE_AGE_CHECK == SITE else settings.STORE_AGE_CHECK
 
 
+def refuse_temporary_emails():
+    """ACCOUNTS__REFUSE_TEMPORARY_EMAILS: whether an address on a listed domain makes no account."""
+    if settings.REFUSE_TEMPORARY_EMAILS == SITE:
+        return _site().refuse_temporary_emails
+    return settings.REFUSE_TEMPORARY_EMAILS
+
+
 def data_export():
     """DATA_EXPORT__ENABLED: whether people may export their own data."""
     return _site().data_export if settings.DATA_EXPORT == SITE else settings.DATA_EXPORT
@@ -102,6 +109,11 @@ def data_export_keep_days():
     return _site().data_export_keep_days if settings.DATA_EXPORT == SITE else settings.DATA_EXPORT_KEEP_DAYS
 
 
+def people_export():
+    """PEOPLE_EXPORT__ENABLED: whether staff who may can export people."""
+    return _site().people_export if settings.PEOPLE_EXPORT == SITE else settings.PEOPLE_EXPORT
+
+
 def offline():
     """OFFLINE__ENABLED: whether people may keep a copy of their own data on their device."""
     return _site().offline if settings.OFFLINE == SITE else settings.OFFLINE
@@ -115,6 +127,11 @@ def offline_days():
 def oauth_provider_mode():
     """OAUTH_PROVIDER__MODE: off, approval or auto."""
     return _site().oauth_provider_mode if settings.OAUTH_PROVIDER_MODE == SITE else settings.OAUTH_PROVIDER_MODE
+
+
+def unclear_bounces():
+    """EMAIL__UNCLEAR_BOUNCES: emails refused without a clear reason before our notices skip the address."""
+    return _site().unclear_bounces if settings.UNCLEAR_BOUNCES == SITE else settings.UNCLEAR_BOUNCES
 
 
 def fixed():
@@ -138,9 +155,14 @@ def fixed():
         "inactive_warning_days": settings.INACTIVE_WARNING_DAYS if inactive else None,
         "minimum_age": None if settings.MINIMUM_AGE == SITE else settings.MINIMUM_AGE,
         "store_age_check": None if settings.STORE_AGE_CHECK == SITE else settings.STORE_AGE_CHECK,
+        "refuse_temporary_emails": (
+            None if settings.REFUSE_TEMPORARY_EMAILS == SITE else settings.REFUSE_TEMPORARY_EMAILS
+        ),
+        "unclear_bounces": None if settings.UNCLEAR_BOUNCES == SITE else settings.UNCLEAR_BOUNCES,
         "data_export": settings.DATA_EXPORT if export else None,
         "data_export_every_days": settings.DATA_EXPORT_EVERY_DAYS if export else None,
         "data_export_keep_days": settings.DATA_EXPORT_KEEP_DAYS if export else None,
+        "people_export": None if settings.PEOPLE_EXPORT == SITE else settings.PEOPLE_EXPORT,
         "offline": None if settings.OFFLINE == SITE else settings.OFFLINE,
         "offline_days": None if settings.OFFLINE == SITE else settings.OFFLINE_DAYS,
     }

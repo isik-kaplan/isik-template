@@ -88,6 +88,28 @@ HttpResponse.headers is case-insensitive on write and on read, so every spelling
 and no test can observe which one was written."""
 verified_by = "apps/common/tests/test_library_assumptions.py::test_a_response_header_is_case_insensitive"
 
+["apps.tasks.starters.x_came_from__mutmut__b5bd7d862ddb"]
+reason = """Asks for the header as "x-session-token" instead of "X-Session-Token". Django's HttpRequest.headers looks
+names up case-insensitively, so every spelling finds the same header and no test can observe which one was asked
+for."""
+verified_by = "apps/common/tests/test_library_assumptions.py::test_a_request_header_is_found_by_any_spelling"
+
+["apps.tasks.starters.x_came_from__mutmut__138d7e8fa38d"]
+reason = """Asks for the header as "X-SESSION-TOKEN" instead of "X-Session-Token". Django's HttpRequest.headers looks
+names up case-insensitively, so every spelling finds the same header and no test can observe which one was asked
+for."""
+verified_by = "apps/common/tests/test_library_assumptions.py::test_a_request_header_is_found_by_any_spelling"
+
+["apps.tasks.starters.x_came_from__mutmut__14e392aef657"]
+reason = """Asks for the header as "origin" instead of "Origin". Django's HttpRequest.headers looks names up
+case-insensitively, so every spelling finds the same header and no test can observe which one was asked for."""
+verified_by = "apps/common/tests/test_library_assumptions.py::test_a_request_header_is_found_by_any_spelling"
+
+["apps.tasks.starters.x_came_from__mutmut__9bc283d73b85"]
+reason = """Asks for the header as "ORIGIN" instead of "Origin". Django's HttpRequest.headers looks names up
+case-insensitively, so every spelling finds the same header and no test can observe which one was asked for."""
+verified_by = "apps/common/tests/test_library_assumptions.py::test_a_request_header_is_found_by_any_spelling"
+
 ["apps.users.second_factor_gate.x_signed_in_by_session__mutmut__b5bd7d862ddb"]
 reason = """Asks for the header as "x-session-token" instead of "X-Session-Token". Django's HttpRequest.headers
 looks names up case-insensitively, so every spelling finds the same token and no test can observe which
@@ -154,6 +176,10 @@ lacks the attribute is narrowed to their own account either way."""
 reason = """Reads a missing may_see_every_account as True. Only somebody signed out lacks it - an
 AnonymousUser - and IsAuthenticated refuses them before any action reads the queryset, so no request
 that reaches this line is told anything different."""
+
+["apps.users.api.viewsets.user.xǁUserViewSetǁget_queryset__mutmut__b0c3e094ed3d"]
+reason = """Drops the False for a missing may_see_every_account, so reading it would raise. Only somebody
+signed out lacks it, and IsAuthenticated refuses them first, as the entry above says."""
 
 ["apps.users.api.fields.scope.xǁScopeFieldǁ__init____mutmut__2ac5f9b8a4e4"]
 reason = """Drops the keyword arguments passed on to SlugRelatedField. ScopeField is only ever declared
@@ -548,3 +574,24 @@ reason = """`forced` of a notice not made yet falls back to None instead of Fals
 
 ["apps.notifications.api.serializers.one_off_notice.xǁOneOffNoticeSerializerǁvalidate__mutmut__d9b4177999a9"]
 reason = """`marketing` of a notice not made yet falls back to None instead of False. Only whether it is true is asked."""
+
+["apps.users.temporary_emails.x__ascii__mutmut__1e42aaa3c272"]
+reason = """Another word than "" for a domain that can't be written in ASCII. Neither has a dot, so neither names a domain."""
+
+["apps.users.temporary_emails.x__ascii__mutmut__f1b837071dbf"]
+reason = """"IDNA" instead of "idna". Python reads a codec's name in any case."""
+
+["apps.users.temporary_emails.x__download__mutmut__4c47e259a14c"]
+reason = """"get" instead of "GET". httpx sends a method in capitals."""
+
+["apps.users.tasks.account_mail.x_send_account_mail__mutmut__214f43e7b019"]
+reason = """No time for the refusal. Only whether it is permanent is read."""
+
+["apps.users.tasks.account_mail.x_send_account_mail__mutmut__d4dc876b9349"]
+reason = """No address for the refusal. Only whether it is permanent is read."""
+
+["apps.notifications.channels.xǁEmailChannelǁtargets__mutmut__304bc1c3547e"]
+reason = """Hands isik's email channel no kind. It reads only the users chosen, never the kind."""
+
+["apps.common.api.schema.xǁAutoSchemaǁget_operation__mutmut__ac4841bff6f7"]
+reason = """None instead of False for a check that doesn't say whether staff read. Only whether it is true is asked."""

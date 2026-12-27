@@ -4,6 +4,7 @@ import { type ReactNode, createContext, useContext } from 'react'
 
 // language: the saved preference, absent when unset. The language in effect is useLanguage()'s.
 // age_due: the day their account waits for a birth date from, or "now"; absent while nothing is owed.
+// email_refused: whether mail to their address comes back, so notices skip it.
 {%- if cookiecutter.offline != "excluded" %}
 // offline_days: how long this device may keep a copy of their data; absent while working offline is off.
 {%- endif %}
@@ -16,6 +17,7 @@ export type Session = {
     email: string
     language?: string
     age_due?: string
+    email_refused?: boolean
 {%- if cookiecutter.offline != "excluded" %}
     offline_days?: number
 {%- endif %}

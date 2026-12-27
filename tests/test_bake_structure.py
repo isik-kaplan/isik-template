@@ -24,6 +24,19 @@ def test_bake_succeeds(cookies, context_name):
     assert result.exit_code == 0
     assert result.exception is None
     assert result.project_path.is_dir()
+    assert _missing_migrations(result.project_path / result.context["project_slug"]) == []
+
+
+def _missing_migrations(backend):
+    """Each dependency on a migration of the project's own that this bake left out."""
+    ours = {path.parent.name for path in backend.glob("apps/*/migrations")}
+    named = re.compile(r"^ {8}\('(\w+)', '(\d{4}_\w+)'\),$", re.MULTILINE)
+    return [
+        f"{path.parent.parent.name}.{path.stem} -> {app}.{name}"
+        for path in backend.glob("apps/*/migrations/0*.py")
+        for app, name in named.findall(path.read_text())
+        if app in ours and not (backend / "apps" / app / "migrations" / f"{name}.py").exists()
+    ]
 
 
 def test_include_mobile_controls_whether_apps_mobile_exists(cookies):
@@ -781,7 +794,8 @@ def test_a_project_generated_without_billing_has_none_of_its_code(cookies):
     settings = (root / slug / slug / "settings.py").read_text()
     assert "apps.billing" not in settings and "BILLING_ENABLED = False" in settings
     assert '"revenuecat"' not in settings
-    assert "isik.inbound.work" not in (root / slug / "apps" / "scheduling" / "declarations.py").read_text()
+    # A mail server's reports come in through isik's inbound webhooks, kept in the notifications app without billing.
+    assert (root / slug / "apps" / "notifications" / "models" / "inbound_event.py").exists()
     assert "billing" not in (root / slug / "pyproject.toml").read_text()
     assert "BILLING__" not in (root / ".env.example").read_text()
     assert "REVENUECAT" not in (root / "README.md").read_text()
@@ -861,7 +875,7 @@ def test_a_project_generated_without_data_exports_has_none_of_their_code(cookies
     frontend = root / f"{slug}-frontend"
     web, mobile = frontend / "apps" / "web", frontend / "apps" / "mobile"
 
-    names = re.compile(r"DataExport|isik\.exports|apps\.exports|EXPORT_USER|users:export|expo-file-system")
+    names = re.compile(r"DataExport|isik\.exports|apps\.exports|EXPORT_USER|users:export:user|expo-file-system")
     looked_in = [
         *(root / slug).rglob("*.py"),
         *(path for part in ("src", "properties") for path in (web / part).rglob("*.ts*")),
@@ -879,6 +893,29 @@ def test_a_project_generated_without_data_exports_has_none_of_their_code(cookies
     assert not (root / slug / "apps" / "exports").exists()
     assert not (root / slug / "templates" / "notifications" / "data_export").exists()
     assert "DATA_EXPORT" not in (root / ".env.example").read_text()
+
+
+def test_a_project_generated_without_people_exports_has_none_of_their_code(cookies):
+    """The site settings' column stays, as the other switches' do."""
+    result = cookies.bake(extra_context={**load_context("default"), "people_export": "excluded"})
+    assert result.exit_code == 0
+    root, slug = result.project_path, result.context["project_slug"]
+    frontend = root / f"{slug}-frontend"
+    web = frontend / "apps" / "web"
+
+    names = re.compile(r"PeopleExport|peopleExport|people\.export|EXPORT_PEOPLE|export:people|isik\.django\.tabular")
+    looked_in = [
+        *(root / slug).rglob("*.py"),
+        *(root / slug / "templates").rglob("*.*"),
+        # Unused strings go once the frontend is installed.
+        *(path for part in ("src", "properties") for path in (web / part).rglob("*.ts*")),
+        *(frontend / "packages" / "api" / "src").glob("*.ts"),
+        *(root / "docs").glob("*.md"),
+        root / ".env.example",
+    ]
+    assert [path.relative_to(root) for path in looked_in if names.search(path.read_text() + path.name)] == []
+    assert not (root / slug / "templates" / "notifications" / "people_export").exists()
+    assert not (web / "src" / "app" / "admin" / "people" / "exports").exists()
 
 
 def test_data_exports_without_impersonation_refuse_no_support(cookies):

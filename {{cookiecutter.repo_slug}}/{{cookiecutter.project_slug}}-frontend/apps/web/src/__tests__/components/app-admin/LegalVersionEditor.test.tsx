@@ -436,8 +436,8 @@ describe('LegalVersionEditor', () => {
     await userEvent.click(read)
 
     expect(JSON.parse((await sent(fetchMock)).body!)).toEqual({ markdown: '# Terms' })
-    // Read and saved: the dialog shuts on the text it filled.
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Import Markdown' })).toBeNull())
+    // Read and saved: the form folds away on the text it filled.
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Import Markdown' })).toBeNull())
     expect(reloaded['Text in English']).toEqual(READ.doc)
     expect(screen.getByTestId('Text in English').textContent).toBe(JSON.stringify(READ.doc))
   })
@@ -450,7 +450,7 @@ describe('LegalVersionEditor', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Read Markdown' }))
 
     await waitFor(() => expect(screen.getByTestId('Text in English').textContent).toBe(JSON.stringify(READ.doc)))
-    expect(screen.queryByRole('dialog', { name: 'Import Markdown' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Import Markdown' })).toBeNull()
   })
 
   it('keeps the Markdown open when it could not be saved, to try again', async () => {
@@ -461,10 +461,10 @@ describe('LegalVersionEditor', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Read Markdown' }))
 
     await waitFor(() => expect(toast.error).toHaveBeenCalled())
-    expect(screen.getByRole('dialog', { name: 'Import Markdown' })).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Import Markdown' })).toBeTruthy()
     // Until they close it themselves.
-    await userEvent.keyboard('{Escape}')
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Import Markdown' })).toBeNull())
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('region', { name: 'Import Markdown' })).toBeNull()
   })
 
   it('saves what changed, when it comes into force, as an instant, and whether people agree again', async () => {
@@ -650,7 +650,7 @@ describe('LegalVersionEditor', () => {
     expect(
       ((await screen.findByLabelText('Or read Markdown into the English text')) as HTMLTextAreaElement).value
     ).toBe('')
-    expect(screen.getByRole('dialog', { name: 'Import Markdown' })).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Import Markdown' })).toBeTruthy()
   })
 
   it('shows a date in the zone of whoever reads it', () => {

@@ -6,6 +6,7 @@ export type QueryField = { values?: readonly string[] }
 export const QUERY_GRAMMAR: Readonly<Record<string, Readonly<Record<string, QueryField>>>> = {
   users: {
     email_confirmed: {},
+    email_refused: {},
     groups: {},
     groups_match: { values: ['all', 'any'] },
     is_active: {},

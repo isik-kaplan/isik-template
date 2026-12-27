@@ -21,5 +21,6 @@
   "billing": "excluded",
   "profile_photo": "excluded",
   "data_export": "excluded",
+  "people_export": "excluded",
   "offline": "excluded"
 }

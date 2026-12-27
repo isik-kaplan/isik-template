@@ -83,6 +83,7 @@ describe('peopleFilters', () => {
       'is_staff',
       'second_factor',
       'email_confirmed',
+      'email_refused',
       'joined_from',
       'joined_until',
       'used_from',

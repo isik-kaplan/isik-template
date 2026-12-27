@@ -128,7 +128,7 @@ def test_only_a_deletion_that_commits_is_told_of(django_capture_on_commit_callba
 @example(name="jane", refused=False)
 def test_a_mail_that_fails_never_says_whose_it_was(name, refused):
     recipient = f"{name}@example.test"
-    failure = SMTPRecipientsRefused({recipient: (550, b"unknown")}) if refused else SMTPServerDisconnected("gone")
+    failure = SMTPRecipientsRefused({recipient: (450, b"unknown")}) if refused else SMTPServerDisconnected("gone")
     with transaction.atomic(), patch("apps.users.tasks.account_mail.send_mail", side_effect=failure):
         result = send_account_mail.apply(("Subject", "text", "<p>html</p>", recipient))
 

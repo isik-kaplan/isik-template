@@ -12,6 +12,9 @@ jest.mock('@/lib/session', () => ({
   getAuthApi: () => ({ session: () => mockSession(), logout: () => mockLogout() }),
 }))
 
+const mockTryAgain = jest.fn()
+jest.mock('@/lib/api', () => ({ getApi: () => ({ tryMyEmailAgain: (key: string) => mockTryAgain(key) }) }))
+
 const mockSecondFactor = jest.fn()
 jest.mock('@/lib/secondFactor', () => ({
   ...jest.requireActual('@/lib/secondFactor'),
@@ -94,6 +97,39 @@ describe('Home', () => {
     await render(<Home />)
     await waitFor(() => expect(screen.getByText("You're logged in as jane@test.test")).toBeTruthy())
     expect(screen.queryByTestId('home-age-notice')).toBeNull()
+  })
+
+  it('says mail to their address comes back, leads to changing it, and tries it again when they say it is right', async () => {
+    mockSession.mockResolvedValue({ data: { data: { user: { email: 'j@test.test', email_refused: true } } } })
+    mockTryAgain.mockResolvedValueOnce({ response: { ok: false } }).mockRejectedValueOnce(new TypeError('offline'))
+    mockTryAgain.mockResolvedValue({ response: { ok: true } })
+    await render(<Home />)
+    await waitFor(() =>
+      expect(screen.getByTestId('home-email-notice').props.children).toBe(
+        'Mail to j@test.test comes back, so we stopped sending notices there.'
+      )
+    )
+    await fireEvent.press(screen.getByText('Change it'))
+    expect(mockPush).toHaveBeenCalledWith('/profile/emails')
+    expect(screen.queryByTestId('home-email-error')).toBeNull()
+
+    for (const _failing of ['refused', 'unreachable']) {
+      await fireEvent.press(screen.getByText("It's correct, try again"))
+      await waitFor(() => expect(screen.getByText('Could not do that. Try again.')).toBeTruthy())
+    }
+    await fireEvent.press(screen.getByTestId('home-email-again'))
+    await waitFor(() => expect(screen.queryByTestId('home-email-notice')).toBeNull())
+    expect(screen.getByText("You're logged in as j@test.test")).toBeTruthy()
+    // One key across the tries, so a retry repeats nothing.
+    expect(new Set(mockTryAgain.mock.calls.map(([key]) => key)).size).toBe(1)
+    expect(mockTryAgain.mock.calls[0][0]).toMatch(/^[0-9a-f-]{36}$/)
+  })
+
+  it('says nothing of an address mail arrives at', async () => {
+    mockSession.mockResolvedValue({ data: { data: { user: { email: 'jane@test.test' } } } })
+    await render(<Home />)
+    await waitFor(() => expect(screen.getByText("You're logged in as jane@test.test")).toBeTruthy())
+    expect(screen.queryByTestId('home-email-notice')).toBeNull()
   })
 
   it('styles the container', async () => {

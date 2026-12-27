@@ -45,6 +45,9 @@ vi.mock('@/components/app-admin/RemovePersonPhotoButton', () => ({
   ),
 }))
 {%- endif %}
+vi.mock('@/components/app-admin/TryEmailAgainButton', () => ({
+  TryEmailAgainButton: ({ person }: { person: string }) => <button type="button">{`write again to ${person}`}</button>,
+}))
 vi.mock('@/components/app-admin/ResetSecondFactorButton', () => ({
   ResetSecondFactorButton: ({ person }: { person: { id: string; name: string } }) => (
     <button type="button">{`reset 2FA of ${person.name} (${person.id})`}</button>
@@ -203,6 +206,18 @@ describe('PersonPage', () => {
       data: { deletion_mode: 'anonymize', after_days: 14, self_deletion: true, store_subscription_renews: false },
     })
     CONFIG.MFA.ENABLED = true
+  })
+
+  it('leads whoever sees every run to theirs, and nobody else', async () => {
+    const { unmount } = render(await page())
+    expect(screen.queryByText('See what they ran')).toBeNull()
+    unmount()
+
+    const permissions = ['users:manage:user', 'tasks:view:task_run']
+    me.mockResolvedValue({ data: { id: 'u1', is_staff: false, permissions } })
+    render(await page())
+    expect(screen.getByRole('link', { name: 'See what they ran' }).getAttribute('href')).toBe('/task-runs?person=u2')
+    expect(screen.getByText('Background tasks')).toBeTruthy()
   })
 
   it.each([
@@ -388,6 +403,20 @@ describe('PersonPage', () => {
     expect(said('Username')).toBeUndefined()
     expect(said('Language')).toBe("Their browser's")
     expect(said('Last sign-in')).toBe('Never')
+  })
+
+  it.each([true, false])('says when and why mail to them comes back; writing again offered: %s', async (manages) => {
+    if (!manages) me.mockResolvedValue({ data: { id: 'u9', is_staff: true, is_superuser: false, permissions: [] } })
+    const refused = { email_refused_at: '2026-02-03T04:05:00Z', email_refused_reason: 'No such user' }
+    user.mockResolvedValue({ data: { ...BOB, ...refused } })
+
+    render(await page())
+
+    expect(screen.getByText('Mail comes back')).toBeTruthy()
+    expect(screen.getByText(/^Last on Feb 3, 2026, so notices skip email\./).textContent).toBe(
+      'Last on Feb 3, 2026, so notices skip email. No such user'
+    )
+    expect(screen.queryByRole('button', { name: 'write again to u2' }) !== null).toBe(manages)
   })
 
   it.each([

@@ -7,7 +7,6 @@
 {% if legal -%}
 import { LegalVersionEditor } from '@/components/app-admin/LegalVersionEditor'
 {% endif -%}
-import { ScheduledTaskAbout } from '@/components/app-admin/ScheduledTaskAbout'
 import { ProfileHeading } from '@/components/app-auth/ProfileHeading'
 import { SiteFooter } from '@/components/app-legal/SiteFooter'
 import { SettingsRow } from '@/components/app/SettingsPanel'
@@ -444,24 +443,6 @@ describe('the resumable acts', () => {
 })
 
 describe('the pieces a page opens', () => {
-  test.prop([
-    fc.option(fc.constantFrom('A title'), { nil: null }),
-    fc.option(fc.constantFrom('What it does.'), { nil: null }),
-    fc.option(fc.constantFrom('OperationalError: refused'), { nil: null }),
-  ])(
-    "open a task's title on what it does, the name it runs as and how its last run ended",
-    (title, description, error) => {
-      freshDom()
-      const task = { name: 'clear_expired_tokens', title, description, last_error: error } as never
-      render(<ScheduledTaskAbout task={task} />)
-      const trigger = screen.queryByRole('button', { name: title ?? 'clear_expired_tokens' })
-      expect(trigger !== null).toBe(Boolean(title || description || error))
-      if (!trigger) return
-      fireEvent.click(trigger)
-      expect(screen.queryByText('OperationalError: refused') !== null).toBe(error !== null)
-    }
-  )
-
   test.prop([fc.option(fc.constantFrom('Said beneath.'), { nil: null })])('say what a row is beneath it', (said) => {
     freshDom()
     render(<SettingsRow label="Row" description={said ?? undefined} />)

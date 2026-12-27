@@ -11,6 +11,7 @@ from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from apps.common.api.refusals import SUPERUSERS_ONLY
 from apps.common.files import serve_file
 from apps.common.logging import PROFILE_PHOTO_REMOVED, audit
 from apps.users.api.permissions.may_manage_users import MayManageUsers
@@ -33,8 +34,8 @@ class ProfilePhotoViewSet(IdempotencyMixin, PreconditionMixin, viewsets.GenericV
     endpoint = "profile-photos"
     permission_classes = [
         IsAuthenticated,
-        guarding(ProfilePhotosOn, actions=["own", "remove_own", "remove"], message=ProfilePhotosOn.message),
-        guarding(MayManageUsers, actions=["remove"], message=MayManageUsers.message),
+        guarding(ProfilePhotosOn, actions=["own", "remove_own", "remove"]),
+        guarding(MayManageUsers, actions=["remove"]),
     ]
     # Only drf-spectacular reads it, for the model.
     queryset = User.objects.none()
@@ -99,7 +100,7 @@ class ProfilePhotoViewSet(IdempotencyMixin, PreconditionMixin, viewsets.GenericV
         """Whoever manages accounts removes this person's photo."""
         person = self.get_object()
         if person.is_superuser and not request.user.is_superuser:
-            raise PermissionDenied(_("Only a superuser changes a superuser's account."))
+            raise PermissionDenied(_("Only a superuser changes a superuser's account."), code=SUPERUSERS_ONLY)
         remove_photo(person)
         audit(PROFILE_PHOTO_REMOVED, user=str(person.pk), staff=str(request.user.pk))
         return Response(status=status.HTTP_204_NO_CONTENT)

@@ -8,6 +8,7 @@ from django.db import IntegrityError, connection, transaction
 from django.utils import timezone
 from isik.django.apps.notifications.channels import Channel, get_channel
 from isik.django.apps.notifications.pipeline import fan_out
+from isik.django.apps.tasks.declarations import NOTHING_DONE
 from rest_framework.exceptions import ValidationError
 
 from apps.notifications import one_off
@@ -141,6 +142,14 @@ def test_each_batch_is_logged(logged, monkeypatch):
         (str(sent.pk), 1, False),
         (str(sent.pk), 1, True),
     ]
+
+
+def test_it_answers_how_many_batches_went_out():
+    _person("ada")
+    assert send_one_off_notices() is NOTHING_DONE
+    one_off.announce("One", "All", channels=["inbox"])
+    one_off.announce("Two", "All", channels=["inbox"])
+    assert send_one_off_notices() == 2
 
 
 def test_turning_announcements_off_holds_unless_the_notice_is_forced():

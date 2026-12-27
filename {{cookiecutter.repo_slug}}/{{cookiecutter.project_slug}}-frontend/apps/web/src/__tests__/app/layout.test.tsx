@@ -29,6 +29,9 @@ vi.mock('@/components/app-legal/SiteAnalytics', () => ({
 vi.mock('@/components/app-auth/SecondFactorBanner', () => ({
   SecondFactorBanner: () => <p data-testid="second-factor-banner" />,
 }))
+vi.mock('@/components/app-auth/RefusedEmailBanner', () => ({
+  RefusedEmailBanner: ({ email }: { email: string }) => <p data-testid="refused-email-banner">{email}</p>,
+}))
 vi.mock('@/components/app-auth/AgeBanner', () => ({
   AgeBanner: ({ due }: { due: string }) => <p data-testid="age-banner">{due}</p>,
 }))
@@ -154,6 +157,19 @@ describe('RootLayout', () => {
     CONFIG.MFA.ENABLED = true
   })
 
+  it.each([
+    [true, 'whoever mail comes back from', { email_refused: true }, 'example.test'],
+    [false, 'whoever it reaches', {}, 'example.test'],
+    [false, 'nobody on the admin', { email_refused: true }, 'admin.example.test'],
+  ])('says mail comes back (%s): %s', async (says, _who, fields, at) => {
+    getSession.mockResolvedValue({ user: { id: '1', email: 'j@test.test', ...fields } })
+    host.mockReturnValueOnce(at)
+
+    render(await RootLayout({ children: <p>content</p> }))
+
+    expect(screen.queryByTestId('refused-email-banner')?.textContent).toBe(says ? 'j@test.test' : undefined)
+  })
+
   it('asks whoever owes a birth date for it, before any second factor', async () => {
     getSession.mockResolvedValue({ user: { id: '1', email: 'j@test.test', age_due: '2027-01-15' } })
 
@@ -231,11 +247,12 @@ describe('RootLayout', () => {
     render(await RootLayout({ children: <p>content</p> }))
 
     expect(screen.queryByTestId('age-banner')).toBeNull()
+    expect(screen.queryByTestId('refused-email-banner')).toBeNull()
   })
 {%- if cookiecutter.impersonation != "excluded" %}
 
   it('asks support signed in as somebody nothing for them', async () => {
-    getSession.mockResolvedValue({ user: { id: '1', email: 'j@test.test', age_due: 'now' } })
+    getSession.mockResolvedValue({ user: { id: '1', email: 'j@test.test', age_due: 'now', email_refused: true } })
     impersonating.current = { name: 'Jane', by: 'Sam' }
 
     render(await RootLayout({ children: <p>content</p> }))

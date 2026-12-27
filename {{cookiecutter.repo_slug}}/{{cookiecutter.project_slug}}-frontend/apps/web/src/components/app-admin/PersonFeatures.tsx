@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 
-import { GrantFeatureDialog } from '@/components/app-admin/GrantFeatureDialog'
+import { GrantFeatureForm } from '@/components/app-admin/GrantFeatureForm'
 import { SettingsPanel, SettingsRow, SettingsRows } from '@/components/app/SettingsPanel'
 import { Badge } from '@/components/base/badge'
 import { Button } from '@/components/base/button'
@@ -51,7 +51,7 @@ export function PersonFeatures({
       },
     })
   )
-  const action = mayGrant && <GrantFeatureDialog holder={holder} declared={declared} />
+  const action = mayGrant && <GrantFeatureForm holder={holder} declared={declared} />
 
   return (
     <SettingsPanel title={t('auth:personFeaturesTitle')} description={t('auth:personFeaturesHint')} actions={action}>

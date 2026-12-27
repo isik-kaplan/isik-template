@@ -39,7 +39,7 @@ async function sent(fetchMock: ReturnType<typeof vi.fn>) {
 async function opened(editing: Task, etag: string | null = '"t-1"') {
   render(<ScheduleEditor task={editing} etag={etag} />)
   await userEvent.click(screen.getByRole('button', { name: 'Change schedule' }))
-  return screen.findByRole('dialog', { name: 'When Sweep unused attachments runs' })
+  return screen.findByRole('region', { name: 'When Sweep unused attachments runs' })
 }
 
 describe('ScheduleEditor', () => {
@@ -54,11 +54,11 @@ describe('ScheduleEditor', () => {
   })
 
   it('opens on the crontab it runs at, saying a change outlasts a restart', async () => {
-    const dialog = await opened(task(CRON))
+    const form = await opened(task(CRON))
 
     expect(screen.getByRole('radio', { name: 'At a crontab' })).toHaveProperty('checked', true)
     expect(screen.getByLabelText('Crontab', { exact: true })).toHaveProperty('value', '0 3 * * *')
-    expect(dialog.textContent).toContain('What you save here stays after a restart or a deploy, until you set it back.')
+    expect(form.textContent).toContain('What you save here stays after a restart or a deploy, until you set it back.')
     expect(screen.getByText('Five fields - minute, hour, day, month, weekday - in UTC.')).toBeTruthy()
     // Not moved: there is nothing to set back.
     expect(screen.queryByRole('button', { name: "Back to the code's schedule" })).toBeNull()
@@ -68,7 +68,7 @@ describe('ScheduleEditor', () => {
     render(<ScheduleEditor task={task({ every: 7200, crontab: null }, undefined, null)} etag={null} />)
     await userEvent.click(screen.getByRole('button', { name: 'Change schedule' }))
 
-    expect(await screen.findByRole('dialog', { name: 'When sweep_unused_attachments runs' })).toBeTruthy()
+    expect(await screen.findByRole('region', { name: 'When sweep_unused_attachments runs' })).toBeTruthy()
     expect(screen.getByRole('radio', { name: 'Every' })).toHaveProperty('checked', true)
     expect(screen.getByLabelText('How many')).toHaveProperty('value', '2')
     expect(screen.getByLabelText('Unit')).toHaveProperty('value', 'hours')
@@ -95,7 +95,7 @@ describe('ScheduleEditor', () => {
     })
     expect(toast.success).toHaveBeenCalledWith('Done.')
     expect(refresh).toHaveBeenCalled()
-    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await vi.waitFor(() => expect(screen.queryByRole('region')).toBeNull())
   })
 
   it('moves it to a crontab, trimmed', async () => {
@@ -164,7 +164,7 @@ describe('ScheduleEditor', () => {
       null,
     ])
     expect(asked.key).toBeTruthy()
-    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await vi.waitFor(() => expect(screen.queryByRole('region')).toBeNull())
   })
 
   it('says so when it fails, and reads the page again when somebody changed it since', async () => {
@@ -172,7 +172,7 @@ describe('ScheduleEditor', () => {
     await opened(task(CRON))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(toast.error).toHaveBeenCalledWith("That didn't work - try again.")
-    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(screen.getByRole('region')).toBeTruthy()
 
     answering(412)
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))

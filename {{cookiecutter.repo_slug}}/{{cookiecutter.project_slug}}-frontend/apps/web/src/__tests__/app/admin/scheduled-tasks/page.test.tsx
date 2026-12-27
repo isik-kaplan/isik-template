@@ -12,23 +12,12 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn() }),
 }))
 vi.mock('@/components/app-admin/AdminPage', async () => ({ AdminPage: (await import('../shell')).TestAdminPage }))
-vi.mock('@/components/app-admin/ScheduledTaskAbout', () => ({
-  ScheduledTaskAbout: ({ task }: { task: { name: string; title: string | null } }) => <b>{task.title ?? task.name}</b>,
-}))
 vi.mock('@/components/app-admin/ScheduledTaskActions', () => ({
-  ScheduledTaskActions: ({ task, etag }: { task: { name: string }; etag?: string }) => (
-    <p>
-      actions for {task.name}
-      {etag && ` at ${etag}`}
-    </p>
-  ),
+  ScheduledTaskActions: ({ task }: { task: { name: string } }) => <p>actions for {task.name}</p>,
 }))
 const me = vi.fn()
 const scheduledTasks = vi.fn()
-const scheduledTask = vi.fn(async (name: string) => ({
-  response: new Response(null, { headers: { ETag: `"${name}-1"` } }),
-}))
-vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ me, scheduledTasks, scheduledTask }) }))
+vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ me, scheduledTasks }) }))
 
 const STAFF = { data: { is_staff: true, is_superuser: false, permissions: ['scheduling:manage:scheduled_task'] } }
 const task = (
@@ -100,7 +89,7 @@ describe('ScheduledTasksPage', () => {
     ).toEqual([
       [],
       [
-        // Its title alone: what it does and the name it runs under wait behind it.
+        // Its title alone: what it does and the name it runs under are on its own page.
         'Clear expired tokens',
         'At 30 4 * * * (cron, UTC)',
         'Last run Nov 25, 2026, 4:30 AM UTC',
@@ -109,6 +98,9 @@ describe('ScheduledTasksPage', () => {
       ['isik.features.sweep', 'Every hour · Paused', 'Not run yet', 'actions for isik.features.sweep'],
     ])
     expect(screen.queryByText('Deletes expired tokens.')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Clear expired tokens' }).getAttribute('href')).toBe(
+      '/scheduled-tasks/clear_expired_tokens'
+    )
     // Sent but never taken up: no line for how long it took.
     expect(screen.getByText('Last run Nov 25, 2026, 4:30 AM UTC').parentElement?.children).toHaveLength(1)
   })
@@ -175,7 +167,7 @@ describe('ScheduledTasksPage', () => {
     expect(scheduledTasks).not.toHaveBeenCalled()
   })
 
-  it('asks the version of each task staff may move, and says where a moved one was', async () => {
+  it('says where a moved one was, and picks only what a bulk action can reach', async () => {
     scheduledTasks.mockResolvedValue({
       data: {
         results: [
@@ -189,9 +181,6 @@ describe('ScheduledTasksPage', () => {
 
     render(await ScheduledTasksPage())
 
-    expect(scheduledTask.mock.calls).toEqual([['sweep_unused_attachments']])
-    expect(screen.getByText('actions for sweep_unused_attachments at "sweep_unused_attachments-1"')).toBeTruthy()
-    expect(screen.getByText('actions for isik.features.sweep')).toBeTruthy()
     expect(screen.getByText('Moved from: At 0 3 * * * (cron, UTC)').className).toBe('block text-muted-foreground')
     expect(screen.queryAllByText(/Moved from/)).toHaveLength(1)
     // One that may only be moved has nothing a bulk action does to it.
@@ -199,16 +188,5 @@ describe('ScheduledTasksPage', () => {
       'Pick every row on this page',
       'Pick isik.features.sweep',
     ])
-  })
-
-  it('asks no version for staff who may not change anything', async () => {
-    me.mockResolvedValue({ data: { is_staff: true, is_superuser: false, permissions: [] } })
-    scheduledTasks.mockResolvedValue({
-      data: { results: [task('sweep_unused_attachments', { crontab: '0 3 * * *' }, null, undefined, ['reschedule'])] },
-    })
-
-    render(await ScheduledTasksPage())
-
-    expect(scheduledTask).not.toHaveBeenCalled()
   })
 })

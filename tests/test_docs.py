@@ -49,7 +49,8 @@ LEFT_OUT = {
     "legal_documents": r"LEGAL_DOCUMENTS|documents:manage|/docs/legal",
     "attachments": r"ATTACHMENTS|RichTextEditor",
     "profile_photo": r"PROFILE_PHOTO|[Pp]rofile photo",
-    "data_export": r"DATA_EXPORT|data-export|users:export",
+    "data_export": r"DATA_EXPORT|data-export|users:export:user",
+    "people_export": r"PEOPLE_EXPORT|people-export|users:export:people",
     "offline": r"OFFLINE__|[Oo]ffline sync|offline\.md",
 }
 

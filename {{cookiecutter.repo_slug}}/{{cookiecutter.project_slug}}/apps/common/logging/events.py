@@ -130,6 +130,11 @@ AGE_DEMANDED = declare("age.demanded", logging.INFO, ("user", "path"))
 AGE_ASKED_OF_PEOPLE = declare("age.asked_of_people", logging.WARNING, ("staff", "day", "people"), audited=True)
 # How many each daily run set about deleting and warning.
 INACTIVE_ACCOUNTS_SWEPT = declare("accounts.inactive_swept", logging.INFO, ("deleting", "warning"))
+# A mail server refused an address for good. `certain`: it said there is no such address.
+EMAIL_REFUSED = declare("email.refused", logging.WARNING, ("reply", "enhanced", "certain"), counted=True)
+# `by` is the person, or whoever manages accounts, saying a refused address is right.
+EMAIL_TRIED_AGAIN = declare("email.tried_again", logging.INFO, ("user", "by"), audited=True)
+EMAIL_DOMAIN_LIST_UNREADABLE = declare("email_domains.unreadable", logging.WARNING, ("list",))
 {%- if cookiecutter.profile_photo != "excluded" %}
 # Staff taking down somebody else's photo.
 PROFILE_PHOTO_REMOVED = declare("profile_photo.removed", logging.WARNING, ("user", "staff"), audited=True)
@@ -160,3 +165,5 @@ ONE_OFF_NOTICE_SENT = declare("notifications.one_off_sent", logging.INFO, ("noti
 
 # A mail allauth added since apps/notifications/kinds.py was written: sent, but kept nowhere.
 ACCOUNT_MAIL_UNRECORDED = declare("account_mail.unrecorded", logging.WARNING, ("template",))
+# A mail server refused it for good, so it isn't tried again.
+ACCOUNT_MAIL_REFUSED = declare("account_mail.refused", logging.WARNING, ("template", "error"), counted=True)

@@ -52,13 +52,18 @@ checklist before launch.
 {% if cookiecutter.data_export != "excluded" -%}
 - [Downloading your data](data-export.md)
 {% endif -%}
+{% if cookiecutter.people_export != "excluded" -%}
+- [Exporting people](people-export.md) as a spreadsheet
+{% endif -%}
 {% if cookiecutter.offline != "excluded" -%}
 - [Working offline](offline.md): what a device keeps, and adding your own data to it
 {% endif -%}
 - [Deleting an account](account-deletion.md)
 - [Unused accounts](inactive-accounts.md)
 - [Minimum age](minimum-age.md): asking for a birth date{% if cookiecutter.include_mobile %}, and the store's word on it{% endif %}
+- [Temporary email addresses](temporary-emails.md): refusing them at signup
 - [Notifications](notifications.md): the inbox, email and push
+- [Email that comes back](bounced-email.md): when notices stop going to an address
 {%- if cookiecutter.webhooks != "excluded" %}
 - [Webhooks](webhooks.md)
 {%- endif %}

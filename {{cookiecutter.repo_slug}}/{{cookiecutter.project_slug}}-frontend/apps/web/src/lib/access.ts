@@ -113,6 +113,18 @@ export function mayRunScheduledTasks(me: Me): boolean {
   return me.is_superuser || me.permissions.includes('scheduling:manage:scheduled_task')
 }
 
+{%- if cookiecutter.people_export != "excluded" %}
+/** Holders of `users:export:people` who see everybody: the rest would export themselves alone. */
+export function mayExportPeople(me: Me): boolean {
+  return maySeePeople(me) && (me.is_superuser || me.permissions.includes('users:export:people'))
+}
+
+{%- endif %}
+/** Holders of `tasks:view:task_run` - the backend's MAY_SEE. */
+export function maySeeTaskRuns(me: Me): boolean {
+  return me.is_superuser || me.permissions.includes('tasks:view:task_run')
+}
+
 /** Holders of `notifications:manage:notice_policy` - the backend's MayManageNoticePolicies, for a change. */
 export function mayChangeNoticePolicies(me: Me): boolean {
   return me.is_superuser || me.permissions.includes('notifications:manage:notice_policy')
@@ -224,6 +236,7 @@ export function mayEnterAdmin(me: Me): boolean {
     mayReviewApplications(me) ||
     maySeeSiteSettings(me) ||
     maySeeScheduledTasks(me) ||
+    maySeeTaskRuns(me) ||
     maySeeNoticePolicies(me) ||
     maySeeOneOffNotices(me) ||
 {%- if cookiecutter.legal_documents != "excluded" %}

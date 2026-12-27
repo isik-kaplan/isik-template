@@ -1,3 +1,4 @@
+from isik.django.apps.tasks.declarations import NOTHING_DONE
 from isik.django.scheduling import Source, StaffMay, declared_tasks
 
 from apps.references import tasks
@@ -5,12 +6,13 @@ from conftest import declare_switched_tasks
 
 
 def test_the_daily_run_repairs(monkeypatch):
-    ran = []
-    monkeypatch.setattr(tasks, "reference_use_drift", lambda **asked: ran.append(asked))
+    ran, drift = [], ["a use"]
+    monkeypatch.setattr(tasks, "reference_use_drift", lambda **asked: ran.append(asked) or drift)
 
-    tasks.repair_reference_uses()
-
-    assert ran == [{"repair": True}]
+    assert tasks.repair_reference_uses() == 1
+    drift.clear()
+    assert tasks.repair_reference_uses() is NOTHING_DONE
+    assert ran == [{"repair": True}] * 2
 
 
 def test_it_runs_each_night_and_staff_may_move_it(monkeypatch, settings):

@@ -8,6 +8,7 @@ from allauth.mfa.models import Authenticator
 from django.core import mail
 from django.utils import timezone
 from isik.django.apps.notifications.kinds import rendered, text_of, write_notice
+from isik.django.apps.tasks.declarations import NOTHING_DONE
 from isik.django.scheduling import declared_tasks
 
 from apps.notifications.models import InboxItem, Notice
@@ -47,7 +48,14 @@ def test_each_stage_goes_once_to_each_person_without_a_factor(dated, alice):
     Authenticator.objects.create(user=has_one, type=Authenticator.Type.TOTP, data={})
     User.objects.create_user(username="gone", email="gone@example.test", is_active=False)
 
-    assert (_on(30), _on(20), _on(7), _on(6), _on(1), _on(1)) == (1, 0, 1, 0, 1, 0)
+    assert (_on(30), _on(20), _on(7), _on(6), _on(1), _on(1)) == (
+        1,
+        NOTHING_DONE,
+        1,
+        NOTHING_DONE,
+        1,
+        NOTHING_DONE,
+    )
     assert _sent() == [("covered", str(alice.pk)), ("day", str(alice.pk)), ("week", str(alice.pk))]
 
 
@@ -56,7 +64,7 @@ def test_somebody_first_covered_late_hears_only_the_stage_due(dated, alice):
     _on(1)
 
     assert _sent() == [("day", str(alice.pk))]
-    assert _on(7) == 0
+    assert _on(7) is NOTHING_DONE
 
 
 @pytest.mark.django_db
@@ -91,7 +99,7 @@ def test_nothing_goes_without_a_date_or_once_it_has_come(settings, alice, requir
     settings.MFA_REQUIRED = "everyone"
     settings.MFA_REQUIRED_FROM = required_from
 
-    assert remind_of_second_factor(today=START) == 0
+    assert remind_of_second_factor(today=START) is NOTHING_DONE
     assert not Notice.objects.exists()
 
 

@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 
 import { AdminPage } from '@/components/app-admin/AdminPage'
 import { FeatureChangesForm } from '@/components/app-admin/FeatureChangesForm'
-import { GrantFeatureDialog } from '@/components/app-admin/GrantFeatureDialog'
+import { GrantFeatureForm } from '@/components/app-admin/GrantFeatureForm'
 import { ResourceFilters } from '@/components/app/Filters/ResourceFilters'
 import { type Asked, filtersFor } from '@/components/app/Filters/filterSpec'
 import { emptyLine, pagedQueryFrom } from '@/components/app/Filters/paging'
@@ -63,7 +63,7 @@ export default async function FeaturePage({
       title={feature.label}
       description={feature.description}
       back={back}
-      actions={mayGrantFeatures(me) && <GrantFeatureDialog declared={[feature]} />}
+      actions={mayGrantFeatures(me) && <GrantFeatureForm declared={[feature]} />}
     >
       {changes && (
         <TablePanel title={t('auth:featureChangesTitle')}>

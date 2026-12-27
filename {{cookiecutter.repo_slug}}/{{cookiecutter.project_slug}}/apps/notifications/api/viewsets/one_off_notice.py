@@ -2,12 +2,14 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from drf_spectacular.utils import extend_schema
 from isik.django.apps.idempotency.drf import NoIdempotencyKey
+from isik.django.drf.permissions import guarding
 from rest_framework.decorators import action
-from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
 from apps.common.api.reauthentication import ProvesWhoTheyAre
 from apps.common.api.viewsets import BaseModelViewSet
+from apps.notifications.api.permissions.may_force_notices import MayForceNotices
 from apps.notifications.api.permissions.may_send_one_off_notices import MaySendOneOffNotices
 from apps.notifications.api.serializers.one_off_notice import OneOffNoticeSerializer
 from apps.notifications.api.serializers.one_off_reach import OneOffReachSerializer
@@ -15,7 +17,6 @@ from apps.notifications.api.serializers.one_off_reach_request import OneOffReach
 from apps.notifications.models import OneOffNotice
 from apps.notifications.one_off import one_off_channels, people_for
 from apps.users.people_search import people_matching
-from apps.users.permissions import Permission
 
 
 class OneOffNoticeViewSet(ProvesWhoTheyAre, BaseModelViewSet):
@@ -25,7 +26,7 @@ class OneOffNoticeViewSet(ProvesWhoTheyAre, BaseModelViewSet):
     model = OneOffNotice
     endpoint = "one-off-notices"
     serializer_class = OneOffNoticeSerializer
-    permission_classes = [MaySendOneOffNotices]
+    permission_classes = [MaySendOneOffNotices, guarding(MayForceNotices, actions=["send"])]
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]
     filterset_fields = ["status"]
     search_fields = ["title", "body"]
@@ -52,8 +53,6 @@ class OneOffNoticeViewSet(ProvesWhoTheyAre, BaseModelViewSet):
         one_off = self.get_object()
         if one_off.status != OneOffNotice.Status.DRAFT:
             raise ValidationError(_("It has been sent already."))
-        if one_off.forced and not request.user.has_perm(Permission.NOTIFICATIONS_FORCE_ONE_OFF_NOTICE):
-            raise PermissionDenied(_("You cannot force a notice on people."))
         # A label or a channel may have gone since it was drafted.
         people_matching(one_off.audience)
         if set(one_off.channels) - set(one_off_channels()):

@@ -44,10 +44,15 @@ type Switches = {
   inactive_warning_days: number
   minimum_age: number
   store_age_check: boolean
+  refuse_temporary_emails: boolean
+  unclear_bounces: number
 {%- if cookiecutter.data_export != "excluded" %}
   data_export: boolean
   data_export_every_days: number
   data_export_keep_days: number
+{%- endif %}
+{%- if cookiecutter.people_export != "excluded" %}
+  people_export: boolean
 {%- endif %}
 {%- if cookiecutter.offline != "excluded" %}
   offline: boolean
@@ -370,6 +375,23 @@ export function SiteSwitchesForm({
           {switchFor('store_age_check', t('auth:settingsStoreAge'), t('auth:settingsStoreAgeHint'))}
         </div>
       </fieldset>
+      <fieldset className="border-t border-border p-4 text-sm">
+        <legend className="float-left mb-3 w-full font-medium">{t('auth:settingsTemporaryLegend')}</legend>
+        <div className="clear-left flex flex-col gap-3">
+          {switchFor('refuse_temporary_emails', t('auth:settingsTemporary'), t('auth:settingsTemporaryHint'))}
+        </div>
+      </fieldset>
+      <fieldset className="border-t border-border p-4 text-sm">
+        <legend className="float-left mb-3 w-full font-medium">{t('auth:settingsBouncesLegend')}</legend>
+        <div className="clear-left flex flex-col gap-3">
+          {numberFor(
+            'unclear_bounces',
+            t('auth:settingsUnclearBounces'),
+            t('auth:settingsUnclearBouncesHint'),
+            [1, 20]
+          )}
+        </div>
+      </fieldset>
 {%- if cookiecutter.data_export != "excluded" %}
       <fieldset className="border-t border-border p-4 text-sm">
         <legend className="float-left mb-3 w-full font-medium">{t('auth:settingsExportLegend')}</legend>
@@ -382,6 +404,14 @@ export function SiteSwitchesForm({
             [0, 365]
           )}
           {numberFor('data_export_keep_days', t('auth:settingsExportKeep'), t('auth:settingsExportKeepHint'), [1, 90])}
+        </div>
+      </fieldset>
+{%- endif %}
+{%- if cookiecutter.people_export != "excluded" %}
+      <fieldset className="border-t border-border p-4 text-sm">
+        <legend className="float-left mb-3 w-full font-medium">{t('auth:settingsPeopleExportLegend')}</legend>
+        <div className="clear-left flex flex-col gap-3">
+          {switchFor('people_export', t('auth:settingsPeopleExport'), t('auth:settingsPeopleExportHint'))}
         </div>
       </fieldset>
 {%- endif %}

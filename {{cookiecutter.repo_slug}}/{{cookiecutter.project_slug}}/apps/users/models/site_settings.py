@@ -162,6 +162,19 @@ class SiteSettings(BaseModel):
         help_text=_("The mobile app asks where the law requires it. Needs an age above."),
         db_comment="Whether the app asks its store for an age group, where ACCOUNTS__STORE_AGE_CHECK is site.",
     )
+    refuse_temporary_emails = models.BooleanField(
+        default=False,
+        verbose_name=_("refuse temporary email addresses"),
+        help_text=_("By the lists of email domains. Accounts already made and the invited are not touched."),
+        db_comment="Whether listed email domains are refused, where ACCOUNTS__REFUSE_TEMPORARY_EMAILS is site.",
+    )
+    unclear_bounces = models.PositiveSmallIntegerField(
+        default=3,
+        validators=[MinValueValidator(1), MaxValueValidator(20)],
+        verbose_name=_("refusals before an address counts as bad"),
+        help_text=_("Emails sent back without a clear reason. An address that doesn't exist counts at once."),
+        db_comment="Unclear permanent refusals before notices skip an address, where EMAIL__UNCLEAR_BOUNCES is site.",
+    )
     data_export = models.BooleanField(
         default=True,
         verbose_name=_("people may download their data"),
@@ -181,6 +194,12 @@ class SiteSettings(BaseModel):
         verbose_name=_("days an export can be downloaded"),
         help_text=_("After that the file is deleted, and they can ask for a new one."),
         db_comment="Days a finished export is kept, where DATA_EXPORT__ENABLED is site.",
+    )
+    people_export = models.BooleanField(
+        default=False,
+        verbose_name=_("staff may export people"),
+        help_text=_("Only those with the permission to. Files already made stay as they are."),
+        db_comment="Whether people may be exported as a spreadsheet, where PEOPLE_EXPORT__ENABLED is site.",
     )
     offline = models.BooleanField(
         default=False,

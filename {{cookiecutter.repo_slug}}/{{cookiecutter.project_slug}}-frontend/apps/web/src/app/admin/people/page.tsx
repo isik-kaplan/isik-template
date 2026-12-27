@@ -2,7 +2,13 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { AdminPage } from '@/components/app-admin/AdminPage'
+{%- if cookiecutter.people_export != "excluded" %}
+import { LastExport } from '@/components/app-admin/LastExport'
+{%- endif %}
 import { PeopleBulkActions } from '@/components/app-admin/PeopleBulkActions'
+{%- if cookiecutter.people_export != "excluded" %}
+import { PeopleExport } from '@/components/app-admin/PeopleExport'
+{%- endif %}
 import { BulkSelection, RowBox, SelectAllBox } from '@/components/app/BulkSelection'
 import { ResourceFilters } from '@/components/app/Filters/ResourceFilters'
 import { type Asked, filtersFor } from '@/components/app/Filters/filterSpec'
@@ -22,11 +28,23 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/compon
 import { phoneRequirement } from '@/config/phone'
 {% endif -%}
 import { sUseTranslation } from '@/i18n'
-import { mayDeletePeople, {% if cookiecutter.invitations != "excluded" %}mayInvite, {% endif %}mayManagePeople, maySeePeople, maySendOneOffNotices } from '@/lib/access'
-import { personLabel } from '@/lib/names'
+{% set rights = ["mayDeletePeople"]
+  + (["mayExportPeople"] if cookiecutter.people_export != "excluded" else [])
+  + (["mayInvite"] if cookiecutter.invitations != "excluded" else [])
+  + ["mayManagePeople", "maySeePeople", "maySendOneOffNotices"] %}{% set one_line = "import { " ~ rights|join(", ") ~ " } from '@/lib/access'" %}{% if one_line|length <= 120 %}{{ one_line }}
+{% else %}import {
+{% for right in rights %}  {{ right }},
+{% endfor %}} from '@/lib/access'
+{% endif %}import { personLabel } from '@/lib/names'
+{%- if cookiecutter.people_export != "excluded" %}
+import { TASK, chosenIn } from '@/lib/peopleExport'
+{%- endif %}
 import { type PeopleQuery, audienceFrom, audienceQuery, peopleFilters } from '@/lib/peopleFilters'
 {%- if cookiecutter.profile_photo != "excluded" %}
 import { photoUrl } from '@/lib/photoUrl'
+{%- endif %}
+{%- if cookiecutter.people_export != "excluded" %}
+import { runFiles } from '@/lib/runFiles'
 {%- endif %}
 import { serverApi } from '@/lib/serverApi'
 
@@ -57,11 +75,37 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
   // The dialog says whether deleting erases or anonymizes, which only the backend knows.
   const deletion = manages && mayDeletePeople(me) ? (await api.accountDeletion()).data?.deletion_mode : undefined
 
+{%- if cookiecutter.people_export != "excluded" %}
+  // Nothing of it while exporting is switched off: the task then says it can't be started.
+  const [columns, task, runs] = mayExportPeople(me)
+    ? await Promise.all([
+        api.peopleColumns(),
+        api.task(TASK),
+        api.taskRuns({ task: TASK, person: me.id, page_size: 1 }),
+      ])
+    : []
+  const last = runs?.data?.results?.[0]
+  const file = await runFiles()
+  const groups = columns?.data?.groups
+  const keep = task?.data?.keep_files_for
+{%- endif %}
+
   return (
     <AdminPage
       title={t('auth:peopleTitle')}
       actions={
         <>
+{%- if cookiecutter.people_export != "excluded" %}
+          {groups && keep && (
+            <PeopleExport
+              key={found.toString()}
+              groups={groups}
+              filters={found.toString()}
+              keep={keep}
+              last={last ? chosenIn(last.input, groups) : null}
+            />
+          )}
+{%- endif %}
           {maySendOneOffNotices(me) && (
             <Button variant="outline" render={<Link href={`/announcements/new?${found}`} />}>
               {t('auth:announceToThese')}
@@ -73,6 +117,9 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
         </>
       }
     >
+{%- if cookiecutter.people_export != "excluded" %}
+      {last && <LastExport run={last} file={file(last.id)} t={t} />}
+{%- endif %}
       <ResourceFilters specs={specs} />
       <TablePanel title={t('auth:peopleTitle')}>
         <BulkSelection ids={manages ? people.map((person) => person.id) : []}>
@@ -134,6 +181,9 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
                       {person.is_superuser && <Badge>{t('auth:peopleSuperuser')}</Badge>}
                       {person.is_staff && <Badge variant="secondary">{t('auth:peopleStaff')}</Badge>}
                       {!person.is_active && <Badge variant="outline">{t('auth:peopleInactive')}</Badge>}
+                      {person.email_refused_at && (
+                        <Badge variant="destructive">{t('auth:peopleEmailRefusedBadge')}</Badge>
+                      )}
                       {person.labellings.map((each) => (
                         <Badge key={each.label} variant="outline">
                           {each.name}

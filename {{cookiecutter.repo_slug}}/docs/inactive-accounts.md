@@ -32,6 +32,6 @@ Who counts is `_unused_since()` in `apps/users/inactive_accounts.py`. Leave out 
 
 ## Watch out for
 
-- Nobody is deleted whose warning was never sent. With mail broken, nothing is deleted.
+- Nobody is deleted whose warning was never sent, or [came back](bounced-email.md). With mail broken, nothing is deleted.
 - Turning it off forgets the warnings, so turning it on again warns everybody afresh.
 - The scheduled task can be paused by staff, which pauses both the warnings and the deletions.

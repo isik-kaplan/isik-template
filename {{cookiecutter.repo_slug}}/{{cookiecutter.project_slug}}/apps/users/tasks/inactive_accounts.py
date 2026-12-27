@@ -4,6 +4,7 @@ from celery import shared_task
 from django.db import transaction
 from django.utils import timezone
 from isik.django.apps.notifications.kinds import raise_notice
+from isik.django.apps.tasks.declarations import NOTHING_DONE
 
 from apps.common.logging import INACTIVE_ACCOUNTS_SWEPT, log
 from apps.notifications.kinds import INACTIVITY_WARNING
@@ -28,11 +29,12 @@ def sweep_inactive_accounts():
     """A task per person, so thousands fit no single task's time limit and one that fails stops nobody else's."""
     if not delete_inactive():
         forget_warnings()
-        return
+        return NOTHING_DONE
     today = timezone.localdate()
     deleting = _each(to_delete(today), delete_inactive_account)
     warning = _each(to_warn(today), warn_inactive_account)
     log(INACTIVE_ACCOUNTS_SWEPT, deleting=deleting, warning=warning)
+    return {"deleting": deleting, "warning": warning} if deleting or warning else NOTHING_DONE
 
 
 def _still(people, pk):
@@ -45,16 +47,19 @@ def warn_inactive_account(pk):
     with transaction.atomic():
         person = _still(to_warn(today), pk)
         if person is None:
-            return
+            return NOTHING_DONE
         # The full warning from today, however late it is.
         goes_on = today + timedelta(days=inactive_warning_days())
         notice = raise_notice(INACTIVITY_WARNING, snapshot={"user": str(person.pk), "date": goes_on.isoformat()})
         User.objects.filter(pk=person.pk).update(inactivity_warning=notice.pk)
+    return None
 
 
 @shared_task(name="delete_inactive_account", base=OnCommitTask)
 def delete_inactive_account(pk):
     with transaction.atomic():
         person = _still(to_delete(timezone.localdate()), pk)
-        if person is not None:
-            delete_for_inactivity(person)
+        if person is None:
+            return NOTHING_DONE
+        delete_for_inactivity(person)
+    return None

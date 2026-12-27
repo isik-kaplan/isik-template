@@ -2,10 +2,14 @@
 
 import pghistory
 import pytest
+{%- if cookiecutter.people_export != "excluded" %}
+from django.contrib.auth.models import Permission
+{%- endif %}
 from isik.django.apps.notifications.kinds import raise_notice
 
 from apps.common.links import api_path
-from apps.notifications.kinds import ACCOUNT_CHANGED, SIGNED_OUT_BY_POLICY
+from apps.notifications import visible_kinds
+from apps.notifications.kinds import ACCOUNT_CHANGED, INACTIVITY_WARNING, SIGNED_OUT_BY_POLICY
 from apps.notifications.models import InboxItem
 from apps.users.models.user import User
 from conftest import deliver_waiting_notices
@@ -118,6 +122,28 @@ def test_every_kind_but_allauths_own_mail_is_listed_and_only_some_may_be_turned_
     assert "notification_settings_forced" in kinds
     assert "application_taken_down" not in kinds
     assert "one_off_forced" not in kinds
+{%- if cookiecutter.people_export != "excluded" %}
+
+
+@pytest.mark.django_db
+def test_the_export_notice_is_offered_to_whoever_may_export_people_while_anybody_may(client, signed_in, settings):
+    def offered():
+        return {entry["kind"]: _may_change(entry) for entry in client.get(KINDS).json()}
+
+    settings.PEOPLE_EXPORT = True
+    assert "people_export" not in offered()
+    signed_in.user_permissions.add(Permission.objects.get(codename="users:export:people"))
+    assert offered()["people_export"] is True
+    settings.PEOPLE_EXPORT = False
+    assert "people_export" not in offered()
+{%- endif %}
+
+
+@pytest.mark.django_db
+def test_the_warning_of_an_unused_account_is_offered_while_those_are_deleted(client, signed_in, monkeypatch):
+    for deleting in (True, False):
+        monkeypatch.setattr(visible_kinds, "delete_inactive", lambda now=deleting: now)
+        assert (str(INACTIVITY_WARNING) in {entry["kind"] for entry in client.get(KINDS).json()}) is deleting
 
 
 @pytest.mark.django_db

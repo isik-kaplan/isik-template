@@ -22,10 +22,15 @@ class FixedSettingsSerializer(serializers.Serializer):
     inactive_warning_days = serializers.IntegerField(allow_null=True)
     minimum_age = serializers.IntegerField(allow_null=True)
     store_age_check = serializers.BooleanField(allow_null=True)
+    refuse_temporary_emails = serializers.BooleanField(allow_null=True)
+    unclear_bounces = serializers.IntegerField(allow_null=True)
 {%- if cookiecutter.data_export != "excluded" %}
     data_export = serializers.BooleanField(allow_null=True)
     data_export_every_days = serializers.IntegerField(allow_null=True)
     data_export_keep_days = serializers.IntegerField(allow_null=True)
+{%- endif %}
+{%- if cookiecutter.people_export != "excluded" %}
+    people_export = serializers.BooleanField(allow_null=True)
 {%- endif %}
 {%- if cookiecutter.offline != "excluded" %}
     offline = serializers.BooleanField(allow_null=True)

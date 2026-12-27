@@ -10,6 +10,7 @@ from rest_framework.response import Response
 
 from apps.common.api.reauthentication import ProvesWhoTheyAre
 from apps.common.api.viewsets import BaseModelViewSet
+from apps.oauth_provider.api.permissions.may_answer_consent import MayAnswerConsent
 from apps.oauth_provider.api.permissions.may_review_applications import MayReviewApplications
 from apps.oauth_provider.api.serializers.approval import ApprovalSerializer
 from apps.oauth_provider.api.serializers.reviewed_application import ReviewedApplicationSerializer
@@ -32,7 +33,7 @@ class ReviewedApplicationViewSet(ProvesWhoTheyAre, BaseModelViewSet):
     model = Application
     endpoint = "application-reviews"
     serializer_class = ReviewedApplicationSerializer
-    permission_classes = [MayReviewApplications]
+    permission_classes = [MayReviewApplications, MayAnswerConsent]
     # POST for approve and withdraw only; DELETE for one no longer signing anybody in.
     http_method_names = ["get", "post", "delete", "head", "options"]
     filterset_fields = {"approval": ["exact"]}

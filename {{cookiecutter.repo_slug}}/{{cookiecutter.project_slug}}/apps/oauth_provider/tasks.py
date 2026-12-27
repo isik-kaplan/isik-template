@@ -1,5 +1,6 @@
 from celery import shared_task
 from django.utils import timezone
+from isik.django.apps.tasks.declarations import NOTHING_DONE
 from oauth2_provider.models import (
     clear_expired,
     get_access_token_model,
@@ -30,4 +31,6 @@ def clear_expired_tokens():
     started = timezone.now()
     before = _held(started)
     clear_expired()
-    log(EXPIRED_TOKENS_CLEARED, deleted=before - _held(started))
+    deleted = before - _held(started)
+    log(EXPIRED_TOKENS_CLEARED, deleted=deleted)
+    return deleted or NOTHING_DONE

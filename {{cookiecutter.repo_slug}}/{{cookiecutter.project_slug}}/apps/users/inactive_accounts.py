@@ -19,6 +19,7 @@ from apps.billing.models import Subscription
 from apps.notifications.models import Delivery, Notice
 from apps.users.models.site_settings import SiteSettings
 from apps.users.models.user import User
+from apps.users.refused_addresses import with_refusals
 from apps.users.site_decides import SITE, inactive_after_days, inactive_warning_days
 
 
@@ -49,16 +50,18 @@ def to_warn(today):
 
 
 def to_delete(today):
-    """Those whose warning was really sent the full time ago, and named a day that has come: the days may have been
-    changed since."""
+    """Those whose warning was really sent the full time ago and never came back, and named a day that has come: the
+    days may have been changed since. Nobody whose address is refused: they may never have read it."""
     told = Delivery.objects.filter(
         notice=OuterRef("inactivity_warning"),
         channel=Channel.EMAIL,
         state=DeliveryState.SENT,
+        email__returned_at__isnull=True,
         sent_at__date__lte=today - timedelta(days=inactive_warning_days()),
         notice__snapshot__date__lte=today.isoformat(),
     )
-    return _unused_since(today - timedelta(days=inactive_after_days())).filter(Exists(told))
+    people = _unused_since(today - timedelta(days=inactive_after_days())).filter(Exists(told))
+    return with_refusals(people).filter(email_refused_at__isnull=True)
 
 
 def forget_warnings():

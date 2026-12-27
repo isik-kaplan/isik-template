@@ -373,11 +373,31 @@ def test_every_permission_there_is_to_grant_is_listed_with_what_it_does(client, 
             "requires": [],
         },
         {
+            "name": "tasks:manage:task",
+            "label": "Stop background tasks, and choose which runs and files are kept",
+            "delegatable": False,
+            "requires": ["tasks:view:task_run"],
+        },
+        {
+            "name": "tasks:view:task_run",
+            "label": "See what ran in the background, and who started it",
+            "delegatable": False,
+            "requires": [],
+        },
+        {
             "name": "users:delete:user",
             "label": "Delete other people's accounts",
             "delegatable": False,
             "requires": [MANAGE],
         },
+{%- if cookiecutter.people_export != "excluded" %}
+        {
+            "name": "users:export:people",
+            "label": "Export people as a spreadsheet",
+            "delegatable": False,
+            "requires": [],
+        },
+{%- endif %}
 {%- if cookiecutter.data_export != "excluded" %}
         {
             "name": "users:export:user",

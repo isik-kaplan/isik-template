@@ -7,6 +7,7 @@ from django.utils import timezone
 from isik.django.apps.notifications.kinds import raise_notice
 from isik.django.apps.sync.checks import sync_problems
 from isik.django.apps.sync.declarations import synced_models
+from isik.django.apps.tasks.declarations import NOTHING_DONE
 
 from apps.common.links import api_path
 from apps.common.openapi import api_document
@@ -269,7 +270,7 @@ def test_a_push_holds_a_hundred_changes_at_most(client, device, signed_in):
 def test_old_changes_are_pruned_and_a_device_from_before_starts_afresh(device, signed_in, settings):
     cursor = device.changes().json()["cursor"]
     User.objects.filter(pk=signed_in.pk).update(first_name="Ally")
-    assert prune_old_changes() == 0
+    assert prune_old_changes() is NOTHING_DONE
 
     django = settings.ISIK["DJANGO"]
     settings.ISIK = {

@@ -30,14 +30,14 @@ export function PageTitle({
       )}
       {/* Wraps rather than shrinks: a long name and two actions do not fit a phone on one line. */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex grow flex-wrap items-center gap-2">
           <div className="flex flex-col gap-1">
             <h1 className="font-heading text-xl">{children}</h1>
             {description && <p className="max-w-prose text-sm text-muted-foreground">{description}</p>}
           </div>
           {badge}
         </div>
-        {actions && <div className="flex flex-wrap items-start gap-2">{actions}</div>}
+        {actions && <div className="flex flex-wrap items-start gap-2 has-[[data-unfolded]]:contents">{actions}</div>}
       </div>
     </div>
   )

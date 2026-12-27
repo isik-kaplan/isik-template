@@ -10,7 +10,7 @@ test('staff save a text, change it and save it again, then save it in a second l
   test.skip(documents.length === 0, 'this project declares no legal documents')
   await page.goto(`${ADMIN}/documents`)
   await page.getByRole('main').getByRole('region').first().getByRole('button', { name: 'New draft' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Start draft' }).click()
+  await page.getByRole('region', { name: 'New draft' }).getByRole('button', { name: 'Start draft' }).click()
   await expect(page).toHaveURL(new RegExp(`${ADMIN}/documents/[0-9a-f-]+$`))
 
   async function save(language: string, words: string, method: 'POST' | 'PATCH') {

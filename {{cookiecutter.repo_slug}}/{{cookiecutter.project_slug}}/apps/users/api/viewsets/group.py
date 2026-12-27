@@ -1,5 +1,6 @@
 from django.db import transaction
 from drf_spectacular.utils import extend_schema
+from isik.django.drf.permissions import guarding
 from isik.django.drf.viewsets import NoPrecondition
 from rest_framework import status
 from rest_framework.decorators import action
@@ -7,7 +8,8 @@ from rest_framework.response import Response
 
 from apps.common.api.reauthentication import ProvesWhoTheyAre
 from apps.common.api.viewsets import BaseModelViewSet
-from apps.users.api.permissions.may_manage_groups import MayManageGroups
+from apps.users.api.permissions.may_change_groups import MayChangeGroups
+from apps.users.api.permissions.reads_every_account import ReadsEveryAccount
 from apps.users.api.serializers.group import GroupSerializer
 from apps.users.api.serializers.picked_groups import PickedGroupsSerializer
 from apps.users.models.group import Group
@@ -19,7 +21,10 @@ class GroupViewSet(ProvesWhoTheyAre, BaseModelViewSet):
     model = Group
     endpoint = "groups"
     serializer_class = GroupSerializer
-    permission_classes = [MayManageGroups]
+    permission_classes = [
+        ReadsEveryAccount,
+        guarding(MayChangeGroups, actions=["create", "partial_update", "destroy", "destroy_many"]),
+    ]
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]
     # By id too, so a person's page names the groups they are in without listing every group.
     filterset_fields = {"id": ["in"]}

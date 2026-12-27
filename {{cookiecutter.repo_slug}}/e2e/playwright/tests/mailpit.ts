@@ -29,14 +29,16 @@ export async function waitForLatestEmailTo(address: string): Promise<MailpitMess
   return (await messageResponse.json()) as MailpitMessage
 }
 
+/** The link in the newest email, waiting for it while the newest is still an earlier one without it. */
 export async function extractLinkFromEmail(address: string, pathPrefix: string): Promise<string> {
-  const message = await waitForLatestEmailTo(address)
-  const body = message.Text || message.HTML
-  const match = body.match(new RegExp(`https?://[^\\s"'<>]*${pathPrefix.replace(/\//g, '\\/')}[^\\s"'<>]*`))
-  if (!match) {
-    throw new Error(`No link matching "${pathPrefix}" found in the email sent to ${address}`)
-  }
-  return match[0]
+  const link = new RegExp(`https?://[^\\s"'<>]*${pathPrefix.replace(/\//g, '\\/')}[^\\s"'<>]*`)
+  let found: string | undefined
+  await expect(async () => {
+    const message = await waitForLatestEmailTo(address)
+    found = (message.Text || message.HTML).match(link)?.[0]
+    expect(found, `a link matching "${pathPrefix}" in the newest email to ${address}`).toBeTruthy()
+  }).toPass({ timeout: 10_000 })
+  return found!
 }
 
 export async function clearMailbox(): Promise<void> {

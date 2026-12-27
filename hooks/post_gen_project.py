@@ -28,6 +28,7 @@ ATTACHMENTS = {{cookiecutter.__attachments | tojson}}
 PROFILE_PHOTO = {{cookiecutter.profile_photo | tojson}}
 OFFLINE = {{cookiecutter.offline | tojson}}
 DATA_EXPORT = {{cookiecutter.data_export | tojson}}
+PEOPLE_EXPORT = {{cookiecutter.people_export | tojson}}
 SOCIAL_LOGIN = {{cookiecutter.social_login | tojson}}
 CONFIG_PREFIX = {{cookiecutter.config_prefix | tojson}}
 # Which legal documents signing up agrees to, by the answer that chose them, each with its title.
@@ -461,6 +462,25 @@ def remove_attachments() -> None:
     manifest.write_text(json.dumps(package, indent=2) + "\n")
 
 
+# What only the export of people uses.
+PEOPLE_EXPORT_FILES = (
+    f"{PROJECT_SLUG}/apps/users/people_export.py",
+    f"{PROJECT_SLUG}/apps/users/api/permissions/people_export_on.py",
+    f"{PROJECT_SLUG}/apps/users/tests/test_people_export.py",
+    f"{PROJECT_SLUG}/properties/users/test_people_export.py",
+    f"{PROJECT_SLUG}-frontend/apps/web/src/lib/peopleExport.ts",
+    f"{PROJECT_SLUG}-frontend/apps/web/src/components/app-admin/ColumnPicker.tsx",
+    f"{PROJECT_SLUG}-frontend/apps/web/src/components/app-admin/LastExport.tsx",
+    f"{PROJECT_SLUG}-frontend/apps/web/src/components/app-admin/PeopleExport.tsx",
+    f"{PROJECT_SLUG}-frontend/apps/web/src/__tests__/lib/peopleExport.test.ts",
+    f"{PROJECT_SLUG}-frontend/apps/web/src/__tests__/components/app-admin/ColumnPicker.test.tsx",
+    f"{PROJECT_SLUG}-frontend/apps/web/src/__tests__/components/app-admin/LastExport.test.tsx",
+    f"{PROJECT_SLUG}-frontend/apps/web/src/__tests__/components/app-admin/PeopleExport.test.tsx",
+    f"{PROJECT_SLUG}-frontend/apps/web/properties/browser/components/peopleExport.property.tsx",
+    "e2e/playwright/tests/admin/people-export.spec.ts",
+)
+
+
 def remove_docs() -> None:
     """The pages about what this bake left out; docs/INDEX.md leaves out their lines itself."""
     left_out = {
@@ -473,6 +493,7 @@ def remove_docs() -> None:
         "legal-documents": LEGAL_DOCUMENTS == "excluded",
         "mobile": not INCLUDE_MOBILE,
         "oauth-provider": OAUTH_PROVIDER == "excluded",
+        "people-export": PEOPLE_EXPORT == "excluded",
         "personal-access-tokens": PERSONAL_ACCESS_TOKENS == "excluded",
         "offline": OFFLINE == "excluded",
         "phone": PHONE == "excluded",
@@ -784,6 +805,7 @@ def main() -> None:
         for module in (
             "apps/users/impersonation",
             "apps/users/history_actor",
+            "apps/users/api/permissions/impersonation_on",
             "apps/users/api/permissions/may_impersonate",
             # Only the support sessions are staff's alone to read.
             "apps/users/api/permissions/staff_only",
@@ -849,6 +871,10 @@ def main() -> None:
                 "properties/app/auth/invitation.property.tsx",
             ):
                 os.remove(f"{mobile}/{path}")
+    if BILLING != "excluded":
+        # isik's inbound webhooks are kept in billing's table there.
+        os.remove(f"{PROJECT_SLUG}/apps/notifications/models/inbound_event.py")
+        os.remove(f"{PROJECT_SLUG}/apps/notifications/migrations/0008_inbound_event.py")
     if BILLING == "excluded":
         shutil.rmtree(f"{PROJECT_SLUG}/apps/billing")
         shutil.rmtree(f"{PROJECT_SLUG}/properties/billing")
@@ -917,6 +943,12 @@ def main() -> None:
                 "properties/components/profilePhoto.property.tsx",
             ):
                 os.remove(f"{mobile}/{path}")
+    if PEOPLE_EXPORT == "excluded":
+        shutil.rmtree(f"{PROJECT_SLUG}/templates/notifications/people_export")
+        for path in PEOPLE_EXPORT_FILES:
+            os.remove(path)
+        for tree in ("src/app/admin/people/exports", "src/__tests__/app/admin/people/exports"):
+            shutil.rmtree(f"{PROJECT_SLUG}-frontend/apps/web/{tree}")
     if DATA_EXPORT == "excluded":
         for tree in ("apps/exports", "properties/exports", "templates/notifications/data_export"):
             shutil.rmtree(f"{PROJECT_SLUG}/{tree}")

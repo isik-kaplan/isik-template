@@ -1,4 +1,4 @@
-import { GrantFeatureDialog } from '@/components/app-admin/GrantFeatureDialog'
+import { GrantFeatureForm } from '@/components/app-admin/GrantFeatureForm'
 import { PersonFeatures } from '@/components/app-admin/PersonFeatures'
 import { PersonSettings } from '@/components/app-admin/PersonSettings'
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
@@ -10,7 +10,7 @@ import { BulkSelection, RowBox } from '@/components/app/BulkSelection'
 import { freshDom } from '../../support/dom'
 import { calls, navigation, toast } from '../../support/requests'
 import { test } from '@fast-check/vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import fc from 'fast-check'
 import { describe, expect, vi } from 'vitest'
 
@@ -112,7 +112,7 @@ describe('granting from the features page', () => {
           : new Response(ok ? '{}' : '{"detail": "No."}', { status: ok ? 201 : 400 })
       )
       vi.stubGlobal('fetch', sent)
-      render(<GrantFeatureDialog declared={DECLARED as never} />)
+      render(<GrantFeatureForm declared={DECLARED as never} />)
 
       fireEvent.click(screen.getByRole('button', { name: 'Grant' }))
       const chosen = people[pick % found]
@@ -165,7 +165,9 @@ describe("a person's settings", () => {
         fireEvent.change(screen.getByLabelText('Reason, shown to them (40 characters at least)'), {
           target: { value: 'Because.' },
         })
-        fireEvent.click(screen.getAllByRole('button', { name: 'Force' }).at(-1)!)
+        fireEvent.click(
+          within(screen.getByRole('region', { name: 'Force A setting' })).getByRole('button', { name: 'Force' })
+        )
         await vi.waitFor(() => expect(sent).toHaveBeenCalled())
         const body = JSON.parse(await (calls(sent)[0][0] as Request).text())
         // What each typed field holds, sent typed as the setting is.

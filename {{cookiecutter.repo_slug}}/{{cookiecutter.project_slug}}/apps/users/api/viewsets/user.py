@@ -2,6 +2,9 @@ from django.db.models import Prefetch
 from drf_spectacular.utils import extend_schema
 from isik.django.drf.permissions import guarding
 from isik.django.drf.viewsets import HistoryMixin
+{%- if cookiecutter.people_export != "excluded" %}
+from isik.django.tabular_drf import TabularMixin
+{%- endif %}
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -9,6 +12,9 @@ from rest_framework.response import Response
 from apps.common.api.reauthentication import ProvesWhoTheyAre
 from apps.common.api.viewsets import BaseModelViewSet
 from apps.users.api.permissions.may_manage_users import MayManageUsers
+{%- if cookiecutter.people_export != "excluded" %}
+from apps.users.api.permissions.people_export_on import PeopleExportOn
+{%- endif %}
 from apps.users.api.serializers.managed_user import ManagedUserSerializer
 from apps.users.api.serializers.permission_declaration import PermissionDeclarationSerializer
 from apps.users.api.serializers.reauthentication_flow import ReauthenticationFlowSerializer
@@ -24,6 +30,7 @@ from apps.users.models.user_label import UserLabel
 from apps.users.people_filters import PEOPLE_FIELDS, PEOPLE_FILTERS
 from apps.users.permissions import VOCABULARY
 from apps.users.reauthentication.proof import ways_to_prove
+from apps.users.refused_addresses import with_refusals
 
 
 def _mark_partial(serializer):
@@ -32,7 +39,7 @@ def _mark_partial(serializer):
     serializer.partial = True
 
 
-class UserViewSet(ProvesWhoTheyAre, HistoryMixin, BaseModelViewSet):
+class UserViewSet({% if cookiecutter.people_export != "excluded" %}TabularMixin, {% endif %}ProvesWhoTheyAre, HistoryMixin, BaseModelViewSet):
     """The project's accounts. Staff and holders of `users:manage:user` see everybody's, others only their own;
     holders of `users:manage:user` change other people's, and everybody edits their own through `me`."""
 
@@ -43,7 +50,10 @@ class UserViewSet(ProvesWhoTheyAre, HistoryMixin, BaseModelViewSet):
     history_shows_change_of = ["password"]
     permission_classes = [
         IsAuthenticated,
-        guarding(MayManageUsers, actions=["partial_update"], message=MayManageUsers.message),
+        guarding(MayManageUsers, actions=["partial_update"]),
+{%- if cookiecutter.people_export != "excluded" %}
+        guarding(PeopleExportOn, actions=["columns", "preview"]),
+{%- endif %}
     ]
     # No create or delete: accounts are made by signing up, and deleted by their own person alone.
     http_method_names = ["get", "patch", "head", "options"]
@@ -70,6 +80,12 @@ class UserViewSet(ProvesWhoTheyAre, HistoryMixin, BaseModelViewSet):
 {%- endif %}
     # An application holding `users:manage:user` for somebody who has it may read the accounts they can.
     token_actions = frozenset({"list", "retrieve"})
+{%- if cookiecutter.people_export != "excluded" %}
+    # What an export of them may hold, and its first rows (apps/users/people_export.py).
+    table = "people"
+    export_permission = "users:export:people"
+    preview_most = 5
+{%- endif %}
     # Read actions are the only ones that send the version as ETag.
     precondition_read_actions = ("retrieve", "me")
 
@@ -94,8 +110,10 @@ class UserViewSet(ProvesWhoTheyAre, HistoryMixin, BaseModelViewSet):
         return queryset
 
     def filter_queryset(self, queryset):
+        # Here, where a request is: it reads the site settings, which the schema is made without.
+        queryset = with_refusals(queryset)
         # The list alone: one person is found by their id, whatever else the address says.
-        return super().filter_queryset(queryset) if self.action == "list" else queryset
+        return super().filter_queryset(queryset) {% if cookiecutter.people_export != "excluded" %}if self.action in ("list", "preview"){% else %}if self.action == "list"{% endif %} else queryset
 
     @action(detail=False, methods=["get"], permission_classes=[IsAuthenticated])
     def me(self, request):

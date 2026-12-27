@@ -319,6 +319,15 @@ describe('somebody who owes a birth date', () => {
       expect(screen.queryByText(/you'll need to give your date of birth/) !== null).toBe(Boolean(age_due))
     }
   )
+
+  test.prop([fc.boolean()], { examples: [[true], [false]] })(
+    'stands beside the note that mail comes back, where it does: %s',
+    async (email_refused) => {
+      serving({}, { id: '1', email: 'a@example.test', display: 'a', email_refused })
+      await show(RootLayout({ children: <p>content</p> }))
+      expect(screen.queryByText(/^Mail to a@example.test comes back/) !== null).toBe(email_refused)
+    }
+  )
 })
 
 describe('what is told of all this', () => {

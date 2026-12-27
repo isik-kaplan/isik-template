@@ -6,6 +6,7 @@ describe('queryGrammar', () => {
   it("reads a resource's declared fields, and none for a resource it does not know", () => {
     expect(Object.keys(fieldsOf('users'))).toEqual([
       'email_confirmed',
+      'email_refused',
       'groups',
       'groups_match',
       'is_active',

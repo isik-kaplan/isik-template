@@ -38,6 +38,43 @@ describe('the home screen', () => {
     )
   })
 
+  it('says mail comes back exactly while it does, until trying again was heard', async () => {
+    const heard = fc.constantFrom<204 | 500 | 'unreachable' | 'aborted'>(204, 500, 'unreachable', 'aborted')
+    await fc.assert(
+      fc.asyncProperty(fc.boolean(), heard, async (refused, status) => {
+        forgetNavigation()
+        serve(({ method }) => {
+          if (method === 'DELETE') {
+            if (status === 'unreachable') throw new TypeError('Network request failed')
+            if (status === 'aborted') throw Object.assign(new Error('aborted'), { name: 'AbortError' })
+            return new Response(status === 204 ? null : '{}', { status })
+          }
+          return ok({ user: { email: 'a@b.cd', email_refused: refused } })
+        })
+        const view = await render(<Home />)
+        await waitFor(() => expect(screen.getByTestId('home-heading').props.children).toContain('a@b.cd'))
+        expect(screen.queryByTestId('home-email-notice') !== null).toBe(refused)
+        if (refused) {
+          await fireEvent.press(screen.getByTestId('home-email-change'))
+          expect(navigation.push.mock.calls).toEqual([['/profile/emails']])
+          await fireEvent.press(screen.getByTestId('home-email-again'))
+          if (status === 204) await waitFor(() => expect(screen.queryByTestId('home-email-notice')).toBeNull())
+          else await waitFor(() => expect(screen.getByTestId('home-email-error')).toBeTruthy())
+        }
+        await view.unmount()
+      }),
+      {
+        examples: [
+          [true, 204],
+          [true, 500],
+          [true, 'unreachable'],
+          [true, 'aborted'],
+          [false, 204],
+        ],
+      }
+    )
+  })
+
   it('opens the profile and the notifications from their buttons, in any order', async () => {
     await fc.assert(
       fc.asyncProperty(fc.array(fc.constantFrom('profile', 'notifications'), { maxLength: 4 }), async (pressed) => {

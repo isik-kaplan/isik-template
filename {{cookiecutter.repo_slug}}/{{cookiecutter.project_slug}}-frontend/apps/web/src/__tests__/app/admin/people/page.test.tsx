@@ -5,6 +5,9 @@ import PeoplePage from '@/app/admin/people/page'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/getSession', () => ({ getLanguage: async () => 'en' }))
+{%- if cookiecutter.people_export != "excluded" %}
+vi.mock('@/lib/runFiles', () => ({ runFiles: async () => (id: string) => `http://files.test/${id}` }))
+{%- endif %}
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')
@@ -55,7 +58,19 @@ const users = vi.fn()
 const labels = vi.fn()
 const groups = vi.fn()
 const accountDeletion = vi.fn()
+{%- if cookiecutter.people_export != "excluded" %}
+const peopleColumns = vi.fn()
+const task = vi.fn()
+const taskRuns = vi.fn()
+const exporting = { peopleColumns, task, taskRuns }
+{%- endif %}
+{%- if cookiecutter.people_export != "excluded" %}
+vi.mock('@/lib/serverApi', () => ({
+  serverApi: async () => ({ me, users, labels, groups, accountDeletion, ...exporting }),
+}))
+{%- else %}
 vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ me, users, labels, groups, accountDeletion }) }))
+{%- endif %}
 {%- if cookiecutter.invitations != "excluded" or cookiecutter.phone != "excluded" %}
 const config = vi.hoisted(() => ({
   CONFIG: {
@@ -130,6 +145,19 @@ describe('PeoplePage', () => {
     expect(link.getAttribute('href')).toBe('/announcements/new?is_staff=true&joined_from=2026-01-02')
   })
 
+  it('marks whoever mail comes back from', async () => {
+    const people = [
+      { id: 'u1', email: 'a@x.test', is_active: true, labellings: [], email_refused_at: '2026-12-26T01:15:00Z' },
+      { id: 'u2', email: 'b@x.test', is_active: true, labellings: [], email_refused_at: null },
+    ]
+    users.mockResolvedValue({ data: { total_pages: 1, results: people } })
+
+    render(await page())
+
+    const marked = screen.getAllByRole('row').map((row) => row.textContent?.includes('Mail comes back'))
+    expect(marked).toEqual([false, true, false])
+  })
+
   it('offers nobody else one', async () => {
     render(await page())
 
@@ -149,6 +177,7 @@ describe('PeoplePage', () => {
       screen.getByText(
         'filters search(Search||Name, username or email)= is_active(Signing in|Any)=Active/Deactivated is_staff(Staff|Any)=Staff/Not staff ' +
           'second_factor(Two-factor|Any)=On/Off email_confirmed(Email address|Any)=Confirmed/Not confirmed ' +
+          'email_refused(Mail to them|Any)=Comes back/Arrives ' +
           'joined_from(Joined from|)= joined_until(Joined until|)= used_from(Last used from|)= used_until(Last used until|)= ' +
           'ordering(|)=username/-username/email/-email/created_at/-created_at/last_login/-last_login'
       )
@@ -316,5 +345,84 @@ describe('PeoplePage', () => {
       expect(invite?.getAttribute('href') ?? null).toBe(offered ? '/invitations/new' : null)
     }
   )
+{%- endif %}
+{%- if cookiecutter.people_export != "excluded" %}
+
+  describe('exporting them', () => {
+    const PERIOD = { effective: 604800, code: 604800, least: null, most: null, forever_allowed: true }
+    const COLUMNS = { groups: [{ label: 'Person', columns: [{ key: 'email', label: 'Email' }] }] }
+    const last = (more: object = {}) => ({
+      id: 'r1',
+      state: 'running',
+      input: { columns: ['email'], numbered: [], filters: '' },
+      may: ['cancel'],
+      progress_done: 1,
+      progress_total: 2,
+      progress_note: '',
+      finished_at: null,
+      ...more,
+    })
+
+    beforeEach(() => {
+      me.mockResolvedValue({
+        data: { id: 'me', is_staff: true, is_superuser: false, permissions: ['users:export:people'] },
+      })
+      users.mockResolvedValue({ data: { total_pages: 1, results: [] } })
+      peopleColumns.mockResolvedValue({ data: COLUMNS })
+      task.mockResolvedValue({ data: { keep_files_for: PERIOD } })
+      taskRuns.mockResolvedValue({ data: { results: [] } })
+    })
+
+    it('is offered to whoever may, and starts empty the first time', async () => {
+      render(await page())
+      fireEvent.click(screen.getByRole('button', { name: 'Export' }))
+      expect(screen.getByRole('button', { name: 'Person' })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Same as last time' })).toBeNull()
+      expect(screen.queryByRole('status')).toBeNull()
+      expect(task).toHaveBeenCalledWith('people.export')
+      expect(taskRuns).toHaveBeenCalledWith({ task: 'people.export', person: 'me', page_size: 1 })
+    })
+
+    it('shows how far their last one is, and can take it up again', async () => {
+      taskRuns.mockResolvedValue({ data: { results: [last()] } })
+      render(await page())
+      expect(screen.getByRole('status').textContent).toContain('Export of people: Running')
+      fireEvent.click(screen.getByRole('button', { name: 'Export' }))
+      expect(screen.getByRole('button', { name: 'Same as last time' })).toBeTruthy()
+    })
+
+    it('leads to the file of a last one that is ready', async () => {
+      const ready = last({ state: 'succeeded', finished_at: '2026-12-27T01:00:00Z', may: ['download'] })
+      taskRuns.mockResolvedValue({ data: { results: [ready] } })
+      render(await page())
+      expect(screen.getByRole('link', { name: 'Download the file' }).getAttribute('href')).toBe('http://files.test/r1')
+    })
+
+    it.each([{ data: undefined }, { data: {} }])('starts empty when their last one is not known', async (unknown) => {
+      taskRuns.mockResolvedValue(unknown)
+      render(await page())
+      fireEvent.click(screen.getByRole('button', { name: 'Export' }))
+      expect(screen.queryByRole('button', { name: 'Same as last time' })).toBeNull()
+    })
+
+    it('is not there when how long files are kept is not known', async () => {
+      task.mockResolvedValue({ data: undefined })
+      render(await page())
+      expect(screen.queryByRole('button', { name: 'Export' })).toBeNull()
+    })
+
+    it('is not there for anybody else, nor while it is switched off', async () => {
+      peopleColumns.mockResolvedValue({ data: undefined })
+      const { unmount } = render(await page())
+      expect(screen.queryByRole('button', { name: 'Export' })).toBeNull()
+      unmount()
+      vi.clearAllMocks()
+
+      me.mockResolvedValue({ data: { id: 'me', is_staff: true, is_superuser: false, permissions: [] } })
+      render(await page())
+      expect(screen.queryByRole('button', { name: 'Export' })).toBeNull()
+      expect(peopleColumns).not.toHaveBeenCalled()
+    })
+  })
 {%- endif %}
 })

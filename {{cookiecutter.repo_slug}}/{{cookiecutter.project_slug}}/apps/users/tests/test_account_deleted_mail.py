@@ -153,7 +153,7 @@ def test_a_refused_mail_leaves_the_account_deleted_and_the_address_out_of_the_lo
         delete_account(alice)
 
     assert not User.objects.filter(email="alice@example.test").exists()
-    assert "SMTPRecipientsRefused" in caplog.text
+    assert "account_mail.refused" in caplog.text
     assert "alice@example.test" not in caplog.text + str(audited)
 
 

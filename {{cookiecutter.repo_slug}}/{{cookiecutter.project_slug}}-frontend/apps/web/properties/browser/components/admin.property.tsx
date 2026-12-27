@@ -1,5 +1,6 @@
 import { AnnouncementForm } from '@/components/app-admin/AnnouncementForm'
 import { DeleteAccountButton } from '@/components/app-admin/DeleteAccountButton'
+import { EmailDomainListForm } from '@/components/app-admin/EmailDomainListForm'
 import { GroupForm } from '@/components/app-admin/GroupForm'
 import { LabelForm } from '@/components/app-admin/LabelForm'
 import { ScheduleEditor } from '@/components/app-admin/ScheduleEditor'
@@ -271,6 +272,75 @@ describe('a label', () => {
       if (status !== 200) expect(navigation.push).not.toHaveBeenCalledWith('/labels')
     }
   )
+})
+
+describe('a list of email domains', () => {
+  const LINK = 'https://lists.example.test/all.txt'
+  const TYPED = { id: 'd1', name: 'Was', effect: 'allow', url: '', text: 'was.test' }
+  const LINKED = { id: 'd1', name: 'Was', effect: 'refuse', url: LINK, text: '' }
+  const source = fc.constantFrom('typed' as const, 'file' as const, 'link' as const)
+
+  for (const list of [undefined, TYPED, LINKED])
+    test.prop([name, source, answer], {
+      examples: [
+        ['ours', 'typed', 200],
+        ['ours', 'file', 412],
+        ['ours', 'link', 400],
+      ],
+    })(
+      `is saved with one source, whichever it had: ${list ? list.url || 'typed' : 'new'}`,
+      async (named, from, status) => {
+        freshDom()
+        const sent = answering(status, { ...TYPED, name: named })
+        render(<EmailDomainListForm list={list as never} etag={list ? '"1"' : null} />)
+        fireEvent.change(screen.getByLabelText('Name'), { target: { value: named } })
+        fireEvent.change(screen.getByLabelText('What it does'), { target: { value: 'allow' } })
+        fireEvent.click(
+          screen.getByRole('radio', { name: from === 'link' ? 'A link, read every day' : 'Typed in here' })
+        )
+        if (from === 'link') fireEvent.change(screen.getByLabelText('Link'), { target: { value: `${LINK}?v=2` } })
+        else if (from === 'typed') fireEvent.change(screen.getByLabelText('Domains'), { target: { value: 'b.test' } })
+        else {
+          const files = screen.getByLabelText('Fill from a file')
+          fireEvent.change(files, { target: { files: [{ text: async () => 'b.test' }] } })
+          await vi.waitFor(() => expect((screen.getByLabelText('Domains') as HTMLInputElement).value).toBe('b.test'))
+          fireEvent.change(files, { target: { files: [] } })
+        }
+        fireEvent.click(screen.getByRole('button', { name: list ? 'Save' : 'Create' }))
+        await vi.waitFor(() => expect(sent).toHaveBeenCalled())
+
+        const request = calls(sent)[0][0] as Request
+        expect([request.method, request.headers.get('If-Match')]).toEqual(list ? ['PATCH', '"1"'] : ['POST', null])
+        expect(await request.json()).toEqual({
+          name: named,
+          effect: 'allow',
+          url: from === 'link' ? `${LINK}?v=2` : '',
+          text: from === 'link' ? '' : 'b.test',
+        })
+        if (status === 400) await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('No.'))
+        else if (status === 200 && !list)
+          await vi.waitFor(() => expect(navigation.push).toHaveBeenCalledWith('/email-domains'))
+        else await vi.waitFor(() => expect(navigation.refresh).toHaveBeenCalled())
+      }
+    )
+
+  test.prop([answer], { examples: [[200], [412], [400]] })('is left for the lists only once gone', async (status) => {
+    freshDom()
+    const sent = vi.fn(async () =>
+      status === 200
+        ? new Response(null, { status: 204 })
+        : json(status, status === 412 ? { detail: 'stale', current: TYPED } : { detail: 'No.' })
+    )
+    vi.stubGlobal('fetch', sent)
+    render(<EmailDomainListForm list={TYPED as never} etag='"4"' />)
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await vi.waitFor(() => expect(sent).toHaveBeenCalled())
+
+    expect((calls(sent)[0][0] as Request).method).toBe('DELETE')
+    if (status === 200) await vi.waitFor(() => expect(navigation.push).toHaveBeenCalledWith('/email-domains'))
+    else if (status === 412) await vi.waitFor(() => expect(navigation.refresh).toHaveBeenCalled())
+    else await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('No.'))
+  })
 })
 
 describe('the site settings', () => {
@@ -608,7 +678,7 @@ describe("a task's schedule", () => {
       } as never
       render(<ScheduleEditor task={task} etag='"t-1"' />)
       fireEvent.click(screen.getByRole('button', { name: 'Change schedule' }))
-      await screen.findByRole('dialog')
+      await screen.findByRole('region')
 
       // Moved from the code's 0 3 * * * either way, so setting it back is offered.
       if (to.kind === 'reset') fireEvent.click(screen.getByRole('button', { name: "Back to the code's schedule" }))
@@ -637,9 +707,24 @@ describe("a task's schedule", () => {
         )
       }
       await vi.waitFor(() => expect(navigation.refresh).toHaveBeenCalled())
-      if (status === 200) await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      if (status === 200) await vi.waitFor(() => expect(screen.queryByRole('region')).toBeNull())
     }
   )
+
+  test.prop([fc.constantFrom('Sweep', null), fc.boolean()], {
+    examples: [
+      [null, false],
+      ['Sweep', true],
+    ],
+  })('goes by its name without a title, and is set back only once moved', async (title, moved) => {
+    freshDom()
+    const effective = moved ? { ...CODE, crontab: '5 4 * * *' } : CODE
+    const task = { name: 'sweep', title, code: CODE, effective } as never
+    render(<ScheduleEditor task={task} etag={null} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Change schedule' }))
+    expect((await screen.findByRole('region')).textContent).toContain(title ?? 'sweep')
+    expect(screen.queryByRole('button', { name: "Back to the code's schedule" }) !== null).toBe(moved)
+  })
 })
 
 describe("somebody's account", () => {
@@ -708,10 +793,15 @@ describe('the switches the environment may hand to the site', () => {
     inactive_warning_days: fc.option(fc.constant(30), { nil: null }),
     minimum_age: fc.option(fc.constant(0), { nil: null }),
     store_age_check: fc.option(fc.constant(false), { nil: null }),
+    refuse_temporary_emails: fc.option(fc.constant(false), { nil: null }),
+    unclear_bounces: fc.option(fc.constant(3), { nil: null }),
 {%- if cookiecutter.data_export != "excluded" %}
     data_export: fc.option(fc.constant(true), { nil: null }),
     data_export_every_days: fc.option(fc.constant(1), { nil: null }),
     data_export_keep_days: fc.option(fc.constant(7), { nil: null }),
+{%- endif %}
+{%- if cookiecutter.people_export != "excluded" %}
+    people_export: fc.option(fc.constant(false), { nil: null }),
 {%- endif %}
 {%- if cookiecutter.offline != "excluded" %}
     offline: fc.option(fc.constant(false), { nil: null }),
@@ -739,10 +829,15 @@ describe('the switches the environment may hand to the site', () => {
     inactive_warning_days: null,
     minimum_age: null,
     store_age_check: null,
+    refuse_temporary_emails: null,
+    unclear_bounces: null,
 {%- if cookiecutter.data_export != "excluded" %}
     data_export: null,
     data_export_every_days: null,
     data_export_keep_days: null,
+{%- endif %}
+{%- if cookiecutter.people_export != "excluded" %}
+    people_export: null,
 {%- endif %}
 {%- if cookiecutter.offline != "excluded" %}
     offline: null,
@@ -781,10 +876,15 @@ describe('the switches the environment may hand to the site', () => {
         inactive_warning_days: 30,
         minimum_age: 0,
         store_age_check: false,
+        refuse_temporary_emails: false,
+        unclear_bounces: 3,
 {%- if cookiecutter.data_export != "excluded" %}
         data_export: true,
         data_export_every_days: 1,
         data_export_keep_days: 7,
+{%- endif %}
+{%- if cookiecutter.people_export != "excluded" %}
+        people_export: false,
 {%- endif %}
 {%- if cookiecutter.offline != "excluded" %}
         offline: false,
@@ -853,6 +953,13 @@ describe('the switches the environment may hand to the site', () => {
           (each) => fireEvent.change(each, { target: { value: '16' } }),
         ],
         ['store_age_check', 'Ask the app stores for the age group', true, (each) => fireEvent.click(each)],
+        ['refuse_temporary_emails', 'Refuse temporary email addresses', true, (each) => fireEvent.click(each)],
+        [
+          'unclear_bounces',
+          'Refusals before an address counts as bad',
+          5,
+          (each) => fireEvent.change(each, { target: { value: '5' } }),
+        ],
 {%- if cookiecutter.data_export != "excluded" %}
         ['data_export', 'People may download their data', false, (each) => fireEvent.click(each)],
         [
@@ -867,6 +974,9 @@ describe('the switches the environment may hand to the site', () => {
           9,
           (each) => fireEvent.change(each, { target: { value: '9' } }),
         ],
+{%- endif %}
+{%- if cookiecutter.people_export != "excluded" %}
+        ['people_export', 'Staff may export people', true, (each) => fireEvent.click(each)],
 {%- endif %}
 {%- if cookiecutter.offline != "excluded" %}
         ['offline', 'People may keep a copy of their own data on their device', true, (each) => fireEvent.click(each)],

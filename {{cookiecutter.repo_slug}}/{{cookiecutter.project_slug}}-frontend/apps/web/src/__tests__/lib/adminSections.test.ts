@@ -51,12 +51,15 @@ describe('adminSections', () => {
       '/notifications',
       '/announcements',
       '/scheduled-tasks',
+      '/task-runs',
+      '/tasks',
 {%- if cookiecutter.webhooks != "excluded" %}
       '/webhooks',
 {%- endif %}
 {%- if cookiecutter.billing != "excluded" %}
       '/store-events',
 {%- endif %}
+      '/email-domains',
       '/settings',
     ])
   })

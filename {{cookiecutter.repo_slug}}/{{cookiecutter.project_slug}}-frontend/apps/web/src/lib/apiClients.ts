@@ -4,6 +4,7 @@ import { Api, type ApiOptions } from '@{{ cookiecutter.repo_slug }}/api'
 import { AuthApi, type AuthApiOptions } from '@{{ cookiecutter.repo_slug }}/auth-api'
 
 import { AGE_PATH, AGE_REQUIRED_HEADER } from './age'
+import { sayingWhatIsMissing } from './missingPermissions'
 import { proveHere, requireArmedAct } from './pendingAct'
 import { REAUTHENTICATION_REQUIRED_HEADER } from './reauthentication'
 import { SECOND_FACTOR_REQUIRED_HEADER, SECOND_FACTOR_SETUP_PATH } from './secondFactor'
@@ -55,7 +56,8 @@ function autoLogoutFetch(rawFetch?: typeof fetch): typeof fetch {
 }
 
 export function createApi(baseUrl: string, options: ApiOptions = {}): Api {
-  return new Api(baseUrl, { gate: requireArmedAct, ...options, baseFetch: autoLogoutFetch(options.baseFetch) })
+  const baseFetch = sayingWhatIsMissing(autoLogoutFetch(options.baseFetch))
+  return new Api(baseUrl, { gate: requireArmedAct, ...options, baseFetch })
 }
 
 export function createAuthApi(baseUrl: string, options: AuthApiOptions = {}): AuthApi {

@@ -141,6 +141,20 @@ describe('Api', () => {
 {%- endif %}
     ['groups', (api: Api) => api.groups(), 'GET', '/v0/groups/'],
     ['labels', (api: Api) => api.labels(), 'GET', '/v0/labels/'],
+    ['emailDomainLists', (api: Api) => api.emailDomainLists(), 'GET', '/v0/email-domain-lists/'],
+    ['emailDomainList', (api: Api) => api.emailDomainList('d1'), 'GET', '/v0/email-domain-lists/d1/'],
+    ['tasks', (api: Api) => api.tasks(), 'GET', '/v0/tasks/'],
+    ['task', (api: Api) => api.task('ping'), 'GET', '/v0/tasks/ping/'],
+    ['configureTask', (api: Api) => api.configureTask('ping', { log: null }, KEY), 'PATCH', '/v0/tasks/ping/'],
+    ['taskRuns', (api: Api) => api.taskRuns(), 'GET', '/v0/task-runs/'],
+    ['taskRun', (api: Api) => api.taskRun('r1'), 'GET', '/v0/task-runs/r1/'],
+    ['startTask', (api: Api) => api.startTask({ task: 'ping' }, KEY), 'POST', '/v0/task-runs/'],
+    ['cancelTaskRun', (api: Api) => api.cancelTaskRun('r1', KEY), 'POST', '/v0/task-runs/r1/cancel/'],
+    ['runTaskAgain', (api: Api) => api.runTaskAgain('r1', KEY), 'POST', '/v0/task-runs/r1/run-again/'],
+{%- if cookiecutter.people_export != "excluded" %}
+    ['peopleColumns', (api: Api) => api.peopleColumns(), 'GET', '/v0/users/columns/'],
+    ['peoplePreview', (api: Api) => api.peoplePreview({ tabular_rows: 5 }), 'GET', '/v0/users/preview/?tabular_rows=5'],
+{%- endif %}
     ['label', (api: Api) => api.label('l1'), 'GET', '/v0/labels/l1/'],
     ['createLabel', (api: Api) => api.createLabel({ slug: 'x', name: 'X' }, KEY), 'POST', '/v0/labels/'],
     ['updateLabel', (api: Api) => api.updateLabel('l1', { name: 'X' }, WRITE), 'PATCH', '/v0/labels/l1/'],
@@ -353,6 +367,8 @@ describe('Api', () => {
     ['user', (api: Api) => api.user('u1'), 'GET', '/v0/users/u1/'],
     ['secondFactorOf', (api: Api) => api.secondFactorOf('u1'), 'GET', '/v0/users/u1/second-factor/'],
     ['resetSecondFactor', (api: Api) => api.resetSecondFactor('u1', KEY), 'DELETE', '/v0/users/u1/second-factor/'],
+    ['tryEmailAgain', (api: Api) => api.tryEmailAgain('u1', KEY), 'DELETE', '/v0/users/u1/refused-email/'],
+    ['tryMyEmailAgain', (api: Api) => api.tryMyEmailAgain(KEY), 'DELETE', '/v0/users/me/refused-email/'],
     ['deleteAccountOf', (api: Api) => api.deleteAccountOf('u1', KEY), 'DELETE', '/v0/users/u1/account/'],
     ['updateUser', (api: Api) => api.updateUser('u1', { is_active: false }, WRITE), 'PATCH', '/v0/users/u1/'],
 {%- if cookiecutter.oauth_provider != "excluded" %}
@@ -666,6 +682,8 @@ describe('Api', () => {
     ['grantFeature', (api: Api) => api.grantFeature({ holder: 'u1', feature: 'webhooks', reference: '' }, KEY)],
     ['revokeFeatureGrant', (api: Api) => api.revokeFeatureGrant('g1', KEY)],
     ['resetSecondFactor', (api: Api) => api.resetSecondFactor('u1', KEY)],
+    ['tryEmailAgain', (api: Api) => api.tryEmailAgain('u1', KEY)],
+    ['tryMyEmailAgain', (api: Api) => api.tryMyEmailAgain(KEY)],
     ['deleteAccountOf', (api: Api) => api.deleteAccountOf('u1', KEY)],
     [
       'forceFeatureSetting',

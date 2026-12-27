@@ -10,6 +10,7 @@ from rest_framework.response import Response
 
 from apps.common.api.reauthentication import ProvesWhoTheyAre
 from apps.users import impersonation
+from apps.users.api.permissions.impersonation_on import ImpersonationOn
 from apps.users.api.permissions.may_impersonate import MayImpersonate
 from apps.users.api.serializers.impersonation_start import StartSerializer
 from apps.users.api.serializers.impersonation_stopped import StoppedSerializer
@@ -36,7 +37,7 @@ class ImpersonationViewSet(ProvesWhoTheyAre, IdempotencyMixin, PreconditionMixin
     }
 
     def get_permissions(self):
-        return [MayImpersonate()] if self.action == "create" else [IsAuthenticated()]
+        return [ImpersonationOn(), MayImpersonate()] if self.action == "create" else [IsAuthenticated()]
 
     def _target(self, request):
         serializer = StartSerializer(data=request.data)

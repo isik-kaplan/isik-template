@@ -27,7 +27,7 @@ class AccountDeletionViewSet(ProvesWhoTheyAre, IdempotencyMixin, PreconditionMix
     # Refused before the proof is asked for, so nobody proves who they are for nothing.
     permission_classes = [
         IsAuthenticated,
-        guarding(SelfDeletionOn, actions=["request_deletion"], message=SelfDeletionOn.message),
+        guarding(SelfDeletionOn, actions=["request_deletion"]),
     ]
     serializer_class = AccountDeletionSerializer
     # Only drf-spectacular reads it, for the model: every action acts on the signed-in person.

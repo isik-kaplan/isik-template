@@ -40,7 +40,7 @@ class DataExportViewSet(ProvesWhoTheyAre, IdempotencyMixin, PreconditionMixin, v
 {%- if cookiecutter.impersonation != "excluded" %}
         ThemselvesAlone,
 {%- endif %}
-        guarding(DataExportOn, actions=["ask"], message=DataExportOn.message),
+        guarding(DataExportOn, actions=["ask"]),
     ]
     serializer_class = OwnDataExportsSerializer
     # Only drf-spectacular reads it, for the model: every action acts on the signed-in person.

@@ -1,6 +1,7 @@
 {% if cookiecutter.impersonation != "excluded" or cookiecutter.legal_documents != "excluded" -%}
 import { headers } from 'next/headers'
 {% endif -%}
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { AdminPage } from '@/components/app-admin/AdminPage'
@@ -15,6 +16,7 @@ import { PersonFeatures } from '@/components/app-admin/PersonFeatures'
 import { PersonSettings } from '@/components/app-admin/PersonSettings'
 {% if cookiecutter.profile_photo != "excluded" %}import { RemovePersonPhotoButton } from '@/components/app-admin/RemovePersonPhotoButton'
 {% endif %}import { ResetSecondFactorButton } from '@/components/app-admin/ResetSecondFactorButton'
+import { TryEmailAgainButton } from '@/components/app-admin/TryEmailAgainButton'
 import { ManageUserForm } from '@/components/app-people/ManageUserForm'
 import { DetailPanel, DetailRow } from '@/components/app/DetailPanel'
 {%- if cookiecutter.profile_photo != "excluded" %}
@@ -31,7 +33,7 @@ import { sUseTranslation } from '@/i18n'
   + ["mayGrantFeatures"]
   + (["mayImpersonate"] if cookiecutter.impersonation != "excluded" else [])
   + (["mayRemovePhoto"] if cookiecutter.profile_photo != "excluded" else [])
-  + ["maySeeFeatures", "maySeePeople", "mfaIsOn"] %}{% set one_line = "import { " ~ rights|join(", ") ~ " } from '@/lib/access'" %}{% if one_line|length <= 120 %}{{ one_line }}
+  + ["maySeeFeatures", "maySeePeople", "maySeeTaskRuns", "mfaIsOn"] %}{% set one_line = "import { " ~ rights|join(", ") ~ " } from '@/lib/access'" %}{% if one_line|length <= 120 %}{{ one_line }}
 {% else %}import {
 {% for right in rights %}  {{ right }},
 {% endfor %}} from '@/lib/access'
@@ -197,6 +199,17 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
             ? t('auth:peopleConfirmed', { value: person.email })
             : t('auth:peopleNotConfirmed', { value: person.email })}
         </DetailRow>
+        {person.email_refused_at && (
+          <DetailRow label={t('auth:peopleEmailRefused')}>
+            <div className="flex flex-col items-start gap-2">
+              <span>
+                {t('auth:peopleEmailRefusedAt', { when: when.format(new Date(person.email_refused_at)) })}{' '}
+                <span className="text-muted-foreground">{person.email_refused_reason}</span>
+              </span>
+              {manages && <TryEmailAgainButton person={person.id} />}
+            </div>
+          </DetailRow>
+        )}
 {%- if cookiecutter.phone != "excluded" %}
         {phoneRequirement() !== 'none' && <DetailRow label={t('auth:peoplePhone')}>{phone}</DetailRow>}
 {%- endif %}
@@ -277,6 +290,13 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
           </DetailRow>
         )}
 {%- endif %}
+        {maySeeTaskRuns(me) && (
+          <DetailRow label={t('auth:peopleTasks')}>
+            <Link href={`/task-runs?person=${person.id}`} className="underline underline-offset-4">
+              {t('auth:peopleTasksSee')}
+            </Link>
+          </DetailRow>
+        )}
       </DetailPanel>
       {features && (
         <>

@@ -15,7 +15,13 @@ class InboxChannel(_AsWritten, inbox.InboxChannel):
 
 
 class EmailChannel(_AsWritten, email.EmailChannel):
-    pass
+    def targets(self, notice, kind, users):
+        targets = super().targets(notice, kind, users)
+        # Imported here: apps.users' rules read this app's deliveries.
+        from apps.users.refused_addresses import refused_among
+
+        refused = refused_among(target.fields["address"] for target in targets)
+        return [target for target in targets if target.fields["address"].lower() not in refused]
 
 
 class PushChannel(_AsWritten, push.PushChannel):

@@ -5,6 +5,9 @@ import AnnouncementsPage from '@/app/admin/announcements/page'
 import DocumentVersionPage from '@/app/admin/documents/[id]/page'
 import DocumentsPage from '@/app/admin/documents/page'
 {% endif -%}
+import EmailDomainListPage from '@/app/admin/email-domains/[id]/page'
+import NewEmailDomainListPage from '@/app/admin/email-domains/new/page'
+import EmailDomainsPage from '@/app/admin/email-domains/page'
 import GroupPage from '@/app/admin/groups/[id]/page'
 import NewGroupPage from '@/app/admin/groups/new/page'
 import GroupsPage from '@/app/admin/groups/page'
@@ -13,6 +16,7 @@ import NewLabelPage from '@/app/admin/labels/new/page'
 import LabelsPage from '@/app/admin/labels/page'
 import PersonPage from '@/app/admin/people/[id]/page'
 import PeoplePage from '@/app/admin/people/page'
+import ScheduledTaskPage from '@/app/admin/scheduled-tasks/[name]/page'
 import ScheduledTasksPage from '@/app/admin/scheduled-tasks/page'
 import SiteSettingsPage from '@/app/admin/settings/page'
 {% if cookiecutter.social_login != "excluded" -%}
@@ -934,6 +938,64 @@ describe('the announcements', () => {
   })
 })
 
+describe('the email domain lists', () => {
+  const OURS = {
+    id: '00000000-0000-1000-8000-000000000001',
+    name: 'Ours',
+    effect: 'refuse' as const,
+    url: '',
+    text: 'a.test',
+    domain_count: 1,
+    fetched_at: null,
+    problem: '',
+    created_at: '2026-01-02T00:00:00Z',
+    updated_at: '2026-01-02T00:00:00Z',
+  }
+  const LINKED = { ...OURS, id: 'd2', name: 'Theirs', url: 'https://lists.example.test/all.txt' }
+  const READ = {
+    ...LINKED,
+    id: 'd3',
+    effect: 'allow' as const,
+    fetched_at: OURS.created_at,
+    problem: 'It answered 404.',
+  }
+
+  test.prop([answered, fc.boolean(), fc.boolean()])(
+    'say when nobody is refused, and are changed by whoever changes the site settings alone',
+    async (w, some, refusing) => {
+      const siteSettings = {
+        ...w.siteSettings,
+        refuse_temporary_emails: refusing,
+        fixed: { ...w.siteSettings.fixed, refuse_temporary_emails: null },
+      }
+      const world = { ...w, siteSettings, emailDomainLists: some ? [OURS, LINKED, READ] : [] } as World
+      const reader = backend(
+        { ...world, me: { ...w.me, permissions: [] } },
+        'staff',
+        'everything'
+      ) as unknown as typeof fetch
+      const listing = { searchParams: Promise.resolve({}) }
+      const one = { params: Promise.resolve({ id: OURS.id }) }
+
+      expect(await open(EmailDomainsPage, listing, staff(world))).toBe('shown')
+      expect(screen.queryByRole('link', { name: 'Ours' }) !== null).toBe(some)
+      expect(screen.queryByText('It answered 404.') !== null).toBe(some)
+      expect(screen.queryByText(/^Temporary addresses are let in at the moment/) !== null).toBe(!refusing)
+      expect(screen.queryByText(/no list names a domain to refuse yet/) !== null).toBe(refusing && !some)
+      expect(await open(EmailDomainsPage, listing, reader)).toBe('shown')
+      expect(screen.queryByRole('link', { name: 'Ours' })).toBeNull()
+      const failing = without(staff(world), /\/v0\/(email-domain-lists|site-settings)\/$/)
+      expect(await open(EmailDomainsPage, listing, failing)).toBe('shown')
+      expect(screen.getByText('No lists yet.')).toBeTruthy()
+
+      expect(await open(NewEmailDomainListPage, {}, staff(world))).toBe('shown')
+      expect(await open(NewEmailDomainListPage, {}, reader)).toBe('not found')
+      expect(await open(EmailDomainListPage, one, staff(world))).toBe('shown')
+      expect(await open(EmailDomainListPage, one, reader)).toBe('not found')
+    }
+  )
+})
+
 describe('the labels', () => {
   const LABELLING = {
     label: 'l1',
@@ -1077,6 +1139,31 @@ describe('the admin', () => {
     expect(screen.getByText('Nothing is scheduled.')).toBeTruthy()
     const member = backend(w, 'member', 'everything') as unknown as typeof fetch
     expect(await open(ScheduledTasksPage, {}, member)).toBe('not found')
+  })
+
+  test.prop([answered])('shows one scheduled task to staff, whatever it has and whatever cannot be read', async (w) => {
+    const [first] = w.scheduledTasks
+    const props = { params: Promise.resolve({ name: 'sweep' }) }
+    // The backend here answers with the second task while it holds no groups.
+    const holdingOne = (more: object) =>
+      staff({ ...w, groups: [], scheduledTasks: [first, { ...first, ...more }] as World['scheduledTasks'] })
+    for (const paused of [true, false]) {
+      const full = { title: 'Sweep', description: 'Sweeps.', last_error: 'No such table.', may: ['reschedule'] }
+      const named = holdingOne({ ...full, effective: { ...first.effective, paused } })
+      expect(await open(ScheduledTaskPage, props, named)).toBe('shown')
+      expect(screen.getByText('No such table.')).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Change schedule' })).toBeTruthy()
+      expect(screen.queryByText(/ · Paused/) !== null).toBe(paused)
+    }
+    const bare = without(
+      holdingOne({ name: 'sweep', title: null, description: null, last_error: null, may: [] }),
+      /\/history\/$/
+    )
+    expect(await open(ScheduledTaskPage, props, bare)).toBe('shown')
+    expect(screen.getByRole('heading', { level: 1, name: 'sweep' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Change schedule' })).toBeNull()
+    const reader = backend({ ...w, groups: [] }, 'staff', 'everything') as unknown as typeof fetch
+    expect(await open(ScheduledTaskPage, props, reader)).not.toBe('crashed')
   })
 
 {%- if cookiecutter.social_login == "excluded" %}

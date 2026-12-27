@@ -41,6 +41,15 @@ class ManagedUserSerializer(BaseModelSerializer):
     )
 {%- endif %}
     email_confirmed = serializers.SerializerMethodField(help_text="Whether they proved the address is theirs.")
+    email_refused_at = serializers.DateTimeField(
+        read_only=True,
+        allow_null=True,
+        default=None,
+        help_text="When mail to their address was last refused, while our notices skip it for that; else null.",
+    )
+    email_refused_reason = serializers.CharField(
+        read_only=True, allow_null=True, default=None, help_text="What the mail server said then, in its own words."
+    )
     groups = serializers.PrimaryKeyRelatedField(
         many=True,
         queryset=Group.objects.all(),
@@ -63,6 +72,8 @@ class ManagedUserSerializer(BaseModelSerializer):
             "username",
             "email",
             "email_confirmed",
+            "email_refused_at",
+            "email_refused_reason",
 {%- if cookiecutter.phone != "excluded" %}
             "phone",
             "phone_verified",

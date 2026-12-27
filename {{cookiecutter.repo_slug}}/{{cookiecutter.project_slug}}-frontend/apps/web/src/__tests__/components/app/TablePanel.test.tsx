@@ -13,7 +13,7 @@ describe('TablePanel', () => {
 
     const region = screen.getByRole('region', { name: 'Terms of Service' })
     expect(region.className).toBe('overflow-hidden border border-border bg-card')
-    expect(screen.getByRole('heading', { level: 2 }).className).toBe('font-heading text-sm font-semibold')
+    expect(screen.getByRole('heading', { level: 2 }).className).toBe('grow font-heading text-sm font-semibold')
     expect(region.textContent).toBe('Terms of ServiceNew draftrows')
   })
 

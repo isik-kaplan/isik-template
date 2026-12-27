@@ -153,7 +153,10 @@ def test_a_number_beyond_its_limits_stops_the_start(value, least, most):
 
 
 @pytest.mark.django_db
-@given(st.data(), st.sets(st.sampled_from(["photo", "inactive", "age", "store", "export", "offline"])))
+@given(
+    st.data(),
+    st.sets(st.sampled_from(["photo", "inactive", "age", "store", "temporary", "export", "people", "offline"])),
+)
 def test_each_new_switch_reads_the_site_only_where_the_environment_leaves_it(data, left):
     env = {
         "PROFILE_PHOTO": False,
@@ -162,9 +165,11 @@ def test_each_new_switch_reads_the_site_only_where_the_environment_leaves_it(dat
         "INACTIVE_WARNING_DAYS": 20,
         "MINIMUM_AGE": 18,
         "STORE_AGE_CHECK": False,
+        "REFUSE_TEMPORARY_EMAILS": False,
         "DATA_EXPORT": False,
         "DATA_EXPORT_EVERY_DAYS": 9,
         "DATA_EXPORT_KEEP_DAYS": 8,
+        "PEOPLE_EXPORT": False,
         "OFFLINE": False,
         "OFFLINE_DAYS": 31,
     }
@@ -173,7 +178,9 @@ def test_each_new_switch_reads_the_site_only_where_the_environment_leaves_it(dat
         "inactive": ("DELETE_INACTIVE", ["delete_inactive", "inactive_after_days", "inactive_warning_days"]),
         "age": ("MINIMUM_AGE", ["minimum_age"]),
         "store": ("STORE_AGE_CHECK", ["store_age_check"]),
+        "temporary": ("REFUSE_TEMPORARY_EMAILS", ["refuse_temporary_emails"]),
         "export": ("DATA_EXPORT", ["data_export", "data_export_every_days", "data_export_keep_days"]),
+        "people": ("PEOPLE_EXPORT", ["people_export"]),
         "offline": ("OFFLINE", ["offline", "offline_days"]),
     }
     site = {
@@ -183,9 +190,11 @@ def test_each_new_switch_reads_the_site_only_where_the_environment_leaves_it(dat
         "inactive_warning_days": data.draw(st.integers(7, 89)),
         "minimum_age": data.draw(st.integers(0, 17)),
         "store_age_check": True,
+        "refuse_temporary_emails": True,
         "data_export": True,
         "data_export_every_days": data.draw(st.integers(0, 8)),
         "data_export_keep_days": data.draw(st.integers(1, 7)),
+        "people_export": True,
         "offline": True,
         "offline_days": data.draw(st.integers(1, 30)),
     }

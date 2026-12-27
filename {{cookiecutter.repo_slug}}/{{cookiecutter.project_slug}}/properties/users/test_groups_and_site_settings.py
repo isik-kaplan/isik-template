@@ -205,6 +205,7 @@ def test_each_switch_reads_the_site_settings_when_the_environment_leaves_it_to_t
         "ACCOUNT_SELF_DELETION": "site" if deletion_site else False,
         "ACCOUNT_DELETION_AFTER_DAYS": 30,
         "OAUTH_PROVIDER_MODE": "site" if mode_site else "off",
+        "UNCLEAR_BOUNCES": 3,
     }
     try:
         with transaction.atomic(), override_settings(**environment):

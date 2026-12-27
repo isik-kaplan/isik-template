@@ -166,6 +166,23 @@ DATA_EXPORT = declare_kind(
     % data,
 )
 {%- endif %}
+{%- if cookiecutter.people_export != "excluded" %}
+# On unless they turn it off: whoever asked for the file may well be watching it being made.
+PEOPLE_EXPORT = declare_kind(
+    "people_export",
+    variants=("ready", "failed"),
+    audience=Field("user"),
+    channels=sent_on(Policy.DEFAULT_ON, Channel.INBOX, Channel.EMAIL, Channel.PUSH),
+    push=PushContent(badge=True),
+    label=_("Your exports of people"),
+    description=_("When a spreadsheet of people you asked for is ready, or couldn't be made."),
+    message=lambda data, variant: (
+        _("Your export of people is ready. Download it from the admin.")
+        if variant == "ready"
+        else _("Your export of people couldn't be made. Try again from the admin.")
+    ),
+)
+{%- endif %}
 # Mandatory: it changes how they sign in, and staff did it.
 SECOND_FACTOR_RESET = declare_kind(
     "second_factor_reset",

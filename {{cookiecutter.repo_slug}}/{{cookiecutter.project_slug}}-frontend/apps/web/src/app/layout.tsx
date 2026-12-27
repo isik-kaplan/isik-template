@@ -9,6 +9,7 @@ import { AgeBanner } from '@/components/app-auth/AgeBanner'
 {% if cookiecutter.impersonation != "excluded" -%}
 import { ImpersonationBanner } from '@/components/app-auth/ImpersonationBanner'
 {% endif -%}
+import { RefusedEmailBanner } from '@/components/app-auth/RefusedEmailBanner'
 import { SecondFactorBanner } from '@/components/app-auth/SecondFactorBanner'
 {%- if cookiecutter.legal_documents != "excluded" %}
 import { AgreementGate } from '@/components/app-legal/AgreementGate'
@@ -93,6 +94,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const page = (
     <TooltipProvider>
       <SiteAnalytics analytics={counting} />
+      {session?.user.email_refused && !admin{% if cookiecutter.impersonation != "excluded" %} && !impersonating{% endif %} && <RefusedEmailBanner email={session.user.email} />}
 {%- if cookiecutter.legal_documents != "excluded" %}
       {agrees ? (
         <AgreementGate key={session.user.id}>{children}</AgreementGate>

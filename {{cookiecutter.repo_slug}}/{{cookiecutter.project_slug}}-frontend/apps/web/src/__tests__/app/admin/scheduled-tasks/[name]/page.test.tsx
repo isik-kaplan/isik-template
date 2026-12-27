@@ -10,6 +10,16 @@ vi.mock('next/navigation', () => ({
   },
 }))
 vi.mock('@/components/app-admin/AdminPage', async () => ({ AdminPage: (await import('../../shell')).TestAdminPage }))
+vi.mock('@/components/app-admin/ScheduleEditor', () => ({
+  ScheduleEditor: ({ task, etag }: { task: { name: string }; etag: string }) => (
+    <p>
+      move {task.name} at {etag}
+    </p>
+  ),
+}))
+vi.mock('@/components/app-admin/ScheduledTaskActions', () => ({
+  ScheduledTaskActions: ({ task }: { task: { name: string } }) => <p>actions for {task.name}</p>,
+}))
 const me = vi.fn()
 const scheduledTask = vi.fn()
 const scheduledTaskHistory = vi.fn()
@@ -20,8 +30,10 @@ const TASK = {
   title: 'Clear expired tokens',
   description: 'Deletes expired tokens.',
   last_error: null,
+  may: ['view', 'pause'],
   effective: { every: 3600, crontab: null, paused: true },
 }
+const response = new Response(null, { headers: { ETag: '"t-1"' } })
 const PAUSED = {
   event_id: 1,
   action: 'update',
@@ -46,7 +58,7 @@ describe('ScheduledTaskPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     me.mockResolvedValue({ data: { is_staff: true, is_superuser: false, permissions: [] } })
-    scheduledTask.mockResolvedValue({ data: TASK })
+    scheduledTask.mockResolvedValue({ data: TASK, response })
     scheduledTaskHistory.mockResolvedValue({ data: { results: [PAUSED, ...ALSO] } })
   })
 
@@ -64,6 +76,31 @@ describe('ScheduledTaskPage', () => {
     expect(within(row).getAllByRole('cell')[1].textContent).toBe('paused')
     expect(actions()).toEqual(['Changed', 'Created', 'Deleted'])
     expect(screen.queryByText('Last error')).toBeNull()
+  })
+
+  it.each([
+    ['nothing', 'without the permission', [], ['view', 'reschedule'], []],
+    ['what may be done', 'with it', ['scheduling:manage:scheduled_task'], ['view', 'pause'], ['actions']],
+    [
+      'a schedule change too',
+      'where the task may be moved',
+      ['scheduling:manage:scheduled_task'],
+      ['reschedule'],
+      ['move', 'actions'],
+    ],
+  ])('offers staff %s %s', async (_what, _when, permissions, may, offered) => {
+    me.mockResolvedValue({ data: { is_staff: true, is_superuser: false, permissions } })
+    scheduledTask.mockResolvedValue({ data: { ...TASK, may }, response })
+
+    render(await page())
+
+    const all = {
+      move: 'move users.tasks.clear expired at "t-1"',
+      actions: 'actions for users.tasks.clear expired',
+    }
+    expect(screen.queryAllByText(/^(move|actions for) /).map((each) => each.textContent)).toEqual(
+      offered.map((each) => all[each as keyof typeof all])
+    )
   })
 
   it('names an untitled task by its name, and shows the error its last run ended in', async () => {

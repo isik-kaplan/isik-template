@@ -5,6 +5,7 @@ from datetime import timedelta
 import pytest
 from django.core.management import call_command
 from django.utils import timezone
+from isik.django.apps.tasks.declarations import NOTHING_DONE
 from isik.django.scheduling import beat_schedule
 from oauth2_provider.models import get_access_token_model, get_grant_model, get_id_token_model, get_refresh_token_model
 
@@ -41,9 +42,10 @@ def test_it_writes_down_how_many_it_deleted(application, logged):
         _token(application, timezone.now() - timedelta(days=days))
     _token(application, timezone.now() + timedelta(days=1))
 
-    clear_expired_tokens()
+    assert clear_expired_tokens() == 3
+    assert clear_expired_tokens() is NOTHING_DONE
 
-    assert [line["deleted"] for line in logged] == [3]
+    assert [line["deleted"] for line in logged] == [3, 0]
 
 
 def test_it_counts_every_table_clear_expired_deletes_from():

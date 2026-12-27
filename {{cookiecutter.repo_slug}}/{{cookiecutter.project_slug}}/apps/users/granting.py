@@ -5,6 +5,7 @@ Granting is its own right, not implied by `is_staff`, so staff can't quietly pro
 
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
+from apps.common.api.refusals import MAY_NOT_GRANT
 from apps.users.permissions import Permission
 
 
@@ -22,7 +23,7 @@ def refuse_a_grant_beyond_the_giver(actor, *, raising_is_staff=False, raising_is
     if not (raising_is_staff or raising_is_superuser or permissions):
         return
     if not may_grant(actor):
-        raise PermissionDenied("You cannot change what other people may do.")
+        raise PermissionDenied("You cannot change what other people may do.", code=MAY_NOT_GRANT)
     if raising_is_superuser and not actor.is_superuser:
         raise ValidationError({"is_superuser": "You cannot make somebody a superuser."})
     beyond = sorted({str(name) for name in permissions} - actor.get_all_permissions())
