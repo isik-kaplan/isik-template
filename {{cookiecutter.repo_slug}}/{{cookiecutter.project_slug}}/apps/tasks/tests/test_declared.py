@@ -10,6 +10,9 @@ from apps.tasks.models.task import Task
 SWITCHED = {
     "clear_expired_tokens",
     "remind_of_second_factor",
+{%- if cookiecutter.__attachments != "excluded" %}
+    "sweep_unused_attachments",
+{%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
     "mail_new_legal_versions",
 {%- endif %}
@@ -22,7 +25,8 @@ SWITCHED = {
 def test_every_task_there_is_says_what_of_its_input_is_secret():
     """A new one fails here until it is in apps/tasks/declared.py: undeclared, staff never see what it was given."""
     current_app.loader.import_default_modules()
-    names = {name for name in current_app.tasks if not name.startswith("celery.")}
+    # Nor the ones other tests declare.
+    names = {name for name in current_app.tasks if not name.startswith(("celery.", "tests."))}
     # isik describes its own.
     assert sorted(name for name in names - SWITCHED - set(declared) if not name.startswith("isik.")) == []
 

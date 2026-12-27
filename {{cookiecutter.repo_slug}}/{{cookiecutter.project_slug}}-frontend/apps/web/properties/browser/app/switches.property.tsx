@@ -34,7 +34,7 @@ import { navigation{% if banner %}, requestCookies{% endif %}{% if pages or bann
 import { resolveServerTree } from '../../support/serverTree'
 {%- endif %}
 import { test } from '@fast-check/vitest'
-import { act, {% if pages or banner or legal %}cleanup, {% endif %}fireEvent, render, renderHook, screen{% if banner %}, waitFor{% endif %} } from '@testing-library/react'
+import { act, {% if pages or banner or legal %}cleanup, {% endif %}{% if banner or legal %}fireEvent, {% endif %}render, renderHook, screen{% if banner %}, waitFor{% endif %} } from '@testing-library/react'
 import fc from 'fast-check'
 import { describe, expect, vi } from 'vitest'
 

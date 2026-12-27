@@ -6,11 +6,15 @@ const SRC = join(process.cwd(), 'src')
 const FIELD = /<(Input|Textarea|textarea|input|select|Select|Checkbox|Switch|RemoteCombobox|RemoteMultiPicker)\b/
 
 // These search for something to pick.
+{%- if cookiecutter.__attachments != "excluded" %}
 const PICKERS = [
   'components/app-search/CommandPalette.tsx',
   'components/app/LibraryPicker.tsx',
   'components/app/VariableChip.tsx',
 ]
+{%- else %}
+const PICKERS = ['components/app-search/CommandPalette.tsx']
+{%- endif %}
 
 describe('the windows', () => {
   it('only confirm or pick: a form unfolds in place (Unfold) or has a page', () => {
