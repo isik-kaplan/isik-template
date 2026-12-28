@@ -1,8 +1,9 @@
 import { buttonVariants } from '@/components/base/button'
 
+import { looks } from '@/__tests__/support/looks'
 import TaskRunPage from '@/app/admin/task-runs/[id]/page'
 
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/getSession', () => ({ getLanguage: async () => 'en' }))
@@ -83,6 +84,7 @@ describe('TaskRunPage', () => {
     render(await page())
 
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Check the workers')
+    expect(screen.getByText('Done')).toBeTruthy()
     expect(shown()).toContain('"week": 52')
     expect(shown()).toContain('"sent": 3')
     expect(shown()).toContain('12 sec')
@@ -172,7 +174,15 @@ describe('TaskRunPage', () => {
     expect(screen.getByRole('link', { name: 'Another task' }).getAttribute('href')).toBe('/task-runs/r0')
     expect(screen.getByRole('region', { name: 'Tasks it started' })).toBeTruthy()
     expect(screen.queryByTestId('description')).toBeNull()
+    expect(looks()).toMatchInlineSnapshot(`
+      [
+        " |  |  | font-medium hover:underline",
+        " |  | text-right | text-xs font-medium whitespace-nowrap text-white",
+      ]
+    `)
     expect(screen.getByRole('link', { name: 'child' }).getAttribute('href')).toBe('/task-runs/r3')
+    expect(within(screen.getByRole('table')).getByText('Failed')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'What it was given' })).toBeTruthy()
     expect(screen.getByText('Not kept: nobody has said which of it is secret.')).toBeTruthy()
     expect(shown()).toContain('Started byNobody')
     for (const absent of ['Asked for', 'Started', 'Ended', 'Took']) {

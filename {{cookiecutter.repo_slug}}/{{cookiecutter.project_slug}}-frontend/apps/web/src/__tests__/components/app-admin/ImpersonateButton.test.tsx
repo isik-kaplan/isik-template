@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn() } }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({}) }))
 
 const BOB = { id: '0193d0c0-0000-7000-8000-000000000002', name: 'Bob' }
 
@@ -58,6 +59,9 @@ describe('ImpersonateButton', () => {
     expect(await request.json()).toEqual({ user: BOB.id })
     expect(request.headers.get('Idempotency-Key')).toBeTruthy()
     expect(window.location.href).toBe('https://example.test')
+    // Leaving, so it can't be pressed again meanwhile.
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in as Bob' }))
+    expect((await screen.findByRole('button', { name: 'Sign in as them' })).hasAttribute('disabled')).toBe(true)
   })
 
   it('says so when refused, but not when the refusal asks for proof, which has its own page', async () => {

@@ -1,3 +1,5 @@
+import { answering, confirm, sentTo } from '@/__tests__/support/bulk'
+import { looks } from '@/__tests__/support/looks'
 import ScheduledTasksPage from '@/app/admin/scheduled-tasks/page'
 
 import { fireEvent, render, screen, within } from '@testing-library/react'
@@ -56,6 +58,15 @@ describe('ScheduledTasksPage', () => {
     })
 
     render(await ScheduledTasksPage())
+    expect(looks()).toMatchInlineSnapshot(`
+      [
+        " |  |  | ",
+        "Task |  | whitespace-normal | font-medium hover:underline",
+        "Schedule |  |  | ",
+        "Last run |  |  | ",
+        " |  | text-right | ",
+      ]
+    `)
 
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Scheduled tasks')
     // The table sits in a panel named as the page is.
@@ -103,6 +114,18 @@ describe('ScheduledTasksPage', () => {
     )
     // Sent but never taken up: no line for how long it took.
     expect(screen.getByText('Last run Nov 25, 2026, 4:30 AM UTC').parentElement?.children).toHaveLength(1)
+
+    // Pausing the picked ones asks for each the page may pause.
+    const { fetch } = globalThis
+    const sent = answering(200)
+    await confirm('Pause')
+    await vi.waitFor(() =>
+      expect(sentTo(sent)).toEqual([
+        'POST /v0/scheduled-tasks/clear_expired_tokens/pause/',
+        'POST /v0/scheduled-tasks/isik.features.sweep/pause/',
+      ])
+    )
+    globalThis.fetch = fetch
   })
 
   it('says how long the last run took, from when a worker took it up, and flags one that failed or has no end', async () => {

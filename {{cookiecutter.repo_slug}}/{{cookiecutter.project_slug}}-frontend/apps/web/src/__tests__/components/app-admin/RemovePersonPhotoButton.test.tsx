@@ -40,6 +40,7 @@ describe('RemovePersonPhotoButton', () => {
     render(<RemovePersonPhotoButton person={BOB} etag={'"v1"'} />)
 
     await userEvent.click(screen.getByRole('button', { name: 'Remove photo' }))
+    expect(screen.getByRole('button', { name: 'Remove' }).className).toContain('bg-destructive')
 
     const dialog = await screen.findByRole('dialog', { name: "Remove Bob's photo?" })
     expect(dialog.textContent).toContain("They're shown without a photo until they add another one.")

@@ -1,4 +1,6 @@
-import { MAXIMUM_BYTES, ProfilePhoto } from '@/components/app-auth/ProfilePhoto'
+import { ProfilePhoto } from '@/components/app-auth/ProfilePhoto'
+
+import { MAXIMUM_BYTES } from '@/lib/useProfilePhoto'
 
 import { ResolvingImage } from '../../support/resolvingImage'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'

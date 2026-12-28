@@ -7,6 +7,8 @@ import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+const router = { refresh: vi.fn(), push: vi.fn() }
+vi.mock('next/navigation', () => ({ useRouter: () => router }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 function jsonResponse(status: number, body: unknown) {
@@ -57,6 +59,8 @@ describe('RotateSecretPanel', () => {
     expect(await request.json()).toEqual({ revoke_tokens: false })
     expect(screen.getByText('the-new-secret')).toBeTruthy()
     expect(screen.getByText('the-client')).toBeTruthy()
+    // What changed is shown already, so the page isn't read again.
+    expect(router.refresh).not.toHaveBeenCalled()
   })
 
   it('signs everybody out with it when asked', async () => {

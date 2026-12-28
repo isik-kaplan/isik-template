@@ -1,34 +1,19 @@
 'use client'
 
-import { BulkActions } from '@/components/app/BulkSelection'
-
-import { useClientTranslation } from '@/i18n/client'
-import { createApi } from '@/lib/apiClients'
-import { apiOrigin } from '@/lib/apiOrigin'
-import { useBulkAct } from '@/lib/bulkAct'
+import { bulkActs } from '@/components/app/act'
 
 /** Shutting the picked join links for good. */
-export function JoinLinksBulkActions() {
-  const { t } = useClientTranslation(['auth'])
-  const revoke = useBulkAct(
-    'join-links:revoke-picked',
-    (ids, key) => createApi(apiOrigin()).revokeJoinLinks(ids, key),
-    {
-      success: t('auth:joinLinksRevoked'),
-      failure: t('auth:joinLinksBulkError'),
-    }
-  )
-  return (
-    <BulkActions
-      count={(picked) => t('auth:adminPicked', { count: picked })}
-      actions={[
-        {
-          label: t('auth:joinLinksRevoke'),
-          confirm: { title: t('auth:joinLinksRevokeTitle'), description: t('auth:joinLinksRevokeHint') },
-          destructive: true,
-          run: revoke,
-        },
-      ]}
-    />
-  )
-}
+export const JoinLinksBulkActions = bulkActs([
+  {
+    name: 'join-links:revoke-picked',
+    destructive: true,
+    call: (api, ids, { key }) => api.revokeJoinLinks(ids, key),
+    words: (t) => ({
+      label: t('auth:joinLinksRevoke'),
+      title: t('auth:joinLinksRevokeTitle'),
+      hint: t('auth:joinLinksRevokeHint'),
+      done: t('auth:joinLinksRevoked'),
+      failed: t('auth:joinLinksBulkError'),
+    }),
+  },
+])

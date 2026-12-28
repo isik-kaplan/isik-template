@@ -1,7 +1,5 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-
 import { useState } from 'react'
 
 import { Unfold } from '@/components/app/Unfold'
@@ -10,14 +8,10 @@ import { Input } from '@/components/base/input'
 import { Label } from '@/components/base/label'
 
 import { useClientTranslation } from '@/i18n/client'
-import { createApi } from '@/lib/apiClients'
-import { apiOrigin } from '@/lib/apiOrigin'
 import { UNITS, inUnits, wasMoved } from '@/lib/scheduledTasks'
-import { useAPISubmit } from '@/lib/submit'
+import { usePageAct } from '@/lib/usePageAct'
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
-
-import { useIdempotencyKey } from '@isikk/core/hooks'
 
 type Task = ApiType<'ScheduledTask'>
 
@@ -25,30 +19,31 @@ type Task = ApiType<'ScheduledTask'>
  *  restart. Only for a task whose declaration lets staff reschedule it. */
 export function ScheduleEditor({ task, etag }: { task: Task; etag: string | null }) {
   const { t } = useClientTranslation(['auth'])
-  const router = useRouter()
-  const { isSubmitting, submit } = useAPISubmit()
-  const saving = useIdempotencyKey()
-  const resetting = useIdempotencyKey()
-  const api = () => createApi(apiOrigin())
   const current = inUnits(task.effective.every)
   const [open, setOpen] = useState(false)
   const [kind, setKind] = useState<'every' | 'crontab'>(task.effective.every === null ? 'crontab' : 'every')
   const [amount, setAmount] = useState(String(current.amount))
   const [unit, setUnit] = useState(current.unit)
   const [crontab, setCrontab] = useState(task.effective.crontab ?? '')
-  const done = (key: { used: () => void }) => ({
-    success: t('auth:scheduledTasksChanged'),
-    failure: t('auth:scheduledTasksChangeError'),
-    onStale: () => router.refresh(),
-    onSuccess: () => {
-      key.used()
-      setOpen(false)
-      router.refresh()
-    },
-  })
   const change = kind === 'every' ? { every: Number(amount) * unit.seconds } : { crontab: crontab.trim() }
   const ready = kind === 'every' ? Number(amount) >= 1 && Number.isInteger(Number(amount)) : crontab.trim() !== ''
   const title = task.title ?? task.name
+  const told = {
+    said: () => ({ done: t('auth:scheduledTasksChanged'), failed: t('auth:scheduledTasksChangeError') }),
+    onDone: () => setOpen(false),
+  }
+  const saving = usePageAct(
+    'schedules:change',
+    (api, asked: { name: string; change: typeof change; version: string | null }, { headers }) =>
+      api.rescheduleScheduledTask(asked.name, asked.change, headers),
+    { ...told, version: ({ version }) => version }
+  )
+  const resetting = usePageAct(
+    'schedules:reset',
+    (api, name: string, { key }) => api.resetScheduledTask(name, key),
+    told
+  )
+  const isRunning = saving.isRunning || resetting.isRunning
 
   return (
     <Unfold
@@ -60,24 +55,11 @@ export function ScheduleEditor({ task, etag }: { task: Task; etag: string | null
       submit={
         <>
           {wasMoved(task) && (
-            <Button
-              variant="ghost"
-              disabled={isSubmitting}
-              onClick={() => submit(() => api().resetScheduledTask(task.name, resetting.keyFor(null)), done(resetting))}
-            >
+            <Button variant="ghost" disabled={isRunning} onClick={() => resetting.run(task.name)}>
               {t('auth:scheduledTasksReset')}
             </Button>
           )}
-          <Button
-            disabled={isSubmitting || !ready}
-            onClick={() =>
-              submit(
-                (headers) =>
-                  api().rescheduleScheduledTask(task.name, change, { ...headers, ...saving.headerFor(change) }),
-                { ...done(saving), etag }
-              )
-            }
-          >
+          <Button disabled={isRunning || !ready} onClick={() => saving.run({ name: task.name, change, version: etag })}>
             {t('auth:scheduledTasksSave')}
           </Button>
         </>

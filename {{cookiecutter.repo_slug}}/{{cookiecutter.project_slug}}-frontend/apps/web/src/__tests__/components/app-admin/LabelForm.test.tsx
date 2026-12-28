@@ -1,5 +1,7 @@
 import { LabelForm } from '@/components/app-admin/LabelForm'
 
+import { afterProving, returningFrom } from '@/__tests__/support/proving'
+
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
@@ -138,4 +140,13 @@ describe('LabelForm', () => {
     expect(toast.error).toHaveBeenCalledWith('Could not save the label.')
     expect(toast.error).toHaveBeenCalledWith('Could not delete the label.')
   })
+
+  it('makes it as it was asked, once they are back from proving it is them', () =>
+    afterProving(async (sent) => {
+      const changes = { name: 'Press', slug: 'press', reason: '' }
+      returningFrom('labels:save', { changes, version: null }, '/labels/new')
+      render(<LabelForm />)
+
+      expect(await (await sent('POST', '/v0/labels/')).json()).toEqual(changes)
+    }))
 })

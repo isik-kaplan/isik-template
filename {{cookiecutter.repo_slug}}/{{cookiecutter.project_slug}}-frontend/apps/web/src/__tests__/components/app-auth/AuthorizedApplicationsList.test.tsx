@@ -7,6 +7,8 @@ import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+const router = { refresh: vi.fn(), push: vi.fn() }
+vi.mock('next/navigation', () => ({ useRouter: () => router }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 const ACME = { id: 7, name: 'Acme Notes', scopes: ['email', 'openid'], granted_at: '2026-01-02T03:04:05Z' }
@@ -76,6 +78,8 @@ describe('AuthorizedApplicationsList', () => {
     expect(screen.queryByText('Acme Notes')).toBeNull()
     expect(screen.getByText('Beta Sync')).toBeTruthy()
     expect(toast.success).toHaveBeenCalledWith('Access removed.')
+    // What changed is shown already, so the page isn't read again.
+    expect(router.refresh).not.toHaveBeenCalled()
   })
 
   it('tries a failed revoke again under the same key, so a lost answer is not acted on twice', async () => {

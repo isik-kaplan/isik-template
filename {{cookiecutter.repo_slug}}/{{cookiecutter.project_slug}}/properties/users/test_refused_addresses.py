@@ -28,7 +28,7 @@ from apps.users.models.site_settings import SiteSettings
 from apps.users.models.user import User
 from apps.users.refused_addresses import NO_SUCH_ADDRESS, UNCLEAR, note, refused_among
 from apps.users.tasks.account_mail import send_account_mail
-from conftest import deliver_waiting_notices
+from conftest import deliver_waiting_notices, inbound_set
 
 
 ADDRESS = "person@example.test"
@@ -71,10 +71,10 @@ def test_notices_skip_exactly_an_address_that_is_gone_or_refused_as_often_as_the
         SiteSettings.objects.update_or_create(defaults={"unclear_bounces": limit if staffs else 20})
         _person()
         for answer in answers:
-            note(_bounce(answer), later=False)
+            note(_bounce(answer))
         # Another's address, and what isn't about an address, change nothing.
-        note(_bounce("5.1.1", address="nobody@example.test"), later=False)
-        note(_bounce("5.1.1", stage=BounceStage.DATA), later=False)
+        note(_bounce("5.1.1", address="nobody@example.test"))
+        note(_bounce("5.1.1", stage=BounceStage.DATA))
 
         assert refused_among([ADDRESS.upper(), "nobody@example.test"]) == (
             {ADDRESS} if _skipped(answers, limit) else set()
@@ -94,7 +94,7 @@ WAYS = ["theirs", "staff", "confirmed", "removed"]
 def test_somebody_saying_it_is_right_has_it_written_to_again(way):
     with transaction.atomic(), override_settings(UNCLEAR_BOUNCES=3):
         person = _person()
-        note(_bounce("5.1.1"), later=False)
+        note(_bounce("5.1.1"))
         client = Client()
         address = EmailAddress.objects.get()
         if way == "theirs":
@@ -140,7 +140,7 @@ def _report(client, enhanced, when):
 @example(sent=True, seconds=60, enhanced="5.2.2")
 @example(sent=True, seconds=-60, enhanced="5.1.1")
 def test_a_later_report_counts_only_for_an_email_we_sent_in_the_week_before(sent, seconds, enhanced):
-    with transaction.atomic(), override_settings(UNCLEAR_BOUNCES=3, BOUNCE_WEBHOOK_KEY=KEY):
+    with transaction.atomic(), override_settings(UNCLEAR_BOUNCES=3, **inbound_set(BOUNCE_WEBHOOK_KEY=KEY)):
         person = _person()
         when = timezone.now()
         if sent:

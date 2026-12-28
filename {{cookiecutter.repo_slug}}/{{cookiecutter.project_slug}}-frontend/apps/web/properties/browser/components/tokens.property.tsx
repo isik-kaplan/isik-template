@@ -1,5 +1,7 @@
-import { expiresAt } from '@/components/app-auth/PersonalAccessTokenForm'
-import { PersonalAccessTokensList, hasPassed } from '@/components/app-auth/PersonalAccessTokensList'
+import { PersonalAccessTokensList } from '@/components/app-auth/PersonalAccessTokensList'
+
+import { expiresAt } from '@/lib/useMakeToken'
+import { hasPassed } from '@/lib/usePersonalAccessTokens'
 
 import { drfRefusal } from '../../support/arbitraries'
 import { freshDom } from '../../support/dom'

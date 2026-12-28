@@ -47,6 +47,7 @@ describe('ResetSecondFactorButton', () => {
     render(<ResetSecondFactorButton person={BOB} />)
 
     await userEvent.click(screen.getByRole('button', { name: 'Reset 2FA' }))
+    expect(screen.getByRole('button', { name: 'Reset' }).className).toContain('bg-destructive')
 
     const dialog = await screen.findByRole('dialog')
     expect(dialog.textContent).toContain('Reset two-factor authentication for Bob?')

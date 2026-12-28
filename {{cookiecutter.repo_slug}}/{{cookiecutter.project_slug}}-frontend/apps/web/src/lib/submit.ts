@@ -9,12 +9,12 @@ import { toast } from 'sonner'
 
 // Called per refusal, so it is in the page's language at that moment.
 const throttled = tooManyRequestsMessage
-const stale = () => i18next.t('common:staleChanged')
+export const stale = () => i18next.t('common:staleChanged')
 
 const main = createSubmitHooks(toast, { throttled, stale })
 
 /** Submit hooks for the main API, whose DRF errors (412 included) are the library's default shape. */
-export const { useValidatedFormState, useVersionedFormState } = main
+export const { useAct, useValidatedFormState, useVersionedFormState } = main
 
 /** A write sent without its etag is this code's mistake, not the network's: it still fails loudly. */
 export function throwAMistake(error: unknown): void {

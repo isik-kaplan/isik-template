@@ -115,6 +115,20 @@ describe('a resumable act', () => {
     expect(proveHere()).toBe(`/auth/prove?next=${encodeURIComponent('/profile/sessions')}`)
   })
 
+  it('keeps the newest of two acts armed when the one before it ends first', async () => {
+    let end!: () => void
+    const slow = renderHook(() => useResumableAct('a:slow', () => new Promise<void>((resolve) => (end = resolve))))
+    const next = renderHook(() => useResumableAct('a:next', () => new Promise(() => undefined)))
+    const first = slow.result.current(1)
+    void next.result.current(2)
+    end()
+    await first
+
+    expect(() => requireArmedAct('GET /x/')).not.toThrow()
+    proveHere()
+    expect(JSON.parse(sessionStorage.getItem('pending-act')!)).toMatchObject({ name: 'a:next', args: 2 })
+  })
+
   it('still sends the person to prove it is them where storage is blocked, and resumes nothing after', () => {
     const blocked = vi.spyOn(window, 'sessionStorage', 'get').mockImplementation(() => {
       throw new Error('blocked')

@@ -5,13 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 const count = (picked: number) => `${picked} picked`
 
-function Listing({
-  ids,
-  run = vi.fn(async () => undefined),
-}: {
-  ids: string[]
-  run?: (ids: string[]) => Promise<unknown>
-}) {
+function Listing({ ids, run = vi.fn(async () => true) }: { ids: string[]; run?: (ids: string[]) => Promise<boolean> }) {
   const actions = [
     { label: 'Deactivate', confirm: { title: 'Sure?', description: 'They stop.' }, destructive: true, run },
   ]
@@ -85,7 +79,7 @@ describe('BulkSelection', () => {
   })
 
   it('runs an action on the picked rows once confirmed, then picks none', async () => {
-    const run = vi.fn(async () => undefined)
+    const run = vi.fn(async () => true)
     render(<Listing ids={['a', 'b']} run={run} />)
     fireEvent.click(box('Pick b'))
 
@@ -95,6 +89,18 @@ describe('BulkSelection', () => {
 
     await waitFor(() => expect(run).toHaveBeenCalledExactlyOnceWith(['b']))
     await waitFor(() => expect(screen.queryByRole('toolbar')).toBeNull())
+  })
+
+  it('keeps the rows picked when the action was refused, to try again', async () => {
+    const run = vi.fn(async () => false)
+    render(<Listing ids={['a', 'b']} run={run} />)
+    fireEvent.click(box('Pick b'))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Deactivate' }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Deactivate' }).at(-1)!)
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect([run.mock.calls, box('Pick b').checked]).toEqual([[[['b']]], true])
   })
 
   it('marks a destructive action and its confirmation as such, and an ordinary one as ordinary', () => {
@@ -136,8 +142,8 @@ describe('BulkSelection', () => {
   })
 
   it('holds the confirmation while the action runs, and lets the next one run once it is done', async () => {
-    let finish = () => {}
-    const run = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)))
+    let finish: (done: boolean) => void = () => {}
+    const run = vi.fn(() => new Promise<boolean>((resolve) => (finish = resolve)))
     render(<Listing ids={['a', 'b']} run={run} />)
     fireEvent.click(box('Pick a'))
     fireEvent.click(screen.getByRole('button', { name: 'Deactivate' }))
@@ -146,7 +152,7 @@ describe('BulkSelection', () => {
     await waitFor(() =>
       expect(screen.getAllByRole('button', { name: 'Deactivate' }).at(-1)!.hasAttribute('disabled')).toBe(true)
     )
-    finish()
+    finish(true)
     await waitFor(() => expect(screen.queryByRole('toolbar')).toBeNull())
 
     // The list is hidden from everybody but the dialog until that has closed.
@@ -156,7 +162,7 @@ describe('BulkSelection', () => {
   })
 
   it('closes the confirmation unasked on Escape, running nothing', async () => {
-    const run = vi.fn(async () => undefined)
+    const run = vi.fn(async () => true)
     render(<Listing ids={['a']} run={run} />)
     fireEvent.click(box('Pick a'))
     fireEvent.click(screen.getByRole('button', { name: 'Deactivate' }))

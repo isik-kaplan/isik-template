@@ -1,3 +1,4 @@
+import { bulkActsOffered, looks } from '@/__tests__/support/looks'
 import AttachmentsPage from '@/app/admin/attachments/page'
 
 import { render, screen, within } from '@testing-library/react'
@@ -30,7 +31,7 @@ vi.mock('@/components/app/Filters/ResourceFilters', () => ({
       {specs
         .map(
           (spec) =>
-            `${spec.name}(${spec.label}|${spec.anyLabel})=${spec.options.map((o) => `${o.value}:${o.label}`).join('/')}`
+            `${spec.name}(${spec.label}|${spec.anyLabel ?? ''})=${(spec.options ?? []).map((o) => `${o.value}:${o.label}`).join('/')}`
         )
         .join(' ')}
     </p>
@@ -86,6 +87,21 @@ describe('AttachmentsPage', () => {
 
   it('lists each file with its thumbnail, libraries, type, size and use, filtered and paged as asked', async () => {
     render(await page({ library: 'legal', unused: 'false', page: '2' }))
+    expect(looks()).toMatchInlineSnapshot(`
+      [
+        " |  |  | ",
+        "File |  |  | hover:underline",
+        "Libraries |  |  | ",
+        "Type |  | text-muted-foreground | ",
+        "Size |  |  | ",
+        "Use |  |  | ",
+      ]
+    `)
+    expect(bulkActsOffered()).toMatchInlineSnapshot(`
+      [
+        "Delete",
+      ]
+    `)
 
     expect(attachments).toHaveBeenCalledWith(expect.objectContaining({ library: 'legal', unused: false, page: 2 }))
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Attachments')

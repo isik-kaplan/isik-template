@@ -1,7 +1,5 @@
 import contextlib
-{%- if cookiecutter.webhooks != "excluded" or cookiecutter.phone != "excluded" %}
 import copy
-{%- endif %}
 import fcntl
 import itertools
 import logging
@@ -111,6 +109,13 @@ def _social_login_on():
 def social_login_off(settings):
     settings.SOCIAL_LOGIN_ENABLED = False
 {%- endif %}
+
+
+def inbound_set(**changed):
+    """Settings with isik's INBOUND ones changed, for `override_settings`."""
+    isik = copy.deepcopy(django_settings.ISIK)
+    isik["DJANGO"]["INBOUND"].update(changed)
+    return {"ISIK": isik}
 {%- if cookiecutter.webhooks != "excluded" %}
 
 

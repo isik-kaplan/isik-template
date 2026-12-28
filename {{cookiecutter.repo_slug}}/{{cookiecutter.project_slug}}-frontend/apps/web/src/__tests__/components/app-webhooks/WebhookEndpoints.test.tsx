@@ -24,6 +24,7 @@ function endpoint(fields: Partial<Endpoint> = {}): Endpoint {
     inert_kinds: [],
     consecutive_failures: 0,
     parked_at: null,
+    webhook_version: 1,
     secret: null,
     updated_at: '2001-01-02T03:04:05Z',
     ...fields,
@@ -130,6 +131,58 @@ describe('WebhookEndpoints', () => {
 
     expect(within(row()).getByText('Paused')).toBeTruthy()
     expect(within(row()).getByRole('button', { name: 'Resume' })).toBeTruthy()
+  })
+
+  describe('with more than one webhook version', () => {
+    const versions = {
+      current: 3,
+      oldest: 1,
+      changes: [
+        { version: 2, note: 'the amount is an object', kinds: ['account_changed'] },
+        { version: 3, note: 'the name went', kinds: ['token_created'] },
+      ],
+    }
+
+    it('says which one an endpoint is sent and what has changed since, and moves it to the newest', async () => {
+      const fetchMock = answering(200)
+      render(
+        <WebhookEndpoints endpoints={[endpoint({ webhook_version: 2 })]} kinds={KINDS} versions={versions} mayChange />
+      )
+
+      expect(row().textContent).toContain('Webhook version 2.Version 3: the name went')
+      expect(row().textContent).not.toContain('the amount is an object')
+      await userEvent.click(within(row()).getByRole('button', { name: 'Move to version 3' }))
+
+      const { method, path, version, request } = sent(fetchMock)
+      expect([method, path, version]).toEqual(['PATCH', '/v0/notifications/endpoints/e1/', '*'])
+      expect(await request.json()).toEqual({ webhook_version: 3 })
+      expect(toast.success).toHaveBeenCalledWith('It is sent version 3 from now on.')
+    })
+
+    it('takes one on the newest a version back', async () => {
+      const fetchMock = answering(503)
+      render(
+        <WebhookEndpoints endpoints={[endpoint({ webhook_version: 3 })]} kinds={KINDS} versions={versions} mayChange />
+      )
+
+      expect(row().textContent).not.toContain('Version 3:')
+      await userEvent.click(within(row()).getByRole('button', { name: 'Back to version 2' }))
+
+      expect(await sent(fetchMock).request.json()).toEqual({ webhook_version: 2 })
+      expect(toast.error).toHaveBeenCalledWith('Could not change the endpoint.')
+    })
+
+    it('only says it to whoever may not change them, and nothing while there is one version', () => {
+      const { rerender } = render(
+        <WebhookEndpoints endpoints={[endpoint()]} kinds={KINDS} versions={versions} mayChange={false} />
+      )
+      expect(row().textContent).toContain('Webhook version 1.')
+      expect(within(row()).queryByRole('button')).toBeNull()
+
+      const one = { current: 1, oldest: 1, changes: [] }
+      rerender(<WebhookEndpoints endpoints={[endpoint()]} kinds={KINDS} versions={one} mayChange />)
+      expect(row().textContent).not.toContain('ersion')
+    })
   })
 
   it('says a parked endpoint is parked, how many failures put it there, and offers to send again', () => {

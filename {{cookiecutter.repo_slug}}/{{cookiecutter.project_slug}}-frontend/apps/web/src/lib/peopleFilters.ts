@@ -1,4 +1,4 @@
-import { type Asked, type FilterSpec, filtersFor, narrows, queryFrom } from '@/components/app/Filters/filterSpec'
+import { type Asked, type FilterSpec, filtersFor, queryFrom } from '@/components/app/Filters/filterSpec'
 
 {% if cookiecutter.phone != "excluded" -%}
 import { phoneRequirement } from '@/config/phone'
@@ -89,7 +89,7 @@ export async function peopleFilters(
       : []),
     ...(spoken.length > 1
       ? [
-          filters.on({
+          filters.one({
             name: 'language',
             label: t('auth:peopleLanguageFilter'),
             anyLabel,
@@ -127,7 +127,10 @@ export async function peopleFilters(
 
 /** The people the address bar's filters find, as a notice keeps them. */
 export function audienceFrom(specs: FilterSpec<PeopleQuery>[], asked: Asked): Audience {
-  const query = queryFrom(specs.filter(narrows), asked) as Record<string, unknown>
+  const query = queryFrom(
+    specs.filter((spec) => spec.kind !== 'ordering'),
+    asked
+  ) as Record<string, unknown>
   return Object.fromEntries(Object.entries(query).map(([name, held]) => [name, [held].flat().map(String)]))
 }
 

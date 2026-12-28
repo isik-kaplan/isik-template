@@ -1,30 +1,16 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-
-import { useMemo } from 'react'
-import type React from 'react'
-
 import { Button } from '@/components/base/button'
-import { FieldError, refusedBy } from '@/components/base/field-error'
-import { Label } from '@/components/base/label'
+import { FieldError } from '@/components/base/field-error'
 
 import { useClientTranslation } from '@/i18n/client'
-import { authOrigin } from '@/lib/authOrigin'
-import { offeredNames } from '@/lib/names'
-import { newPasswordSchema } from '@/lib/newPassword'
-import { VERIFY_PHONE_PATH } from '@/lib/phone'
-import { useAuthValidatedFormState } from '@/lib/submit'
-import { birthDateSchema, useSignupAge } from '@/lib/useSignupAge'
-
-import { AuthApi, pendingFlow } from '@{{ cookiecutter.repo_slug }}/auth-api'
+import { useCompleteSignup } from '@/lib/useCompleteSignup'
 
 import { BirthDateField } from './BirthDateField'
-import { NameFields, nameSchema, shownNames } from './NameFields'
+import { FormField } from './FormField'
+import { NameFields } from './NameFields'
 import { PasswordInput } from './PasswordInput'
-import { PhoneField, phoneOf, phoneSchema } from './PhoneField'
-import { detailOf } from '@isikk/core/allauth'
-import { z } from 'zod'
+import { PhoneField } from './PhoneField'
 
 export type CompleteSignupFormProps = {
   // Display only: the backend's pending sociallogin owns the email, whatever this form sends.
@@ -38,85 +24,35 @@ export type CompleteSignupFormProps = {
 
 export function CompleteSignupForm({ email, suggestedUsername = '', minLength, minimumAge }: CompleteSignupFormProps) {
   const { t } = useClientTranslation(['auth'])
-  const router = useRouter()
-  const shown = offeredNames()
-  const age = useSignupAge(minimumAge)
-  const schema = useMemo(
-    () =>
-      z.object({
-        ...nameSchema(t),
-        phone: phoneSchema(t),
-        birth_date: birthDateSchema(t, age.asked),
-        password: newPasswordSchema(t, minLength),
-      }),
-    [t, minLength, age.asked]
-  )
-  const { formState, formErrors, handleFormStateEvent, setFormState, isSubmitting, submit } = useAuthValidatedFormState(
-    schema,
-    {
-      first_name: '',
-      last_name: '',
-      username: suggestedUsername,
-      phone: '',
-      birth_date: '',
-      password: '',
-    }
-  )
-
-  async function handleSubmit(event: React.FormEvent) {
-    event.preventDefault()
-
-    const authApi = new AuthApi(authOrigin())
-    await submit(
-      (value) =>
-        authApi.completeProviderSignup({
-          email,
-          ...phoneOf(value),
-          password: value.password,
-          ...shownNames(value, shown),
-          ...age.sent(value),
-        }),
-      {
-        // A 401 can mean success: mandatory verification creates the account without logging in.
-        isSuccess: ({ data, error }) => Boolean(data) || detailOf(error) === undefined,
-        failure: t('auth:completeSignupError'),
-        leavesOnSuccess: true,
-        onRefusal: age.onRefusal,
-        onSuccess: ({ error, response }) => {
-          if (pendingFlow(error, 'verify_phone')) {
-            router.push(VERIFY_PHONE_PATH)
-            return
-          }
-          router.push(response.status === 200 ? '/' : '/auth/login')
-        },
-      }
-    )
-  }
-
+  const { form, shown, age, handleSubmit, setFormState, isSubmitting } = useCompleteSignup({
+    email,
+    suggestedUsername,
+    minLength,
+    minimumAge,
+  })
   return (
     <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-4">
       <p className="text-muted-foreground text-sm">{t('auth:completeSignupBody', { email })}</p>
-      <NameFields shown={shown} values={formState} errors={formErrors} onChange={handleFormStateEvent} />
-      <PhoneField value={formState.phone} error={formErrors?.phone?.[0]} onChange={handleFormStateEvent('phone')} />
+      <NameFields shown={shown} values={form.formState} errors={form.formErrors} onChange={form.handleFormStateEvent} />
+      <PhoneField
+        value={form.formState.phone}
+        error={form.formErrors?.phone?.[0]}
+        onChange={form.handleFormStateEvent('phone')}
+      />
       {age.asked && (
         <BirthDateField
-          error={formErrors?.birth_date?.[0]}
+          error={form.formErrors?.birth_date?.[0]}
           onChange={(birth_date) => setFormState((current) => ({ ...current, birth_date }))}
         />
       )}
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="password">{t('auth:completeSignupPasswordLabel')}</Label>
-        <PasswordInput
-          id="password"
-          name="password"
-          autoComplete="new-password"
-          value={formState.password}
-          onChange={handleFormStateEvent('password')}
-          {...refusedBy('password', formErrors?.password)}
-        />
-        <FieldError field="password">{formErrors?.password?.[0]}</FieldError>
-      </div>
-      <FieldError>{formErrors?.non_field_errors?.[0]}</FieldError>
+      <FormField
+        form={form}
+        name="password"
+        label={t('auth:completeSignupPasswordLabel')}
+        control={PasswordInput}
+        autoComplete="new-password"
+      />
+      <FieldError>{form.formErrors?.non_field_errors?.[0]}</FieldError>
       <Button type="submit" className="w-full" disabled={isSubmitting}>
         {t('auth:completeSignupSubmit')}
       </Button>

@@ -1,3 +1,4 @@
+import { looks } from '@/__tests__/support/looks'
 import FeaturesPage from '@/app/admin/features/page'
 
 import { render, screen } from '@testing-library/react'
@@ -33,6 +34,12 @@ describe('FeaturesPage', () => {
 
   it('lists everyone and each feature with its holders, each opening its own page', async () => {
     render(await FeaturesPage())
+    expect(looks()).toMatchInlineSnapshot(`
+      [
+        "Feature |  | whitespace-normal | font-medium hover:underline",
+        "Holders | text-right | text-right tabular-nums | ",
+      ]
+    `)
 
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Features')
     expect(screen.getByTestId('description').textContent).toBe(

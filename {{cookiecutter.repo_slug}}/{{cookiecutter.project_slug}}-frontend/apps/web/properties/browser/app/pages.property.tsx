@@ -40,6 +40,9 @@ import SettingsPage from '@/app/profile/(tabs)/settings/page'
 import ProfileTwoFactorPage from '@/app/profile/(tabs)/two-factor/page'
 {%- if cookiecutter.legal_documents != "excluded" %}
 import { languages } from '@/i18n/config'
+{%- if cookiecutter.legal_documents != "excluded" %}
+import { legalDocuments } from '@/lib/legalDocumentList'
+{%- endif %}
 {%- endif %}
 
 import {
@@ -455,6 +458,13 @@ describe('a legal document', () => {
 })
 
 describe('the legal documents in the admin', () => {
+  test.prop([answered])('are not there while the project has none', async (w) => {
+    vi.mocked(legalDocuments).mockResolvedValueOnce([])
+    expect(await open(DocumentsPage, {}, backend(w, 'staff', 'everything') as unknown as typeof fetch)).toBe(
+      'not found'
+    )
+  })
+
   test.prop([answered])(
     'list every version staff may read, and open one of a document the web app lists',
     async (w) => {
@@ -724,6 +734,17 @@ describe("this person's history", () => {
       expect(await open(ProfileDetailsPage, { searchParams: Promise.resolve({}) }, served)).toBe('shown')
       expect(screen.queryByText('Nothing to show yet.') === null).toBe(answering && w.history.length > 0)
     })
+
+  test.prop([answered])('says whether nothing happened, or nothing of the kind asked for', async (w) => {
+    const served = backend({ ...w, history: [] }, 'member', 'everything') as unknown as typeof fetch
+    for (const [asked, said] of [
+      [{}, 'Nothing to show yet.'],
+      [{ action: 'update' }, 'Nothing matches these filters.'],
+    ] as const) {
+      expect(await open(ProfileDetailsPage, { searchParams: Promise.resolve(asked) }, served)).toBe('shown')
+      expect(screen.getByText(said)).toBeTruthy()
+    }
+  })
 })
 
 describe('the deletion scheduled page', () => {

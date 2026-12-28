@@ -1,3 +1,4 @@
+import { looks } from '@/__tests__/support/looks'
 import TokensPage from '@/app/admin/tokens/page'
 
 import { fireEvent, render, screen, within } from '@testing-library/react'
@@ -33,14 +34,7 @@ const page = (asked: Record<string, string | string[]> = {}) => TokensPage({ sea
 const specs = () => JSON.parse(screen.getByTestId('filters').textContent!)
 const ORDERING = {
   name: 'ordering',
-  label: '',
-  anyLabel: '',
-  options: ['created_at', 'expires_at', 'last_used_at']
-    .flatMap((field) => [field, `-${field}`])
-    .map((value) => ({
-      value,
-      label: value,
-    })),
+  fields: ['created_at', 'expires_at', 'last_used_at'],
   kind: 'ordering',
 }
 
@@ -69,6 +63,17 @@ describe('TokensPage', () => {
 
   it("lists everybody's tokens with whose they are, and offers to revoke each to whoever manages accounts", async () => {
     render(await page())
+    expect(looks()).toMatchInlineSnapshot(`
+      [
+        " |  |  | ",
+        "Owner |  |  | font-medium hover:underline",
+        "Name |  |  | hover:underline",
+        "Scopes |  | text-muted-foreground | ",
+        "Expires (sorts) |  |  | ",
+        "Last used (sorts) |  |  | ",
+        " |  | text-right | ",
+      ]
+    `)
 
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Tokens')
     expect(screen.getByTestId('description').textContent).toBe("Everybody's personal access tokens, newest first.")
@@ -150,8 +155,6 @@ describe('TokensPage', () => {
         name: 'search',
         label: 'Search',
         placeholder: "Token name or owner's email",
-        anyLabel: '',
-        options: [],
         kind: 'search',
       },
       {
@@ -160,7 +163,6 @@ describe('TokensPage', () => {
         anyLabel: 'Anyone',
         source: 'people',
         valueLabel: 'Bob B',
-        options: [],
         kind: 'remote',
       },
       ORDERING,

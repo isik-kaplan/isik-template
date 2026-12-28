@@ -1,5 +1,7 @@
 import { EmailDomainListForm } from '@/components/app-admin/EmailDomainListForm'
 
+import { afterProving, returningFrom } from '@/__tests__/support/proving'
+
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
@@ -167,4 +169,13 @@ describe('EmailDomainListForm', () => {
     expect(toast.error).toHaveBeenCalledWith('Could not save the list.')
     expect(toast.error).toHaveBeenCalledWith('Could not delete the list.')
   })
+
+  it('makes it as it was asked, once they are back from proving it is them', () =>
+    afterProving(async (sent) => {
+      const changes = { name: 'Ours', effect: 'refuse', url: '', text: 'a.test' }
+      returningFrom('email-domains:save', { changes, version: null }, '/email-domains/new')
+      render(<EmailDomainListForm />)
+
+      expect(await (await sent('POST', '/v0/email-domain-lists/')).json()).toEqual(changes)
+    }))
 })

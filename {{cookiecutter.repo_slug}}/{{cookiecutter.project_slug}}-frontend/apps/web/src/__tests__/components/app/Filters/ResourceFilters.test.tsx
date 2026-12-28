@@ -17,11 +17,12 @@ type Query = {
   tags_match?: 'any' | 'all'
   from?: string
   ordering?: string
+  used?: boolean
 }
 
 describe('ResourceFilters', () => {
   it('renders one control per declared filter, in a filter row, beside any extra controls', () => {
-    const on = filtersFor<Query>().on
+    const on = filtersFor<Query>().one
     const specs = [
       on({ name: 'action', label: 'Change', anyLabel: 'All', options: [{ value: 'update', label: 'Updated' }] }),
       on({ name: 'actor', label: 'By', anyLabel: 'Anyone', options: [{ value: 'me', label: 'Me' }] }),
@@ -60,6 +61,7 @@ describe('ResourceFilters', () => {
       declare.search({ name: 'search', label: 'Search', placeholder: 'Name' }),
       declare.remote({ name: 'owner', label: 'Owner', anyLabel: 'Anyone', source: 'people', valueLabel: 'Ada' }),
       declare.date({ name: 'from', label: 'From' }),
+      declare.boolean({ name: 'used', label: 'Used', anyLabel: 'Either', yes: 'In use', no: 'Unused' }),
       declare.ordering({ name: 'ordering', fields: ['name'] }),
     ]
 
@@ -69,6 +71,11 @@ describe('ResourceFilters', () => {
     expect((screen.getByLabelText('From') as HTMLInputElement).type).toBe('date')
     // A box searching the server, showing the picked row by name, not a fixed list.
     expect((screen.getByRole('combobox', { name: 'Owner' }) as HTMLInputElement).value).toBe('Anyone')
-    expect(container.firstElementChild?.children).toHaveLength(3)
+    expect(container.firstElementChild?.children).toHaveLength(4)
+    expect([...(screen.getByLabelText('Used') as HTMLSelectElement).options].map(({ text }) => text)).toEqual([
+      'Either',
+      'In use',
+      'Unused',
+    ])
   })
 })

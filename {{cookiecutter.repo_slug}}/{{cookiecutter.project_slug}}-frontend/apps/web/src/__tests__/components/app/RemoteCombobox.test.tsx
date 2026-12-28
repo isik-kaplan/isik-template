@@ -284,7 +284,7 @@ describe('RemoteCombobox', () => {
     it('is disabled until the page it asked for lands', async () => {
       const second = deferred<RemotePage>()
       const search = vi.fn((_term: string, at: number) =>
-        at === 1 ? Promise.resolve(page(['Ada'], true)) : second.promise
+        at === 2 ? second.promise : Promise.resolve(page([at === 1 ? 'Ada' : 'Bea'], true))
       )
       const { input } = renderBox({ search })
       fireEvent.focus(input)
@@ -338,7 +338,7 @@ describe('RemoteCombobox', () => {
     })
 
     it('starts again from the first page for a new term', async () => {
-      const search = vi.fn(async () => page(['Ada'], true))
+      const search = vi.fn(async (_term: string, at: number) => page([at === 1 ? 'Ada' : 'Bea'], true))
       const { input } = renderBox({ search })
       fireEvent.focus(input)
       await settle()

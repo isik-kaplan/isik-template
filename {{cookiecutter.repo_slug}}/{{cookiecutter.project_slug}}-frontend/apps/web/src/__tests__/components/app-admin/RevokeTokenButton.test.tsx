@@ -56,7 +56,7 @@ describe('RevokeTokenButton', () => {
 describe('RevokeTokenButton on the way back from proving who is revoking', () => {
   it('revokes the token it was asked for', () =>
     afterProving(async (sent) => {
-      returningFrom('staff-tokens:revoke', 't9', '/tokens')
+      returningFrom('staff-tokens:revoke', { id: 't9' }, '/tokens')
       render(<RevokeTokenButton id="t1" />)
 
       await sent('DELETE', '/v0/staff-personal-access-tokens/t9/')

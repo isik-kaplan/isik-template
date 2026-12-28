@@ -38,14 +38,16 @@ describe('VerifyEmailButton', () => {
   })
 
   it('redirects home on a 200 (confirmation also completed a pending login)', async () => {
-    globalThis.fetch = vi.fn(async () =>
+    const fetchMock = vi.fn(async (..._: Parameters<typeof fetch>) =>
       jsonResponse(200, { status: 200, data: { user: {} }, meta: { is_authenticated: true } })
     )
+    globalThis.fetch = fetchMock
     const user = userEvent.setup()
     render(<VerifyEmailButton verificationKey="abc:def" />)
 
     await user.click(screen.getByRole('button', { name: 'Confirm email address' }))
 
+    expect(await new Request(...fetchMock.mock.calls[0]).json()).toEqual({ key: 'abc:def' })
     expect(push).toHaveBeenCalledWith('/')
     // The screen is leaving, so the button stays shut rather than spending the key twice.
     expect(screen.getByRole('button', { name: 'Confirm email address' })).toHaveProperty('disabled', true)

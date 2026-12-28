@@ -358,7 +358,7 @@ describe('rows picked to act on several', () => {
     'hold exactly the boxes ticked, and the action runs on those once confirmed, then none',
     async (ids, clicks, destructive) => {
       freshDom()
-      const run = vi.fn(async (_ids: string[]) => undefined)
+      const run = vi.fn(async (_ids: string[]) => true)
       const action = { label: 'Archive', confirm: { title: 'Archive them?', description: 'Gone.' }, destructive, run }
       render(
         <BulkSelection ids={ids}>

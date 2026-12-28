@@ -1,3 +1,4 @@
+import { looks } from '@/__tests__/support/looks'
 import EmailDomainsPage from '@/app/admin/email-domains/page'
 
 import { render, screen, within } from '@testing-library/react'
@@ -69,6 +70,14 @@ describe('EmailDomainsPage', () => {
     )
 
     render(await page({ page: '2' }))
+    expect(looks()).toMatchInlineSnapshot(`
+      [
+        "Name |  |  | font-medium hover:underline",
+        "What it does |  |  | ",
+        "Domains |  |  | ",
+        "Where the domains come from |  | whitespace-normal | ",
+      ]
+    `)
 
     expect(emailDomainLists).toHaveBeenCalledWith({ page: 2, page_size: 25 })
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Email domains')

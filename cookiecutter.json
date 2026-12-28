@@ -53,9 +53,9 @@
   "people_export": ["on", "off", "site", "excluded"],
   "offline": ["off", "on", "site", "excluded"],
   "analytics": ["none", "plausible", "umami", "google"],
-  "isik_version": "0.85.0",
-  "isikk_core_version": "0.36.0",
-  "_template_version": "0.11.0",
+  "isik_version": "0.86.0",
+  "isikk_core_version": "0.37.0",
+  "_template_version": "0.12.0",
   "_copy_without_render": [
     "*/e2e/authentik-blueprints/*",
     "*/packages/brand/icon.png"

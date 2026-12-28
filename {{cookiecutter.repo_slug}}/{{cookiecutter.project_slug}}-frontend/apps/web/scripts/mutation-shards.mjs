@@ -166,6 +166,18 @@ export const SHARDS = {
     'src/lib/phone.ts',
     'src/lib/useForgotPassword.ts',
     'src/lib/useResetPassword.ts',
+    'src/components/app-auth/FormField.tsx',
+    'src/lib/useLogin.ts',
+    'src/lib/useProveByCode.ts',
+    'src/lib/useProvePassword.ts',
+    'src/lib/useSignup.ts',
+    'src/lib/useVerifyEmail.ts',
+{%- if cookiecutter.social_login != "excluded" %}
+    'src/lib/useCompleteSignup.ts',
+{%- endif %}
+{%- if cookiecutter.phone != "excluded" %}
+    'src/lib/useVerifyPhone.ts',
+{%- endif %}
   ],
   // The signed-in account pages.
   profile: [
@@ -246,6 +258,29 @@ export const SHARDS = {
     'src/components/app-webhooks/UnparkEndpointButton.tsx',
     'src/components/app-webhooks/standing.ts',
 {%- endif %}
+    'src/lib/useChangePassword.ts',
+    'src/lib/useEmails.ts',
+    'src/lib/useNotifications.ts',
+    'src/lib/useProfileNames.ts',
+    'src/lib/useSessions.ts',
+    'src/lib/useSettings.ts',
+{%- if cookiecutter.social_login != "excluded" %}
+    'src/lib/useConnections.ts',
+{%- endif %}
+{%- if cookiecutter.phone != "excluded" %}
+    'src/lib/usePhoneNumber.ts',
+{%- endif %}
+{%- if cookiecutter.profile_photo != "excluded" %}
+    'src/lib/useProfilePhoto.ts',
+{%- endif %}
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
+    'src/lib/useMakeToken.ts',
+    'src/lib/usePersonalAccessTokens.ts',
+{%- endif %}
+{%- if cookiecutter.webhooks != "excluded" %}
+    'src/app/admin/webhooks/resource.ts',
+    'src/lib/useWebhookEndpoints.ts',
+{%- endif %}
   ],
 {%- if cookiecutter.oauth_provider == "excluded" %}
   // The scope checklist tokens, groups and people pick from, and the look several forms share.
@@ -276,6 +311,9 @@ export const SHARDS = {
     'src/lib/applicationApproval.ts',
     'src/lib/applicationGrant.ts',
     'src/lib/redirectUris.ts',
+    'src/app/admin/app-approvals/resource.ts',
+    'src/lib/useEditApplication.ts',
+    'src/lib/useRegisterApplication.ts',
   ],
 {%- endif %}
   // What runs in the background, and the exports it makes.
@@ -299,6 +337,9 @@ export const SHARDS = {
     'src/components/app-admin/PeopleExport.tsx',
     'src/lib/peopleExport.ts',
 {%- endif %}
+    'src/app/admin/scheduled-tasks/resource.ts',
+    'src/app/admin/task-runs/resource.ts',
+    'src/app/admin/tasks/resource.ts',
   ],
   // The admin: its shell, managing people and groups, the site settings and the scheduled tasks.
   people: [
@@ -404,6 +445,30 @@ export const SHARDS = {
     'src/lib/permissionLabels.ts',
     'src/lib/scheduledTasks.ts',
     'src/lib/sidebarState.ts',
+    'src/app/admin/announcements/resource.ts',
+    'src/app/admin/email-domains/resource.ts',
+    'src/app/admin/features/resource.ts',
+    'src/app/admin/groups/resource.ts',
+    'src/app/admin/labels/resource.ts',
+    'src/app/admin/notifications/resource.ts',
+    'src/app/admin/people/resource.ts',
+    'src/components/app-admin/AnnouncementAudience.tsx',
+    'src/components/app-admin/settingsFields.tsx',
+    'src/components/app-people/AccessFields.tsx',
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
+    'src/app/admin/tokens/resource.ts',
+{%- endif %}
+{%- if cookiecutter.impersonation != "excluded" %}
+    'src/app/admin/support-sessions/resource.ts',
+{%- endif %}
+{%- if cookiecutter.invitations != "excluded" %}
+    'src/app/admin/invitations/resource.ts',
+    'src/app/admin/join-links/resource.tsx',
+    'src/lib/endOfDay.ts',
+{%- endif %}
+{%- if cookiecutter.billing != "excluded" %}
+    'src/app/admin/store-events/resource.ts',
+{%- endif %}
   ],
   // Second factors: the login challenge and the profile tab.
   factors: [
@@ -421,6 +486,8 @@ export const SHARDS = {
     'src/lib/useMfaChallenge.ts',
     'src/lib/useRecoveryCodes.ts',
     'src/lib/useTotpSetup.ts',
+    'src/lib/usePasskeySignIn.ts',
+    'src/lib/usePasskeys.ts',
   ],
   // The legal pages, the links to them, the cookie disclosure, and writing them in the admin.
   legal: [
@@ -487,6 +554,14 @@ export const SHARDS = {
     'src/lib/countView.ts',
     'src/lib/googleAnalytics.ts',
     'src/lib/storageDisclosure.ts',
+{%- if cookiecutter.legal_documents != "excluded" %}
+    'src/app/admin/documents/resource.ts',
+    'src/lib/useLegalVersion.ts',
+{%- endif %}
+{%- if cookiecutter.__attachments != "excluded" %}
+    'src/app/admin/attachments/resource.tsx',
+    'src/app/admin/libraries/resource.ts',
+{%- endif %}
   ],
   // The app shell and shared components.
   ui: [
@@ -518,7 +593,6 @@ export const SHARDS = {
     'src/components/app/Filters/filterSpec.ts',
     'src/components/app/Filters/ManyFilter.tsx',
     'src/components/app/Filters/DateFilter.tsx',
-    'src/components/app/Filters/paging.ts',
     'src/components/app/Filters/useFilterParams.ts',
     'src/components/app/LoadingOverlay.tsx',
 {%- if cookiecutter.legal_documents != "excluded" %}
@@ -548,6 +622,22 @@ export const SHARDS = {
     'src/lib/queryGrammar.ts',
     'src/lib/searchableResources.ts',
     'src/lib/utils.ts',
+  ],
+  // What pages are declared with: lists, details, buttons, fields and forms.
+  pages: [
+    'src/components/app/Block.tsx',
+    'src/components/app/act.tsx',
+    'src/components/app/fields.tsx',
+    'src/components/app-admin/pages/RowTable.tsx',
+    'src/components/app-admin/pages/detailPage.tsx',
+    'src/components/app-admin/pages/fields.tsx',
+    'src/components/app-admin/pages/listPage.tsx',
+    'src/components/app-admin/pages/listing.tsx',
+    'src/components/app-admin/pages/newPage.tsx',
+    'src/components/app-admin/pages/resource.ts',
+    'src/components/app-admin/pages/visit.ts',
+    'src/lib/usePageAct.ts',
+    'src/lib/useRecord.ts',
   ],
   // The generated trees: almost half of what the shared components cost, so a shard of their own.
   tree: ['src/components/app/Tree.tsx', 'src/components/app/trees.ts'],

@@ -1,7 +1,5 @@
 import { ResourceFilters } from '@/components/app/Filters/ResourceFilters'
-import { filtersFor } from '@/components/app/Filters/filterSpec'
-import type { Asked } from '@/components/app/Filters/filterSpec'
-import { emptyLine, pagedQueryFrom } from '@/components/app/Filters/paging'
+import { type Asked, filtersFor, narrowed, pagedQueryFrom } from '@/components/app/Filters/filterSpec'
 import { ResourcePaginator } from '@/components/app/ResourcePaginator'
 import { SettingsPanel, SettingsPanelBody, SettingsRows } from '@/components/app/SettingsPanel'
 
@@ -22,7 +20,7 @@ export async function AccountHistory({ userId, asked }: { userId: string; asked:
   const fields = historyFieldLabels(t)
   // No `delete`: an account that has been deleted cannot sign in to read its own history.
   const specs = [
-    filtersFor<HistoryQuery>().on({
+    filtersFor<HistoryQuery>().one({
       name: 'action',
       label: t('auth:profileHistoryActionFilter'),
       anyLabel: t('auth:profileHistoryActionAny'),
@@ -49,7 +47,7 @@ export async function AccountHistory({ userId, asked }: { userId: string; asked:
       {events.length === 0 ? (
         <SettingsPanelBody>
           <p className="text-sm text-muted-foreground">
-            {emptyLine(specs, asked, t('auth:profileHistoryEmpty'), t('auth:profileHistoryNoMatches'))}
+            {narrowed(specs, asked) ? t('auth:profileHistoryNoMatches') : t('auth:profileHistoryEmpty')}
           </p>
         </SettingsPanelBody>
       ) : (

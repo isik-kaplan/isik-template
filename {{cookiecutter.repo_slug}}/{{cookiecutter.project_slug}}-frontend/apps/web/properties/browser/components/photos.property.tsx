@@ -1,11 +1,12 @@
 import { RemovePersonPhotoButton } from '@/components/app-admin/RemovePersonPhotoButton'
 import { ProfileDetails } from '@/components/app-auth/ProfileDetails'
-import { MAXIMUM_BYTES, ProfilePhoto } from '@/components/app-auth/ProfilePhoto'
+import { ProfilePhoto } from '@/components/app-auth/ProfilePhoto'
 import { PersonPhoto } from '@/components/app/PersonPhoto'
 
 import { mayRemovePhoto } from '@/lib/access'
 import { personLabel } from '@/lib/names'
 import { photoUrl } from '@/lib/photoUrl'
+import { MAXIMUM_BYTES } from '@/lib/useProfilePhoto'
 
 import { address } from '../../support/arbitraries'
 import { freshDom } from '../../support/dom'

@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest'
 vi.mock('@/lib/getSession', () => ({ getLanguage: async () => 'en' }))
 
 const specs = [
-  filtersFor<{ action?: 'insert' | 'update' }>().on({
+  filtersFor<{ action?: 'insert' | 'update' }>().one({
     name: 'action',
     label: 'Change',
     anyLabel: 'All',

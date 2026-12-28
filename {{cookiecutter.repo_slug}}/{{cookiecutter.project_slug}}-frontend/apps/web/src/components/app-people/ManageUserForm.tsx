@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation'
 import type React from 'react'
 import { useState } from 'react'
 
-import { type Scope, ScopeChecklist } from '@/components/app-applications/ScopeChecklist'
+import type { Scope } from '@/components/app-applications/ScopeChecklist'
+import { type Access, AccessFields, isStaff, pickerWords } from '@/components/app-people/AccessFields'
 import { REMOTE_SOURCES } from '@/components/app/Filters/RemoteFilter'
 import type { RemoteOption } from '@/components/app/RemoteCombobox'
 import { RemoteMultiPicker } from '@/components/app/RemoteMultiPicker'
@@ -30,12 +31,11 @@ import type { ApiType, VersionedHeaders } from '@{{ cookiecutter.repo_slug }}/ap
 import { useIdempotencyKey } from '@isikk/core/hooks'
 
 type ManagedUser = ApiType<'ManagedUser'>
-type Flag = 'is_active' | 'is_staff' | 'is_superuser'
-type Access = Record<Flag, boolean> & {
-  permissions: NonNullable<ManagedUser['permissions']>
-  groups: string[]
+type Changes = Partial<Pick<ManagedUser, 'is_active' | 'is_staff' | 'is_superuser' | 'permissions' | 'groups'>> & {
+  labels: string[]
 }
-type Changes = Partial<Access> & { labels: string[] }
+
+const FLAGS = { staff: 'is_staff', superuser: 'is_superuser' }
 
 /** Whether somebody may sign in, their rank and grants; the backend decides what the editor may change. */
 export function ManageUserForm({
@@ -62,39 +62,24 @@ export function ManageUserForm({
   const { isSubmitting, submit } = useAPISubmit()
 {%- endif %}
   const saving = useIdempotencyKey()
-  const [flags, setFlags] = useState<Record<Flag, boolean>>({
-    is_active: user.is_active ?? true,
-    is_staff: user.is_staff ?? false,
-    is_superuser: user.is_superuser ?? false,
+  const [isActive, setIsActive] = useState(user.is_active ?? true)
+  const [access, setAccess] = useState<Access>({
+    ranks: { staff: user.is_staff ?? false, superuser: user.is_superuser ?? false },
+    permissions: user.permissions ?? [],
+    groups,
   })
-  const [granted, setGranted] = useState<string[]>(user.permissions ?? [])
-  const [memberOf, setMemberOf] = useState<RemoteOption[]>(groups)
   const [labelled, setLabelled] = useState<RemoteOption[]>(
     user.labellings.map((each) => ({ value: each.label, label: each.name }))
   )
 
-  // As shown and sent: a superuser is staff too, since the admin lets either in.
-  const shown = { ...flags, is_staff: flags.is_staff || flags.is_superuser }
-  const access: Access = {
-    ...shown,
-    permissions: granted as Access['permissions'],
-    groups: memberOf.map((group) => group.value),
+  const allowed = {
+    is_active: isActive,
+    is_staff: isStaff(access),
+    is_superuser: access.ranks.superuser,
+    permissions: access.permissions as NonNullable<ManagedUser['permissions']>,
+    groups: access.groups.map((group) => group.value),
   }
-  const [opened] = useState(() => JSON.stringify(access))
-
-  // Spelled out because i18next-parser only finds a literal key.
-  const labels: Record<Flag, string> = {
-    is_active: t('auth:peopleIsActive'),
-    is_staff: t('auth:peopleIsStaff'),
-    is_superuser: t('auth:peopleIsSuperuser'),
-  }
-
-  const pickLabels = {
-    placeholder: t('auth:adminPickPlaceholder'),
-    searching: t('auth:adminPickSearching'),
-    empty: t('auth:adminPickEmpty'),
-    more: t('auth:adminPickMore'),
-  }
+  const [opened] = useState(() => JSON.stringify(allowed))
 
   // Resumes on the way back from proving who's changing them, against the version shown when it was asked.
   const save = useResumableAct('people:save', ({ changes, version }: { changes: Changes; version: string | null }) => {
@@ -126,45 +111,23 @@ export function ManageUserForm({
     event.preventDefault()
     const labels = labelled.map((label) => label.value)
     // Labels alone need no fresh proof of who's acting, which naming somebody's access asks for.
-    await save({ changes: JSON.stringify(access) === opened ? { labels } : { ...access, labels }, version: etag })
+    await save({ changes: JSON.stringify(allowed) === opened ? { labels } : { ...allowed, labels }, version: etag })
   }
 
   return (
     <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-4">
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-sm font-medium">{t('auth:peopleAccessLegend')}</legend>
-        {(Object.keys(labels) as Flag[]).map((flag) => (
-          <label key={flag} className="flex items-center gap-3 text-sm">
-            <Switch
-              name={flag}
-              checked={shown[flag]}
-              // Staff comes with superuser, so it can't be turned off while that is on.
-              disabled={flag === 'is_staff' && flags.is_superuser}
-              onChange={(event) => setFlags((current) => ({ ...current, [flag]: event.target.checked }))}
-            />
-            {labels[flag]}
-          </label>
-        ))}
-      </fieldset>
-      {/* Kept as they are while superuser is on, and back in reach when it goes off. */}
-      <fieldset disabled={flags.is_superuser} className="flex flex-col gap-4 disabled:opacity-60">
-        {flags.is_superuser && <p className="text-sm text-muted-foreground">{t('auth:peopleSuperuserHasAll')}</p>}
-        <ScopeChecklist
-          legend={t('auth:peoplePermissionsLegend')}
-          scopes={permissions}
-          value={granted}
-          onChange={setGranted}
-        />
-        <RemoteMultiPicker
-          label={t('auth:peopleGroupsLegend')}
-          chosen={memberOf}
-          onChange={setMemberOf}
-          search={REMOTE_SOURCES.groups}
-          addLabel={t('auth:peopleGroupsAdd')}
-          removeLabel={(name) => t('auth:peopleGroupsRemove', { name })}
-          labels={pickLabels}
-        />
-      </fieldset>
+      <AccessFields
+        legend={t('auth:peopleAccessLegend')}
+        flags={FLAGS}
+        scopes={permissions}
+        access={access}
+        onAccess={setAccess}
+      >
+        <label className="flex items-center gap-3 text-sm">
+          <Switch name="is_active" checked={isActive} onChange={(event) => setIsActive(event.target.checked)} />
+          {t('auth:peopleIsActive')}
+        </label>
+      </AccessFields>
       {mayLabel && (
         <RemoteMultiPicker
           label={t('auth:adminLabels')}
@@ -173,7 +136,7 @@ export function ManageUserForm({
           search={REMOTE_SOURCES.labels}
           addLabel={t('auth:peopleLabelsAdd')}
           removeLabel={(name) => t('auth:peopleLabelsRemove', { name })}
-          labels={pickLabels}
+          labels={pickerWords(t)}
         />
       )}
       <Button type="submit" className="self-start" disabled={isSubmitting}>

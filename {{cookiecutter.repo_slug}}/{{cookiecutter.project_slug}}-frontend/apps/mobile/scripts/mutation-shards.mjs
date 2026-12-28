@@ -33,12 +33,17 @@ const LIB = {
 {%- if cookiecutter.social_login != "excluded" %}
     'nativeSignIn',
     'socialProviders',
+    'useCompleteSignup',
 {%- endif %}
     'passkeys',
     'secondFactor',
     'useAuthenticated',
     'useForgotPassword',
+    'useLogin',
+    'usePasskeys',
     'usePasswordMinLength',
+    'useProve',
+    'useProveWithSecondFactor',
     'useResetPassword',
     'useTotpSetup',
     'useTwoFactorChallenge',
@@ -50,16 +55,21 @@ const LIB = {
     'ageGate',
 {%- if cookiecutter.invitations != "excluded" %}
     'invitation',
+    'useInvitation',
 {%- endif %}
     'nameRequirement',
     'names',
     'phoneOption',
+{%- if cookiecutter.phone != "excluded" %}
+    'useVerifyPhone',
+{%- endif %}
     'storeAge',
     'useAgeAnswer',
 {%- if cookiecutter.legal_documents != "excluded" %}
     'legalDocuments',
     'useAgreements',
 {%- endif %}
+    'useSignup',
     'useSignupAge',
     'useSignupOpen',
   ],
@@ -69,8 +79,10 @@ const LIB = {
     'history',
     'useAccountDeletion',
     'useDeletionScheduled',
+    'useHistory',
 {%- if cookiecutter.oauth_provider != "excluded" %}
     'applications',
+    'useAuthorizedApplications',
     'useDeviceAnswer',
     'useRegisterApplication',
     'useRegisteredApplication',
@@ -78,6 +90,7 @@ const LIB = {
 {%- endif %}
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
     'personalAccessTokens',
+    'usePersonalAccessTokens',
 {%- endif %}
 {%- if cookiecutter.oauth_provider != "excluded" or cookiecutter.personal_access_tokens != "excluded" %}
     'scopes',
@@ -85,11 +98,31 @@ const LIB = {
 {%- if cookiecutter.billing != "excluded" %}
     'billing',
     'purchases',
+    'useMembership',
 {%- endif %}
 {%- if cookiecutter.data_export != "excluded" %}
     'saveDataExport',
     'useDataExport',
 {%- endif %}
+  ],
+  // What the profile's screens do.
+  settings: [
+    'useChangePassword',
+{%- if cookiecutter.social_login != "excluded" %}
+    'useConnections',
+{%- endif %}
+    'useEmails',
+    'useInbox',
+    'useNotificationSettings',
+{%- if cookiecutter.phone != "excluded" %}
+    'usePhoneNumber',
+{%- endif %}
+    'useProfileDetails',
+{%- if cookiecutter.profile_photo != "excluded" %}
+    'useProfilePhoto',
+{%- endif %}
+    'useSessions',
+    'useSettings',
   ],
 }
 
@@ -105,6 +138,7 @@ export const SHARDS = {
   sign_in: inLib(LIB.sign_in),
   sign_up: inLib(LIB.sign_up),
   account: inLib(LIB.account),
+  settings: inLib(LIB.settings),
   // The session, languages, settings, the copy on the device, and whatever is new.
   lib: sources('lib').filter((file) => !named.includes(file)),
 }

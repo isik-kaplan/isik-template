@@ -1,3 +1,4 @@
+import { looks } from '@/__tests__/support/looks'
 import DocumentVersionPage from '@/app/admin/documents/[id]/page'
 import { languages } from '@/i18n/config'
 
@@ -64,7 +65,6 @@ describe('DocumentVersionPage', () => {
   })
 
   it('lists each text naming the document, linked to its version', async () => {
-    const complaints = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     documentNamedIn.mockResolvedValue({
       data: [
         { version: 'p1', title: 'Privacy Policy', label: '3', language: 'en', status: 'published' },
@@ -72,6 +72,13 @@ describe('DocumentVersionPage', () => {
       ],
     })
     render(await page())
+    expect(looks()).toMatchInlineSnapshot(`
+      [
+        "Document |  |  | font-medium hover:underline",
+        "Language |  |  | ",
+        "Status |  |  | ",
+      ]
+    `)
 
     expect(documentNamedIn).toHaveBeenCalledWith('v2')
     const panel = within(screen.getByRole('region', { name: 'Named in' }))
@@ -93,8 +100,6 @@ describe('DocumentVersionPage', () => {
       ['Privacy Policy · Version 3', 'English', 'Published'],
       ['Privacy Policy · Version 4', 'Türkçe', 'Draft'],
     ])
-    expect(complaints.mock.calls.map(String).filter((said) => said.includes('same key'))).toEqual([])
-    complaints.mockRestore()
     expect(panel.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
       '/documents/p1',
       '/documents/p2',

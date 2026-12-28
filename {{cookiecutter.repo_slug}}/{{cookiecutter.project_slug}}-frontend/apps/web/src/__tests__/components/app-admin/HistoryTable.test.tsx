@@ -1,17 +1,19 @@
 import { HistoryTable } from '@/components/app-admin/HistoryTable'
 
+import type { Translate } from '@/i18n/config'
+
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
-const ACTIONS = { insert: 'Created', update: 'Changed' }
+const WORDS = { title: 'History', empty: 'Nothing yet.', insert: 'Created', update: 'Changed' }
+const t = ((key: string) => key) as unknown as Translate
 
 describe('HistoryTable', () => {
   it('names each action, the fields it changed and when, and shows an action it has no name for as it is', () => {
     render(
       <HistoryTable
-        title="History"
-        empty="Nothing yet."
-        actions={ACTIONS}
+        words={WORDS}
+        t={t}
         language="en-US"
         events={[
           {
@@ -34,7 +36,7 @@ describe('HistoryTable', () => {
   })
 
   it('says so when there is nothing', () => {
-    render(<HistoryTable title="History" empty="Nothing yet." actions={ACTIONS} language="en-US" events={[]} />)
+    render(<HistoryTable words={WORDS} t={t} language="en-US" />)
 
     expect(screen.getByText('Nothing yet.')).toBeTruthy()
   })

@@ -1,3 +1,4 @@
+import { looks } from '@/__tests__/support/looks'
 import LabelsPage from '@/app/admin/labels/page'
 
 import { render, screen } from '@testing-library/react'
@@ -48,6 +49,13 @@ describe('LabelsPage', () => {
 
   it('lists each label with why, leading to it and to the people who have it', async () => {
     render(await page({ page: '2' }))
+    expect(looks()).toMatchInlineSnapshot(`
+      [
+        "Name (sorts) |  |  | font-medium hover:underline",
+        "Reason |  | whitespace-normal text-muted-foreground | ",
+        "People |  |  | hover:underline",
+      ]
+    `)
 
     expect(labels).toHaveBeenCalledWith({ page: 2, page_size: 25 })
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Labels')

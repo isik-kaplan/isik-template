@@ -1,20 +1,14 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-
 import { useId, useState } from 'react'
 
 import { type NoticeKind, policyLabel } from '@/components/app-admin/NoticeChannels'
 import { Button } from '@/components/base/button'
 
 import { useClientTranslation } from '@/i18n/client'
-import { createApi } from '@/lib/apiClients'
-import { apiOrigin } from '@/lib/apiOrigin'
-import { useAPISubmit } from '@/lib/submit'
+import { usePageAct } from '@/lib/usePageAct'
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
-
-import { useIdempotencyKey } from '@isikk/core/hooks'
 
 type Setting = ApiType<'ChannelSetting'>
 type Policy = ApiType<'Policy'>
@@ -38,10 +32,7 @@ export function NoticePolicyForm({ kind }: { kind: NoticeKind }) {
 
 function ChannelRow({ id, setting }: { id: string; setting: Setting }) {
   const { t } = useClientTranslation(['auth'])
-  const router = useRouter()
   const field = useId()
-  const { isSubmitting, submit } = useAPISubmit()
-  const saving = useIdempotencyKey()
   const [picked, setPicked] = useState<Policy>(setting.policy)
   // Spelled out: i18next-parser only finds a literal key.
   const effects: Record<Policy, string> = {
@@ -50,17 +41,13 @@ function ChannelRow({ id, setting }: { id: string; setting: Setting }) {
     default_off: t('auth:noticeChangeDefaultOff'),
     never: t('auth:noticeChangeNever'),
   }
-  const save = (policy: Policy | null) => {
-    const change = { channel: setting.channel, policy }
-    return submit(() => createApi(apiOrigin()).setNoticeChannelPolicy(id, change, saving.keyFor(change)), {
-      success: t('auth:noticeChangeSaved'),
-      failure: t('auth:noticeChangeError'),
-      onSuccess: () => {
-        saving.used()
-        router.refresh()
-      },
-    })
-  }
+  const { run, isRunning } = usePageAct(
+    'notices:set-policy',
+    (api, asked: { id: string; channel: Setting['channel']; policy: Policy | null }, { key }) =>
+      api.setNoticeChannelPolicy(asked.id, { channel: asked.channel, policy: asked.policy }, key),
+    { said: () => ({ done: t('auth:noticeChangeSaved'), failed: t('auth:noticeChangeError') }) }
+  )
+  const save = (policy: Policy | null) => run({ id, channel: setting.channel, policy })
 
   return (
     <div className="flex flex-col gap-2 p-4 text-sm">
@@ -73,7 +60,7 @@ function ChannelRow({ id, setting }: { id: string; setting: Setting }) {
           aria-describedby={`${field}-effect`}
           className="h-9 rounded-md border border-input bg-transparent px-3 text-sm disabled:opacity-50"
           value={picked}
-          disabled={isSubmitting}
+          disabled={isRunning}
           onChange={(event) => setPicked(event.target.value as Policy)}
         >
           {setting.allowed.map((policy) => (
@@ -82,11 +69,11 @@ function ChannelRow({ id, setting }: { id: string; setting: Setting }) {
             </option>
           ))}
         </select>
-        <Button size="sm" disabled={isSubmitting || picked === setting.policy} onClick={() => save(picked)}>
+        <Button size="sm" disabled={isRunning || picked === setting.policy} onClick={() => save(picked)}>
           {t('auth:noticeChangeSave')}
         </Button>
         {setting.policy !== setting.declared && (
-          <Button variant="ghost" size="sm" disabled={isSubmitting} onClick={() => save(null)}>
+          <Button variant="ghost" size="sm" disabled={isRunning} onClick={() => save(null)}>
             {t('auth:noticeChangeReset')}
           </Button>
         )}

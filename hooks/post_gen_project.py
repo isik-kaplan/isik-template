@@ -377,6 +377,7 @@ def remove_legal_documents() -> None:
         "src/lib/agreements.ts",
         "src/__tests__/lib/agreements.test.ts",
         "src/lib/useAgreements.ts",
+        "src/lib/useLegalVersion.ts",
         "properties/browser/components/agreements.property.tsx",
     ):
         os.remove(f"{PROJECT_SLUG}-frontend/apps/web/{module}")
@@ -540,6 +541,7 @@ def main() -> None:
         for screen in ("app/webhooks", "app/admin/webhooks", "components/app-webhooks"):
             shutil.rmtree(f"{web}/{screen}")
             shutil.rmtree(f"{web}/__tests__/{screen}")
+        os.remove(f"{web}/lib/useWebhookEndpoints.ts")
         os.remove(f"{PROJECT_SLUG}-frontend/apps/web/properties/browser/components/webhooks.property.tsx")
     if PHONE == "excluded":
         os.remove(f"{PROJECT_SLUG}/apps/users/reauthentication/views/manage_phone.py")
@@ -555,6 +557,8 @@ def main() -> None:
         for module in (
             "components/app-auth/VerifyPhoneForm.tsx",
             "components/app-auth/PhoneSection.tsx",
+            "lib/usePhoneNumber.ts",
+            "lib/useVerifyPhone.ts",
             "__tests__/components/app-auth/VerifyPhoneForm.test.tsx",
             "__tests__/components/app-auth/PhoneSection.test.tsx",
             "__tests__/app/auth/verify-phone.test.tsx",
@@ -569,6 +573,8 @@ def main() -> None:
             for module in (
                 "app/verify-phone.tsx",
                 "app/(authenticated)/profile/phone.tsx",
+                "lib/usePhoneNumber.ts",
+                "lib/useVerifyPhone.ts",
                 "__tests__/app/verify-phone.test.tsx",
                 "__tests__/app/(authenticated)/profile/phone.test.tsx",
                 "properties/app/auth/verify-phone.property.tsx",
@@ -605,6 +611,7 @@ def main() -> None:
                 "__tests__/lib/applications.test.ts",
                 "lib/drafts.ts",
                 "__tests__/lib/drafts.test.ts",
+                "lib/useAuthorizedApplications.ts",
                 "lib/useDeviceAnswer.ts",
                 "lib/useRegisterApplication.ts",
                 "lib/useRegisteredApplication.ts",
@@ -648,6 +655,8 @@ def main() -> None:
         for module in ("applicationGrant", "applicationApproval", "redirectUris"):
             os.remove(f"{web}/src/lib/{module}.ts")
             os.remove(f"{web}/src/__tests__/lib/{module}.test.ts")
+        for module in ("useEditApplication", "useRegisterApplication"):
+            os.remove(f"{web}/src/lib/{module}.ts")
         os.remove(f"{web}/properties/browser/components/applications.property.tsx")
         for spec in ("oauth-provider", "device-authorization"):
             os.remove(f"e2e/playwright/tests/auth/{spec}.spec.ts")
@@ -696,6 +705,8 @@ def main() -> None:
         for module in ("PersonalAccessTokenForm", "PersonalAccessTokensList"):
             os.remove(f"{web}/src/components/app-auth/{module}.tsx")
             os.remove(f"{web}/src/__tests__/components/app-auth/{module}.test.tsx")
+        for module in ("useMakeToken", "usePersonalAccessTokens"):
+            os.remove(f"{web}/src/lib/{module}.ts")
         os.remove(f"{web}/properties/browser/components/tokens.property.tsx")
         os.remove("e2e/playwright/tests/profile/personal-access-tokens.spec.ts")
         if INCLUDE_MOBILE:
@@ -703,6 +714,7 @@ def main() -> None:
             for module in (
                 "app/(authenticated)/profile/tokens.tsx",
                 "lib/personalAccessTokens.ts",
+                "lib/usePersonalAccessTokens.ts",
                 "__tests__/app/(authenticated)/profile/tokens.test.tsx",
                 "__tests__/lib/personalAccessTokens.test.ts",
                 "properties/app/signedIn/tokens.property.tsx",
@@ -771,12 +783,16 @@ def main() -> None:
         for module in ("socialProviders", "passwords"):
             os.remove(f"{web}/src/lib/{module}.ts")
             os.remove(f"{web}/src/__tests__/lib/{module}.test.ts")
+        for module in ("useCompleteSignup", "useConnections"):
+            os.remove(f"{web}/src/lib/{module}.ts")
         os.remove(f"{web}/properties/browser/components/socialLogin.property.tsx")
         mobile = f"{PROJECT_SLUG}-frontend/apps/mobile"
         if os.path.isdir(mobile):
             for module in (
                 "lib/socialProviders.ts",
                 "lib/nativeSignIn.ts",
+                "lib/useCompleteSignup.ts",
+                "lib/useConnections.ts",
                 "app/+native-intent.ts",
                 "components/SocialLoginButtons.tsx",
                 "components/ProveWithApple.tsx",
@@ -857,6 +873,7 @@ def main() -> None:
             "src/__tests__/app/auth/invitation",
         ):
             shutil.rmtree(f"{web}/{tree}")
+        os.remove(f"{web}/src/lib/endOfDay.ts")
         os.remove(f"{web}/properties/browser/components/invitations.property.tsx")
         os.remove("e2e/playwright/tests/auth/invitations.spec.ts")
         if INCLUDE_MOBILE:
@@ -865,6 +882,7 @@ def main() -> None:
             shutil.rmtree(f"{mobile}/__tests__/app/auth/invitation")
             for path in (
                 "lib/invitation.ts",
+                "lib/useInvitation.ts",
                 "components/InvitedAsNotice.tsx",
                 "__tests__/lib/invitation.test.ts",
                 "__tests__/components/InvitedAsNotice.test.tsx",
@@ -896,6 +914,7 @@ def main() -> None:
             for path in (
                 "app/(authenticated)/profile/membership.tsx",
                 "lib/billing.ts",
+                "lib/useMembership.ts",
                 "lib/purchases.ts",
                 "components/NeedsFeature.tsx",
                 "components/Paywall.tsx",
@@ -924,6 +943,7 @@ def main() -> None:
         web = f"{PROJECT_SLUG}-frontend/apps/web"
         for path in (
             "src/lib/photoUrl.ts",
+            "src/lib/useProfilePhoto.ts",
             "src/components/app/PersonPhoto.tsx",
             "src/components/app-admin/RemovePersonPhotoButton.tsx",
             "src/components/app-auth/ProfilePhoto.tsx",
@@ -939,6 +959,7 @@ def main() -> None:
             mobile = f"{PROJECT_SLUG}-frontend/apps/mobile"
             for path in (
                 "components/ProfilePhoto.tsx",
+                "lib/useProfilePhoto.ts",
                 "__tests__/components/ProfilePhoto.test.tsx",
                 "properties/components/profilePhoto.property.tsx",
             ):

@@ -1,3 +1,4 @@
+import { looks } from '@/__tests__/support/looks'
 import TasksPage from '@/app/admin/tasks/page'
 
 import { render, screen, within } from '@testing-library/react'
@@ -71,6 +72,14 @@ describe('TasksPage', () => {
     tasks.mockResolvedValue({ data: [task_({ keep_runs_for: period(DAY) }), task_(undeclared)] })
 
     render(await TasksPage())
+    expect(looks()).toMatchInlineSnapshot(`
+      [
+        "Task |  | whitespace-normal | font-medium hover:underline",
+        "Runs written down |  |  | ",
+        "Keep runs |  |  | ",
+        "Task runs |  | text-right | hover:underline",
+      ]
+    `)
 
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Tasks')
     expect(screen.getByTestId('description').textContent).toBe(

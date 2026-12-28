@@ -14,7 +14,7 @@ from isik.django.apps.notifications.channels import Channel
 {% endif %}from apps.common.caches import configured_caches
 from apps.common.logging.scrub import start_sentry
 from apps.common.offered_languages import offered_languages
-from apps.common.on_off_or_site import between, number_or_site, on_off_or_site, one_of
+from apps.common.on_off_or_site import between, number_or_site, on_off_or_site{% if cookiecutter.billing != "excluded" %}, one_of{% endif %}
 from apps.common.storages import configured_storage
 from apps.notifications.push import push_credentials
 {%- if cookiecutter.oauth_provider != "excluded" %}
@@ -87,10 +87,6 @@ MINIMUM_AGE = number_or_site("ACCOUNTS__MINIMUM_AGE", config.ACCOUNTS.MINIMUM_AG
 STORE_AGE_CHECK = on_off_or_site("ACCOUNTS__STORE_AGE_CHECK", config.ACCOUNTS.STORE_AGE_CHECK)
 REFUSE_TEMPORARY_EMAILS = on_off_or_site("ACCOUNTS__REFUSE_TEMPORARY_EMAILS", config.ACCOUNTS.REFUSE_TEMPORARY_EMAILS)
 UNCLEAR_BOUNCES = number_or_site("EMAIL__UNCLEAR_BOUNCES", config.EMAIL.UNCLEAR_BOUNCES)
-# By the name kept with each report.
-BOUNCE_ADAPTERS = {"stalwart": "apps.notifications.mail_reports.Stalwart"}
-BOUNCE_ADAPTER = one_of("EMAIL__BOUNCE_ADAPTER", config.EMAIL.BOUNCE_ADAPTER, BOUNCE_ADAPTERS)
-BOUNCE_WEBHOOK_KEY = config.EMAIL.BOUNCE_WEBHOOK_KEY
 STORE_AGE_REGIONS = [region.strip().upper() for region in config.ACCOUNTS.STORE_AGE_REGIONS if region.strip()]
 {%- if cookiecutter.data_export != "excluded" %}
 DATA_EXPORT = on_off_or_site("DATA_EXPORT__ENABLED", config.DATA_EXPORT.ENABLED)
@@ -632,7 +628,8 @@ REST_FRAMEWORK = {
     "DEFAULT_FILTER_BACKENDS": [
         "django_filters.rest_framework.DjangoFilterBackend",
         "rest_framework.filters.SearchFilter",
-        "rest_framework.filters.OrderingFilter",
+        # DRF's own, naming in the schema what each list sorts by.
+        "isik.django.drf.viewsets.ordering.DeclaredOrderingFilter",
     ],
     # isik's own, for HistoryMixin's colliding operation ids and untyped paginated lists, marking the gated acts.
     "DEFAULT_SCHEMA_CLASS": "apps.common.api.schema.AutoSchema",
@@ -842,7 +839,8 @@ ISIK = {
         },
         "INBOUND": {
             "EVENT_MODEL": "{{ "billing" if cookiecutter.billing != "excluded" else "notifications" }}.InboundEvent",
-            "SOURCES": "apps.notifications.inbound_sources",
+            "BOUNCE_ADAPTER": config.EMAIL.BOUNCE_ADAPTER,
+            "BOUNCE_WEBHOOK_KEY": config.EMAIL.BOUNCE_WEBHOOK_KEY,
             # A webhook whose handling failed is tried again after a minute, five, then every half hour.
             "BACKOFF": (60, 300, 1800),
             # About a day of tries; then it is given up on{% if cookiecutter.billing != "excluded" %}, and staff retry a store's from the admin's Store events{% endif %}.

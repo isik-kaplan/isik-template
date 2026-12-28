@@ -7,6 +7,8 @@ import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+const router = { refresh: vi.fn(), push: vi.fn() }
+vi.mock('next/navigation', () => ({ useRouter: () => router }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 const broadcastSessionCleared = vi.fn()
 vi.mock('@/lib/sessionChannel', () => ({ broadcastSessionCleared: () => broadcastSessionCleared() }))
@@ -133,6 +135,9 @@ describe('DeleteAccount', () => {
     )
     expect(broadcastSessionCleared).toHaveBeenCalledOnce()
     expect(toast.error).not.toHaveBeenCalled()
+    // Leaving, so it can't be pressed again meanwhile.
+    expect(screen.getByRole('button', { name: 'Yes, delete my account' })).toHaveProperty('disabled', true)
+    expect(router.refresh).not.toHaveBeenCalled()
   })
 
   it('stays, and says so, when it could not be asked', async () => {

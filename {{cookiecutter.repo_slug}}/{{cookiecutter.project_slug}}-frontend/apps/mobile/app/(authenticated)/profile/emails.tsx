@@ -1,71 +1,15 @@
-import { useEffect, useState } from 'react'
-
 import { Button, ErrorText, Heading, ListRow, Screen, Text, TextButton, TextField } from '@/components'
 
 import { useTranslation } from '@/lib/i18n'
-import { getAuthApi } from '@/lib/session'
-import { tooManyRequestsMessage } from '@/lib/tooManyRequests'
+import { useEmails } from '@/lib/useEmails'
 import { spacing } from '@/theme'
 
-import { errorsOf } from '@{{ cookiecutter.repo_slug }}/auth-api/app'
-
-import { useIsMounted } from '@isikk/core/hooks'
 import { StyleSheet, View } from 'react-native'
-
-type EmailAddress = { email: string; primary: boolean; verified: boolean }
 
 export default function ProfileEmails() {
   const { t } = useTranslation()
-  const [emails, setEmails] = useState<EmailAddress[]>([])
-  const [newEmail, setNewEmail] = useState('')
-  const [error, setError] = useState<string | undefined>()
-  const [submitting, setSubmitting] = useState(false)
-  const isMounted = useIsMounted()
-
-  useEffect(() => {
-    getAuthApi()
-      .emails()
-      .then(({ data }) => {
-        if (isMounted()) setEmails(data?.data ?? [])
-      })
-  }, [isMounted])
-
-  async function addEmail() {
-    setSubmitting(true)
-    setError(undefined)
-    try {
-      const { data, error: response, response: http } = await getAuthApi().addEmail(newEmail)
-      const throttled = tooManyRequestsMessage(t, http)
-      if (throttled) {
-        setError(throttled)
-        return
-      }
-      if (data) {
-        setEmails(data.data)
-        setNewEmail('')
-        return
-      }
-      const authErrors = errorsOf(response)
-      setError(authErrors?.[0]?.message ?? t('profileEmailsAddError'))
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  async function makePrimary(email: string) {
-    const { data } = await getAuthApi().makeEmailPrimary(email)
-    if (data) setEmails(data.data)
-  }
-
-  async function resendVerification(email: string) {
-    await getAuthApi().resendEmailVerification(email)
-  }
-
-  async function remove(email: string) {
-    const { data } = await getAuthApi().removeEmail(email)
-    if (data) setEmails(data.data)
-  }
-
+  const { addEmail, makePrimary, resendVerification, remove, emails, newEmail, setNewEmail, error, submitting } =
+    useEmails()
   return (
     <Screen testID="profile-emails" back>
       <Heading testID="profile-emails-heading">{t('profileEmailsHeading')}</Heading>

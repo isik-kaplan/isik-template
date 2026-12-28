@@ -1,3 +1,4 @@
+import { bulkActsOffered, looks } from '@/__tests__/support/looks'
 import InvitationsPage from '@/app/admin/invitations/page'
 
 import { render, screen, within } from '@testing-library/react'
@@ -73,11 +74,27 @@ describe('InvitationsPage', () => {
 
   it('lists who was invited, what it gives and where it stands, offering to withdraw the pending', async () => {
     render(await page({ status: 'pending' }))
+    expect(looks()).toMatchInlineSnapshot(`
+      [
+        " |  |  | ",
+        "Email (sorts) |  |  | font-medium hover:underline",
+        "Gives |  | text-muted-foreground | ",
+        "Status |  |  | ",
+        "Invited by |  |  | ",
+        "Expires (sorts) |  |  | ",
+        " |  | text-right | ",
+      ]
+    `)
+    expect(bulkActsOffered()).toMatchInlineSnapshot(`
+      [
+        "Withdraw",
+      ]
+    `)
 
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Invitations')
     expect(screen.getByRole('link', { name: 'Invite someone' }).getAttribute('href')).toBe('/invitations/new')
     expect(JSON.parse(screen.getByTestId('filters').textContent!)).toEqual([
-      { name: 'search', label: 'Search', placeholder: 'Email address', anyLabel: '', options: [], kind: 'search' },
+      { name: 'search', label: 'Search', placeholder: 'Email address', kind: 'search' },
       {
         name: 'status',
         label: 'Status',
@@ -87,14 +104,11 @@ describe('InvitationsPage', () => {
           { value: 'accepted', label: 'Accepted' },
           { value: 'declined', label: 'Declined' },
         ],
+        kind: 'one',
       },
       {
         name: 'ordering',
-        label: '',
-        anyLabel: '',
-        options: ['created_at', 'expires_at', 'email']
-          .flatMap((field) => [field, `-${field}`])
-          .map((value) => ({ value, label: value })),
+        fields: ['created_at', 'expires_at', 'email'],
         kind: 'ordering',
       },
     ])

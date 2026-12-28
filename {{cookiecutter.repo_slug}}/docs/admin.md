@@ -32,7 +32,7 @@ anonymized.
 The list of people narrows by sign-in, staff, label, group, language, two-factor, a confirmed address, and the days they
 joined and last used it. The same filters choose who gets an [announcement](notifications.md#saying-something-once): add
 one to `PEOPLE_FILTERS` (`apps/users/people_filters.py`) and to `peopleFilters` (`apps/web/src/lib/peopleFilters.ts`)
-and both have it. `filtersFor<Query>().date()` is one end of a range of days.
+and both have it. `by.date()` is one end of a range of days.
 {%- if cookiecutter.phone != "excluded" %}
 
 The search looks through names, usernames, addresses and, where accounts have them, phone numbers. The list then has a
@@ -64,7 +64,7 @@ filtersFor<PeopleQuery>().many({
 ## Adding a section
 
 1. Add its path to `ADMIN_PATHS` in `apps/web/src/lib/adminPaths.ts`. The proxy serves only the paths named there.
-2. Add the page at `apps/web/src/app/admin/<path>/page.tsx`, in an `AdminPage`.
+2. Add its `resource.ts` and page in `apps/web/src/app/admin/<path>/`: see [pages and screens](frontend.md).
 3. Add it to `adminSections()` in `apps/web/src/lib/adminSections.ts`, for whoever may see it:
 
    ```ts

@@ -258,7 +258,7 @@ CONFIG = config(
             "DEFAULT_FROM": string(),
             # Emails refused without a clear reason before our notices skip the address; or site.
             "UNCLEAR_BOUNCES": string(missing_default="site"),
-            # Who reports mail that came back later: a key of settings.BOUNCE_ADAPTERS.
+            # Who reports mail that came back later: an adapter isik has, or the path of the project's own.
             "BOUNCE_ADAPTER": string(missing_default="stalwart"),
             "BOUNCE_WEBHOOK_KEY": string(missing_default=""),
         },

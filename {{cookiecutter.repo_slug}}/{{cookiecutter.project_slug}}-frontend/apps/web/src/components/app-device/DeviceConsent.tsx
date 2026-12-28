@@ -5,21 +5,27 @@ import { useState } from 'react'
 import { Button } from '@/components/base/button'
 
 import { useClientTranslation } from '@/i18n/client'
-import { createApi } from '@/lib/apiClients'
-import { apiOrigin } from '@/lib/apiOrigin'
-import { useAPISubmit } from '@/lib/submit'
-
-import { useIdempotencyKey } from '@isikk/core/hooks'
+import { usePageAct } from '@/lib/usePageAct'
 
 /** Allowing or denying a device; either way the code is spent. */
 export function DeviceConsent({ userCode }: { userCode: string }) {
   const { t } = useClientTranslation(['auth'])
-  const { isSubmitting, submit } = useAPISubmit()
-  // One per answer, so a retry after a lost answer is recognised as the same one.
-  const approval = useIdempotencyKey()
-  const denial = useIdempotencyKey()
   const [answered, setAnswered] = useState<'allowed' | 'denied' | null>(null)
-  const api = () => createApi(apiOrigin())
+  // The code stays out of what is kept over a proof.
+  const answer = (as: 'allowed' | 'denied') => ({
+    said: () => ({ failed: t('auth:deviceAnswerError') }),
+    onDone: () => {
+      setAnswered(as)
+      return false
+    },
+  })
+  const allowing = usePageAct(
+    'device:allow',
+    (api, _: void, { key }) => api.approveDevice(userCode, key),
+    answer('allowed')
+  )
+  const denying = usePageAct('device:deny', (api, _: void, { key }) => api.denyDevice(userCode, key), answer('denied'))
+  const isRunning = allowing.isRunning || denying.isRunning
 
   if (answered) {
     return (
@@ -31,33 +37,10 @@ export function DeviceConsent({ userCode }: { userCode: string }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <Button
-        disabled={isSubmitting}
-        onClick={() =>
-          submit(() => api().approveDevice(userCode, approval.keyFor(userCode)), {
-            failure: t('auth:deviceAnswerError'),
-            onSuccess: () => {
-              approval.used()
-              setAnswered('allowed')
-            },
-          })
-        }
-      >
+      <Button disabled={isRunning} onClick={() => allowing.run()}>
         {t('auth:deviceConsentAllow')}
       </Button>
-      <Button
-        variant="outline"
-        disabled={isSubmitting}
-        onClick={() =>
-          submit(() => api().denyDevice(userCode, denial.keyFor(userCode)), {
-            failure: t('auth:deviceAnswerError'),
-            onSuccess: () => {
-              denial.used()
-              setAnswered('denied')
-            },
-          })
-        }
-      >
+      <Button variant="outline" disabled={isRunning} onClick={() => denying.run()}>
         {t('auth:deviceConsentDeny')}
       </Button>
     </div>

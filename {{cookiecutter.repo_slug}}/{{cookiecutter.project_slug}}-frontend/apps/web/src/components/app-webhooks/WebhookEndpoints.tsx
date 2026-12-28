@@ -1,10 +1,5 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-
-import { useMemo, useState } from 'react'
-import type React from 'react'
-
 import { ScopeChecklist } from '@/components/app-applications/ScopeChecklist'
 import { EmptyState } from '@/components/app/EmptyState'
 import { SettingsPanel, SettingsRows } from '@/components/app/SettingsPanel'
@@ -16,21 +11,12 @@ import { Label } from '@/components/base/label'
 
 import { useClientTranslation } from '@/i18n/client'
 import type { Translate } from '@/i18n/config'
-import { createApi } from '@/lib/apiClients'
-import { apiOrigin } from '@/lib/apiOrigin'
-import { useResumableAct, useResumableForm } from '@/lib/pendingAct'
-import { useAPISubmit, useValidatedFormState } from '@/lib/submit'
+import { type Kind, useWebhookEndpoints } from '@/lib/useWebhookEndpoints'
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
 
-import { anyVersion } from '@isikk/core'
-import { useIdempotencyKey } from '@isikk/core/hooks'
-import { z } from 'zod'
-
 type Endpoint = ApiType<'Endpoint'>
-type Kind = ApiType<'NoticeKind'>
-// The secret is readable only in the answer that made it, so it is held here until the page is left.
-type Issued = { id: string; secret: string | null; rotated: boolean }
+type Versions = ApiType<'WebhookVersions'>
 
 // Parked first: it is off for a reason somebody has to act on, which "paused" would not say.
 function standingOf(endpoint: Endpoint, t: Translate) {
@@ -44,102 +30,51 @@ function standingOf(endpoint: Endpoint, t: Translate) {
   return { variant: 'secondary' as const, label: t('auth:webhooksPaused') }
 }
 
+/** The webhook version an endpoint is sent, and what the ones after it changed. */
+function EndpointVersion({ version, versions, t }: { version: number; versions: Versions; t: Translate }) {
+  return (
+    <div className="text-sm text-muted-foreground">
+      <p>{t('auth:webhooksVersion', { version })}</p>
+      {versions.changes
+        .filter((change) => change.version > version)
+        .map((change) => (
+          <p key={change.version}>{t('auth:webhooksVersionChanged', change)}</p>
+        ))}
+    </div>
+  )
+}
+
 /** The webhook endpoints, and for whoever `mayChange` them a way to register one and what can be done to each. */
 export function WebhookEndpoints({
   endpoints,
   kinds,
+  versions,
   mayChange,
 }: {
   endpoints: Endpoint[]
   kinds: Kind[]
+  versions?: Versions
   mayChange: boolean
 }) {
   const { t } = useClientTranslation(['auth'])
-  const router = useRouter()
-  const [issued, setIssued] = useState<Issued | null>(null)
-  const { isSubmitting: isActing, submit: act } = useAPISubmit()
-  // One per act, so a retry after a lost answer is the same act rather than a second one.
-  const toggling = useIdempotencyKey()
-  const unparking = useIdempotencyKey()
-  const rotating = useIdempotencyKey()
-  const finishing = useIdempotencyKey()
-  const deleting = useIdempotencyKey()
-  const schema = useMemo(
-    () =>
-      z.object({
-        url: z.url(t('auth:webhooksUrlInvalid')),
-        kinds: z.array(z.string()).min(1, t('auth:webhooksKindsRequired')),
-      }),
-    [t]
-  )
-  const form = useValidatedFormState(schema, { url: '', kinds: [] as string[] })
-  const { formState, formErrors, handleFormStateEvent, handleFormStateValue, isSubmitting, resetFormState, submit } =
-    form
-  // An endpoint may ask only for kinds that go out by webhook; the backend refuses the rest. Every kind names
-  // the webhook, as it names every channel turned on.
-  const choices = kinds
-    .filter((kind) => kind.channels.webhook.policy === 'mandatory')
-    .map((kind) => ({ name: kind.kind, label: kind.label ?? kind.kind }))
-  const labelOf = (name: string) => kinds.find((kind) => kind.kind === name)?.label ?? name
-  const api = () => createApi(apiOrigin())
-
-  // Each resumes on the way back from proving who's acting: the form as filled in, a change with what it asked.
-  const registerIt = useResumableForm('webhooks:register', form, () =>
-    submit(
-      ({ url, kinds: wanted }, idempotencyKey) =>
-        api().registerNotificationEndpoint({ url, kinds: wanted.map((kind) => ({ kind })) }, idempotencyKey),
-      {
-        failure: t('auth:webhooksRegisterError'),
-        onSuccess: ({ data }) => {
-          setIssued({ id: data.id, secret: data.secret, rotated: false })
-          resetFormState()
-          router.refresh()
-        },
-      }
-    )
-  )
-  const toggle = useResumableAct('webhooks:toggle', ({ id, is_active }: { id: string; is_active: boolean }) =>
-    change(
-      () => api().updateNotificationEndpoint(id, { is_active }, headers(toggling, { id, is_active })),
-      toggling,
-      t('auth:webhooksActionError')
-    )
-  )
-  const rotate = useResumableAct('webhooks:rotate-secret', (id: string) =>
-    change(
-      () => api().rotateNotificationEndpointSecret(id, headers(rotating, id)),
-      rotating,
-      t('auth:webhooksActionError'),
-      (rotated) => setIssued({ id, secret: rotated.secret, rotated: true })
-    )
-  )
-
-  async function register(event: React.FormEvent) {
-    event.preventDefault()
-    await registerIt()
-  }
-
-  // The list carries no version per row, so a change is made against whatever is current.
-  function headers(key: ReturnType<typeof useIdempotencyKey>, payload: unknown) {
-    return { ...anyVersion(), ...key.headerFor(payload) }
-  }
-
-  async function change(
-    call: () => Promise<{ data?: unknown; error?: unknown; response: Response }>,
-    key: ReturnType<typeof useIdempotencyKey>,
-    failure: string,
-    then?: (data: Endpoint) => void
-  ) {
-    await act(call, {
-      failure,
-      onSuccess: ({ data }) => {
-        key.used()
-        then?.(data as Endpoint)
-        router.refresh()
-      },
-    })
-  }
-
+  const {
+    choices,
+    labelOf,
+    toggling,
+    moving,
+    unparking,
+    rotating,
+    finishing,
+    deleting,
+    isActing,
+    register,
+    issued,
+    formState,
+    formErrors,
+    handleFormStateEvent,
+    handleFormStateValue,
+    isSubmitting,
+  } = useWebhookEndpoints({ kinds })
   return (
     <div className="flex flex-col gap-6">
       {issued && (
@@ -155,14 +90,7 @@ export function WebhookEndpoints({
                 size="sm"
                 className="self-start"
                 disabled={isActing}
-                onClick={() =>
-                  change(
-                    () => api().finishNotificationEndpointRotation(issued.id, headers(finishing, issued.id)),
-                    finishing,
-                    t('auth:webhooksActionError'),
-                    () => setIssued({ ...issued, rotated: false })
-                  )
-                }
+                onClick={() => finishing.run(issued.id)}
               >
                 {t('auth:webhooksFinishRotation')}
               </Button>
@@ -212,6 +140,9 @@ export function WebhookEndpoints({
           <SettingsRows>
             {endpoints.map((endpoint) => {
               const standing = standingOf(endpoint, t)
+              // Nothing to say of versions while there is one alone.
+              const version = versions && versions.current > versions.oldest ? endpoint.webhook_version : undefined
+              const behind = !!versions && (version ?? versions.current) < versions.current
               return (
                 <li key={endpoint.id} className="flex flex-col gap-2 px-5 py-4">
                   <div className="flex flex-wrap items-center gap-2">
@@ -221,20 +152,29 @@ export function WebhookEndpoints({
                   <p className="text-sm text-muted-foreground">
                     {endpoint.kinds?.map(({ kind }) => labelOf(kind)).join(', ')}
                   </p>
+                  {versions && version !== undefined && <EndpointVersion version={version} versions={versions} t={t} />}
                   {mayChange && (
                     <div className="flex flex-wrap gap-2">
-                      {endpoint.parked_at && (
+                      {versions && version !== undefined && (
                         <Button
                           variant="outline"
                           size="sm"
                           disabled={isActing}
                           onClick={() =>
-                            change(
-                              () => api().unparkNotificationEndpoint(endpoint.id, headers(unparking, endpoint.id)),
-                              unparking,
-                              t('auth:webhooksActionError')
-                            )
+                            moving.run({ id: endpoint.id, version: behind ? versions.current : version - 1 })
                           }
+                        >
+                          {behind
+                            ? t('auth:webhooksMoveVersion', { version: versions.current })
+                            : t('auth:webhooksBackToVersion', { version: version - 1 })}
+                        </Button>
+                      )}
+                      {endpoint.parked_at && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={isActing}
+                          onClick={() => unparking.run(endpoint.id)}
                         >
                           {t('auth:webhooksUnpark')}
                         </Button>
@@ -243,24 +183,18 @@ export function WebhookEndpoints({
                         variant="outline"
                         size="sm"
                         disabled={isActing}
-                        onClick={() => toggle({ id: endpoint.id, is_active: !endpoint.is_active })}
+                        onClick={() => toggling.run({ id: endpoint.id, is_active: !endpoint.is_active })}
                       >
                         {endpoint.is_active ? t('auth:webhooksPause') : t('auth:webhooksResume')}
                       </Button>
-                      <Button variant="outline" size="sm" disabled={isActing} onClick={() => rotate(endpoint.id)}>
+                      <Button variant="outline" size="sm" disabled={isActing} onClick={() => rotating.run(endpoint.id)}>
                         {t('auth:webhooksRotate')}
                       </Button>
                       <Button
                         variant="destructive"
                         size="sm"
                         disabled={isActing}
-                        onClick={() =>
-                          change(
-                            () => api().deleteNotificationEndpoint(endpoint.id, headers(deleting, endpoint.id)),
-                            deleting,
-                            t('auth:webhooksDeleteError')
-                          )
-                        }
+                        onClick={() => deleting.run(endpoint.id)}
                       >
                         {t('auth:webhooksDelete')}
                       </Button>

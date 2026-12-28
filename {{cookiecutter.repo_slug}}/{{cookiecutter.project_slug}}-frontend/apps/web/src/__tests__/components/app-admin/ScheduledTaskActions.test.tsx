@@ -69,6 +69,16 @@ describe('ScheduledTaskActions', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Run now' }))
 
     expect(sent(fetchMock)[0].slice(0, 2)).toEqual(['POST', '/v0/scheduled-tasks/clear_expired_tokens/run/'])
+    expect(toast.success).toHaveBeenCalledWith('Done.')
+  })
+
+  it.each(['Pause', 'Run now'])('says so when it could not: %s', async (name) => {
+    globalThis.fetch = answering(500)
+    render(<ScheduledTaskActions task={task(['pause', 'run_now'])} />)
+
+    await userEvent.click(screen.getByRole('button', { name }))
+
+    expect(toast.error).toHaveBeenCalledWith("That didn't work - try again.")
   })
 
   it('resumes under a key of its own, not the one a pause that failed was sent under', async () => {

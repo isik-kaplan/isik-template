@@ -1,3 +1,4 @@
+import { looks } from '@/__tests__/support/looks'
 import WebhooksPage from '@/app/admin/webhooks/page'
 
 import { render, screen, within } from '@testing-library/react'
@@ -37,6 +38,7 @@ const endpoint = (fields: object) => ({
   ],
   inert_kinds: [],
   consecutive_failures: 0,
+  webhook_version: 1,
   parked_at: null,
 {%- if cookiecutter.webhooks == "users" %}
   owner: 'u2',
@@ -85,6 +87,17 @@ describe('WebhooksPage', () => {
 
   it('lists every endpoint with what it is sent, how it stands and when it was last sent anything', async () => {
     render(await page({ standing: 'active', page: '2' }))
+    expect(looks()).toMatchInlineSnapshot(`
+      [
+{%- if cookiecutter.webhooks == "users" %}
+        "Owner |  |  | hover:underline",
+{%- endif %}
+        "URL (sorts) |  | max-w-80 truncate | font-medium hover:underline",
+        "Kinds |  | whitespace-normal text-muted-foreground | ",
+        "Standing |  |  | text-xs font-medium whitespace-nowrap text-primary-foreground",
+        "Last delivery (sorts) |  |  | ",
+      ]
+    `)
 
     expect(staffWebhookEndpoints).toHaveBeenCalledWith(expect.objectContaining({ standing: 'active', page: 2 }))
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Webhooks')
@@ -121,7 +134,7 @@ describe('WebhooksPage', () => {
     render(await page({ owner: 'u2' }))
 
     expect(specs()).toEqual([
-      { name: 'search', label: 'Search', placeholder: 'Part of the URL', anyLabel: '', options: [], kind: 'search' },
+      { name: 'search', label: 'Search', placeholder: 'Part of the URL', kind: 'search' },
       {
         name: 'standing',
         label: 'Standing',
@@ -131,6 +144,7 @@ describe('WebhooksPage', () => {
           { value: 'active', label: 'Active' },
           { value: 'paused', label: 'Paused' },
         ],
+        kind: 'one',
       },
 {%- if cookiecutter.webhooks == "users" %}
       {
@@ -139,15 +153,12 @@ describe('WebhooksPage', () => {
         anyLabel: 'Anyone',
         source: 'people',
         valueLabel: 'Bob Bee',
-        options: [],
         kind: 'remote',
       },
 {%- endif %}
       {
         name: 'ordering',
-        label: '',
-        anyLabel: '',
-        options: ['url', '-url', 'last_delivery_at', '-last_delivery_at'].map((value) => ({ value, label: value })),
+        fields: ['url', 'last_delivery_at'],
         kind: 'ordering',
       },
     ])

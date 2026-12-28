@@ -1,68 +1,46 @@
-import Link from 'next/link'
-import { notFound } from 'next/navigation'
-
 import { AdminPage } from '@/components/app-admin/AdminPage'
-import { ListTable } from '@/components/app/ListTable'
+import { RowTable } from '@/components/app-admin/pages/RowTable'
+import { fieldsFor } from '@/components/app-admin/pages/fields'
+import { visit } from '@/components/app-admin/pages/visit'
 import { TablePanel } from '@/components/app/TablePanel'
-import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/base/table'
 
-import { sUseTranslation } from '@/i18n'
-import { maySeeFeatures } from '@/lib/access'
-import { serverApi } from '@/lib/serverApi'
+import { features } from './resource'
+
+type Listed = { name: string; label: string; description?: string; holders?: number }
 
 /** The features the project declares and how many hold each, for staff. Each opens its own page. */
 export default async function FeaturesPage() {
-  const api = await serverApi()
-  const { data: me } = await api.me()
-  if (!me || !maySeeFeatures(me)) notFound()
-  const { t } = await sUseTranslation(['auth'])
+  const { api, t, language } = await visit(features.see)
   const [{ data: declared }, { data: baseline }] = await Promise.all([api.declaredFeatures(), api.featureChanges()])
-  const features = declared ?? []
+  const everyone = {
+    name: 'everyone',
+    label: t('auth:featureEveryoneTitle'),
+    description: t('auth:featureEveryoneHint'),
+  }
   // Only where the project has effects: without one, everyone gets nothing that could be set.
-  const everyone = Boolean(baseline?.effects.length)
+  const rows: Listed[] = [...(baseline?.effects.length ? [everyone] : []), ...(declared ?? [])]
+  const show = fieldsFor<Listed>(language, ({ name }) => `/features/${encodeURIComponent(name)}`)
 
   return (
     <AdminPage title={t('auth:featuresTitle')} description={t('auth:featuresHint')}>
       <TablePanel title={t('auth:featuresDeclaredTitle')}>
-        <ListTable rows={features.length + Number(everyone)} empty={t('auth:featuresEmpty')}>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t('auth:featuresColumnFeature')}</TableHead>
-              <TableHead className="text-right">{t('auth:featuresColumnHolders')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {everyone && (
-              <TableRow>
-                <TableCell className="whitespace-normal">
-                  <div className="flex flex-col gap-0.5">
-                    <Link href="/features/everyone" className="font-medium hover:underline">
-                      {t('auth:featureEveryoneTitle')}
-                    </Link>
-                    <span className="text-muted-foreground">{t('auth:featureEveryoneHint')}</span>
-                  </div>
-                </TableCell>
-                <TableCell />
-              </TableRow>
-            )}
-            {features.map((feature) => (
-              <TableRow key={feature.name}>
-                <TableCell className="whitespace-normal">
-                  <div className="flex flex-col gap-0.5">
-                    <Link
-                      href={`/features/${encodeURIComponent(feature.name)}`}
-                      className="font-medium hover:underline"
-                    >
-                      {feature.label}
-                    </Link>
-                    {feature.description && <span className="text-muted-foreground">{feature.description}</span>}
-                  </div>
-                </TableCell>
-                <TableCell className="text-right tabular-nums">{feature.holders}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </ListTable>
+        <RowTable
+          rows={rows}
+          keyOf={(feature) => feature.name}
+          empty={t('auth:featuresEmpty')}
+          fields={[
+            show.own('label', t('auth:featuresColumnFeature'), {
+              under: ({ description }) => description && <span className="text-muted-foreground">{description}</span>,
+            }),
+            {
+              label: t('auth:featuresColumnHolders'),
+              head: 'text-right',
+              className: 'text-right tabular-nums',
+              cell: ({ holders }) => holders,
+            },
+          ]}
+          t={t}
+        />
       </TablePanel>
     </AdminPage>
   )

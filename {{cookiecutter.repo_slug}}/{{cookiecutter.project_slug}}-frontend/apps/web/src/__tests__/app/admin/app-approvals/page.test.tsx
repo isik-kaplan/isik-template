@@ -1,3 +1,4 @@
+import { looks } from '@/__tests__/support/looks'
 import ApplicationReviewsPage from '@/app/admin/app-approvals/page'
 
 import { render, screen, within } from '@testing-library/react'
@@ -20,10 +21,11 @@ vi.mock('@/components/app/Filters/ResourceFilters', () => ({
   }: {
     specs: {
       name: string
-      label: string
-      anyLabel: string
+      label?: string
+      anyLabel?: string
       placeholder?: string
-      options: { value: string; label: string }[]
+      options?: { value: string; label: string }[]
+      fields?: string[]
     }[]
   }) => (
     <p>
@@ -31,7 +33,7 @@ vi.mock('@/components/app/Filters/ResourceFilters', () => ({
       {specs
         .map(
           (spec) =>
-            `${spec.name}(${spec.label}|${spec.anyLabel}${spec.placeholder ? `|${spec.placeholder}` : ''})=${spec.options.map((option) => `${option.value}:${option.label}`).join('/')}`
+            `${spec.name}(${spec.label ?? ''}|${spec.anyLabel ?? ''}${spec.placeholder ? `|${spec.placeholder}` : ''})=${(spec.fields ?? (spec.options ?? []).map((option) => `${option.value}:${option.label}`)).join('/')}`
         )
         .join(' ')}
     </p>
@@ -69,6 +71,13 @@ describe('ApplicationReviewsPage', () => {
 
   it('lists every application with where it stands and whose it is, narrowed by the address bar', async () => {
     render(await page({ approval: 'pending' }))
+    expect(looks()).toMatchInlineSnapshot(`
+      [
+        "Name (sorts) |  |  | font-medium hover:underline",
+        "Status (sorts) |  |  | text-xs font-medium whitespace-nowrap text-secondary-foreground",
+        "Owner |  |  | ",
+      ]
+    `)
 
     expect(oauthApplicationReviews).toHaveBeenCalledWith({ approval: 'pending', page: 1, page_size: 25 })
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('App approvals')
@@ -82,8 +91,7 @@ describe('ApplicationReviewsPage', () => {
     expect(
       screen.getByText(
         'filters search(Search||App name or owner)= approval(Standing|Any)=pending:Waiting for approval/approved:Approved/' +
-          'disabled:Switched off/withdrawn:Withdrawn ordering(|)=name:name/-name:-name/approval:approval/' +
-          '-approval:-approval/created:created/-created:-created'
+          'disabled:Switched off/withdrawn:Withdrawn ordering(|)=name/approval/created'
       )
     ).toBeTruthy()
     expect(screen.getByText('pages 2')).toBeTruthy()

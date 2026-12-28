@@ -1,5 +1,5 @@
 import { REMOTE_SOURCES, RemoteFilter } from '@/components/app/Filters/RemoteFilter'
-import { LISTING_PAGE_SIZE } from '@/components/app/Filters/paging'
+import { LISTING_PAGE_SIZE } from '@/components/app/Filters/filterSpec'
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

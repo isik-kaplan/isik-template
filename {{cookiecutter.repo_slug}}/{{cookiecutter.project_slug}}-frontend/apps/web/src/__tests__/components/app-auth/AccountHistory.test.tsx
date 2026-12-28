@@ -1,5 +1,5 @@
 import { AccountHistory } from '@/components/app-auth/AccountHistory'
-import { LISTING_PAGE_SIZE } from '@/components/app/Filters/paging'
+import { LISTING_PAGE_SIZE } from '@/components/app/Filters/filterSpec'
 
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'

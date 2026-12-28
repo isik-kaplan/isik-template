@@ -1,3 +1,4 @@
+import { bulkActsOffered, looks } from '@/__tests__/support/looks'
 import WebhookPage from '@/app/admin/webhooks/[id]/page'
 
 import { render, screen, within } from '@testing-library/react'
@@ -22,7 +23,10 @@ vi.mock('@/components/app/Filters/ResourceFilters', () => ({
     <p>
       filters{' '}
       {specs
-        .map((spec) => `${spec.name}(${spec.label}|${spec.anyLabel})=${spec.options.map((o) => o.label).join('/')}`)
+        .map(
+          (spec) =>
+            `${spec.name}(${spec.label}|${spec.anyLabel ?? ''})=${(spec.options ?? []).map((o) => o.label).join('/')}`
+        )
         .join(' ')}
     </p>
   ),
@@ -56,6 +60,7 @@ const ENDPOINT = {
   kinds: [{ kind: 'token_created', variant: null }],
   inert_kinds: [],
   consecutive_failures: 5,
+  webhook_version: 1,
   parked_at: '2026-12-02T10:00:00Z',
 {%- if cookiecutter.webhooks == "users" %}
   owner: 'u2',
@@ -105,12 +110,28 @@ describe('WebhookPage', () => {
 
   it('shows the endpoint, and its deliveries newest first with each try, filtered and paged as asked', async () => {
     render(await page({ state: 'abandoned', page: '2' }))
+    expect(looks()).toMatchInlineSnapshot(`
+      [
+        " |  |  | ",
+        "Kind |  | font-mono text-2xs | ",
+        "State |  |  | ",
+        "Attempts |  | whitespace-normal | ",
+        "Created |  |  | ",
+        " |  | text-right | ",
+      ]
+    `)
+    expect(bulkActsOffered()).toMatchInlineSnapshot(`
+      [
+        "Retry",
+      ]
+    `)
 
     expect(staffWebhookDeliveries).toHaveBeenCalledWith(
       expect.objectContaining({ endpoint: 'e1', state: 'abandoned', page: 2 })
     )
     expect(screen.getByRole('heading', { name: 'https://a.test/hook' })).toBeTruthy()
     expect(screen.getByText('Parked')).toBeTruthy()
+    expect(detail('Webhook version')).toBe('Webhook version1')
     expect(screen.getByRole('link', { name: 'Webhooks' }).getAttribute('href')).toBe('/webhooks')
     expect(screen.getByText('filters state(State|Any state)=Pending/Sending/Sent/Given up')).toBeTruthy()
     const deliveries = screen.getByRole('region', { name: 'Deliveries' })

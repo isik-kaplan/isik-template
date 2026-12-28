@@ -1,4 +1,4 @@
-import { type FilterSpec, queryFrom } from '@/components/app/Filters/filterSpec'
+import { type FilterSpec, filtersFor, queryFrom } from '@/components/app/Filters/filterSpec'
 
 import type { Translate } from '@/i18n/config'
 import { type PeopleQuery, audienceFrom, audienceKey, audienceQuery, peopleFilters, shows } from '@/lib/peopleFilters'
@@ -96,7 +96,7 @@ describe('an audience', () => {
   it('is what the filters send, every value as text, and never the order of a list', async () => {
     const specs = [
       ...(await peopleFilters(api(LABELS, GROUPS), t)),
-      { name: 'ordering', kind: 'ordering', options: [{ value: 'email', label: '' }] } as FilterSpec<PeopleQuery>,
+      filtersFor<PeopleQuery>().ordering({ name: 'ordering', fields: ['email'] }),
     ]
     const asked = {
       search: ' ada ',

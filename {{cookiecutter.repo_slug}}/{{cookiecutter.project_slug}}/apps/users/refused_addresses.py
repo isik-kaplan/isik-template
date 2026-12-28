@@ -10,8 +10,6 @@ from django.db.models import F, OuterRef, Q, Subquery
 from django.db.models.functions import Lower
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
-from isik.django.apps.notifications.channels.email import EmailChannel
-from isik.django.apps.notifications.pipeline import record_email
 from isik.django.bounces import email_bounced
 
 from apps.common.logging import EMAIL_REFUSED, log
@@ -93,9 +91,9 @@ def _came_back(bounce):
     return sent
 
 
-def note(bounce, *, later):
-    """Counts a refusal against its address where it is about it. `later`: a server's report after it took the mail."""
-    if later and _came_back(bounce) is None:
+def note(bounce):
+    """Counts a refusal against its address where it is about it. One reported later must be about an email of ours."""
+    if bounce.reported and _came_back(bounce) is None:
         return
     certain = judged(bounce)
     # Only somebody's: an address of no account is nothing to keep.
@@ -104,14 +102,9 @@ def note(bounce, *, later):
         log(EMAIL_REFUSED, reply=bounce.code, enhanced=bounce.enhanced, certain=certain)
 
 
-def _while_sending(sender):
-    return sender is record_email or (isinstance(sender, type) and issubclass(sender, EmailChannel))
-
-
 @receiver(email_bounced)
 def bounced(sender, bounce, **kwargs):
-    # Anyone else's word is a report from outside, which must be about an email of ours.
-    note(bounce, later=not _while_sending(sender))
+    note(bounce)
 
 
 @receiver(email_confirmed)

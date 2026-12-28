@@ -1,5 +1,5 @@
 from django.urls import path
-from isik.django.apps.inbound.views import receive
+from isik.django.apps.inbound import mail_reports
 
 from apps.common.api.routers import AppRouter
 {% if cookiecutter.webhooks != "excluded" -%}
@@ -18,7 +18,6 @@ from apps.notifications.api.viewsets.staff_webhook_delivery import StaffWebhookD
 from apps.notifications.api.viewsets.staff_webhook_endpoint import StaffWebhookEndpointViewSet
 {% endif -%}
 from apps.notifications.api.viewsets.subscription import SubscriptionViewSet
-from apps.notifications.inbound_sources import MAIL_REPORTS
 
 
 app_name = "notifications"
@@ -40,5 +39,5 @@ router.register("staff-webhook-deliveries", StaffWebhookDeliveryViewSet, basenam
 urlpatterns = [
     *router.urls,
     # The adapter's verifier is what lets a request in.
-    path("inbound/email/", receive, {"source": MAIL_REPORTS}, name="mail-reports"),
+    path("inbound/email/", mail_reports.receive, name="mail-reports"),
 ]

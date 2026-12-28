@@ -1,170 +1,127 @@
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
 
-import { AdminPage } from '@/components/app-admin/AdminPage'
 import { RunAgainButton } from '@/components/app-admin/RunAgainButton'
-import { DetailPanel, DetailRow } from '@/components/app/DetailPanel'
-import { ListTable } from '@/components/app/ListTable'
+import { RowTable } from '@/components/app-admin/pages/RowTable'
+import { detailPage } from '@/components/app-admin/pages/detailPage'
+import { RowLink } from '@/components/app-admin/pages/fields'
+import { Block } from '@/components/app/Block'
 import { RunProgress } from '@/components/app/RunProgress'
 import { StopRunButton } from '@/components/app/StopRunButton'
 import { TablePanel } from '@/components/app/TablePanel'
 import { Badge } from '@/components/base/badge'
 import { buttonVariants } from '@/components/base/button'
-import { TableBody, TableCell, TableRow } from '@/components/base/table'
 
-import { sUseTranslation } from '@/i18n'
-import { maySeeTaskRuns } from '@/lib/access'
+import type { Translate } from '@/i18n/config'
 import { runFiles } from '@/lib/runFiles'
 import { runDuration } from '@/lib/scheduledTasks'
-import { serverApi } from '@/lib/serverApi'
 import { isUnfinished, runState, startedFrom } from '@/lib/taskRuns'
 
-function Block({ children }: { children: string }) {
-  return (
-    <pre className="overflow-auto border border-border bg-muted p-2 font-mono text-xs whitespace-pre-wrap">
-      {children}
-    </pre>
-  )
+import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
+
+import { taskRuns } from '../resource'
+
+function State({ of, t }: { of: Pick<ApiType<'TaskRun'>, 'state'>; t: Translate }) {
+  const { variant, label } = runState(of.state, t)
+  return <Badge variant={variant}>{label}</Badge>
 }
 
 /** One run: who or what started it, what it was given, how far it is, and what came of it. */
-export default async function TaskRunPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
-  const api = await serverApi()
-  const { data: me } = await api.me()
-  if (!me || !maySeeTaskRuns(me)) notFound()
-  const { data: run } = await api.taskRun(id)
-  if (!run) notFound()
-  const [{ data: task }, { data: sent }] = await Promise.all([
-    api.task(run.task_name),
-    api.taskRuns({ parent: run.task_id }),
-  ])
-  const children = sent?.results ?? []
-  const { t, i18n } = await sUseTranslation(['auth'])
-  const when = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'medium' })
-  const at = (moment: string) => when.format(new Date(moment))
-  const state = runState(run.state, t)
-  const title = task?.title || run.task_name
-  const took = runDuration(
-    { last_started_at: run.started_at, last_finished_at: run.finished_at, last_outcome: null },
-    i18n.language
-  )
-  const back = { href: '/task-runs', label: t('auth:taskRunsBack') }
-  const file = await runFiles()
-
-  return (
-    <AdminPage
-      title={title}
-      description={task?.description}
-      back={back}
-      badge={<Badge variant={state.variant}>{state.label}</Badge>}
-      actions={
-        <>
-          {run.has_file && run.may.includes('download') && (
-            <a href={file(run.id)} className={buttonVariants({ size: 'sm' })}>
-              {t('auth:taskRunsDownload')}
-            </a>
-          )}
-          {run.may.includes('cancel') && <StopRunButton id={run.id} />}
-          {run.may.includes('run_again') && <RunAgainButton id={run.id} />}
-        </>
-      }
-    >
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex min-w-0 flex-col gap-6">
-          <RunProgress run={run} label={title} t={t} />
-          {isUnfinished(run) && run.cancel_asked_at && (
-            <p role="status" className="text-sm text-muted-foreground">
-              {t('auth:taskRunsStopping')}
-            </p>
-          )}
-          {run.error && (
-            <section className="flex flex-col gap-2">
-              <h2 className="text-sm text-muted-foreground">{t('auth:taskRunsErrorTitle')}</h2>
-              <Block>{run.error}</Block>
-            </section>
-          )}
-          <section className="flex flex-col gap-2">
-            <h2 className="text-sm text-muted-foreground">{t('auth:taskRunsInput')}</h2>
-            {run.input_hidden ? (
-              <p className="text-sm">{t('auth:taskRunsInputHidden')}</p>
-            ) : (
-              <Block>{JSON.stringify(run.input, null, 2)}</Block>
-            )}
-          </section>
-          {run.result !== null && (
-            <section className="flex flex-col gap-2">
-              <h2 className="text-sm text-muted-foreground">{t('auth:taskRunsResult')}</h2>
-              <Block>{JSON.stringify(run.result, null, 2)}</Block>
-            </section>
-          )}
-          {children.length > 0 && (
-            <TablePanel title={t('auth:taskRunsSent')}>
-              <ListTable rows={children.length} empty="">
-                <TableBody>
-                  {children.map((child) => {
-                    const childState = runState(child.state, t)
-                    return (
-                      <TableRow key={child.id}>
-                        <TableCell>
-                          <Link href={`/task-runs/${child.id}`} className="font-medium hover:underline">
-                            {child.task_name}
-                          </Link>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Badge variant={childState.variant}>{childState.label}</Badge>
-                        </TableCell>
-                      </TableRow>
-                    )
-                  })}
-                </TableBody>
-              </ListTable>
-            </TablePanel>
-          )}
-        </div>
-        <DetailPanel>
-          <DetailRow label={t('auth:taskRunsColumnStartedBy')}>
-            {run.person_id ? (
-              <Link href={`/people/${run.person_id}`} className="hover:underline">
-                {run.person_name}
-              </Link>
-            ) : (
-              t('auth:taskRunsNobody')
-            )}
-          </DetailRow>
-          {run.impersonator_id && (
-            <DetailRow label={t('auth:taskRunsImpersonator')}>
-              <Link href={`/people/${run.impersonator_id}`} className="hover:underline">
-                {run.impersonator_name}
-              </Link>
-            </DetailRow>
-          )}
-          <DetailRow label={t('auth:taskRunsColumnFrom')}>
-            {run.parent_id ? (
-              <Link href={`/task-runs/${run.parent_id}`} className="hover:underline">
-                {startedFrom(run.via, t)}
-              </Link>
-            ) : (
-              startedFrom(run.via, t)
-            )}
-          </DetailRow>
-          {run.queued_at && <DetailRow label={t('auth:taskRunsQueuedAt')}>{at(run.queued_at)}</DetailRow>}
-          {run.started_at && <DetailRow label={t('auth:taskRunsStartedAt')}>{at(run.started_at)}</DetailRow>}
-          {run.finished_at && <DetailRow label={t('auth:taskRunsFinishedAt')}>{at(run.finished_at)}</DetailRow>}
-          {took && <DetailRow label={t('auth:taskRunsTook')}>{took}</DetailRow>}
-          {run.attempts > 1 && <DetailRow label={t('auth:taskRunsAttempts')}>{run.attempts}</DetailRow>}
-          {run.has_file && (
-            <DetailRow label={t('auth:taskRunsFileUntil')}>
-              {run.file_expires_at ? at(run.file_expires_at) : t('auth:taskRunsFileForGood')}
-            </DetailRow>
-          )}
-          <DetailRow label={t('auth:scheduledTasksRunsAs')}>
-            <Link href={`/tasks/${encodeURIComponent(run.task_name)}`} className="font-mono text-2xs break-all">
-              {run.task_name}
-            </Link>
-          </DetailRow>
-        </DetailPanel>
-      </div>
-    </AdminPage>
-  )
-}
+export default detailPage(taskRuns, {
+  load: async ({ api, row: run }) => {
+    const [{ data: task }, { data: sent }, file] = await Promise.all([
+      api.task(run.task_name),
+      api.taskRuns({ parent: run.task_id }),
+      runFiles(),
+    ])
+    return { title: task?.title || run.task_name, hint: task?.description, sent: sent?.results ?? [], file }
+  },
+  title: ({ more }) => more.title,
+  hint: ({ more }) => more.hint,
+  badge: ({ t, row }) => <State of={row} t={t} />,
+  actions: ({ t, row: run, more: { file } }) => (
+    <>
+      {run.has_file && run.may.includes('download') && (
+        <a href={file(run.id)} className={buttonVariants({ size: 'sm' })}>
+          {t('auth:taskRunsDownload')}
+        </a>
+      )}
+      {run.may.includes('cancel') && <StopRunButton id={run.id} />}
+      {run.may.includes('run_again') && <RunAgainButton id={run.id} />}
+    </>
+  ),
+  main: ({ t, row: run, more: { title, sent } }) => (
+    <>
+      <RunProgress run={run} label={title} t={t} />
+      {isUnfinished(run) && run.cancel_asked_at && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {t('auth:taskRunsStopping')}
+        </p>
+      )}
+      {run.error && <Block title={t('auth:taskRunsErrorTitle')}>{run.error}</Block>}
+      {run.input_hidden ? (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-sm text-muted-foreground">{t('auth:taskRunsInput')}</h2>
+          <p className="text-sm">{t('auth:taskRunsInputHidden')}</p>
+        </section>
+      ) : (
+        <Block title={t('auth:taskRunsInput')}>{JSON.stringify(run.input, null, 2)}</Block>
+      )}
+      {run.result !== null && <Block title={t('auth:taskRunsResult')}>{JSON.stringify(run.result, null, 2)}</Block>}
+      {sent.length > 0 && (
+        <TablePanel title={t('auth:taskRunsSent')}>
+          <RowTable
+            rows={sent}
+            keyOf={(child) => child.id}
+            empty=""
+            fields={[
+              {
+                cell: (child) => (
+                  <RowLink strong href={`/task-runs/${child.id}`}>
+                    {child.task_name}
+                  </RowLink>
+                ),
+              },
+              { className: 'text-right', cell: (child) => <State of={child} t={t} /> },
+            ]}
+            t={t}
+          />
+        </TablePanel>
+      )}
+    </>
+  ),
+  fields: (show, { t, language, row: run }) => {
+    const took = runDuration(
+      { last_started_at: run.started_at, last_finished_at: run.finished_at, last_outcome: null },
+      language
+    )
+    return [
+      show.person(({ person_id: id, person_name: name }) => ({ id, name }), t('auth:taskRunsColumnStartedBy'), {
+        nobody: t('auth:taskRunsNobody'),
+      }),
+      run.impersonator_id &&
+        show.person(
+          ({ impersonator_id: id, impersonator_name: name }) => ({ id, name }),
+          t('auth:taskRunsImpersonator')
+        ),
+      show.text(
+        ({ via, parent_id }) =>
+          parent_id ? <RowLink href={`/task-runs/${parent_id}`}>{startedFrom(via, t)}</RowLink> : startedFrom(via, t),
+        t('auth:taskRunsColumnFrom')
+      ),
+      run.queued_at && show.exact('queued_at', t('auth:taskRunsQueuedAt')),
+      run.started_at && show.exact('started_at', t('auth:taskRunsStartedAt')),
+      run.finished_at && show.exact('finished_at', t('auth:taskRunsFinishedAt')),
+      took && show.text(() => took, t('auth:taskRunsTook')),
+      run.attempts > 1 && show.text('attempts', t('auth:taskRunsAttempts')),
+      run.has_file && show.exact('file_expires_at', t('auth:taskRunsFileUntil'), t('auth:taskRunsFileForGood')),
+      show.text(
+        ({ task_name }) => (
+          <Link href={`/tasks/${encodeURIComponent(task_name)}`} className="font-mono text-2xs break-all">
+            {task_name}
+          </Link>
+        ),
+        t('auth:scheduledTasksRunsAs')
+      ),
+    ]
+  },
+})

@@ -1,21 +1,16 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-
 import type React from 'react'
-import { useId, useState } from 'react'
+import { useState } from 'react'
 
+import { CheckSetting, ExplainedChoices, SettingsGroup } from '@/components/app-admin/settingsFields'
 import { Button } from '@/components/base/button'
 
 import { useClientTranslation } from '@/i18n/client'
-import { createApi } from '@/lib/apiClients'
-import { apiOrigin } from '@/lib/apiOrigin'
-import { useResumableAct } from '@/lib/pendingAct'
-import { useAPISubmit } from '@/lib/submit'
+import { usePageAct } from '@/lib/usePageAct'
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
 
-import { useIdempotencyKey } from '@isikk/core/hooks'
 import { toast } from 'sonner'
 
 type Policy = ApiType<'SiteSettingsLoginPolicy'>
@@ -43,10 +38,6 @@ export function SiteSettingsForm({
   mayChange: boolean
 }) {
   const { t } = useClientTranslation(['auth'])
-  const router = useRouter()
-  const id = useId()
-  const { isSubmitting, submit } = useAPISubmit()
-  const saving = useIdempotencyKey()
   const saved = settings.login_policy ?? 'everyone'
   const [policy, setPolicy] = useState<Policy>(saved)
   const savedSignups = settings.signup_policy ?? 'open'
@@ -76,30 +67,23 @@ export function SiteSettingsForm({
     closed: t('auth:settingsSignupClosedHint'),
   }
 
-  // Resumes on the way back from proving who's saving them, against the version shown when it was asked.
-  const save = useResumableAct(
+  const { run, isRunning } = usePageAct(
     'site-settings:save',
-    ({ changes, version }: { changes: Changes; version: string | null }) =>
-      submit(
-        (headers) => createApi(apiOrigin()).updateSiteSettings(changes, { ...headers, ...saving.headerFor(changes) }),
-        {
-          failure: t('auth:settingsSaveError'),
-          etag: version,
-          onStale: () => router.refresh(),
-          // Said here rather than as `success`: how many it signed out is only known from the answer.
-          onSuccess: ({ data }) => {
-            const count = data.signed_out ?? 0
-            toast.success(count ? t('auth:settingsSaved', { count }) : t('auth:settingsSavedPlain'))
-            saving.used()
-            router.refresh()
-          },
-        }
-      )
+    (api, { changes }: { changes: Changes; version: string | null }, { headers }) =>
+      api.updateSiteSettings(changes, headers),
+    {
+      version: ({ version }) => version,
+      said: () => ({ failed: t('auth:settingsSaveError') }),
+      // Said here rather than as `done`: how many it signed out is only known from the answer.
+      onDone: ({ signed_out: count = 0 }) => {
+        toast.success(count ? t('auth:settingsSaved', { count }) : t('auth:settingsSavedPlain'))
+      },
+    }
   )
 
-  async function handleSubmit(event: React.FormEvent) {
+  function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
-    await save({
+    void run({
       changes: { login_policy: policy, signup_policy: signups, mail_the_people_signed_out: raising && mail },
       version: etag,
     })
@@ -107,81 +91,49 @@ export function SiteSettingsForm({
 
   return (
     <form method="post" onSubmit={handleSubmit}>
-      <fieldset className="p-4">
-        <legend className="float-left mb-3 w-full text-sm font-medium">{t('auth:settingsPolicyLegend')}</legend>
-        <div className="clear-left flex flex-col gap-3">
-          {LADDER.map((rung) => (
-            <div key={rung} className="flex items-start gap-2 text-sm">
-              <input
-                type="radio"
-                id={`${id}-${rung}`}
-                className="mt-1"
-                name="login_policy"
-                value={rung}
-                checked={policy === rung}
-                disabled={!mayChange || (rung === 'superusers' && !isSuperuser)}
-                aria-describedby={`${id}-${rung}-hint`}
-                onChange={() => setPolicy(rung)}
-              />
-              <span className="flex flex-col">
-                <label htmlFor={`${id}-${rung}`}>{labels[rung]}</label>
-                <span id={`${id}-${rung}-hint`} className="text-muted-foreground">
-                  {hints[rung]}
-                </span>
-              </span>
-            </div>
-          ))}
-        </div>
-      </fieldset>
-      <fieldset className="border-t border-border p-4">
-        <legend className="float-left mb-3 w-full text-sm font-medium">{t('auth:settingsSignupLegend')}</legend>
-        <div className="clear-left flex flex-col gap-3">
-          {SIGNUPS.map((choice) => (
-            <div key={choice} className="flex items-start gap-2 text-sm">
-              <input
-                type="radio"
-                id={`${id}-signup-${choice}`}
-                className="mt-1"
-                name="signup_policy"
-                value={choice}
-                checked={signups === choice}
-                disabled={!mayChange}
-                aria-describedby={`${id}-signup-${choice}-hint`}
-                onChange={() => setSignups(choice)}
-              />
-              <span className="flex flex-col">
-                <label htmlFor={`${id}-signup-${choice}`}>{signupLabels[choice]}</label>
-                <span id={`${id}-signup-${choice}-hint`} className="text-muted-foreground">
-                  {signupHints[choice]}
-                </span>
-              </span>
-            </div>
-          ))}
-        </div>
-      </fieldset>
+      <SettingsGroup first legend={t('auth:settingsPolicyLegend')}>
+        <ExplainedChoices
+          name="login_policy"
+          value={policy}
+          choices={LADDER.map((rung) => ({
+            value: rung,
+            label: labels[rung],
+            hint: hints[rung],
+            disabled: !mayChange || (rung === 'superusers' && !isSuperuser),
+          }))}
+          onValue={setPolicy}
+        />
+      </SettingsGroup>
+      <SettingsGroup legend={t('auth:settingsSignupLegend')}>
+        <ExplainedChoices
+          name="signup_policy"
+          value={signups}
+          choices={SIGNUPS.map((choice) => ({
+            value: choice,
+            label: signupLabels[choice],
+            hint: signupHints[choice],
+            disabled: !mayChange,
+          }))}
+          onValue={setSignups}
+        />
+      </SettingsGroup>
       {mayChange && (
         <div className="flex flex-wrap items-end justify-between gap-4 border-t border-border px-4 py-3">
           {raising && (
             <div className="flex flex-col gap-2 text-sm">
               <p className="font-medium text-destructive">{t('auth:settingsPolicyRaising')}</p>
-              <label className="flex items-start gap-2">
-                <input
-                  type="checkbox"
-                  className="mt-1"
-                  checked={mail}
-                  onChange={(event) => setMail(event.target.checked)}
-                />
-                <span className="flex flex-col">
-                  <span>{t('auth:settingsMailLabel')}</span>
-                  <span className="text-muted-foreground">{t('auth:settingsMailHint')}</span>
-                </span>
-              </label>
+              <CheckSetting
+                label={t('auth:settingsMailLabel')}
+                hint={t('auth:settingsMailHint')}
+                value={mail}
+                onValue={setMail}
+              />
             </div>
           )}
           <Button
             type="submit"
             className="ml-auto"
-            disabled={isSubmitting || (policy === saved && signups === savedSignups)}
+            disabled={isRunning || (policy === saved && signups === savedSignups)}
           >
             {t('auth:settingsSave')}
           </Button>

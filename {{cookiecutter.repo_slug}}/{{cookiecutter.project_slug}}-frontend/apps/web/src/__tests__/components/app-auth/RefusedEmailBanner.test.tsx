@@ -5,6 +5,8 @@ import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+const router = { refresh: vi.fn(), push: vi.fn() }
+vi.mock('next/navigation', () => ({ useRouter: () => router }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 const button = () => screen.getByRole('button', { name: "It's correct, try again" }) as HTMLButtonElement
@@ -43,6 +45,8 @@ describe('RefusedEmailBanner', () => {
     expect(request.headers.get('Idempotency-Key')).toBeTruthy()
     expect(screen.queryByRole('status')).toBeNull()
     expect(toast.success).toHaveBeenCalledWith("We'll write to it again.")
+    // What changed is shown already, so the page isn't read again.
+    expect(router.refresh).not.toHaveBeenCalled()
   })
 
   it('stays when that failed, to try again', async () => {

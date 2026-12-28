@@ -77,8 +77,8 @@ describe('bulk actions', () => {
 
     await confirm('Deactivate')
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Nobody was changed - try again.'))
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Pick a' }))
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Pick b' }))
+    // Refused, they are still picked.
+    expect(screen.getByRole('toolbar').textContent).toContain('2 picked')
     await confirm('Activate')
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
@@ -263,8 +263,8 @@ const CASES: Case[] = [
     success: 'Deactivated.',
     failure: 'Nobody was changed - try again.',
     sends: ['POST /v0/users/set-active/'],
-    act: 'people:set-active',
-    args: { ids: ['a'], isActive: false },
+    act: 'people:deactivate-picked',
+    args: ['a'],
     resumes: 'POST /v0/users/set-active/',
   },
   {
@@ -277,8 +277,8 @@ const CASES: Case[] = [
     success: 'Activated.',
     failure: 'Nobody was changed - try again.',
     sends: ['POST /v0/users/set-active/'],
-    act: 'people:set-active',
-    args: { ids: ['a'], isActive: true },
+    act: 'people:activate-picked',
+    args: ['a'],
     resumes: 'POST /v0/users/set-active/',
   },
   {
@@ -521,7 +521,7 @@ describe('eachOf', () => {
 describe('bulk actions on the way back from proving who is acting', () => {
   it('lets the people picked then sign in, or stops them', () =>
     afterProving(async (sent) => {
-      returningFrom('people:set-active', { ids: ['a'], isActive: false }, '/people')
+      returningFrom('people:deactivate-picked', ['a'], '/people')
       render(
         <BulkSelection ids={['a']}>
           <PeopleBulkActions />

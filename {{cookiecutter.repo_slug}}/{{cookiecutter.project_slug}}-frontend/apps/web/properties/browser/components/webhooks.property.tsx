@@ -45,13 +45,17 @@ const endpoint = (offered: Props['kinds']) =>
     inert_kinds: fc.constant([]),
     consecutive_failures: fc.integer({ min: 1, max: 9 }),
     parked_at: fc.option(fc.constant('2026-01-01T00:00:00Z'), { nil: null }),
+    webhook_version: fc.constantFrom(1, 2),
     secret: fc.constant(null),
     updated_at: fc.constant('2026-01-01T00:00:00Z'),
   }) as fc.Arbitrary<Endpoint>
 
-const ACTS = ['Send again', 'Pause or resume', 'New secret', 'Delete'] as const
+const VERSIONS = { current: 2, oldest: 1, changes: [{ version: 2, note: 'What changed', kinds: [] }] }
+
+const ACTS = ['Send again', 'Move version', 'Pause or resume', 'New secret', 'Delete'] as const
 const PATHS: Record<(typeof ACTS)[number], [string, string]> = {
   'Send again': ['POST', 'unpark/'],
+  'Move version': ['PATCH', ''],
   'Pause or resume': ['PATCH', ''],
   'New secret': ['POST', 'rotate-secret/'],
   Delete: ['DELETE', ''],
@@ -84,7 +88,7 @@ describe('the webhook endpoints', () => {
           works ? json(act === 'Delete' ? 204 : 200, { ...target, secret: 'whsec_new' }) : json(503, {})
         )
         vi.stubGlobal('fetch', sent)
-        render(<WebhookEndpoints endpoints={endpoints} kinds={offered} mayChange />)
+        render(<WebhookEndpoints endpoints={endpoints} kinds={offered} versions={VERSIONS} mayChange />)
         const item = within(screen.getAllByRole('listitem')[row % endpoints.length])
         const running = target.is_active ? 'Active' : 'Paused'
         const standing = target.parked_at ? `Parked after ${target.consecutive_failures} failure` : running
@@ -102,7 +106,10 @@ describe('the webhook endpoints', () => {
           return
         }
         const toggle = target.is_active ? 'Pause' : 'Resume'
-        const name = act === 'Pause or resume' ? toggle : act
+        const other = target.webhook_version === 1 ? 2 : 1
+        expect(item.queryByText('Version 2: What changed') !== null).toBe(other === 2)
+        const move = other === 2 ? 'Move to version 2' : 'Back to version 1'
+        const name = { 'Pause or resume': toggle, 'Move version': move }[act as string] ?? act
         fireEvent.click(item.getByRole('button', { name }))
         await vi.waitFor(() => expect(sent).toHaveBeenCalledTimes(1))
         const request = (sent.mock.calls[0] as unknown as [Request])[0]
@@ -111,6 +118,7 @@ describe('the webhook endpoints', () => {
         expect(new URL(request.url).pathname).toBe(`/v0/notifications/endpoints/${target.id}/${tail}`)
         expect(request.headers.get('If-Match')).toBe('*')
         expect(request.headers.get('Idempotency-Key')).toBeTruthy()
+        if (act === 'Move version') expect(await request.json()).toEqual({ webhook_version: other })
         if (act === 'Pause or resume') expect(await request.json()).toEqual({ is_active: !target.is_active })
 
         if (!works) {

@@ -1,3 +1,4 @@
+import { looks } from '@/__tests__/support/looks'
 import TaskRunsPage from '@/app/admin/task-runs/page'
 
 import { render, screen, within } from '@testing-library/react'
@@ -95,6 +96,15 @@ describe('TaskRunsPage', () => {
     taskRuns.mockResolvedValue({ data: { total_pages: 3, results: [run(), run(more)] } })
 
     render(await page())
+    expect(looks()).toMatchInlineSnapshot(`
+      [
+        "Task |  | whitespace-normal | font-medium hover:underline",
+        "When |  |  | ",
+        "Started by |  |  | hover:underline",
+        "Started from |  |  | ",
+        "State |  |  | text-xs font-medium whitespace-nowrap text-secondary-foreground",
+      ]
+    `)
 
     expect(cells().map(([task, , ...rest]) => [task, ...rest])).toEqual([
       ['Check the workers', 'Ada Lovelace', 'The admin', 'Done'],

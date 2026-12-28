@@ -1,6 +1,7 @@
-import { PersonalAccessTokensList, hasPassed } from '@/components/app-auth/PersonalAccessTokensList'
+import { PersonalAccessTokensList } from '@/components/app-auth/PersonalAccessTokensList'
 
 import { afterProving, returningFrom } from '@/__tests__/support/proving'
+import { hasPassed } from '@/lib/usePersonalAccessTokens'
 
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -8,6 +9,8 @@ import { renderToString } from 'react-dom/server'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+const router = { refresh: vi.fn(), push: vi.fn() }
+vi.mock('next/navigation', () => ({ useRouter: () => router }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 const SCOPES = [{ name: 'users:manage:user', label: 'Manage people' }]
@@ -122,6 +125,8 @@ describe('PersonalAccessTokensList', () => {
     expect(screen.queryByText('Deploys')).toBeNull()
     expect(screen.getByText('Cron')).toBeTruthy()
     expect(toast.success).toHaveBeenCalledWith('Token deleted.')
+    // What changed is shown already, so the page isn't read again.
+    expect(router.refresh).not.toHaveBeenCalled()
   })
 
   it('deletes, on the way back from proving it is them, exactly the token the person asked for', async () => {

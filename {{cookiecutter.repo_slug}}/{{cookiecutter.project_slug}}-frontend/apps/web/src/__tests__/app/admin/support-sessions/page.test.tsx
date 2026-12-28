@@ -1,3 +1,4 @@
+import { looks } from '@/__tests__/support/looks'
 import SupportSessionsPage from '@/app/admin/support-sessions/page'
 
 import { render, screen, within } from '@testing-library/react'
@@ -59,6 +60,14 @@ describe('SupportSessionsPage', () => {
 
   it('lists each time support signed in as somebody, as whom and by whom, and whether it is still going', async () => {
     render(await page())
+    expect(looks()).toMatchInlineSnapshot(`
+      [
+        "Person |  |  | font-medium hover:underline",
+        "By |  |  | ",
+        "Started |  |  | hover:underline",
+        "Ended |  |  | ",
+      ]
+    `)
 
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Support sessions')
     expect(screen.getByTestId('description').textContent).toBe(
@@ -109,7 +118,6 @@ describe('SupportSessionsPage', () => {
         anyLabel: 'Anyone',
         source: 'people',
         valueLabel: 'u2@x.test',
-        options: [],
         kind: 'remote',
       },
       {
@@ -118,7 +126,6 @@ describe('SupportSessionsPage', () => {
         anyLabel: 'Anyone',
         source: 'people',
         valueLabel: 'u9@x.test',
-        options: [],
         kind: 'remote',
       },
     ])

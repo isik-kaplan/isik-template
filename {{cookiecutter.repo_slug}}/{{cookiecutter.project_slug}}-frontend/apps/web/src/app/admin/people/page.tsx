@@ -1,206 +1,159 @@
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
 
-import { AdminPage } from '@/components/app-admin/AdminPage'
-{%- if cookiecutter.people_export != "excluded" %}
+{% if cookiecutter.people_export != "excluded" -%}
 import { LastExport } from '@/components/app-admin/LastExport'
-{%- endif %}
+{% endif -%}
 import { PeopleBulkActions } from '@/components/app-admin/PeopleBulkActions'
 {%- if cookiecutter.people_export != "excluded" %}
 import { PeopleExport } from '@/components/app-admin/PeopleExport'
 {%- endif %}
-import { BulkSelection, RowBox, SelectAllBox } from '@/components/app/BulkSelection'
-import { ResourceFilters } from '@/components/app/Filters/ResourceFilters'
-import { type Asked, filtersFor } from '@/components/app/Filters/filterSpec'
-import { emptyLine, pagedQueryFrom } from '@/components/app/Filters/paging'
-import { ListTable } from '@/components/app/ListTable'
+import { listPage } from '@/components/app-admin/pages/listPage'
 {%- if cookiecutter.profile_photo != "excluded" %}
 import { PersonPhoto } from '@/components/app/PersonPhoto'
 {%- endif %}
-import { ResourcePaginator } from '@/components/app/ResourcePaginator'
-import { SortableHeader } from '@/components/app/SortableHeader'
-import { TablePanel } from '@/components/app/TablePanel'
 import { Badge } from '@/components/base/badge'
 import { Button } from '@/components/base/button'
-import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/base/table'
 
 {% if cookiecutter.phone != "excluded" -%}
 import { phoneRequirement } from '@/config/phone'
 {% endif -%}
-import { sUseTranslation } from '@/i18n'
 {% set rights = ["mayDeletePeople"]
   + (["mayExportPeople"] if cookiecutter.people_export != "excluded" else [])
   + (["mayInvite"] if cookiecutter.invitations != "excluded" else [])
-  + ["mayManagePeople", "maySeePeople", "maySendOneOffNotices"] %}{% set one_line = "import { " ~ rights|join(", ") ~ " } from '@/lib/access'" %}{% if one_line|length <= 120 %}{{ one_line }}
+  + ["mayManagePeople", "maySendOneOffNotices"] %}{% set one_line = "import { " ~ rights|join(", ") ~ " } from '@/lib/access'" %}{% if one_line|length <= 120 %}{{ one_line }}
 {% else %}import {
 {% for right in rights %}  {{ right }},
 {% endfor %}} from '@/lib/access'
-{% endif %}import { personLabel } from '@/lib/names'
-{%- if cookiecutter.people_export != "excluded" %}
-import { TASK, chosenIn } from '@/lib/peopleExport'
-{%- endif %}
-import { type PeopleQuery, audienceFrom, audienceQuery, peopleFilters } from '@/lib/peopleFilters'
+{% endif %}{% if cookiecutter.profile_photo != "excluded" %}import { personLabel } from '@/lib/names'
+{% endif %}{% if cookiecutter.people_export != "excluded" %}import { TASK, chosenIn } from '@/lib/peopleExport'
+{% endif %}import { audienceFrom, audienceQuery, peopleFilters } from '@/lib/peopleFilters'
 {%- if cookiecutter.profile_photo != "excluded" %}
-import { photoUrl } from '@/lib/photoUrl'
+import { photoUrls } from '@/lib/photoUrl'
 {%- endif %}
 {%- if cookiecutter.people_export != "excluded" %}
 import { runFiles } from '@/lib/runFiles'
 {%- endif %}
-import { serverApi } from '@/lib/serverApi'
+{%- if cookiecutter.people_export != "excluded" %}
+
+import type { Api, ApiType } from '@{{ cookiecutter.repo_slug }}/api'
+{%- endif %}
+
+import { people } from './resource'
+{%- if cookiecutter.people_export != "excluded" %}
+
+/** What the export button offers and what they exported last; nothing of it while exporting is switched off, when the
+ *  task says it can't be started. */
+async function exporting(api: Api, me: ApiType<'User'>) {
+  if (!mayExportPeople(me)) return {}
+  const [columns, task, runs, file] = await Promise.all([
+    api.peopleColumns(),
+    api.task(TASK),
+    api.taskRuns({ task: TASK, person: me.id, page_size: 1 }),
+    runFiles(),
+  ])
+  const run = runs.data?.results?.[0]
+  return {
+    groups: columns.data?.groups,
+    keep: task.data?.keep_files_for,
+    last: run && { run, file: file(run.id) },
+  }
+}
+{%- endif %}
 
 /** Everybody's account, for whoever reads them all - staff, and holders of `users:manage:user`. */
-export default async function PeoplePage({ searchParams }: { searchParams: Promise<Asked> }) {
-  const api = await serverApi()
-  const { data: me } = await api.me()
-  if (!me || !maySeePeople(me)) notFound()
-  const { t, i18n } = await sUseTranslation(['auth'])
-  const when = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' })
-  const specs = [
-    ...(await peopleFilters(api, t)),
-    filtersFor<PeopleQuery>().ordering({ name: 'ordering', fields: ['username', 'email', 'created_at', 'last_login'] }),
-  ]
-  const asked = await searchParams
-  const { data } = await api.users(pagedQueryFrom(specs, asked))
-  const people = data?.results ?? []
+export default listPage(people, {
+  load: async ({ api, me }) => ({
+    // The dialog says whether deleting erases or anonymizes, which only the backend knows.
+    deletion:
+      mayManagePeople(me) && mayDeletePeople(me) ? (await api.accountDeletion()).data?.deletion_mode : undefined,
 {%- if cookiecutter.profile_photo != "excluded" %}
-  const photos = await Promise.all(people.map(({ photo }) => photoUrl(photo)))
+    photoOf: await photoUrls(),
 {%- endif %}
-  // Awaited rather than nested as an element: an async element only renders under a server renderer.
-  const paginator = await ResourcePaginator({ specs, asked, totalPages: data?.total_pages ?? 0 })
-  const manages = mayManagePeople(me)
-{%- if cookiecutter.phone != "excluded" %}
-  const phones = phoneRequirement() !== 'none'
-{%- endif %}
-  const found = audienceQuery(audienceFrom(specs, asked))
-  // The dialog says whether deleting erases or anonymizes, which only the backend knows.
-  const deletion = manages && mayDeletePeople(me) ? (await api.accountDeletion()).data?.deletion_mode : undefined
-
 {%- if cookiecutter.people_export != "excluded" %}
-  // Nothing of it while exporting is switched off: the task then says it can't be started.
-  const [columns, task, runs] = mayExportPeople(me)
-    ? await Promise.all([
-        api.peopleColumns(),
-        api.task(TASK),
-        api.taskRuns({ task: TASK, person: me.id, page_size: 1 }),
-      ])
-    : []
-  const last = runs?.data?.results?.[0]
-  const file = await runFiles()
-  const groups = columns?.data?.groups
-  const keep = task?.data?.keep_files_for
+    exported: await exporting(api, me),
 {%- endif %}
-
-  return (
-    <AdminPage
-      title={t('auth:peopleTitle')}
-      actions={
-        <>
+  }),
 {%- if cookiecutter.people_export != "excluded" %}
-          {groups && keep && (
-            <PeopleExport
-              key={found.toString()}
-              groups={groups}
-              filters={found.toString()}
-              keep={keep}
-              last={last ? chosenIn(last.input, groups) : null}
-            />
-          )}
+  actions: ({ me, t, specs, asked, more: { exported } }) => {
+    const found = audienceQuery(audienceFrom(specs, asked)).toString()
+    const { groups, keep, last } = exported
+{%- else %}
+  actions: ({ me, t, specs, asked }) => {
+    const found = audienceQuery(audienceFrom(specs, asked)).toString()
 {%- endif %}
-          {maySendOneOffNotices(me) && (
-            <Button variant="outline" render={<Link href={`/announcements/new?${found}`} />}>
-              {t('auth:announceToThese')}
-            </Button>
-          )}
+    return (
+      <>
+{%- if cookiecutter.people_export != "excluded" %}
+        {groups && keep && (
+          <PeopleExport
+            key={found}
+            groups={groups}
+            filters={found}
+            keep={keep}
+            last={last ? chosenIn(last.run.input, groups) : null}
+          />
+        )}
+{%- endif %}
+        {maySendOneOffNotices(me) && (
+          <Button variant="outline" render={<Link href={`/announcements/new?${found}`} />}>
+            {t('auth:announceToThese')}
+          </Button>
+        )}
 {%- if cookiecutter.invitations != "excluded" %}
-          {mayInvite(me) && <Button render={<Link href="/invitations/new" />}>{t('auth:invitationNew')}</Button>}
+        {mayInvite(me) && <Button render={<Link href="/invitations/new" />}>{t('auth:invitationNew')}</Button>}
 {%- endif %}
-        </>
-      }
-    >
+      </>
+    )
+  },
 {%- if cookiecutter.people_export != "excluded" %}
-      {last && <LastExport run={last} file={file(last.id)} t={t} />}
+  above: ({ t, more: { exported } }) => exported.last && <LastExport {...exported.last} t={t} />,
 {%- endif %}
-      <ResourceFilters specs={specs} />
-      <TablePanel title={t('auth:peopleTitle')}>
-        <BulkSelection ids={manages ? people.map((person) => person.id) : []}>
-          {manages && <PeopleBulkActions deletion={deletion} />}
-          <ListTable
-            rows={people.length}
-            empty={emptyLine(specs, asked, t('auth:peopleEmpty'), t('auth:peopleNoMatches'))}
-          >
-            <TableHeader>
-              <TableRow>
-                {manages && (
-                  <TableHead className="w-8">
-                    <SelectAllBox label={t('auth:adminSelectAll')} />
-                  </TableHead>
-                )}
-                <SortableHeader field="username" label={t('auth:adminColumnName')} />
-                <SortableHeader field="email" label={t('auth:adminColumnEmail')} />
-{%- if cookiecutter.phone != "excluded" %}
-                {phones && <TableHead>{t('auth:peoplePhone')}</TableHead>}
-{%- endif %}
-                <TableHead>{t('auth:adminColumnStatus')}</TableHead>
-                <SortableHeader field="last_login" label={t('auth:adminColumnLastLogin')} />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
+  filters: (_by, { api, t }) => peopleFilters(api, t),
+  sort: ['username', 'email', 'created_at', 'last_login'],
 {%- if cookiecutter.profile_photo != "excluded" %}
-              {people.map((person, at) => (
+  fields: (show, { t, more: { photoOf } }) => {
+    const name = show.own(people.named, t('auth:adminColumnName'))
+    return [
+      {
+        ...name,
+        name: 'username',
+        cell: (person) => (
+          <span className="flex items-center gap-2">
+            <PersonPhoto name={personLabel(person)} photo={photoOf(person.photo)} size="sm" />
+            {name.cell(person)}
+          </span>
+        ),
+      },
 {%- else %}
-              {people.map((person) => (
+  fields: (show, { t }) => {
+    return [
+      { ...show.own(people.named, t('auth:adminColumnName')), name: 'username' },
 {%- endif %}
-                <TableRow key={person.id}>
-                  {manages && (
-                    <TableCell>
-                      <RowBox id={person.id} label={t('auth:adminSelectRow', { name: personLabel(person) })} />
-                    </TableCell>
-                  )}
-{%- if cookiecutter.profile_photo != "excluded" %}
-                  <TableCell>
-                    <span className="flex items-center gap-2">
-                      <PersonPhoto name={personLabel(person)} photo={photos[at]} size="sm" />
-                      <Link href={`/people/${person.id}`} className="font-medium hover:underline">
-                        {personLabel(person)}
-                      </Link>
-                    </span>
-                  </TableCell>
-{%- else %}
-                  <TableCell>
-                    <Link href={`/people/${person.id}`} className="font-medium hover:underline">
-                      {personLabel(person)}
-                    </Link>
-                  </TableCell>
-{%- endif %}
-                  <TableCell>{person.email}</TableCell>
+      show.text('email', t('auth:adminColumnEmail')),
 {%- if cookiecutter.phone != "excluded" %}
-                  {phones && <TableCell>{person.phone}</TableCell>}
+      phoneRequirement() !== 'none' && show.text('phone', t('auth:peoplePhone')),
 {%- endif %}
-                  <TableCell>
-                    <div className="flex flex-wrap gap-1">
-                      {person.is_superuser && <Badge>{t('auth:peopleSuperuser')}</Badge>}
-                      {person.is_staff && <Badge variant="secondary">{t('auth:peopleStaff')}</Badge>}
-                      {!person.is_active && <Badge variant="outline">{t('auth:peopleInactive')}</Badge>}
-                      {person.email_refused_at && (
-                        <Badge variant="destructive">{t('auth:peopleEmailRefusedBadge')}</Badge>
-                      )}
-                      {person.labellings.map((each) => (
-                        <Badge key={each.label} variant="outline">
-                          {each.name}
-                        </Badge>
-                      ))}
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {person.last_login ? when.format(new Date(person.last_login)) : t('auth:peopleNeverSignedIn')}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </ListTable>
-        </BulkSelection>
-      </TablePanel>
-      {paginator}
-    </AdminPage>
-  )
-}
+      {
+        label: t('auth:adminColumnStatus'),
+        cell: (person) => (
+          <div className="flex flex-wrap gap-1">
+            {person.is_superuser && <Badge>{t('auth:peopleSuperuser')}</Badge>}
+            {person.is_staff && <Badge variant="secondary">{t('auth:peopleStaff')}</Badge>}
+            {!person.is_active && <Badge variant="outline">{t('auth:peopleInactive')}</Badge>}
+            {person.email_refused_at && <Badge variant="destructive">{t('auth:peopleEmailRefusedBadge')}</Badge>}
+            {person.labellings.map((each) => (
+              <Badge key={each.label} variant="outline">
+                {each.name}
+              </Badge>
+            ))}
+          </div>
+        ),
+      },
+      {
+        ...show.day('last_login', t('auth:adminColumnLastLogin'), t('auth:peopleNeverSignedIn')),
+        className: 'text-muted-foreground',
+      },
+    ]
+  },
+  bulk: { may: mayManagePeople, acts: ({ more }) => <PeopleBulkActions deletion={more.deletion} /> },
+})

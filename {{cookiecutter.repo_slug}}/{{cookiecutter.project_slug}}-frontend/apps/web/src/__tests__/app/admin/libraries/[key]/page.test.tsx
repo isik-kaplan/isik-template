@@ -1,3 +1,4 @@
+import { looks } from '@/__tests__/support/looks'
 import LibraryPage from '@/app/admin/libraries/[key]/page'
 
 import { render, screen, within } from '@testing-library/react'
@@ -23,7 +24,7 @@ vi.mock('@/components/app/Filters/ResourceFilters', () => ({
       {specs
         .map(
           (spec) =>
-            `${spec.name}(${spec.label}|${spec.anyLabel})=${spec.options.map((o) => `${o.value}:${o.label}`).join('/')}`
+            `${spec.name}(${spec.label}|${spec.anyLabel ?? ''})=${(spec.options ?? []).map((o) => `${o.value}:${o.label}`).join('/')}`
         )
         .join(' ')}
     </p>
@@ -91,6 +92,14 @@ describe('LibraryPage', () => {
   it('shows its rules, and its own files filtered and paged as asked', async () => {
     // Another library asked for in the address changes nothing.
     render(await page('legal', { unused: 'false', page: '2', library: 'open/shared' }))
+    expect(looks()).toMatchInlineSnapshot(`
+      [
+        "File |  |  | hover:underline",
+        "Type |  | text-muted-foreground | ",
+        "Size |  |  | ",
+        "Use |  |  | ",
+      ]
+    `)
 
     expect(attachments).toHaveBeenCalledWith(expect.objectContaining({ library: 'legal', unused: false, page: 2 }))
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Legal documents')

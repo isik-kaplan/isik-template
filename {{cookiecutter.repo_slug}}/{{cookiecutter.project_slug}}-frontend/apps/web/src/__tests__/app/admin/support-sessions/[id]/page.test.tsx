@@ -56,6 +56,7 @@ describe('SupportSessionPage', () => {
     expect(screen.getByRole('link', { name: 'Support sessions' }).getAttribute('href')).toBe('/support-sessions')
     expect(screen.getByRole('link', { name: 'ada@a.test' }).getAttribute('href')).toBe('/people/u1')
     expect(detail('Person')).toBe('ada@a.test')
+    expect(screen.getByRole('link', { name: 'ada@a.test' }).className).toContain('font-medium')
     expect(detail('By')).toBe('Bob (support)')
     // "Started" names both the row and the history's first action.
     expect(screen.getAllByText('Started').map((each) => each.nextElementSibling?.textContent)).toContain(

@@ -1,11 +1,9 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-
 import type React from 'react'
 import { useState } from 'react'
 
-import { FIELD_CLASS } from '@/components/app-applications/fieldClass'
+import { LinesField, TextField } from '@/components/app/fields'
 import { Button } from '@/components/base/button'
 import {
   Dialog,
@@ -16,20 +14,14 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/base/dialog'
-import { Input } from '@/components/base/input'
-import { Label } from '@/components/base/label'
 
 import { useClientTranslation } from '@/i18n/client'
 import { channelLabel } from '@/lib/announcements'
-import { createApi } from '@/lib/apiClients'
-import { apiOrigin } from '@/lib/apiOrigin'
-import { useResumableAct } from '@/lib/pendingAct'
 import { type Audience, audienceKey } from '@/lib/peopleFilters'
-import { useAPISubmit } from '@/lib/submit'
+import { usePageAct } from '@/lib/usePageAct'
+import { useRecord } from '@/lib/useRecord'
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
-
-import { useIdempotencyKey } from '@isikk/core/hooks'
 
 type Channel = ApiType<'OneOffReach'>['channels'][number]
 type Reaching = 'willing' | 'forced' | 'marketing'
@@ -58,17 +50,11 @@ export function AnnouncementForm({
   etag?: string | null
 }) {
   const { t } = useClientTranslation(['auth'])
-  const router = useRouter()
-  const { isSubmitting, submit } = useAPISubmit()
-  const saving = useIdempotencyKey()
-  const sending = useIdempotencyKey()
-  const deleting = useIdempotencyKey()
   const [title, setTitle] = useState(draft?.title ?? '')
   const [body, setBody] = useState(draft?.body ?? '')
   const [on, setOn] = useState<Channel[]>(draft?.channels ?? channels.filter((channel) => channel === 'inbox'))
   const [reaching, setReaching] = useState(() => reachingOf(draft))
   const [open, setOpen] = useState(false)
-  const api = () => createApi(apiOrigin())
 
   const written = {
     title,
@@ -86,61 +72,35 @@ export function AnnouncementForm({
     written.channels.join() !== draft.channels.join() ||
     audienceKey(audience) !== audienceKey(draft.audience ?? {})
 
-  async function handleSubmit(event: React.FormEvent) {
-    event.preventDefault()
-    const settled = { success: t('auth:announcementSaved'), failure: t('auth:announcementSaveError') }
-    if (draft) {
-      await submit(
-        (headers) => api().updateOneOffNotice(draft.id, written, { ...headers, ...saving.headerFor(written) }),
-        {
-          ...settled,
-          etag,
-          onStale: () => router.refresh(),
-          onSuccess: () => {
-            saving.used()
-            router.refresh()
-          },
-        }
-      )
-    } else {
-      await submit(() => api().createOneOffNotice(written, saving.keyFor(written)), {
-        ...settled,
-        leavesOnSuccess: true,
-        onSuccess: ({ data }) => {
-          saving.used()
-          router.push(`/announcements/${data.id}`)
-        },
-      })
+  const record = useRecord(draft, etag, {
+    name: 'announcements',
+    path: '/announcements',
+    create: (api, asked: typeof written, { key }) => api.createOneOffNotice(asked, key),
+    update: (api, id, asked, { headers }) => api.updateOneOffNotice(id, asked, headers),
+    remove: (api, id, { headers }) => api.deleteOneOffNotice(id, headers),
+    made: ({ id }) => `/announcements/${id}`,
+    said: {
+      saved: t('auth:announcementSaved'),
+      saveError: t('auth:announcementSaveError'),
+      deleted: t('auth:announcementDeleted'),
+      deleteError: t('auth:announcementDeleteError'),
+    },
+  })
+  const sending = usePageAct(
+    'announcement:send',
+    (api, { id }: { id: string; version: string | null }, { headers }) => api.sendOneOffNotice(id, headers),
+    {
+      version: ({ version }) => version,
+      said: () => ({ done: t('auth:announcementSent'), failed: t('auth:announcementSendError') }),
+      onDone: () => setOpen(false),
     }
-  }
-
-  // Resumes on the way back from proving who's sending it, against the version shown when it was asked.
-  const send = useResumableAct('announcement:send', ({ id, version }: { id: string; version: string | null }) =>
-    submit((headers) => api().sendOneOffNotice(id, { ...headers, ...sending.headerFor(id) }), {
-      success: t('auth:announcementSent'),
-      failure: t('auth:announcementSendError'),
-      etag: version,
-      onStale: () => router.refresh(),
-      onSuccess: () => {
-        sending.used()
-        setOpen(false)
-        router.refresh()
-      },
-    })
   )
+  const isRunning = record.isBusy || sending.isRunning
 
-  const remove = (id: string) =>
-    submit((headers) => api().deleteOneOffNotice(id, { ...headers, ...deleting.headerFor(null) }), {
-      success: t('auth:announcementDeleted'),
-      failure: t('auth:announcementDeleteError'),
-      etag,
-      leavesOnSuccess: true,
-      onStale: () => router.refresh(),
-      onSuccess: () => {
-        deleting.used()
-        router.push('/announcements')
-      },
-    })
+  function handleSubmit(event: React.FormEvent) {
+    event.preventDefault()
+    void record.save(written)
+  }
 
   const choices: [Reaching, string, string][] = [
     ['willing', t('auth:announcementWilling'), t('auth:announcementWillingHint')],
@@ -158,30 +118,25 @@ export function AnnouncementForm({
 
   return (
     <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="announcement_title">{t('auth:announcementTitleLabel')}</Label>
-        <Input
-          id="announcement_title"
-          name="title"
-          required
-          maxLength={150}
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-        />
-      </div>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="announcement_body">{t('auth:announcementBodyLabel')}</Label>
-        <textarea
-          id="announcement_body"
-          name="body"
-          rows={8}
-          required
-          maxLength={5000}
-          className={FIELD_CLASS}
-          value={body}
-          onChange={(event) => setBody(event.target.value)}
-        />
-      </div>
+      <TextField
+        id="announcement_title"
+        name="title"
+        label={t('auth:announcementTitleLabel')}
+        required
+        maxLength={150}
+        value={title}
+        onValue={setTitle}
+      />
+      <LinesField
+        id="announcement_body"
+        name="body"
+        label={t('auth:announcementBodyLabel')}
+        rows={8}
+        required
+        maxLength={5000}
+        value={body}
+        onValue={setBody}
+      />
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-sm font-medium">{t('auth:announcementChannelsLabel')}</legend>
         {channels.map((channel) => (
@@ -220,13 +175,13 @@ export function AnnouncementForm({
         ))}
       </fieldset>
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" variant={draft ? 'outline' : 'default'} disabled={isSubmitting || on.length === 0}>
+        <Button type="submit" variant={draft ? 'outline' : 'default'} disabled={isRunning || on.length === 0}>
           {t('auth:announcementSave')}
         </Button>
         {draft && (
           <>
             <Dialog open={open} onOpenChange={setOpen}>
-              <DialogTrigger render={<Button type="button" disabled={isSubmitting || unsaved || !people} />}>
+              <DialogTrigger render={<Button type="button" disabled={isRunning || unsaved || !people} />}>
                 {t('auth:announcementSend')}
               </DialogTrigger>
               <DialogContent>
@@ -235,13 +190,17 @@ export function AnnouncementForm({
                   <DialogDescription>{t('auth:announcementSendExplained')}</DialogDescription>
                 </DialogHeader>
                 <DialogFooter>
-                  <Button type="button" disabled={isSubmitting} onClick={() => send({ id: draft.id, version: etag })}>
+                  <Button
+                    type="button"
+                    disabled={isRunning}
+                    onClick={() => sending.run({ id: draft.id, version: etag })}
+                  >
                     {t('auth:announcementSend')}
                   </Button>
                 </DialogFooter>
               </DialogContent>
             </Dialog>
-            <Button type="button" variant="destructive" disabled={isSubmitting} onClick={() => remove(draft.id)}>
+            <Button type="button" variant="destructive" disabled={isRunning} onClick={record.remove}>
               {t('auth:announcementDelete')}
             </Button>
           </>

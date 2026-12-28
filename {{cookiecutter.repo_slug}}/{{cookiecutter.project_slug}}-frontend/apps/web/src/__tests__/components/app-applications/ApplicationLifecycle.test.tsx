@@ -148,6 +148,8 @@ describe('ApplicationLifecycle', () => {
     expect((fetchMock.mock.calls[0] as unknown as [Request])[0].headers.get('If-Match')).toBe('"4"')
     expect(toast.success).toHaveBeenCalledWith('App deleted.')
     expect(push).toHaveBeenCalledWith('/applications')
+    // Leaving, so it can't be pressed again meanwhile.
+    expect(screen.getByRole('button', { name: 'Delete it' }).hasAttribute('disabled')).toBe(true)
     expect(refresh).not.toHaveBeenCalled()
   })
 

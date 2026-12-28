@@ -1,4 +1,4 @@
-import type { FilterSpec } from '@/components/app/Filters/filterSpec'
+import { type FilterSpec, wordFor } from '@/components/app/Filters/filterSpec'
 
 import type { Translate } from '@/i18n/config'
 
@@ -26,11 +26,12 @@ export function audienceLines(specs: FilterSpec<PeopleQuery>[], audience: Audien
   return specs.flatMap((spec) => {
     const held = audience[spec.name]
     if (held) {
-      const values = held.map((value) => spec.options.find((option) => option.value === value)?.label ?? value)
-      const all = spec.match && audience[spec.match]?.[0] === 'all'
+      const values = held.map((value) => wordFor(spec, value))
+      const all = spec.kind === 'many' && audience[spec.match]?.[0] === 'all'
       return [`${spec.label}: ${values.join(all ? t('auth:audienceAnd') : ', ')}`]
     }
-    const presence = spec.presence && audience[spec.presence]?.[0]
-    return presence ? [`${spec.label}: ${presence === 'true' ? spec.words!.some : spec.words!.none}`] : []
+    if (spec.kind !== 'many' || !spec.presence) return []
+    const presence = audience[spec.presence]?.[0]
+    return presence ? [`${spec.label}: ${presence === 'true' ? spec.words.some : spec.words.none}`] : []
   })
 }

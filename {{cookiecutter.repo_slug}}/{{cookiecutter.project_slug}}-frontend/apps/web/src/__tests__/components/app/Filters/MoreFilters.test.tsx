@@ -30,9 +30,9 @@ const declare = filtersFor<Query>()
 const FIRST = [
   declare.search({ name: 'search', label: 'Search', placeholder: '' }),
   declare.boolean({ name: 'staff', label: 'Staff', anyLabel: 'Any', yes: 'Staff', no: 'Not staff' }),
-  declare.on({ name: 'role', label: 'Role', anyLabel: 'Any', options: [{ value: 'a', label: 'Author' }] }),
+  declare.one({ name: 'role', label: 'Role', anyLabel: 'Any', options: [{ value: 'a', label: 'Author' }] }),
 ]
-const language = declare.on({
+const language = declare.one({
   name: 'language',
   label: 'Language',
   anyLabel: 'Any',

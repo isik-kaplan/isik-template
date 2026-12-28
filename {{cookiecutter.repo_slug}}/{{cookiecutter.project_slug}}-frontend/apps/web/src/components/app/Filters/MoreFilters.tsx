@@ -14,12 +14,14 @@ import { cn } from '@/lib/utils'
 
 import { FilterBar } from './FilterBar'
 import { FilterControl } from './FilterControl'
-import { type FilterSpec, queryFrom } from './filterSpec'
+import { type FilterSpec, queryFrom, wordFor } from './filterSpec'
 import { useFilterParams } from './useFilterParams'
 
 /** The query parameters one filter owns. */
 function paramsOf<Query>(spec: FilterSpec<Query>): string[] {
-  return [spec.name, spec.match, spec.presence].filter((name) => name !== undefined)
+  return (spec.kind === 'many' ? [spec.name, spec.match, spec.presence] : [spec.name]).filter(
+    (name) => name !== undefined
+  )
 }
 
 /** What a filter narrows to, in words, or undefined while it narrows nothing. */
@@ -37,17 +39,18 @@ function told<Query>(
   )
   const query = queryFrom([spec], asked) as Record<string, unknown>
   const value = query[spec.name]
-  if (value === undefined) {
+  if (spec.kind === 'many' && value === undefined) {
     const present = spec.presence && query[spec.presence]
     if (typeof present !== 'boolean') return undefined
-    return t('auth:filterTold', { label: spec.label, value: present ? spec.words!.some : spec.words!.none })
+    return t('auth:filterTold', { label: spec.label, value: present ? spec.words.some : spec.words.none })
   }
+  if (value === undefined) return undefined
   if (spec.kind === 'date') {
     return t('auth:filterToldDay', { label: spec.label, day: formatDay(String(value), language, 'medium') })
   }
-  const values = [value].flat().map(String)
-  const labels = spec.options.filter((option) => values.includes(option.value)).map((option) => option.label)
-  return t('auth:filterTold', { label: spec.label, value: labels.join(', ') || (spec.valueLabel ?? values[0]) })
+  const words = [value].flat().map((each) => wordFor(spec, String(each)))
+  const named = spec.kind === 'remote' ? spec.valueLabel : undefined
+  return t('auth:filterTold', { label: spec.label, value: named ?? words.join(', ') })
 }
 
 /** A filter row whose later filters unfold beneath it. While they're folded, each that narrows is a tag that takes it

@@ -2,21 +2,17 @@
 
 import { useRouter } from 'next/navigation'
 
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 
 import { SettingsPanel, SettingsPanelBody, SettingsRow, SettingsRows } from '@/components/app/SettingsPanel'
 import { Button } from '@/components/base/button'
 
 import { useClientTranslation } from '@/i18n/client'
-import { createApi } from '@/lib/apiClients'
 import { apiOrigin } from '@/lib/apiOrigin'
 import { isBeingPrepared } from '@/lib/dataExport'
-import { useResumableAct } from '@/lib/pendingAct'
+import { usePageAct } from '@/lib/usePageAct'
 
 import { type ApiType, dataExportPath } from '@{{ cookiecutter.repo_slug }}/api'
-
-import { useIdempotencyKey } from '@isikk/core/hooks'
-import { toast } from 'sonner'
 
 // How often the page looks again while a copy is being prepared.
 export const LOOK_AGAIN_MS = 5000
@@ -25,8 +21,6 @@ export const LOOK_AGAIN_MS = 5000
 export function DataExport({ standing }: { standing: ApiType<'OwnDataExports'> }) {
   const { t, i18n } = useClientTranslation(['auth'])
   const router = useRouter()
-  const asking = useIdempotencyKey()
-  const [busy, setBusy] = useState(false)
   const when = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' })
   const preparing = standing.exports.some(isBeingPrepared)
 
@@ -36,19 +30,12 @@ export function DataExport({ standing }: { standing: ApiType<'OwnDataExports'> }
     return () => clearInterval(looking)
   }, [preparing, router])
 
-  // Resumes on the way back from proving it's them.
-  const ask = useResumableAct('data-export:ask', async () => {
-    setBusy(true)
-    const { response } = await createApi(apiOrigin()).requestDataExport(asking.keyFor(null))
-    setBusy(false)
-    if (response.ok) asking.used()
+  const { run, isRunning } = usePageAct(
+    'data-export:ask',
+    (api, _: void, { key }) => api.requestDataExport(key),
     // Not now, because of one this page hasn't heard of: read again, it says so itself.
-    else if (response.status !== 409) {
-      toast.error(t('auth:dataExportError'))
-      return
-    }
-    router.refresh()
-  })
+    { said: () => ({ failed: t('auth:dataExportError'), refused: { 409: '' } }) }
+  )
 
   return (
     <div id="data-export">
@@ -58,8 +45,8 @@ export function DataExport({ standing }: { standing: ApiType<'OwnDataExports'> }
           standing.enabled && (
             <Button
               variant="outline"
-              disabled={busy || preparing || standing.next_at !== null}
-              onClick={() => ask(undefined)}
+              disabled={isRunning || preparing || standing.next_at !== null}
+              onClick={() => run()}
             >
               {t('auth:dataExportAsk')}
             </Button>

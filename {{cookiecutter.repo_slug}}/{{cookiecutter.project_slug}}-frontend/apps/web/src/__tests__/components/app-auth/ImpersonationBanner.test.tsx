@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }))
 vi.mock('sonner', () => ({ toast: { error: vi.fn() } }))
 
 const IMPERSONATION = { name: 'Bob', by: 'Alice' }
@@ -56,6 +57,8 @@ describe('ImpersonationBanner', () => {
     expect([request.method, new URL(request.url).pathname]).toEqual(['DELETE', '/v0/impersonation/current/'])
     expect(request.headers.get('Idempotency-Key')).toBeTruthy()
     expect(window.location.href).toBe('https://admin.example.test/people/u2')
+    // Leaving, so it can't be pressed again meanwhile.
+    expect(screen.getByRole('button', { name: 'Stop' }).hasAttribute('disabled')).toBe(true)
   })
 
   it('says so and lets them try again when stopping fails', async () => {

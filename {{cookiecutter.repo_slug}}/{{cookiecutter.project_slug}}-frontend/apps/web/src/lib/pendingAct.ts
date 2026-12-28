@@ -62,6 +62,7 @@ export function hasPendingAct(name: string): boolean {
 /** The arguments of the act `name` this page was sent to prove for, once. Another act's return is left for it; a
  *  stale or foreign one is dropped, so coming back by any other way replays nothing. */
 export function takePendingAct(name: string): { args: unknown } | null {
+  if (!name) throw new Error('An act needs a name of its own: it is found by it on the way back from a proof.')
   const { url, token, pending } = returned()
   if (!token) return null
   if (pending && pending.token === token && pending.name !== name) return null
@@ -91,11 +92,13 @@ export function useResumableAct<A>(name: string, perform: (args: A) => Promise<u
 
 /** Runs `perform` as the act `name` with `args`, armed until it's done. */
 async function armedFor<R>(name: string, args: unknown, perform: () => R | Promise<R>): Promise<R> {
-  armed = { name, args }
+  const act = { name, args }
+  armed = act
   try {
     return await perform()
   } finally {
-    armed = null
+    // Another one asked for meanwhile stays armed.
+    if (armed === act) armed = null
   }
 }
 

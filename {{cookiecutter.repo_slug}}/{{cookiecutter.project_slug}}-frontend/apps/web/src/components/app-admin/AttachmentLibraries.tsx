@@ -1,20 +1,14 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-
 import { useState } from 'react'
 
 import { SettingsPanel, SettingsRow, SettingsRows } from '@/components/app/SettingsPanel'
 import { Button } from '@/components/base/button'
 
 import { useClientTranslation } from '@/i18n/client'
-import { createApi } from '@/lib/apiClients'
-import { apiOrigin } from '@/lib/apiOrigin'
-import { useAPISubmit } from '@/lib/submit'
+import { usePageAct } from '@/lib/usePageAct'
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
-
-import { useIdempotencyKey } from '@isikk/core/hooks'
 
 type Library = ApiType<'AttachmentLibrary'>
 
@@ -32,22 +26,22 @@ export function AttachmentLibraries({
   mayChange: boolean
 }) {
   const { t } = useClientTranslation(['auth'])
-  const router = useRouter()
-  const { isSubmitting, submit } = useAPISubmit()
-  const adding = useIdempotencyKey()
-  const removing = useIdempotencyKey()
   const others = libraries.filter((library) => !holding.includes(library.key))
   const [other, setOther] = useState(others[0]?.key ?? '')
   const labelOf = (key: string) => libraries.find((library) => library.key === key)?.label ?? key
-  const api = () => createApi(apiOrigin())
-  const done = (key: { used: () => void }) => ({
-    success: t('auth:attachmentLibrariesChanged'),
-    failure: t('auth:attachmentLibrariesError'),
-    onSuccess: () => {
-      key.used()
-      router.refresh()
-    },
-  })
+  const said = () => ({ done: t('auth:attachmentLibrariesChanged'), failed: t('auth:attachmentLibrariesError') })
+  type Asked = { id: string; library: string }
+  const adding = usePageAct(
+    'attachments:add-to-library',
+    (api, asked: Asked, { key }) => api.addAttachmentToLibrary(asked.id, asked.library, key),
+    { said }
+  )
+  const removing = usePageAct(
+    'attachments:remove-from-library',
+    (api, asked: Asked, { key }) => api.removeAttachmentFromLibrary(asked.id, asked.library, key),
+    { said }
+  )
+  const isRunning = adding.isRunning || removing.isRunning
   const actions = mayChange && others.length > 0 && (
     <div className="flex items-center gap-2">
       <select
@@ -65,8 +59,8 @@ export function AttachmentLibraries({
       <Button
         variant="outline"
         size="sm"
-        disabled={isSubmitting || other === ''}
-        onClick={() => submit(() => api().addAttachmentToLibrary(id, other, adding.keyFor(other)), done(adding))}
+        disabled={isRunning || other === ''}
+        onClick={() => adding.run({ id, library: other })}
       >
         {t('auth:attachmentLibrariesAdd')}
       </Button>
@@ -79,14 +73,7 @@ export function AttachmentLibraries({
         {holding.map((key) => (
           <SettingsRow key={key} label={labelOf(key)}>
             {mayChange && (
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={isSubmitting}
-                onClick={() =>
-                  submit(() => api().removeAttachmentFromLibrary(id, key, removing.keyFor(key)), done(removing))
-                }
-              >
+              <Button variant="ghost" size="sm" disabled={isRunning} onClick={() => removing.run({ id, library: key })}>
                 {t('auth:attachmentLibrariesRemove')}
               </Button>
             )}

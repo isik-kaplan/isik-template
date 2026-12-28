@@ -1,22 +1,15 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-
 import { GrantFeatureForm } from '@/components/app-admin/GrantFeatureForm'
 import { SettingsPanel, SettingsRow, SettingsRows } from '@/components/app/SettingsPanel'
 import { Badge } from '@/components/base/badge'
 import { Button } from '@/components/base/button'
 
 import { useClientTranslation } from '@/i18n/client'
-import { createApi } from '@/lib/apiClients'
-import { apiOrigin } from '@/lib/apiOrigin'
 import { grantSourceLabel, grantStatusLabel } from '@/lib/featureGrants'
-import { useResumableAct } from '@/lib/pendingAct'
-import { useAPISubmit } from '@/lib/submit'
+import { usePageAct } from '@/lib/usePageAct'
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
-
-import { useIdempotencyKey } from '@isikk/core/hooks'
 
 type Grant = ApiType<'FeatureGrant'>
 type Declared = ApiType<'DeclaredFeature'>
@@ -34,22 +27,12 @@ export function PersonFeatures({
   mayGrant: boolean
 }) {
   const { t, i18n } = useClientTranslation(['auth'])
-  const router = useRouter()
-  const { isSubmitting, submit } = useAPISubmit()
-  const revoking = useIdempotencyKey()
-  const api = () => createApi(apiOrigin())
   const labelOf = (name: string) => declared.find((each) => each.name === name)?.label ?? name
   const when = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' })
-  // Resumes on the way back from proving who's acting, with what was asked then.
-  const revoke = useResumableAct('features:revoke', (id: string) =>
-    submit(() => api().revokeFeatureGrant(id, revoking.keyFor(id)), {
-      success: t('auth:personFeatureRevoked'),
-      failure: t('auth:personFeatureError'),
-      onSuccess: () => {
-        revoking.used()
-        router.refresh()
-      },
-    })
+  const { run: revoke, isRunning } = usePageAct(
+    'features:revoke',
+    (api, id: string, { key }) => api.revokeFeatureGrant(id, key),
+    { said: () => ({ done: t('auth:personFeatureRevoked'), failed: t('auth:personFeatureError') }) }
   )
   const action = mayGrant && <GrantFeatureForm holder={holder} declared={declared} />
 
@@ -72,7 +55,7 @@ export function PersonFeatures({
                   {grantStatusLabel(grant.status, t)}
                 </Badge>
                 {mayGrant && grant.status === 'active' && (
-                  <Button variant="outline" size="sm" disabled={isSubmitting} onClick={() => revoke(grant.id)}>
+                  <Button variant="outline" size="sm" disabled={isRunning} onClick={() => revoke(grant.id)}>
                     {t('auth:personFeatureRevoke')}
                   </Button>
                 )}

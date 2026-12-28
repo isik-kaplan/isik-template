@@ -42,9 +42,9 @@ apps is fine. What a report says is dropped once it is handled.
 
 The address and the key stay; only the adapter changes:
 
-1. Write a `MailReports` in `apps/notifications/mail_reports.py`, as `Stalwart` is there: how a request proves it is from
-   the provider, the reports it holds, and a `Bounce` for each address refused.
-2. Name it in `BOUNCE_ADAPTERS` in `settings.py`, and set `{{ cookiecutter.config_prefix }}__EMAIL__BOUNCE_ADAPTER` to that name.
+1. Write a subclass of `isik.django.apps.inbound.mail_reports.MailReports`, as `StalwartReports` is there: how a request
+   proves it is from the provider, the reports it holds, and a `Bounce` with `reported=True` for each address refused.
+2. Set `{{ cookiecutter.config_prefix }}__EMAIL__BOUNCE_ADAPTER` to its path, such as `apps.notifications.mail_reports.Postmark`.
 
 One provider is listened to at a time.
 

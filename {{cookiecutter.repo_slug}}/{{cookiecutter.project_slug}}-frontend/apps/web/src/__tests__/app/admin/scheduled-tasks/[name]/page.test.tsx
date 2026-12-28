@@ -120,7 +120,7 @@ describe('ScheduledTaskPage', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('users.tasks.clear expired')
     expect(screen.queryByTestId('description')).toBeNull()
     expect(screen.getByText('Last error').nextElementSibling?.textContent).toBe('OperationalError: refused')
-    expect(detail('Schedule')).not.toContain('Paused')
+    expect(detail('Schedule')).toBe('At 30 4 * * * (cron, UTC)')
     expect(screen.getByText('No changes recorded.')).toBeTruthy()
   })
 

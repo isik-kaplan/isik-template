@@ -1,3 +1,4 @@
+import { looks } from '@/__tests__/support/looks'
 import NotificationPoliciesPage from '@/app/admin/notifications/page'
 
 import { render, screen, within } from '@testing-library/react'
@@ -43,6 +44,12 @@ describe('NotificationPoliciesPage', () => {
 
   it('lists each kind with what it is and who gets it on each channel', async () => {
     render(await NotificationPoliciesPage())
+    expect(looks()).toMatchInlineSnapshot(`
+      [
+        "Kind |  | whitespace-normal | font-medium hover:underline",
+        "Channels |  | whitespace-normal | text-xs font-medium whitespace-nowrap text-secondary-foreground",
+      ]
+    `)
 
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Notifications')
     expect(screen.getByTestId('description').textContent).toBe(

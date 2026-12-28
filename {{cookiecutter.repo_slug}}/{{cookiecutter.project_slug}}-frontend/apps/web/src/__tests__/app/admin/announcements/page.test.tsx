@@ -1,3 +1,4 @@
+import { looks as columns } from '@/__tests__/support/looks'
 import AnnouncementsPage from '@/app/admin/announcements/page'
 
 import { render, screen, within } from '@testing-library/react'
@@ -54,6 +55,14 @@ describe('AnnouncementsPage', () => {
 
   it('lists each with how far it is, when it went out and to how many, a draft with neither', async () => {
     render(await page({ page: '2' }))
+    expect(columns()).toMatchInlineSnapshot(`
+      [
+        "Title (sorts) |  | whitespace-normal | font-medium hover:underline",
+        "Status |  |  | text-xs font-medium whitespace-nowrap text-foreground",
+        "Sent on (sorts) |  | text-muted-foreground | ",
+        "People |  | text-muted-foreground | ",
+      ]
+    `)
 
     expect(oneOffNotices).toHaveBeenCalledWith({ page: 2, page_size: 25 })
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Announcements')

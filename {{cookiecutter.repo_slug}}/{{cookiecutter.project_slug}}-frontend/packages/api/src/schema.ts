@@ -1443,6 +1443,28 @@ export interface paths {
         trace?: never;
     };
 {%- endif %}
+{%- if cookiecutter.webhooks != "excluded" %}
+    "/v0/notifications/endpoints/versions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The webhook versions an endpoint may be on, and what each one changed from the version before - the kinds
+         *     whose data it reshaped.
+         */
+        get: operations["notifications_endpoints_versions_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+{%- endif %}
     "/v0/notifications/inbox/": {
         parameters: {
             query?: never;
@@ -4474,6 +4496,8 @@ export interface components {
              * @description When it was parked for failing - nothing is sent to it until it's unparked.
              */
             readonly parked_at: string | null;
+            /** @description The webhook version its deliveries are shaped as. */
+            webhook_version?: number;
             readonly secret: string | null;
             /**
              * Format: date-time
@@ -4505,6 +4529,8 @@ export interface components {
             /** @description Whether deliveries are sent to it. */
             is_active?: boolean;
             kinds?: components["schemas"]["EndpointKindRequest"][];
+            /** @description The webhook version its deliveries are shaped as. */
+            webhook_version?: number;
         };
 {%- endif %}
         Feature: {
@@ -6178,6 +6204,8 @@ export interface components {
             /** @description Whether deliveries are sent to it. */
             is_active?: boolean;
             kinds?: components["schemas"]["EndpointKindRequest"][];
+            /** @description The webhook version its deliveries are shaped as. */
+            webhook_version?: number;
         };
 {%- endif %}
         /** @description What a PATCH names, whatever the setting's type - each type's own serializer adds its typed value. */
@@ -7390,6 +7418,8 @@ export interface components {
              * @description When it was parked for failing - nothing is sent to it until it's unparked.
              */
             readonly parked_at: string | null;
+            /** @description The webhook version its deliveries are shaped as. */
+            readonly webhook_version: number;
             /**
              * Format: date-time
              * @description When the row last changed, by the database's clock.
@@ -8044,6 +8074,20 @@ export interface components {
         WebPushKey: {
             vapid_public_key: string | null;
         };
+{%- if cookiecutter.webhooks != "excluded" %}
+        WebhookVersionChange: {
+            version: number;
+            note: string;
+            kinds: string[];
+        };
+        WebhookVersions: {
+            /** @description The version a new endpoint starts on. */
+            current: number;
+            /** @description The oldest version an endpoint may be on. */
+            oldest: number;
+            changes: components["schemas"]["WebhookVersionChange"][];
+        };
+{%- endif %}
     };
     responses: never;
     parameters: never;
@@ -9070,7 +9114,7 @@ export interface operations {
                 /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
                 only?: string[];
                 /** @description Which field to use when ordering the results. */
-                ordering?: string;
+                ordering?: "created_at" | "-created_at";
                 /** @description A page number within the paginated result set. */
                 page?: number;
                 /** @description Number of results to return per page. */
@@ -9550,7 +9594,7 @@ export interface operations {
                 /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
                 only?: string[];
                 /** @description Which field to use when ordering the results. */
-                ordering?: string;
+                ordering?: "name" | "-name" | "created_at" | "-created_at";
                 /** @description A page number within the paginated result set. */
                 page?: number;
                 /** @description Number of results to return per page. */
@@ -9875,7 +9919,7 @@ export interface operations {
                 /** @description Identifies this record. A UUIDv7, so ids sort roughly by when they were created. */
                 holder?: string;
                 /** @description Which field to use when ordering the results. */
-                ordering?: string;
+                ordering?: "created_at" | "-created_at" | "expires_at" | "-expires_at";
                 /** @description A page number within the paginated result set. */
                 page?: number;
                 /** @description Number of results to return per page. */
@@ -10012,7 +10056,7 @@ export interface operations {
                 /** @description Identifies this record. A UUIDv7, so ids sort roughly by when they were created. */
                 holder?: string;
                 /** @description Which field to use when ordering the results. */
-                ordering?: string;
+                ordering?: "created_at" | "-created_at" | "expires_at" | "-expires_at";
                 /** @description A search term. */
                 search?: string;
                 /** @description Whether it stands, or was revoked. */
@@ -10213,7 +10257,7 @@ export interface operations {
                 /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
                 only?: string[];
                 /** @description Which field to use when ordering the results. */
-                ordering?: string;
+                ordering?: "name" | "-name" | "created_at" | "-created_at";
                 /** @description A page number within the paginated result set. */
                 page?: number;
                 /** @description Number of results to return per page. */
@@ -10686,7 +10730,7 @@ export interface operations {
                 /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
                 only?: string[];
                 /** @description Which field to use when ordering the results. */
-                ordering?: string;
+                ordering?: "created_at" | "-created_at" | "expires_at" | "-expires_at" | "email" | "-email" | "status" | "-status";
                 /** @description A page number within the paginated result set. */
                 page?: number;
                 /** @description Number of results to return per page. */
@@ -10924,7 +10968,7 @@ export interface operations {
                 /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
                 only?: string[];
                 /** @description Which field to use when ordering the results. */
-                ordering?: string;
+                ordering?: "created_at" | "-created_at" | "expires_at" | "-expires_at" | "label" | "-label";
                 /** @description A page number within the paginated result set. */
                 page?: number;
                 /** @description Number of results to return per page. */
@@ -11300,7 +11344,7 @@ export interface operations {
                 /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
                 only?: string[];
                 /** @description Which field to use when ordering the results. */
-                ordering?: string;
+                ordering?: "name" | "-name" | "created_at" | "-created_at";
                 /** @description A page number within the paginated result set. */
                 page?: number;
                 /** @description Number of results to return per page. */
@@ -12272,6 +12316,27 @@ export interface operations {
         };
     };
 {%- endif %}
+{%- if cookiecutter.webhooks != "excluded" %}
+    notifications_endpoints_versions_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookVersions"];
+                };
+            };
+        };
+    };
+{%- endif %}
     notifications_inbox_list: {
         parameters: {
             query?: {
@@ -12703,7 +12768,7 @@ export interface operations {
                 /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
                 only?: string[];
                 /** @description Which field to use when ordering the results. */
-                ordering?: string;
+                ordering?: "name" | "-name" | "approval" | "-approval" | "created" | "-created";
                 /** @description A page number within the paginated result set. */
                 page?: number;
                 /** @description Number of results to return per page. */
@@ -13387,7 +13452,7 @@ export interface operations {
                 /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
                 only?: string[];
                 /** @description Which field to use when ordering the results. */
-                ordering?: string;
+                ordering?: "title" | "-title" | "created_at" | "-created_at" | "sending_from" | "-sending_from";
                 /** @description A page number within the paginated result set. */
                 page?: number;
                 /** @description Number of results to return per page. */
@@ -14791,7 +14856,7 @@ export interface operations {
         parameters: {
             query?: {
                 /** @description Which field to use when ordering the results. */
-                ordering?: string;
+                ordering?: "created_at" | "-created_at" | "expires_at" | "-expires_at" | "last_used_at" | "-last_used_at";
                 /** @description A page number within the paginated result set. */
                 page?: number;
                 /** @description Number of results to return per page. */
@@ -14981,7 +15046,7 @@ export interface operations {
             query?: {
                 endpoint?: string;
                 /** @description Which field to use when ordering the results. */
-                ordering?: string;
+                ordering?: "created_at" | "-created_at";
                 /** @description A page number within the paginated result set. */
                 page?: number;
                 /** @description Number of results to return per page. */
@@ -15072,7 +15137,7 @@ export interface operations {
         parameters: {
             query?: {
                 /** @description Which field to use when ordering the results. */
-                ordering?: string;
+                ordering?: "url" | "-url" | "last_delivery_at" | "-last_delivery_at";
 {%- endif %}
 {%- if not (cookiecutter.webhooks == "staff" or cookiecutter.webhooks == "excluded") %}
                 /** @description Identifies this record. A UUIDv7, so ids sort roughly by when they were created. */
@@ -15189,7 +15254,7 @@ export interface operations {
                 /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
                 only?: string[];
                 /** @description Which field to use when ordering the results. */
-                ordering?: string;
+                ordering?: "received_at" | "-received_at";
                 outcome?: "failed" | "handled" | "waiting";
                 /** @description A page number within the paginated result set. */
                 page?: number;
@@ -15297,7 +15362,7 @@ export interface operations {
                 /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
                 only?: string[];
                 /** @description Which field to use when ordering the results. */
-                ordering?: string;
+                ordering?: "received_at" | "-received_at";
                 outcome?: "failed" | "handled" | "waiting";
                 person?: string;
                 /** @description A search term. */
@@ -15834,7 +15899,7 @@ export interface operations {
                 /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
                 only?: string[];
                 /** @description Which field to use when ordering the results. */
-                ordering?: string;
+                ordering?: "username" | "-username" | "email" | "-email" | "created_at" | "-created_at" | "last_login" | "-last_login";
                 /** @description A page number within the paginated result set. */
                 page?: number;
                 /** @description Number of results to return per page. */
@@ -16862,7 +16927,7 @@ export interface operations {
                 /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
                 only?: string[];
                 /** @description Which field to use when ordering the results. */
-                ordering?: string;
+                ordering?: "username" | "-username" | "email" | "-email" | "created_at" | "-created_at" | "last_login" | "-last_login";
                 /** @description A search term. */
                 search?: string;
                 /** @description Only people with a second factor, or only those without. */
@@ -16957,7 +17022,7 @@ export interface operations {
                 /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
                 only?: string[];
                 /** @description Which field to use when ordering the results. */
-                ordering?: string;
+                ordering?: "username" | "-username" | "email" | "-email" | "created_at" | "-created_at" | "last_login" | "-last_login";
                 /** @description A search term. */
                 search?: string;
                 /** @description Only people with a second factor, or only those without. */
@@ -17015,7 +17080,7 @@ export interface operations {
                 /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
                 only?: string[];
                 /** @description Which field to use when ordering the results. */
-                ordering?: string;
+                ordering?: "username" | "-username" | "email" | "-email" | "created_at" | "-created_at" | "last_login" | "-last_login";
                 /** @description A search term. */
                 search?: string;
                 /** @description Only people with a second factor, or only those without. */

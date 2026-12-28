@@ -48,6 +48,28 @@ Check `t` against your own clock too, to refuse a replay.
 Name the channel where the kind is declared: `channels=sent_on(Policy.DEFAULT_ON, Channel.INBOX, Channel.WEBHOOK)`. See
 [notifications](notifications.md#adding-a-kind).
 
+## Changing what one carries
+
+Every delivery says which `version` its `data` is in, and each endpoint keeps the version it was registered at until its
+owner moves it. So a change to a kind's data is a new version, declared in `apps/notifications/kinds.py` beside the kind,
+with a step that turns the new data back into the old:
+
+```python
+from isik.django.apps.notifications.versions import webhook_change
+
+webhook_change(
+    2,
+    note=_("the amount is an object with its currency, and was a number"),
+    down={INVOICE_PAID: lambda data, variant: {**data, "amount": data["amount"]["value"]}},
+)
+```
+
+New endpoints start on version 2. The others get what they always got, and the `/webhooks` page shows their owners what
+changed, with a button to move. Adding something to a kind's data breaks nobody, so it needs no new version.
+
+To drop an old version, move its endpoints up in a data migration with `raise_endpoint_versions(2)`, then declare
+`retire_webhook_versions(below=2)`.
+
 ## Watch out for
 
 - A delivery may arrive twice. A receiver keeps the `Idempotency-Key` and drops one it has seen.

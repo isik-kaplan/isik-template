@@ -50,7 +50,10 @@ describe('DeleteAccountButton', () => {
     const sent = answering(204)
     render(<DeleteAccountButton person={BOB} mode={mode} />)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Delete account' }))
+    const asks = screen.getByRole('button', { name: 'Delete account' })
+    expect(asks.className).toContain('bg-destructive')
+    await userEvent.click(asks)
+    expect(screen.getByRole('button', { name: 'Delete for good' }).className).toContain('bg-destructive')
 
     const dialog = await screen.findByRole('dialog')
     expect(dialog.textContent).toContain("Delete Bob's account?")

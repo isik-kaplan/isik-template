@@ -37,6 +37,7 @@ const ETAG = '"7"'
 
 // An answer that left its access unsaid.
 const EVE = { id: 'u2', username: 'eve', labellings: [] } as unknown as typeof BOB
+const STAFF = { ...BOB, is_staff: true }
 const STAFF_SUPERUSER = { ...BOB, is_staff: true, is_superuser: true, is_active: false }
 
 {%- if cookiecutter.offline != "excluded" %}
@@ -158,6 +159,17 @@ describe('ManageUserForm', () => {
   })
 
 {%- endif %}
+
+  it('names the ranks as the API does', () => {
+    render(<ManageUserForm user={BOB} etag={ETAG} permissions={PERMISSIONS} />)
+    expect([box(/^Staff/).name, box(/^Superuser/).name]).toEqual(['is_staff', 'is_superuser'])
+  })
+
+  it('starts a staff member as one, who is no superuser', () => {
+    render(<ManageUserForm user={STAFF} etag={ETAG} permissions={PERMISSIONS} />)
+
+    expect([box(/^Staff/).checked, box(/^Superuser/).checked]).toEqual([true, false])
+  })
 
   it('starts a staff superuser as one', () => {
     render(<ManageUserForm user={STAFF_SUPERUSER} etag={ETAG} permissions={PERMISSIONS} />)

@@ -7,15 +7,10 @@ import { SettingsPanel, SettingsRows } from '@/components/app/SettingsPanel'
 import { Button } from '@/components/base/button'
 
 import { useClientTranslation } from '@/i18n/client'
-import { createApi } from '@/lib/apiClients'
-import { apiOrigin } from '@/lib/apiOrigin'
 import { scopeLabel } from '@/lib/oauthScopes'
-import { useResumableAct } from '@/lib/pendingAct'
+import { usePageAct } from '@/lib/usePageAct'
 
-import { type ApiType, detailOf } from '@{{ cookiecutter.repo_slug }}/api'
-
-import { useIdempotencyKey } from '@isikk/core/hooks'
-import { toast } from 'sonner'
+import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
 
 export type AuthorizedApplicationsListProps = {
   initialApplications: ApiType<'AuthorizedApplication'>[]
@@ -27,25 +22,8 @@ export type AuthorizedApplicationsListProps = {
 export function AuthorizedApplicationsList({ initialApplications, described = {} }: AuthorizedApplicationsListProps) {
   const { t } = useClientTranslation(['auth'])
   const [applications, setApplications] = useState(initialApplications)
-  const [pending, setPending] = useState<number | null>(null)
-  // Keyed by which one, so a retry after a lost answer is the same revoke rather than a second.
-  const revoking = useIdempotencyKey()
 
-  // Resumes on the way back from proving who's revoking it.
-  const revoke = useResumableAct('authorized-applications:revoke', async (id: number) => {
-    setPending(id)
-    const { error, response } = await createApi(apiOrigin()).revokeAuthorizedApplication(id, revoking.keyFor(id))
-    setPending(null)
-
-    if (response.ok) {
-      revoking.used()
-      setApplications((current) => current.filter((application) => application.id !== id))
-      toast.success(t('auth:profileAuthorizedApplicationsRevoked'))
-      return
-    }
-
-    toast.error(detailOf(error) ?? t('auth:profileAuthorizedApplicationsRevokeError'))
-  })
+  const forget = (id: number) => setApplications((current) => current.filter((application) => application.id !== id))
 
   return (
     <SettingsPanel
@@ -73,18 +51,34 @@ export function AuthorizedApplicationsList({ initialApplications, described = {}
                   })}
                 </span>
               </div>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={pending === application.id}
-                onClick={() => revoke(application.id)}
-              >
-                {t('auth:profileAuthorizedApplicationsRevokeAction')}
-              </Button>
+              <RevokeAccess id={application.id} onRevoked={forget} />
             </li>
           ))}
         </SettingsRows>
       )}
     </SettingsPanel>
+  )
+}
+
+function RevokeAccess({ id, onRevoked }: { id: number; onRevoked: (id: number) => void }) {
+  const { t } = useClientTranslation(['auth'])
+  const { run, isRunning } = usePageAct(
+    'authorized-applications:revoke',
+    (api, asked: number, { key }) => api.revokeAuthorizedApplication(asked, key),
+    {
+      said: () => ({
+        done: t('auth:profileAuthorizedApplicationsRevoked'),
+        failed: t('auth:profileAuthorizedApplicationsRevokeError'),
+      }),
+      onDone: (_, asked) => {
+        onRevoked(asked)
+        return false
+      },
+    }
+  )
+  return (
+    <Button variant="outline" size="sm" disabled={isRunning} onClick={() => run(id)}>
+      {t('auth:profileAuthorizedApplicationsRevokeAction')}
+    </Button>
   )
 }

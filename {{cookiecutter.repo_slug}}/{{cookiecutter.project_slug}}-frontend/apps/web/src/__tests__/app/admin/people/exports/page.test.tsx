@@ -1,5 +1,6 @@
 import { buttonVariants } from '@/components/base/button'
 
+import { looks } from '@/__tests__/support/looks'
 import PeopleExportsPage from '@/app/admin/people/exports/page'
 
 import { render, screen, within } from '@testing-library/react'
@@ -97,7 +98,19 @@ describe('PeopleExportsPage', () => {
       },
     })
 
-    render(await page({ page: '2' }))
+    const { container } = render(await page({ page: '2' }))
+    // Nothing narrows it, so no filter row is drawn, not even an empty one.
+    expect(container.querySelector('.items-end')).toBeNull()
+    expect(looks()).toMatchInlineSnapshot(`
+      [
+        "When |  |  | ",
+        "Started by |  |  | ",
+        "People |  |  | ",
+        "State |  |  | text-xs font-medium whitespace-nowrap text-secondary-foreground",
+        "File kept until |  |  | ",
+        "Download the file |  | text-right | text-sm font-medium whitespace-nowrap",
+      ]
+    `)
 
     expect(taskRuns).toHaveBeenCalledWith({ task: 'people.export', page: 2, page_size: 25 })
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Exports of people')

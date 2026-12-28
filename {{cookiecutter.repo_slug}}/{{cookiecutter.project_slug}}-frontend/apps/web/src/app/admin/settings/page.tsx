@@ -4,24 +4,18 @@ import { AdminPage } from '@/components/app-admin/AdminPage'
 import { AskAgesForm } from '@/components/app-admin/AskAgesForm'
 import { SiteSettingsForm } from '@/components/app-admin/SiteSettingsForm'
 import { SiteSwitchesForm } from '@/components/app-admin/SiteSwitchesForm'
+import { visit } from '@/components/app-admin/pages/visit'
 import { TablePanel } from '@/components/app/TablePanel'
 
-import { sUseTranslation } from '@/i18n'
 import { mayChangeSiteSettings, maySeeSiteSettings } from '@/lib/access'
-import { serverApi } from '@/lib/serverApi'
 
 import { etagOf } from '@{{ cookiecutter.repo_slug }}/api'
 
 /** The site-wide settings: who may sign in and sign up, and what the environment hands to the admin - staff read them, holders of the permission change them. */
 export default async function SiteSettingsPage() {
-  const api = await serverApi()
-  const [{ data: me }, { data: settings, response }, { data: asking }] = await Promise.all([
-    api.me(),
-    api.siteSettings(),
-    api.ageAsking(),
-  ])
-  if (!me || !settings || !maySeeSiteSettings(me)) notFound()
-  const { t } = await sUseTranslation(['auth'])
+  const { api, me, t } = await visit(maySeeSiteSettings)
+  const [{ data: settings, response }, { data: asking }] = await Promise.all([api.siteSettings(), api.ageAsking()])
+  if (!settings) notFound()
   const etag = etagOf(response)
 
   return (

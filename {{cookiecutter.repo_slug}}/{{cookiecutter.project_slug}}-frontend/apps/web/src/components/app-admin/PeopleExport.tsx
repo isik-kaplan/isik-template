@@ -1,7 +1,5 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-
 import { useEffect, useId, useState } from 'react'
 
 import { ColumnPicker } from '@/components/app-admin/ColumnPicker'
@@ -14,12 +12,10 @@ import { useClientTranslation } from '@/i18n/client'
 import { createApi } from '@/lib/apiClients'
 import { apiOrigin } from '@/lib/apiOrigin'
 import { type Chosen, type ColumnGroup, PREVIEWED, TASK, askedFor } from '@/lib/peopleExport'
-import { useAPISubmit } from '@/lib/submit'
 import { type Period, periodLabel } from '@/lib/taskRuns'
+import { usePageAct } from '@/lib/usePageAct'
 
 import type { ApiQuery, ApiType } from '@{{ cookiecutter.repo_slug }}/api'
-
-import { useIdempotencyKey } from '@isikk/core/hooks'
 
 type Keep = NonNullable<ApiType<'TaskRead'>['keep_files_for']>
 type Preview = ApiType<'UserPreview'>
@@ -51,9 +47,6 @@ export function PeopleExport({
   last: Chosen | null
 }) {
   const { t, i18n } = useClientTranslation(['auth'])
-  const router = useRouter()
-  const { isSubmitting, submit } = useAPISubmit()
-  const starting = useIdempotencyKey()
   const field = useId()
   const [open, setOpen] = useState(false)
   const [chosen, setChosen] = useState<Chosen>({ columns: [], numbered: [] })
@@ -86,16 +79,14 @@ export function PeopleExport({
   }, [asked, chosen, filters])
 
   const body = { task: TASK, kwargs: { ...askedFor(chosen), filters }, keep_files_for: kept }
-  const start = () =>
-    submit(() => createApi(apiOrigin()).startTask(body, starting.keyFor(body)), {
-      success: t('auth:peopleExportStarted'),
-      failure: t('auth:peopleExportError'),
-      onSuccess: () => {
-        starting.used()
-        setOpen(false)
-        router.refresh()
-      },
-    })
+  const { run, isRunning } = usePageAct(
+    'people:export',
+    (api, asked: typeof body, { key }) => api.startTask(asked, key),
+    {
+      said: () => ({ done: t('auth:peopleExportStarted'), failed: t('auth:peopleExportError') }),
+      onDone: () => setOpen(false),
+    }
+  )
 
   return (
     <Unfold
@@ -105,7 +96,7 @@ export function PeopleExport({
       open={open}
       onOpenChange={setOpen}
       submit={
-        <Button disabled={isSubmitting || chosen.columns.length === 0} onClick={start}>
+        <Button disabled={isRunning || chosen.columns.length === 0} onClick={() => run(body)}>
           {asked && preview ? t('auth:peopleExportCount', { count: preview.total }) : t('auth:peopleExport')}
         </Button>
       }

@@ -1,6 +1,6 @@
 import { RetryStoreEventButton } from '@/components/app-admin/RetryStoreEventButton'
 
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -44,6 +44,9 @@ describe('RetryStoreEventButton', () => {
     expect(toast.error).toHaveBeenCalledWith("Couldn't retry it - try again.")
     expect(refresh).not.toHaveBeenCalled()
     await confirm()
+    // Done, its dialog closes: asked for once more, it is another attempt.
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
     await confirm()
 
     const keys = api.retryStoreEvent.mock.calls.map(([, key]) => key)

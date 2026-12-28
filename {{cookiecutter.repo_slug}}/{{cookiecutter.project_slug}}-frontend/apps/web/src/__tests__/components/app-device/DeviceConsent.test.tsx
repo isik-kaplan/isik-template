@@ -5,6 +5,8 @@ import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+const router = { refresh: vi.fn(), push: vi.fn() }
+vi.mock('next/navigation', () => ({ useRouter: () => router }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 /** The Idempotency-Key each request so far carried, in order. */
@@ -44,6 +46,8 @@ describe('DeviceConsent', () => {
     expect(keysSent(fetchMock)[0]).toBeTruthy()
     expect((await screen.findByRole('status')).textContent).toBe(said)
     expect(screen.queryByRole('button')).toBeNull()
+    // What changed is shown already, so the page isn't read again.
+    expect(router.refresh).not.toHaveBeenCalled()
   })
 
   it.each(['Allow', 'Deny'])('says so when %s could not be answered, and lets it be tried again', async (button) => {
@@ -62,6 +66,15 @@ describe('DeviceConsent', () => {
     const [first, second] = keysSent(fetchMock)
     expect(second).toBe(first)
     expect(await screen.findByRole('status')).toBeTruthy()
+  })
+
+  it.each(['Allow', 'Deny'])('holds both answers while %s is out', async (button) => {
+    globalThis.fetch = vi.fn(() => new Promise<Response>(() => undefined))
+    render(<DeviceConsent userCode="BCDFGHJK" />)
+
+    await userEvent.click(screen.getByRole('button', { name: button }))
+
+    expect(screen.getAllByRole<HTMLButtonElement>('button').map(({ disabled }) => disabled)).toEqual([true, true])
   })
 
   it('answers allowing and denying under keys of their own', async () => {

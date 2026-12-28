@@ -1,6 +1,4 @@
-import { queryFrom } from '@/components/app/Filters/filterSpec'
-import type { Asked, FilterSpec } from '@/components/app/Filters/filterSpec'
-import { pageFrom } from '@/components/app/Filters/paging'
+import { type Asked, type FilterSpec, pageFrom, queryFrom } from '@/components/app/Filters/filterSpec'
 import { Paginator } from '@/components/app/Paginator'
 
 /** Page links carrying the listing's filters, read through `queryFrom` as the listing reads them. */

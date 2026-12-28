@@ -65,7 +65,9 @@ describe('JoinLinkActions', () => {
     expect(toast.success).toHaveBeenCalledWith('Join link revoked.')
 
     answering(204)
-    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    const deletes = screen.getByRole('button', { name: 'Delete' })
+    expect(deletes.className).toContain('bg-destructive')
+    await userEvent.click(deletes)
     expect(sent()).toEqual(['DELETE', '/v0/join-links/l1/', '*'])
     expect(toast.success).toHaveBeenCalledWith('Join link deleted.')
     expect(refresh).toHaveBeenCalledTimes(2)
@@ -161,7 +163,7 @@ describe('InvitationAnswer', () => {
 describe('JoinLinkActions on the way back from proving who is revoking', () => {
   it('revokes the link it was asked for', () =>
     afterProving(async (sent) => {
-      returningFrom('join-links:revoke', 'l2', '/join-links')
+      returningFrom('join-links:revoke', { id: 'l2' }, '/join-links')
       render(<JoinLinkActions id="l1" used={false} revoked={false} />)
 
       await sent('POST', '/v0/join-links/l2/revoke/')

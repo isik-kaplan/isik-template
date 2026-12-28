@@ -32,22 +32,27 @@ vi.mock('@/components/app-webhooks/WebhookEndpoints', () => ({
   WebhookEndpoints: ({
     endpoints,
     kinds,
+    versions,
     mayChange,
   }: {
     endpoints: { url: string }[]
     kinds: { kind: string }[]
+    versions?: { current: number }
     mayChange: boolean
   }) => (
     <p>
       endpoints {endpoints.length}:{endpoints.map((endpoint) => endpoint.url).join(',')} kinds {kinds.length}:
-      {kinds.map((kind) => kind.kind).join(',')} {mayChange ? 'changing' : 'reading'}
+      {kinds.map((kind) => kind.kind).join(',')} at {versions?.current} {mayChange ? 'changing' : 'reading'}
     </p>
   ),
 }))
 const me = vi.fn()
 const notificationEndpoints = vi.fn()
 const notificationKinds = vi.fn()
-vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ me, notificationEndpoints, notificationKinds }) }))
+const notificationEndpointVersions = vi.fn()
+vi.mock('@/lib/serverApi', () => ({
+  serverApi: async () => ({ me, notificationEndpoints, notificationKinds, notificationEndpointVersions }),
+}))
 
 function asked(fields: { is_staff?: boolean; permissions?: string[] } = {}) {
   me.mockResolvedValue({ data: { is_staff: false, is_superuser: false, permissions: [], ...fields } })
@@ -59,6 +64,7 @@ describe('WebhooksPage', () => {
     CONFIG.WEBHOOKS.ENABLED = true
     notificationEndpoints.mockResolvedValue({ data: { results: [{ url: 'https://a.test/hook' }] } })
     notificationKinds.mockResolvedValue({ data: [{ kind: 'account_changed' }] })
+    notificationEndpointVersions.mockResolvedValue({ data: { current: 2 } })
   })
 
   it('lists the endpoints and the kinds they may be sent, under a title that says what they are', async () => {
@@ -70,7 +76,7 @@ describe('WebhooksPage', () => {
     expect(screen.getByText("Addresses notifications are POSTed to, signed with each one's secret.")).toBeTruthy()
     // The way back is the profile's sidebar around it.
     expect(screen.queryByRole('link', { name: 'Back to home' })).toBeNull()
-    expect(screen.getByText('endpoints 1:https://a.test/hook kinds 1:account_changed changing')).toBeTruthy()
+    expect(screen.getByText('endpoints 1:https://a.test/hook kinds 1:account_changed at 2 changing')).toBeTruthy()
   })
 
   it('lists nothing when the backend answered with nothing', async () => {
@@ -80,7 +86,7 @@ describe('WebhooksPage', () => {
 
     render(await WebhooksPage())
 
-    expect(screen.getByText('endpoints 0: kinds 0: changing')).toBeTruthy()
+    expect(screen.getByText('endpoints 0: kinds 0: at 2 changing')).toBeTruthy()
   })
 
   it('is not found, even for a superuser, while webhooks are switched off', async () => {
@@ -111,7 +117,7 @@ describe('WebhooksPage', () => {
 
     render(await WebhooksPage())
 
-    expect(screen.getByText('endpoints 1:https://a.test/hook kinds 1:account_changed reading')).toBeTruthy()
+    expect(screen.getByText('endpoints 1:https://a.test/hook kinds 1:account_changed at 2 reading')).toBeTruthy()
   })
 {%- else %}
 
@@ -120,7 +126,7 @@ describe('WebhooksPage', () => {
 
     render(await WebhooksPage())
 
-    expect(screen.getByText('endpoints 1:https://a.test/hook kinds 1:account_changed changing')).toBeTruthy()
+    expect(screen.getByText('endpoints 1:https://a.test/hook kinds 1:account_changed at 2 changing')).toBeTruthy()
   })
 {%- endif %}
 })

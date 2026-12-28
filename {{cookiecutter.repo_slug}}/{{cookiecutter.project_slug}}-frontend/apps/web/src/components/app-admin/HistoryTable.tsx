@@ -2,6 +2,8 @@ import { ListTable } from '@/components/app/ListTable'
 import { TablePanel } from '@/components/app/TablePanel'
 import { TableBody, TableCell, TableRow } from '@/components/base/table'
 
+import type { Translate } from '@/i18n/config'
+
 /** One row's history as the API's history endpoints give it. */
 export type HistoryEvent = {
   event_id: string | number
@@ -12,19 +14,26 @@ export type HistoryEvent = {
 
 /** What happened to one row, newest first: what was done, which fields it changed, and when. */
 export function HistoryTable({
-  events,
-  title,
-  empty,
-  actions,
+  events = [],
+  words = {},
+  t,
   language,
 }: {
-  events: readonly HistoryEvent[]
-  title: string
-  empty: string
-  // The action's label by its name (insert, update, delete); an action not named shows as it is.
-  actions: Record<string, string>
+  events?: readonly HistoryEvent[]
+  /** The title, what is said for nothing, and each action by its name, where they aren't the usual ones. */
+  words?: Record<string, string>
+  t: Translate
   language: string
 }) {
+  // An action not named shows as it is.
+  const { title, empty, ...actions }: Record<string, string> = {
+    title: t('auth:adminHistoryTitle'),
+    empty: t('auth:adminHistoryEmpty'),
+    insert: t('auth:adminHistoryInsert'),
+    update: t('auth:adminHistoryUpdate'),
+    delete: t('auth:adminHistoryDelete'),
+    ...words,
+  }
   const when = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' })
   return (
     <TablePanel title={title}>

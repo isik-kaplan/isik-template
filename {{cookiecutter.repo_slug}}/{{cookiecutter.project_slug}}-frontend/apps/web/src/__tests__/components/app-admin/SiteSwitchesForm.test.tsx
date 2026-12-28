@@ -249,6 +249,20 @@ describe('SiteSwitchesForm', () => {
 
     expect([control('Days the app stays signed in unused').value, control('Türkçe').checked]).toEqual(['0', false])
     expect([control('Days the app stays signed in unused').disabled, control('Türkçe').disabled]).toEqual([true, true])
+    // Once for the days and once for the languages.
+    expect(screen.getAllByText(FIXED).map(({ className }) => className)).toEqual(
+      Array(2).fill('text-xs text-muted-foreground')
+    )
+  })
+
+  it('holds the days before a deletion, and those the app stays signed in, to what the API takes', () => {
+    render(<SiteSwitchesForm settings={SETTINGS} etag={ETAG} mayChange />)
+    const held = [/^Days to change/, /^Days the app stays/].map((name) => screen.getByLabelText<HTMLInputElement>(name))
+    expect(held.map(({ min, max }) => [min, max])).toEqual([
+      ['1', '365'],
+      ['0', '3650'],
+    ])
+    expect(screen.queryByText(FIXED)).toBeNull()
   })
 
   it.each<[string, string, number | boolean, string, [number, number]?]>([
@@ -436,6 +450,7 @@ describe('SiteSwitchesForm', () => {
       'CODE',
       'Who must have it',
     ])
+    expect(screen.getByText(FIXED).className).toBe('text-xs text-muted-foreground')
   })
 
   it('shows them to read only, with no way to save, to staff without the permission', () => {

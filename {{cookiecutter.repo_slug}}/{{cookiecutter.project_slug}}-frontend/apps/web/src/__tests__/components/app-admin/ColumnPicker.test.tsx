@@ -65,7 +65,8 @@ describe('ColumnPicker', () => {
   })
 
   it('keeps the layouts of two kinds of data in one group apart', async () => {
-    const two = { ...LABELS, columns: [...LABELS.columns, { ...LABELS.columns[0], key: 'notes' }] } as ColumnGroup
+    const notes = { ...LABELS.columns[0], key: 'notes', fields: [{ key: 'notes.text', label: 'text' }] }
+    const two = { ...LABELS, columns: [...LABELS.columns, notes] } as ColumnGroup
     await opened(two, { columns: [], numbered: ['notes'] })
     const laid = screen.getAllByRole('group', { name: 'Where somebody has several' })
     expect(laid).toHaveLength(2)

@@ -13,7 +13,11 @@ export default async function WebhooksPage() {
   const { data: me } = await api.me()
   if (!me || !maySeeWebhooks(me)) notFound()
   const { t } = await sUseTranslation(['auth'])
-  const [endpoints, kinds] = await Promise.all([api.notificationEndpoints(), api.notificationKinds()])
+  const [endpoints, kinds, versions] = await Promise.all([
+    api.notificationEndpoints(),
+    api.notificationKinds(),
+    api.notificationEndpointVersions(),
+  ])
 
   return (
     <>
@@ -21,6 +25,7 @@ export default async function WebhooksPage() {
       <WebhookEndpoints
         endpoints={endpoints.data?.results ?? []}
         kinds={kinds.data ?? []}
+        versions={versions.data}
         mayChange={mayChangeWebhooks(me)}
       />
     </>

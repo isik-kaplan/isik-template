@@ -1,55 +1,17 @@
-import { useEffect, useState } from 'react'
-
 import { Button, ErrorText, Heading, Screen, Text, TextButton } from '@/components'
 
-import { getApi } from '@/lib/api'
 import { useTranslation } from '@/lib/i18n'
-import { carryInvitation } from '@/lib/invitation'
-import { useAuthenticated } from '@/lib/useAuthenticated'
+import { useInvitation } from '@/lib/useInvitation'
 
-import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
-
-import { useIsMounted } from '@isikk/core/hooks'
-import { Link, Redirect, router, useLocalSearchParams } from 'expo-router'
-
-type Invitation = ApiType<'InvitationSeenByHolder'>
+import { Link, Redirect } from 'expo-router'
 
 // The emailed invitation, at the website's own path: who sent it and what it carries, to accept into signup or to
 // decline. Expired, spent, withdrawn or never issued read alike, as the backend answers them.
 export default function InvitationScreen() {
   const { t, i18n } = useTranslation()
-  const { token } = useLocalSearchParams<{ token: string }>()
-  const authenticated = useAuthenticated()
-  const [invitation, setInvitation] = useState<Invitation | null | undefined>()
-  const [declined, setDeclined] = useState(false)
-  const [error, setError] = useState<string | undefined>()
-  const [submitting, setSubmitting] = useState(false)
-  const isMounted = useIsMounted()
-
-  useEffect(() => {
-    getApi()
-      .invitationByToken(token)
-      .then(({ data }) => {
-        if (isMounted()) setInvitation(data ?? null)
-      })
-  }, [token, isMounted])
-
+  const { authenticated, accept, decline, invitation, declined, error, submitting } = useInvitation()
   // An invitation is for somebody new; the backend refuses whoever is signed in already.
   if (authenticated) return <Redirect href="/(authenticated)/home" />
-
-  async function accept() {
-    await carryInvitation(token)
-    router.push('/signup')
-  }
-
-  async function decline() {
-    setSubmitting(true)
-    const { response } = await getApi().declineInvitation(token)
-    if (!isMounted()) return
-    setSubmitting(false)
-    if (response.ok) setDeclined(true)
-    else setError(t('invitationGone'))
-  }
 
   const back = (
     <Link href="/login" testID="login-link">

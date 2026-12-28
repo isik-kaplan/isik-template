@@ -7,7 +7,7 @@ from django.contrib.auth.models import Permission as PermissionRow
 {%- if cookiecutter.webhooks == "users" %}
 from isik.django.apps.features.operations import grant
 {%- endif %}
-from isik.django.apps.notifications import conf{% if cookiecutter.webhooks == "users" and cookiecutter.personal_access_tokens != "excluded" %}, pipeline{% endif %}
+from isik.django.apps.notifications import conf, {% if cookiecutter.webhooks == "users" and cookiecutter.personal_access_tokens != "excluded" %}pipeline, {% endif %}versions
 
 from apps.common.links import api_path
 {% if cookiecutter.webhooks == "users" -%}
@@ -202,3 +202,29 @@ def test_no_more_endpoints_than_the_limit_staff_set_for_the_feature(client, sign
         "code": "endpoint_limit_reached",
     }
 {%- endif %}
+
+
+@pytest.mark.django_db
+def test_an_endpoint_stays_at_its_version_until_whoever_changes_it_moves_it(client, {{ "staff" if cookiecutter.webhooks == "staff" else "signed_in, headless" }}, monkeypatch):
+    path = api_path("notifications:endpoints-list") + "versions/"
+{%- if cookiecutter.webhooks == "users" %}
+    headless.prove()
+    endpoint = _endpoint("https://mine.example.test/", owner=signed_in)
+{%- else %}
+    endpoint = _endpoint("https://hooks.example.test/")
+{%- endif %}
+    assert client.get(path).json() == {"current": 1, "oldest": 1, "changes": []}
+
+    monkeypatch.setattr(versions, "declared", [])
+    versions.webhook_change(2, note="what changed", down={})
+    assert client.get(path).json()["changes"] == [{"version": 2, "note": "what changed", "kinds": []}]
+    assert Endpoint.objects.get().webhook_version == 1
+
+    moved = client.patch(
+        api_path("notifications:endpoints-detail", str(endpoint.pk)),
+        {"webhook_version": 2},
+        content_type="application/json",
+        headers={"If-Match": "*"},
+    )
+    assert moved.status_code == 200, moved.content
+    assert Endpoint.objects.get().webhook_version == 2

@@ -136,7 +136,10 @@ async function visit(route: (typeof routes)[number], given: Given) {
   })
   requestCookies.value = given.cookie ? { sessionid: 'abc' } : {}
   vi.stubGlobal('fetch', backend(given.w, given.visitor, given.answering) as unknown as typeof fetch)
-  const params = Promise.resolve({ id: given.id, key: given.secret, doc: given.doc, name: given.feature })
+  // What its folders name and nothing else, as Next hands it over.
+  const held: Record<string, string> = { id: given.id, key: given.secret, doc: given.doc, name: given.feature }
+  const named = [...route.route.matchAll(/\[(\w+)\]/g)].map(([, name]) => [name, held[name]])
+  const params = Promise.resolve(Object.fromEntries(named))
   const searchParams = Promise.resolve(given.asked)
   try {
     const { default: Page, generateMetadata } = await route.load()

@@ -41,7 +41,7 @@
       "reason": ["equivalent mutant. The draft is kept and taken under the one name, and no other screen's is empty."]
     }
   ],
-  "app/(authenticated)/profile/applications.tsx": [
+  "lib/useAuthorizedApplications.ts": [
     {
       "mutator": "ConditionalExpression",
       "fingerprint": "182ce2a205e7",
@@ -76,7 +76,7 @@
     }
   ],
 {%- endif %}
-  "app/(authenticated)/profile/history.tsx": [
+  "lib/useHistory.ts": [
     {
       "mutator": "ObjectLiteral",
       "fingerprint": "54decbcc8f6b",
@@ -91,7 +91,7 @@
       ]
     }
   ],
-  "app/(authenticated)/profile/notification-settings.tsx": [
+  "lib/useNotificationSettings.ts": [
     {
       "mutator": "ConditionalExpression",
       "fingerprint": "84003323f595",
@@ -125,7 +125,7 @@
       ]
     }
   ],
-  "app/(authenticated)/profile/passkeys.tsx": [
+  "lib/usePasskeys.ts": [
     {
       "mutator": "ArrayDeclaration",
       "fingerprint": "1aaa5420784f",
@@ -166,7 +166,7 @@
       ]
     }
   ],
-  "app/(authenticated)/profile/settings.tsx": [
+  "lib/useSettings.ts": [
     {
       "mutator": "ConditionalExpression",
       "fingerprint": "f65ebf85a162",
@@ -200,7 +200,7 @@
     }
   ],
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
-  "app/(authenticated)/profile/tokens.tsx": [
+  "lib/usePersonalAccessTokens.ts": [
     {
       "mutator": "ConditionalExpression",
       "fingerprint": "182ce2a205e7",
@@ -244,7 +244,7 @@
   ],
 {%- endif %}
 {%- if cookiecutter.invitations != "excluded" %}
-  "app/auth/invitation/[token].tsx": [
+  "lib/useInvitation.ts": [
     {
       "mutator": "ConditionalExpression",
       "fingerprint": "7ca670b722b8",
@@ -314,6 +314,16 @@
   "components/ProveWithSecondFactor.tsx": [
     {
       "mutator": "ConditionalExpression",
+      "fingerprint": "4d8dc4cb654a",
+      "reason": [
+        "equivalent mutant. With neither, every child is gated on codes, passkey or an error only their buttons",
+        "can set, so the fragment renders nothing, as null does."
+      ]
+    }
+  ],
+  "lib/useProveWithSecondFactor.ts": [
+    {
+      "mutator": "ConditionalExpression",
       "fingerprint": "bb64640fd47f",
       "reason": [
         "equivalent mutant. Past this guard only state setters run, and React drops a state update on an",
@@ -375,14 +385,6 @@
         "equivalent mutant. Past this guard only state setters run, and React drops a state update on an",
         "unmounted screen, so whether it runs after unmount can't be seen."
       ]
-    },
-    {
-      "mutator": "ConditionalExpression",
-      "fingerprint": "4d8dc4cb654a",
-      "reason": [
-        "equivalent mutant. With neither, every child is gated on codes, passkey or an error only their buttons",
-        "can set, so the fragment renders nothing, as null does."
-      ]
     }
   ],
 {%- if cookiecutter.invitations != "excluded" %}
@@ -433,7 +435,7 @@
       ]
     }
   ],
-  "app/(authenticated)/home.tsx": [
+  "lib/useHome.ts": [
     {
       "mutator": "ArrayDeclaration",
       "fingerprint": "fe46519c184b",
@@ -444,7 +446,7 @@
     }
   ],
 {%- if cookiecutter.profile_photo != "excluded" %}
-  "components/ProfilePhoto.tsx": [
+  "lib/useProfilePhoto.ts": [
     {
       "mutator": "ArrayDeclaration",
       "fingerprint": "fe46519c184b",
@@ -485,7 +487,7 @@
       ]
     }
   ],
-  "app/(authenticated)/notifications.tsx": [
+  "lib/useInbox.ts": [
     {
       "mutator": "ConditionalExpression",
       "fingerprint": "bb64640fd47f",
@@ -514,7 +516,7 @@
 {%- endif %}
   ],
 {%- if cookiecutter.social_login != "excluded" %}
-  "app/(authenticated)/profile/connections.tsx": [
+  "lib/useConnections.ts": [
     {
       "mutator": "ConditionalExpression",
       "fingerprint": "bf2cebd6e5f8",
@@ -600,6 +602,16 @@
   ],
 {%- endif %}
   "app/(authenticated)/profile/details.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "dba8e350b20e",
+      "reason": [
+        "equivalent mutant. What may be edited is read only once `person` is there, behind the edit button, so the",
+        "fallback for nobody is never seen."
+      ]
+    }
+  ],
+  "lib/useProfileDetails.ts": [
 {%- if cookiecutter.offline != "excluded" %}
     {
       "mutator": "ConditionalExpression",
@@ -620,14 +632,6 @@
     },
     {
       "mutator": "ArrayDeclaration",
-      "fingerprint": "dba8e350b20e",
-      "reason": [
-        "equivalent mutant. What may be edited is read only once `person` is there, behind the edit button, so the",
-        "fallback for nobody is never seen."
-      ]
-    },
-    {
-      "mutator": "ArrayDeclaration",
 {%- if cookiecutter.offline != "excluded" %}
       "fingerprint": "7bbca2a2a689",
 {%- else %}
@@ -639,7 +643,7 @@
       ]
     }
   ],
-  "app/(authenticated)/profile/emails.tsx": [
+  "lib/useEmails.ts": [
     {
       "mutator": "ConditionalExpression",
       "fingerprint": "3a25840eb0b5",
@@ -657,7 +661,7 @@
       ]
     }
   ],
-  "app/(authenticated)/profile/sessions.tsx": [
+  "lib/useSessions.ts": [
 {%- if cookiecutter.impersonation != "excluded" %}
     {
       "mutator": "ConditionalExpression",
@@ -744,7 +748,7 @@
     }
   ],
 {%- if cookiecutter.social_login != "excluded" %}
-  "app/complete-signup.tsx": [
+  "lib/useCompleteSignup.ts": [
     {
       "mutator": "StringLiteral",
       "fingerprint": "b654a2db6746",
@@ -1109,7 +1113,7 @@
     }
   ],
 {%- if cookiecutter.billing != "excluded" %}
-  "app/(authenticated)/profile/membership.tsx": [
+  "lib/useMembership.ts": [
     {
       "mutator": "ConditionalExpression",
       "fingerprint": "d3ca6818aea4",
@@ -1162,7 +1166,7 @@
     }
   ],
 {%- endif %}
-  "app/(authenticated)/prove.tsx": [
+  "lib/useProve.ts": [
     {
       "mutator": "ConditionalExpression",
       "fingerprint": "cd435c241ba0",
@@ -1192,7 +1196,7 @@
       ]
     }
   ]{% endif %}{% if cookiecutter.phone != "excluded" %},
-  "app/(authenticated)/profile/phone.tsx": [
+  "lib/usePhoneNumber.ts": [
     {
       "mutator": "ConditionalExpression",
       "fingerprint": "1d6e3418cbfc",

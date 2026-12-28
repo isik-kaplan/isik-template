@@ -1,7 +1,5 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-
 import { type FormEvent, useId, useState } from 'react'
 
 import { Button } from '@/components/base/button'
@@ -9,14 +7,10 @@ import { Input } from '@/components/base/input'
 import { Label } from '@/components/base/label'
 
 import { useClientTranslation } from '@/i18n/client'
-import { createApi } from '@/lib/apiClients'
-import { apiOrigin } from '@/lib/apiOrigin'
-import { useAPISubmit } from '@/lib/submit'
 import { type Period, logLabel, periodLabel } from '@/lib/taskRuns'
+import { usePageAct } from '@/lib/usePageAct'
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
-
-import { useIdempotencyKey } from '@isikk/core/hooks'
 
 type Task = ApiType<'TaskRead'>
 type Keep = NonNullable<Task['keep_runs_for']>
@@ -26,9 +20,6 @@ const DAY = 86400
 /** Which runs of a task are written down, and how long they and their files are kept, within what its code allows. */
 export function TaskSettingsForm({ task }: { task: Task }) {
   const { t } = useClientTranslation(['auth'])
-  const router = useRouter()
-  const { isSubmitting, submit } = useAPISubmit()
-  const saving = useIdempotencyKey()
   const log = useId()
   const [picked, setPicked] = useState<string>(task.log.effective)
   const [runs, setRuns] = useState<Period>(task.keep_runs_for!.effective)
@@ -40,20 +31,19 @@ export function TaskSettingsForm({ task }: { task: Task }) {
   }
   const unread = [runs, files].some((period) => period !== 'forever' && !(period >= DAY))
 
-  function save(event: FormEvent) {
+  const { run, isRunning } = usePageAct(
+    'tasks:configure',
+    (api, asked: { name: string; change: typeof change }, { key }) => api.configureTask(asked.name, asked.change, key),
+    { said: () => ({ done: t('auth:tasksSaved'), failed: t('auth:tasksSaveError') }) }
+  )
+
+  function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    return submit(() => createApi(apiOrigin()).configureTask(task.name, change, saving.keyFor(change)), {
-      success: t('auth:tasksSaved'),
-      failure: t('auth:tasksSaveError'),
-      onSuccess: () => {
-        saving.used()
-        router.refresh()
-      },
-    })
+    void run({ name: task.name, change })
   }
 
   return (
-    <form method="post" onSubmit={save} className="flex flex-col gap-4 border border-border p-4 text-sm">
+    <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-4 border border-border p-4 text-sm">
       <h2 className="font-medium">{t('auth:tasksSettings')}</h2>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={log}>{t('auth:tasksLog')}</Label>
@@ -74,7 +64,7 @@ export function TaskSettingsForm({ task }: { task: Task }) {
       {task.files && (
         <PeriodPicker label={t('auth:tasksKeepFiles')} keep={task.keep_files_for!} value={files} onPick={setFiles} />
       )}
-      <Button type="submit" className="w-fit" disabled={isSubmitting || unread || Object.keys(change).length === 0}>
+      <Button type="submit" className="w-fit" disabled={isRunning || unread || Object.keys(change).length === 0}>
         {t('auth:tasksSave')}
       </Button>
     </form>

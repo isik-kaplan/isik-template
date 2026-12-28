@@ -1,36 +1,24 @@
 'use client'
 
-import { BulkActions } from '@/components/app/BulkSelection'
+import { bulkActs } from '@/components/app/act'
 
-import { useClientTranslation } from '@/i18n/client'
-import { createApi } from '@/lib/apiClients'
-import { apiOrigin } from '@/lib/apiOrigin'
-import { eachOf, useBulkAct } from '@/lib/bulkAct'
+import { eachOf } from '@/lib/bulkAct'
 
 import { anyVersion, idempotencyKey } from '@isikk/core'
 
 /** Deleting the picked files nothing shows any more. */
-export function AttachmentsBulkActions() {
-  const { t } = useClientTranslation(['auth'])
-  const remove = useBulkAct(
-    'attachments:delete-picked',
-    (ids, key) =>
-      eachOf(ids, key, (id, each) =>
-        createApi(apiOrigin()).deleteAttachment(id, { ...anyVersion(), ...idempotencyKey(each) })
-      ),
-    { success: t('auth:attachmentsDeleted'), failure: t('auth:attachmentsBulkError') }
-  )
-  return (
-    <BulkActions
-      count={(picked) => t('auth:adminPicked', { count: picked })}
-      actions={[
-        {
-          label: t('auth:attachmentsDelete'),
-          confirm: { title: t('auth:attachmentsDeleteTitle'), description: t('auth:attachmentsDeleteHint') },
-          destructive: true,
-          run: remove,
-        },
-      ]}
-    />
-  )
-}
+export const AttachmentsBulkActions = bulkActs([
+  {
+    name: 'attachments:delete-picked',
+    destructive: true,
+    call: (api, ids, { key }) =>
+      eachOf(ids, key, (id, itsKey) => api.deleteAttachment(id, { ...anyVersion(), ...idempotencyKey(itsKey) })),
+    words: (t) => ({
+      label: t('auth:attachmentsDelete'),
+      title: t('auth:attachmentsDeleteTitle'),
+      hint: t('auth:attachmentsDeleteHint'),
+      done: t('auth:attachmentsDeleted'),
+      failed: t('auth:attachmentsBulkError'),
+    }),
+  },
+])

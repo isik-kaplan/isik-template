@@ -1,6 +1,13 @@
 import { useState } from 'react'
 
-import { hasPendingAct, proveHere, requireArmedAct, useResumableAct, useResumableForm } from '@/lib/pendingAct'
+import {
+  hasPendingAct,
+  proveHere,
+  requireArmedAct,
+  takePendingAct,
+  useResumableAct,
+  useResumableForm,
+} from '@/lib/pendingAct'
 
 import { freshDom } from '../../support/dom'
 import { test } from '@fast-check/vitest'
@@ -33,6 +40,14 @@ describe('a request that may need a proof', () => {
 })
 
 describe('an act waiting on this page', () => {
+  test.prop([NAME])('needs a name of its own to be taken by', (waiting) => {
+    freshDom()
+    cameBackFor(waiting, null)
+    expect(() => takePendingAct('')).toThrow('An act needs a name of its own')
+    expect(takePendingAct(waiting)).toEqual({ args: null })
+    away()
+  })
+
   test.prop([NAME, NAME, fc.boolean(), fc.boolean()])(
     'is this one only when the address and the session both say so, and stays to be taken',
     (name, other, sameToken, stored) => {

@@ -1,30 +1,14 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-
-import { useState } from 'react'
-
 import { SettingsPanel, SettingsRows } from '@/components/app/SettingsPanel'
 import { Badge } from '@/components/base/badge'
 import { Button } from '@/components/base/button'
 
 import { useClientTranslation } from '@/i18n/client'
-import { createAuthApi } from '@/lib/apiClients'
-import { authOrigin } from '@/lib/authOrigin'
 import { formatUserAgent } from '@/lib/formatUserAgent'
-import { useResumableAct } from '@/lib/pendingAct'
+import { type Session, useSessions } from '@/lib/useSessions'
 
 import { toDate } from '@isikk/core'
-import { detailOf } from '@isikk/core/allauth'
-import { toast } from 'sonner'
-
-type Session = {
-  id: number
-  ip: string
-  is_current: boolean
-  user_agent: string
-  created_at: number
-}
 
 export type SessionsListProps = {
   initialSessions: Session[]
@@ -36,28 +20,7 @@ export type SessionsListProps = {
 
 export function SessionsList({ initialSessions{% if cookiecutter.impersonation != "excluded" %}, supportBy = {}{% endif %} }: SessionsListProps) {
   const { t } = useClientTranslation(['auth'])
-  const router = useRouter()
-  const [sessions, setSessions] = useState(initialSessions)
-  const [pending, setPending] = useState<number[] | null>(null)
-  const others = sessions.filter((session) => !session.is_current)
-
-  // Resumed after a proof with the same sessions, so the proof goes to the button that asked for it.
-  const revoke = useResumableAct('sessions:end', async ({ ids, others }: { ids: number[]; others: boolean }) => {
-    const successMessage = others ? t('auth:profileSessionsOthersRevoked') : t('auth:profileSessionsRevoked')
-    setPending(ids)
-    const { data, error } = await createAuthApi(authOrigin()).endSessions(ids)
-    setPending(null)
-
-    if (data) {
-      setSessions(data.data as Session[])
-      toast.success(successMessage)
-      // Ending your own session: the layout's gate decides where to send this tab.
-      router.refresh()
-      return
-    }
-
-    toast.error(detailOf(error) ?? t('auth:profileSessionsRevokeError'))
-  })
+  const { sessions, others, pending, revoke } = useSessions(initialSessions)
 
   return (
     <SettingsPanel

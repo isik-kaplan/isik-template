@@ -84,7 +84,7 @@ describe('ExportDataButton', () => {
 
   it('resumes on the way back from proving it is them', () =>
     afterProving(async (sent) => {
-      returningFrom('data-export:ask-for', null, '/people/u2')
+      returningFrom('data-export:ask-for', { person: BOB }, '/people/u2')
       render(<ExportDataButton person={BOB} />)
 
       await sent('POST', `/v0/users/${BOB.id}/data-export/`)

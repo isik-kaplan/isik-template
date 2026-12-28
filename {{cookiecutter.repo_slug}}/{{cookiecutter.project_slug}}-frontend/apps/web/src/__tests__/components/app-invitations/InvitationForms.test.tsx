@@ -71,6 +71,7 @@ describe('InviteForm', () => {
     const superuser = () => screen.getByRole('checkbox', { name: /^Superuser/ }) as HTMLInputElement
     const rights = () => screen.getByRole('checkbox', { name: /Manage people/ })
 
+    expect([staff().name, superuser().name]).toEqual(['grants_is_staff', 'grants_is_superuser'])
     expect([staff().checked, staff().disabled, rights().matches(':disabled')]).toEqual([false, false, false])
     await userEvent.click(superuser())
     expect([staff().checked, staff().disabled, rights().matches(':disabled')]).toEqual([true, true, true])

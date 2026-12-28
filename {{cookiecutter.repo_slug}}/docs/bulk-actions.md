@@ -27,35 +27,32 @@ def destroy_many(self, request):
 Give the action what the one-row act has: a place in `reauthentication_acts` if that asks for a proof, and a
 `NoPrecondition(reason=...)`, since a list carries no versions.
 
-On the web, `BulkSelection` (`components/app/BulkSelection.tsx`) holds what is ticked. Wrap the table in it, put a
-`SelectAllBox` in the header and a `RowBox` in each row, and offer the actions above:
+On the web, say what may be done in a client file, and give it to the list's page:
 
 ```tsx
-export function GroupsBulkActions() {
-  const { t } = useClientTranslation(['auth'])
-  const remove = useBulkAct('groups:delete-picked', (ids, key) => createApi(apiOrigin()).deleteGroups(ids, key), {
-    success: t('auth:groupsDeleted'),
-    failure: t('auth:groupsBulkError'),
-  })
-  return (
-    <BulkActions
-      count={(picked) => t('auth:adminPicked', { count: picked })}
-      actions={[
-        {
-          label: t('auth:groupsDelete'),
-          confirm: { title: t('auth:groupsDeleteTitle'), description: t('auth:groupsDeleteHint') },
-          destructive: true,
-          run: remove,
-        },
-      ]}
-    />
-  )
-}
+export const GroupsBulkActions = bulkActs([
+  {
+    name: 'groups:delete-picked',
+    call: (api, ids, { key }) => api.deleteGroups(ids, key),
+    words: (t) => ({
+      label: t('auth:groupsDelete'),
+      title: t('auth:groupsDeleteTitle'),
+      hint: t('auth:groupsDeleteHint'),
+      done: t('auth:groupsDeleted'),
+      failed: t('auth:groupsBulkError'),
+    }),
+    destructive: true,
+  },
+])
 ```
 
-`useBulkAct` (`lib/bulkAct.ts`) sends the ids, says how it went, reads the page again, and finishes the act when the
-person comes back from proving who they are. Where there is no bulk endpoint, `eachOf` beside it calls the one-row one
-for each id.
+```tsx
+bulk: { may: mayManageGroups, acts: () => <GroupsBulkActions /> },
+```
+
+That ticks rows, asks first, says how it went, reads the page again, and finishes the act when the person comes back from
+proving who they are. Where there is no bulk endpoint, `eachOf` (`lib/bulkAct.ts`) calls the one-row one for each id. See
+[pages and screens](frontend.md).
 
 ## Watch out for
 

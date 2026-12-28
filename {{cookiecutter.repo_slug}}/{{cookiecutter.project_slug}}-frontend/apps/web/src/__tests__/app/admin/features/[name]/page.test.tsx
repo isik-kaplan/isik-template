@@ -1,3 +1,4 @@
+import { looks } from '@/__tests__/support/looks'
 import FeaturePage from '@/app/admin/features/[name]/page'
 
 import { render, screen, within } from '@testing-library/react'
@@ -77,6 +78,14 @@ describe('FeaturePage', () => {
 
   it('says what the feature is and lists every grant of it a page at a time, with a way to grant it', async () => {
     render(await page('beta.tools', { status: 'active' }))
+    expect(looks()).toMatchInlineSnapshot(`
+      [
+        "Person |  |  | font-medium hover:underline",
+        "Source |  | text-muted-foreground | ",
+        "Until |  |  | ",
+        "Status |  |  | text-xs font-medium whitespace-nowrap text-secondary-foreground",
+      ]
+    `)
 
     expect(featureGrants).toHaveBeenCalledWith(
       expect.objectContaining({ feature__name: 'beta.tools', status: 'active' })
@@ -93,6 +102,7 @@ describe('FeaturePage', () => {
           { value: 'active', label: 'Active' },
           { value: 'revoked', label: 'Revoked' },
         ],
+        kind: 'one',
       },
     ])
     const grants = screen.getByRole('region', { name: 'Grants - 2 holders now' })

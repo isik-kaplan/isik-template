@@ -1,58 +1,16 @@
-import { useEffect, useState } from 'react'
-
 import { Button, Heading, ListRow, Screen, Text, TextButton } from '@/components'
 
-{% if cookiecutter.impersonation != "excluded" -%}
-import { getApi } from '@/lib/api'
-{% endif -%}
 import { formatUserAgent } from '@/lib/formatUserAgent'
 import { useTranslation } from '@/lib/i18n'
-import { getAuthApi } from '@/lib/session'
+import { useSessions } from '@/lib/useSessions'
 
-{% if cookiecutter.impersonation != "excluded" -%}
-import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
-
-{% endif -%}
 import { toDate } from '@isikk/core'
-import { useIsMounted } from '@isikk/core/hooks'
 import { StyleSheet, View } from 'react-native'
-
-type Session = { id: number; ip: string; is_current: boolean; user_agent: string; created_at: number }
 
 /** Where this person is signed in, each by its device and since when, and every time support signed in as them. */
 export default function ProfileSessions() {
   const { t, i18n } = useTranslation()
-  const [sessions, setSessions] = useState<Session[]>([])
-{%- if cookiecutter.impersonation != "excluded" %}
-  const [support, setSupport] = useState<ApiType<'SupportSession'>[]>([])
-{%- endif %}
-  const [pending, setPending] = useState<number[] | null>(null)
-  const isMounted = useIsMounted()
-
-  useEffect(() => {
-    getAuthApi()
-      .sessions()
-      .then(({ data }) => {
-        if (isMounted()) setSessions(data?.data ?? [])
-      })
-{%- if cookiecutter.impersonation != "excluded" %}
-    getApi()
-      .supportSessions()
-      .then(({ data }) => {
-        if (isMounted()) setSupport(data ?? [])
-      })
-{%- endif %}
-  }, [isMounted])
-
-  const others = sessions.filter((session) => !session.is_current)
-
-  async function revoke(ids: number[]) {
-    setPending(ids)
-    const { data } = await getAuthApi().endSessions(ids)
-    setPending(null)
-    if (data) setSessions(data.data)
-  }
-
+  const { sessions, others, pending, revoke{% if cookiecutter.impersonation != "excluded" %}, support{% endif %} } = useSessions()
   const day = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' })
 {%- if cookiecutter.impersonation != "excluded" %}
   const when = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' })

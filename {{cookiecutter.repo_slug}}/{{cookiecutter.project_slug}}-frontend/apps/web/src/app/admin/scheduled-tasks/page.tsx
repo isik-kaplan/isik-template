@@ -1,98 +1,72 @@
-import Link from 'next/link'
-import { notFound } from 'next/navigation'
-
 import { AdminPage } from '@/components/app-admin/AdminPage'
 import { ScheduledTaskActions } from '@/components/app-admin/ScheduledTaskActions'
 import { ScheduledTasksBulkActions } from '@/components/app-admin/ScheduledTasksBulkActions'
-import { BulkSelection, RowBox, SelectAllBox } from '@/components/app/BulkSelection'
-import { ListTable } from '@/components/app/ListTable'
+import { RowTable } from '@/components/app-admin/pages/RowTable'
+import { fieldsFor } from '@/components/app-admin/pages/fields'
+import { visit } from '@/components/app-admin/pages/visit'
 import { TablePanel } from '@/components/app/TablePanel'
 import { Badge } from '@/components/base/badge'
-import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/base/table'
 
-import { sUseTranslation } from '@/i18n'
 import type { Translate } from '@/i18n/config'
-import { mayRunScheduledTasks, maySeeScheduledTasks } from '@/lib/access'
+import { mayRunScheduledTasks } from '@/lib/access'
 import { runDuration, runFlag, scheduleLabel, wasMoved } from '@/lib/scheduledTasks'
-import { serverApi } from '@/lib/serverApi'
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
 
+import { scheduledTasks } from './resource'
+
+type Task = ApiType<'ScheduledTask'>
+
 /** What the scheduler runs and when: staff see it, holders of the permission pause, resume or run each as allowed. */
 export default async function ScheduledTasksPage() {
-  const api = await serverApi()
-  const { data: me } = await api.me()
-  if (!me || !maySeeScheduledTasks(me)) notFound()
+  const { api, me, t, language } = await visit(scheduledTasks.see)
   const mayRun = mayRunScheduledTasks(me)
-  const { t, i18n } = await sUseTranslation(['auth'])
-  const { data } = await api.scheduledTasks()
-  const tasks = data?.results ?? []
-  const when = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })
+  const tasks = (await api.scheduledTasks()).data?.results ?? []
+  const when = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })
   // Only tasks a bulk action can reach are picked: pausing, resuming or running them now.
-  const actable = tasks.filter((task) => task.may.some((act) => act === 'pause' || act === 'run_now'))
-  const may = Object.fromEntries(actable.map((task) => [task.name, task.may]))
+  const actable = ({ may }: Task) => may.some((act) => act === 'pause' || act === 'run_now')
+  const may = Object.fromEntries(tasks.map((task) => [task.name, task.may]))
+  const show = fieldsFor<Task>(language, ({ name }) => `/scheduled-tasks/${encodeURIComponent(name)}`)
 
   return (
     <AdminPage title={t('auth:scheduledTasksTitle')} description={t('auth:scheduledTasksHint')}>
       <TablePanel title={t('auth:scheduledTasksTitle')}>
-        <BulkSelection ids={actable.map((task) => task.name)}>
-          <ScheduledTasksBulkActions may={may} />
-          <ListTable rows={tasks.length} empty={t('auth:scheduledTasksEmpty')}>
-            <TableHeader>
-              <TableRow>
-                {mayRun && (
-                  <TableHead className="w-8">
-                    <SelectAllBox label={t('auth:adminSelectAll')} />
-                  </TableHead>
-                )}
-                <TableHead>{t('auth:adminColumnTask')}</TableHead>
-                <TableHead>{t('auth:adminColumnSchedule')}</TableHead>
-                <TableHead>{t('auth:adminColumnLastRun')}</TableHead>
-                {mayRun && <TableHead />}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {tasks.map((task) => (
-                <TableRow key={task.name}>
-                  {mayRun && (
-                    <TableCell>
-                      {task.name in may && (
-                        <RowBox id={task.name} label={t('auth:adminSelectRow', { name: task.name })} />
-                      )}
-                    </TableCell>
+        <RowTable
+          rows={tasks}
+          keyOf={(task) => task.name}
+          empty={t('auth:scheduledTasksEmpty')}
+          fields={[
+            show.own(scheduledTasks.named, t('auth:adminColumnTask'), { wrap: true }),
+            {
+              label: t('auth:adminColumnSchedule'),
+              cell: (task) => (
+                <>
+                  {scheduleLabel(task.effective, t)}
+                  {task.effective.paused && ` · ${t('auth:scheduledTasksPausedBadge')}`}
+                  {wasMoved(task) && (
+                    <span className="block text-muted-foreground">
+                      {t('auth:scheduledTasksMovedFrom', { schedule: scheduleLabel(task.code, t) })}
+                    </span>
                   )}
-                  <TableCell className="whitespace-normal">
-                    <Link
-                      href={`/scheduled-tasks/${encodeURIComponent(task.name)}`}
-                      className="font-medium underline-offset-4 hover:underline"
-                    >
-                      {task.title ?? task.name}
-                    </Link>
-                  </TableCell>
-                  <TableCell>
-                    {scheduleLabel(task.effective, t)}
-                    {task.effective.paused && ` · ${t('auth:scheduledTasksPausedBadge')}`}
-                    {wasMoved(task) && (
-                      <span className="block text-muted-foreground">
-                        {t('auth:scheduledTasksMovedFrom', { schedule: scheduleLabel(task.code, t) })}
-                      </span>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <LastRun task={task} when={when} t={t} language={i18n.language} />
-                  </TableCell>
-                  {mayRun && (
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
-                        <ScheduledTaskActions task={task} />
-                      </div>
-                    </TableCell>
-                  )}
-                </TableRow>
-              ))}
-            </TableBody>
-          </ListTable>
-        </BulkSelection>
+                </>
+              ),
+            },
+            {
+              label: t('auth:adminColumnLastRun'),
+              cell: (task) => <LastRun task={task} when={when} t={t} language={language} />,
+            },
+            mayRun && {
+              className: 'text-right',
+              cell: (task) => (
+                <div className="flex justify-end gap-2">
+                  <ScheduledTaskActions task={task} />
+                </div>
+              ),
+            },
+          ]}
+          pick={mayRun && { only: actable, named: ({ name }) => name, acts: <ScheduledTasksBulkActions may={may} /> }}
+          t={t}
+        />
       </TablePanel>
     </AdminPage>
   )
@@ -106,7 +80,7 @@ function LastRun({
   t,
   language,
 }: {
-  task: ApiType<'ScheduledTask'>
+  task: Task
   when: Intl.DateTimeFormat
   t: Translate
   language: string

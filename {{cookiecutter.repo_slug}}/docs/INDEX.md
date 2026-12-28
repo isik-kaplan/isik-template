@@ -7,6 +7,7 @@ checklist before launch.
 ## Working on it
 
 - [Developing](development.md): the conventions, the tests, and what the build refuses
+- [Pages and screens](frontend.md): what the web app's pages are made of, and adding one
 - [Settings](settings.md): every setting, its default, and which ones staff can change
 - [The project's command](command-line.md)
 - [Background jobs and scheduled tasks](background-jobs.md)

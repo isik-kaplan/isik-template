@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
 import { Unfold } from '@/components/app/Unfold'
+import { TextField } from '@/components/app/fields'
 import { Button } from '@/components/base/button'
 import { Input } from '@/components/base/input'
 import { Label } from '@/components/base/label'
@@ -35,7 +36,9 @@ export function UploadAttachmentButton({ libraries }: { libraries: Library[] }) 
     setChosen((current) => (current.includes(key) ? current.filter((each) => each !== key) : [...current, key]))
   const upload = (picked: File) => {
     const into = { libraries: chosen, name: name.trim() || undefined, alt: alt.trim() || undefined }
-    return submit(() => createApi(apiOrigin()).uploadAttachment(picked, into, uploading.keyFor(picked.name)), {
+    // A file has nothing to compare, so what tells it from another stands in for it.
+    const snapshot = { name: picked.name, size: picked.size, modified: picked.lastModified, into }
+    return submit(() => createApi(apiOrigin()).uploadAttachment(picked, into, uploading.keyFor(snapshot)), {
       success: t('auth:attachmentsUploaded'),
       failure: t('auth:attachmentsUploadError'),
       onSuccess: () => {
@@ -63,19 +66,14 @@ export function UploadAttachmentButton({ libraries }: { libraries: Library[] }) 
         <Label htmlFor="attachment_file">{t('auth:attachmentsFileLabel')}</Label>
         <Input id="attachment_file" type="file" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
       </div>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="attachment_name">{t('auth:attachmentNameLabel')}</Label>
-        <Input
-          id="attachment_name"
-          value={name}
-          placeholder={file?.name}
-          onChange={(event) => setName(event.target.value)}
-        />
-      </div>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="attachment_alt">{t('auth:attachmentAltLabel')}</Label>
-        <Input id="attachment_alt" value={alt} onChange={(event) => setAlt(event.target.value)} />
-      </div>
+      <TextField
+        id="attachment_name"
+        label={t('auth:attachmentNameLabel')}
+        value={name}
+        placeholder={file?.name}
+        onValue={setName}
+      />
+      <TextField id="attachment_alt" label={t('auth:attachmentAltLabel')} value={alt} onValue={setAlt} />
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 text-sm font-medium">{t('auth:attachmentsLibrariesLegend')}</legend>
         {libraries.map((library) => (

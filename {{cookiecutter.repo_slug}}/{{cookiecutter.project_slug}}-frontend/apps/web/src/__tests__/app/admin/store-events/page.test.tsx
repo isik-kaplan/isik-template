@@ -1,3 +1,4 @@
+import { looks } from '@/__tests__/support/looks'
 import StoreEventsPage from '@/app/admin/store-events/page'
 
 import { render, screen, within } from '@testing-library/react'
@@ -73,6 +74,16 @@ describe('StoreEventsPage', () => {
 
   it('lists what each event told, about whom and what became of it, and offers to retry only the failed', async () => {
     render(await page())
+    expect(looks()).toMatchInlineSnapshot(`
+      [
+        "Received (sorts) |  |  | font-medium hover:underline",
+        "Source |  |  | ",
+        "Type |  |  | ",
+        "Person |  |  | hover:underline",
+        "Outcome |  |  | text-xs font-medium whitespace-nowrap text-white",
+        " |  | text-right | ",
+      ]
+    `)
 
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Store events')
     expect(screen.getByTestId('description').textContent).toBe(
@@ -115,8 +126,6 @@ describe('StoreEventsPage', () => {
         name: 'search',
         label: 'Search',
         placeholder: 'Event type, event or transaction id',
-        anyLabel: '',
-        options: [],
         kind: 'search',
       },
       {
@@ -128,12 +137,14 @@ describe('StoreEventsPage', () => {
           { value: 'waiting', label: 'Waiting' },
           { value: 'failed', label: 'Failed' },
         ],
+        kind: 'one',
       },
       {
         name: 'event_type',
         label: 'Type',
         anyLabel: 'Any type',
         options: [{ value: 'TRANSFER', label: 'Transfer to another account' }],
+        kind: 'one',
       },
       {
         name: 'person',
@@ -141,14 +152,11 @@ describe('StoreEventsPage', () => {
         anyLabel: 'Anyone',
         source: 'people',
         valueLabel: 'Bob B',
-        options: [],
         kind: 'remote',
       },
       {
         name: 'ordering',
-        label: '',
-        anyLabel: '',
-        options: ['received_at', '-received_at'].map((value) => ({ value, label: value })),
+        fields: ['received_at'],
         kind: 'ordering',
       },
     ])

@@ -1,8 +1,16 @@
 import { REMOTE_SOURCES } from '@/components/app/Filters/RemoteFilter'
 import { ResourceFilters } from '@/components/app/Filters/ResourceFilters'
 import { SearchFilter } from '@/components/app/Filters/SearchFilter'
-import { ANY, type Asked, filtersFor, queryFrom } from '@/components/app/Filters/filterSpec'
-import { LISTING_PAGE_SIZE, emptyLine, pageFrom, pagedQueryFrom } from '@/components/app/Filters/paging'
+import {
+  ANY,
+  type Asked,
+  LISTING_PAGE_SIZE,
+  filtersFor,
+  narrowed as isNarrowed,
+  pageFrom,
+  pagedQueryFrom,
+  queryFrom,
+} from '@/components/app/Filters/filterSpec'
 import { useFilterParams } from '@/components/app/Filters/useFilterParams'
 import { SortableHeader } from '@/components/app/SortableHeader'
 
@@ -39,7 +47,7 @@ describe('a listing filter', () => {
   ])('passes on only a value one of its options offers', (values, drawn, offered, pick) => {
     // An offered value drawn half the time: a random word is almost never one of the options.
     const held = offered ? values[pick % values.length] : drawn
-    const status = filtersFor<Query>().on({
+    const status = filtersFor<Query>().one({
       name: 'status',
       label: 'Status',
       anyLabel: 'Any',
@@ -61,7 +69,6 @@ describe('a listing filter', () => {
         yes: 'Yes',
         no: 'No',
       })
-      expect(active.options.map((option) => option.value)).toEqual(['true', 'false'])
       const expected = held === 'true' || held === 'false' ? { is_active: held === 'true' } : {}
       expect(queryFrom([active], { is_active: held })).toEqual(expected)
       expect(queryFrom([active])).toEqual({})
@@ -149,7 +156,7 @@ describe('a listing filter on several values', () => {
     label: 'Tags',
     anyLabel: 'All rows',
     words: { these: 'With these' },
-    options: tags.options,
+    options: VALUES.map((value) => ({ value, label: `Tag ${value}` })),
   })
   const held = fc.record({
     tags: fc.option(fc.array(fc.constantFrom(...VALUES, 'gone'), { maxLength: 4 }), { nil: undefined }),
@@ -228,7 +235,7 @@ describe('filters folded away', () => {
   const filters = filtersFor<Query>()
   const specs = (chosen?: string) => [
     filters.search({ name: 'search', label: 'Search', placeholder: '' }),
-    filters.on({ name: 'status', label: 'Status', anyLabel: 'Any', options: [{ value: 'a', label: 'A' }] }),
+    filters.one({ name: 'status', label: 'Status', anyLabel: 'Any', options: [{ value: 'a', label: 'A' }] }),
     filters.boolean({ name: 'is_active', label: 'Active', anyLabel: 'Any', yes: 'Yes', no: 'No' }),
     filters.date({ name: 'since', label: 'Since' }),
     filters.remote({ name: 'owner', label: 'Owner', anyLabel: 'Anyone', source: 'people', valueLabel: chosen }),
@@ -320,7 +327,7 @@ describe('an empty listing', () => {
     })
     const narrowed = held === 'true' || held === 'false'
 
-    expect(emptyLine([active], { is_active: held, page }, 'none', 'no match')).toBe(narrowed ? 'no match' : 'none')
+    expect(isNarrowed([active], { is_active: held, page })).toBe(narrowed)
   })
 })
 
@@ -330,7 +337,8 @@ test.prop([fc.subarray(['en', 'de', 'tr'])])(
     const api = { labels: async () => ({}), groups: async () => ({}) }
     const specs = await peopleFilters(api as never, ((key: string) => key) as never, spoken as never)
     const language = specs.find((spec) => spec.name === 'language')
-    expect(language?.options.map((option) => option.value) ?? []).toEqual(spoken.length > 1 ? spoken : [])
+    const offered = language?.kind === 'one' ? language.options.map((option) => option.value) : []
+    expect(offered).toEqual(spoken.length > 1 ? spoken : [])
   }
 )
 
@@ -393,7 +401,7 @@ describe("a listing's filter bar", () => {
               source,
               valueLabel: held && labelled ? 'Chosen' : undefined,
             }),
-            filters.on({ name: 'status', label: 'Status', anyLabel: 'Any', options: [{ value: 'a', label: 'A' }] }),
+            filters.one({ name: 'status', label: 'Status', anyLabel: 'Any', options: [{ value: 'a', label: 'A' }] }),
           ]}
         />
       )

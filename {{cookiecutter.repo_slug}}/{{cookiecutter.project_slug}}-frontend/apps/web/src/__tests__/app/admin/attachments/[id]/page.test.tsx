@@ -1,3 +1,4 @@
+import { looks } from '@/__tests__/support/looks'
 import AttachmentPage from '@/app/admin/attachments/[id]/page'
 
 import { render, screen, within } from '@testing-library/react'
@@ -93,6 +94,14 @@ describe('AttachmentPage', () => {
 
   it('shows the file, its details, its libraries, what shows it and what happened to it', async () => {
     render(await page())
+    const uses = within(screen.getByRole('region', { name: "Where it's shown" })).getAllByRole('row')
+    expect(uses.slice(1).map((row) => row.lastElementChild!.textContent)).toEqual(['body', 'picture'])
+    expect(looks("Where it's shown")).toMatchInlineSnapshot(`
+      [
+        "Shown by |  |  | font-medium hover:underline",
+        "Field |  | font-mono text-2xs | ",
+      ]
+    `)
 
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('logo.png')
     expect(screen.getByRole('link', { name: 'All attachments' }).getAttribute('href')).toBe('/attachments')

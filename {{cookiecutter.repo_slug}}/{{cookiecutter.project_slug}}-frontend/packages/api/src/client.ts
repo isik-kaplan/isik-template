@@ -1151,6 +1151,11 @@ export function dataExportPath(id: string): string {
     return this.client.GET('/v0/notifications/endpoints/', { params: { query } })
   }
 
+  /** The webhook versions there are, newest `current`, and what each one changed. */
+  async notificationEndpointVersions() {
+    return this.client.GET('/v0/notifications/endpoints/versions/')
+  }
+
   async registerNotificationEndpoint(body: components['schemas']['EndpointRequest'], idempotencyKey: IdempotencyKey) {
     return this.client.POST('/v0/notifications/endpoints/', {
       body,

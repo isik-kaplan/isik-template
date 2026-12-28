@@ -79,6 +79,25 @@ describe('UploadAttachmentButton', () => {
     )
   })
 
+  it('sends the same file again under the same key, and another of its name under its own', async () => {
+    api.uploadAttachment.mockResolvedValue(failed())
+    render(<UploadAttachmentButton libraries={LIBRARIES} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Upload' }))
+    const send = async (content?: string) => {
+      const picked = content && new File([content], 'scan.png', { type: 'image/png', lastModified: 1 })
+      if (picked) await userEvent.upload(screen.getByLabelText('File'), picked)
+      await userEvent.click(screen.getAllByRole('button', { name: 'Upload' }).at(-1)!)
+    }
+    await send('one')
+    await send()
+    await send('another')
+
+    const [first, again, another] = api.uploadAttachment.mock.calls.map((sent) => (sent as unknown[])[2])
+    expect(again).toBe(first)
+    expect(another).not.toBe(first)
+    api.uploadAttachment.mockResolvedValue(ok() as never)
+  })
+
   it('says so in its own words when the upload fails', async () => {
     api.uploadAttachment.mockResolvedValueOnce({
       data: undefined,
@@ -170,6 +189,19 @@ describe('AttachmentLibraries', () => {
     expect(refresh).toHaveBeenCalledTimes(2)
   })
 
+  it.each(['Add', 'Remove'])('holds every button while one is out: %s', async (name) => {
+    const never = () => new Promise<never>(() => undefined)
+    api.addAttachmentToLibrary.mockImplementationOnce(never)
+    api.removeAttachmentFromLibrary.mockImplementationOnce(never)
+    render(<AttachmentLibraries id="a1" holding={['legal']} libraries={LIBRARIES} mayChange />)
+
+    await userEvent.click(screen.getByRole('button', { name }))
+
+    expect(screen.getAllByRole<HTMLButtonElement>('button').every(({ disabled }) => disabled)).toBe(true)
+    api.addAttachmentToLibrary.mockReset().mockResolvedValue(ok() as never)
+    api.removeAttachmentFromLibrary.mockReset().mockResolvedValue(ok() as never)
+  })
+
   it('picks another library to add it to', async () => {
     render(<AttachmentLibraries id="a1" holding={[]} libraries={LIBRARIES} mayChange />)
 
@@ -233,11 +265,14 @@ describe('DeleteAttachmentButton', () => {
   it('asks first, then deletes against the version read and goes back to the list', async () => {
     render(<DeleteAttachmentButton id="a1" etag='"a1-1"' />)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    const asks = screen.getByRole('button', { name: 'Delete' })
+    expect(asks.className).toContain('bg-destructive')
+    await userEvent.click(asks)
     const dialog = screen.getByRole('dialog')
     expect(within(dialog).getByRole('heading', { name: 'Delete this file?' })).toBeTruthy()
     expect(screen.getByText("Nothing shows it now. Deleting it can't be undone.")).toBeTruthy()
     const confirm = within(dialog).getByRole('button', { name: 'Delete' })
+    expect(confirm.className).toContain('bg-destructive')
     await userEvent.click(confirm)
 
     expect(api.deleteAttachment).toHaveBeenCalledWith('a1', expect.objectContaining({ 'If-Match': '"a1-1"' }))

@@ -1,7 +1,5 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-
 import type React from 'react'
 import { useId, useState } from 'react'
 
@@ -9,14 +7,9 @@ import { Button } from '@/components/base/button'
 import { Input } from '@/components/base/input'
 
 import { useClientTranslation } from '@/i18n/client'
-import { createApi } from '@/lib/apiClients'
-import { apiOrigin } from '@/lib/apiOrigin'
-import { useResumableAct } from '@/lib/pendingAct'
-import { useAPISubmit } from '@/lib/submit'
+import { usePageAct } from '@/lib/usePageAct'
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
-
-import { useIdempotencyKey } from '@isikk/core/hooks'
 
 type Changes = ApiType<'FeatureChanges'>
 type Column = ApiType<'EffectColumn'>
@@ -59,10 +52,7 @@ function draftOf(changes: Changes): Draft {
  * gets. A column it leaves unset inherits the baseline. Without `mayChange` it is shown, not offered. */
 export function FeatureChangesForm({ changes, mayChange }: { changes: Changes; mayChange: boolean }) {
   const { t } = useClientTranslation(['auth'])
-  const router = useRouter()
   const id = useId()
-  const { isSubmitting, submit } = useAPISubmit()
-  const saving = useIdempotencyKey()
   const saved = draftOf(changes)
   const [draft, setDraft] = useState<Draft>(saved)
   const [offered, setOffered] = useState(changes.offered)
@@ -83,24 +73,19 @@ export function FeatureChangesForm({ changes, mayChange }: { changes: Changes; m
   }
   const unchanged = !('offered' in sent) && Object.keys(effects).length === 0
 
-  const save = useResumableAct('feature-changes:save', (body: Sent) =>
-    submit(() => createApi(apiOrigin()).changeFeature(body, saving.keyFor(body)), {
-      success: t('auth:featureChangesSaved'),
-      failure: t('auth:featureChangesSaveError'),
-      onSuccess: () => {
-        saving.used()
-        router.refresh()
-      },
-    })
+  const { run, isRunning } = usePageAct(
+    'feature-changes:save',
+    (api, asked: Sent, { key }) => api.changeFeature(asked, key),
+    { said: () => ({ done: t('auth:featureChangesSaved'), failed: t('auth:featureChangesSaveError') }) }
   )
 
   function put(key: string, name: string, value: Shown) {
     setDraft((before) => ({ ...before, [key]: { ...before[key], [name]: value } }))
   }
 
-  async function handleSubmit(event: React.FormEvent) {
+  function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
-    await save(sent)
+    void run(sent)
   }
 
   return (
@@ -184,7 +169,7 @@ export function FeatureChangesForm({ changes, mayChange }: { changes: Changes; m
       ))}
       {mayChange && (
         <div className="flex justify-end border-t border-border px-4 py-3">
-          <Button type="submit" disabled={isSubmitting || unchanged}>
+          <Button type="submit" disabled={isRunning || unchanged}>
             {t('auth:featureChangesSave')}
           </Button>
         </div>

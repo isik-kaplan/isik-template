@@ -30,7 +30,7 @@ from apps.users.models.user import User
 from apps.users.permissions import Permission
 from apps.users.refused_addresses import forget, judged, note, refused_among
 from apps.users.tasks.account_mail import send_account_mail
-from conftest import deliver_waiting_notices
+from conftest import deliver_waiting_notices, inbound_set
 
 
 KEY = "a-key-of-the-mail-server"
@@ -68,7 +68,7 @@ def limit(settings):
 
 @pytest.fixture
 def refused(alice, limit):
-    note(_bounce(alice.email), later=False)
+    note(_bounce(alice.email))
     return RefusedAddress.objects.get()
 
 
@@ -106,7 +106,7 @@ def test_only_a_refusal_about_the_address_counts_against_it(bounce, verdict):
 class TestCounting:
     def test_an_address_that_does_not_exist_is_refused_at_once(self, alice, limit, logged):
         when = timezone.now() - timedelta(hours=1)
-        note(_bounce("Alice@Example.test", text="x" * 1001, when=when), later=False)
+        note(_bounce("Alice@Example.test", text="x" * 1001, when=when))
 
         row = RefusedAddress.objects.get()
         assert (row.address, row.certain, row.refusals, row.reason, row.refused_at) == (
@@ -123,7 +123,7 @@ class TestCounting:
 
     def test_an_unclear_refusal_only_after_as_many_as_the_limit(self, alice, limit, settings):
         for _each in range(2):
-            note(_bounce(enhanced="5.0.0"), later=False)
+            note(_bounce(enhanced="5.0.0"))
         assert refused_among([alice.email]) == set()
 
         # Held to the limit as it is now, whichever it was when they came.
@@ -138,26 +138,26 @@ class TestCounting:
 
     def test_a_later_unclear_one_leaves_it_certain(self, refused):
         when = timezone.now() + timedelta(hours=1)
-        note(_bounce(enhanced="5.0.0", text="Rejected", when=when), later=False)
+        note(_bounce(enhanced="5.0.0", text="Rejected", when=when))
 
         refused.refresh_from_db()
         assert (refused.certain, refused.refusals, refused.reason) == (True, 2, "Rejected")
         assert refused.refused_at == when
 
     def test_a_certain_one_after_an_unclear_one_is_enough(self, alice, limit):
-        note(_bounce(enhanced="5.0.0"), later=False)
-        note(_bounce(), later=False)
+        note(_bounce(enhanced="5.0.0"))
+        note(_bounce())
 
         assert refused_among([alice.email]) == {alice.email}
 
     def test_a_refusal_not_about_it_counts_nothing(self, alice, logged):
-        note(_bounce(enhanced="5.2.2"), later=False)
+        note(_bounce(enhanced="5.2.2"))
 
         assert not RefusedAddress.objects.exists()
         assert not [line for line in logged if line["event"] == "email.refused"]
 
     def test_an_address_of_no_account_is_not_kept(self, alice):
-        note(_bounce("somebody@example.test"), later=False)
+        note(_bounce("somebody@example.test"))
 
         assert not RefusedAddress.objects.exists()
 
@@ -221,7 +221,7 @@ class TestReports:
 
     @pytest.fixture(autouse=True)
     def _a_key(self, settings, limit):
-        settings.BOUNCE_WEBHOOK_KEY = KEY
+        settings.ISIK = inbound_set(BOUNCE_WEBHOOK_KEY=KEY)["ISIK"]
 
     def _report(self, client, address, *, when=None, status="5.1.1", key=KEY):
         event = {
@@ -285,7 +285,7 @@ class TestReports:
 
     def test_a_report_of_a_delay_leaves_the_email_sent(self, alice):
         _told(alice)
-        note(_bounce(alice.email, code=450, enhanced="4.2.1"), later=True)
+        note(_bounce(alice.email, code=450, enhanced="4.2.1", reported=True))
 
         assert EmailDelivery.objects.get().returned_at is None
 
@@ -299,7 +299,7 @@ class TestReports:
 
     @pytest.mark.parametrize("ours", [KEY, ""])
     def test_one_not_signed_with_our_key_is_turned_away(self, client, alice, settings, ours):
-        settings.BOUNCE_WEBHOOK_KEY = ours
+        settings.ISIK = inbound_set(BOUNCE_WEBHOOK_KEY=ours)["ISIK"]
 
         assert self._report(client, alice.email, key="another").status_code == 401
         assert self._report(client, alice.email, key="").status_code == 401
@@ -333,7 +333,7 @@ class TestInactiveAccounts:
         assert self._due() == []
 
     def test_nor_anybody_whose_address_is_refused(self, warned):
-        note(_bounce(warned.email), later=False)
+        note(_bounce(warned.email))
 
         assert self._due() == []
 
@@ -359,7 +359,7 @@ class TestWritingAgain:
         assert (line["user"], line["by"]) == (str(signed_in.pk), str(signed_in.pk))
 
     def test_whoever_manages_accounts_sees_why_and_says_so_for_them(self, client, manager, bob, limit, audited):
-        note(_bounce(bob.email), later=False)
+        note(_bounce(bob.email))
         when = RefusedAddress.objects.get().refused_at
         read = client.get(api_path("users:users-detail", bob.pk)).json()
         assert (read["email_refused_at"], read["email_refused_reason"]) == (
@@ -374,7 +374,7 @@ class TestWritingAgain:
         assert (line["user"], line["by"]) == (str(bob.pk), str(manager.pk))
 
     def test_nobody_else_does(self, client, signed_in, bob, limit):
-        note(_bounce(bob.email), later=False)
+        note(_bounce(bob.email))
         assert client.delete(_theirs(bob)).status_code == 403
         client.logout()
         assert client.delete(MINE).status_code in (401, 403)
@@ -382,7 +382,7 @@ class TestWritingAgain:
         assert RefusedAddress.objects.exists()
 
     def test_the_list_narrows_to_them_or_to_the_others(self, client, manager, bob, limit):
-        note(_bounce(bob.email), later=False)
+        note(_bounce(bob.email))
         people = api_path("users:users-list")
 
         def emails(wanted):

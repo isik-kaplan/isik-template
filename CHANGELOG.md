@@ -8,6 +8,48 @@ a project taking it, listed under its **Upgrading**; a patch release (0.1.1) nev
 A generated project's `.template-version` says which release it came from. Note each change under Unreleased as it
 lands.
 
+## [0.12.0] - 2026-12-28
+
+### Added
+
+- Webhooks have versions. An endpoint keeps the version it was made on, and its owner moves it on, or back, when their
+  code is ready. A project says what a version changes as it needs one; until there is a second, nothing shows. See
+  `docs/webhooks.md`.
+- `docs/frontend.md`: what the web app's pages are made of, with an example of each piece, and how to bring an older page
+  over. `pagesAreComposed.test.ts` refuses a page that builds its own table, and a component that asks the API itself.
+
+### Changed
+
+- The admin's pages are declared rather than written out. A resource says once what a kind of row is, and `listPage`,
+  `detailPage` and `newPage` make its pages from the filters, fields and actions named for them. `act` makes a button,
+  `bulkActs` the same for several rows, and `useRecord` with `RecordForm` a form. A field, filter or sort the API doesn't
+  have is a type error.
+- The screens people use, on the website and in the app, are split in two: a hook in `lib/` with the logic, and a
+  component with only the look.
+- `isik` 0.86.0 and `@isikk/core` 0.37.0. Reports of undelivered mail are read by `isik`, and the API's schema names the
+  fields each list sorts by.
+- A website test that draws a list whose rows React can't tell apart now fails.
+- Small differences to see: a confirmation closes as soon as the act succeeds; a refusal says the server's own reason in
+  more places; pausing a scheduled task no longer holds its other buttons; staff see an endpoint's webhook version.
+
+### Fixed
+
+- A bulk action that was refused keeps the rows picked.
+- Deleting an account, resetting a second factor, impersonating and exporting data can be tried again after a lost
+  connection, without reading the page again.
+- Of two actions waiting for a proof, neither is lost.
+- Two files of one name, uploaded one after the other, are both kept.
+
+### Upgrading
+
+- `BOUNCE_ADAPTERS` is gone, with `apps/notifications/mail_reports.py` and `inbound_sources.py`. An adapter of your own
+  extends `isik`'s `MailReports`, sets `reported=True` on what it reports, and is named by its dotted path in
+  `<PREFIX>__EMAIL__BOUNCE_ADAPTER`. `stalwart` still works.
+- Run `migrate`: webhook endpoints and deliveries get a version. Endpoints there already stay on the first.
+- `useBulkAct` is gone: declare the actions with `bulkActs`, as `docs/bulk-actions.md` shows.
+- Pages of your own go on working as they are. If `pagesAreComposed.test.ts` names one, bring it over, or add it to the
+  list in the test.
+
 ## [0.11.0] - 2026-12-28
 
 ### Changed

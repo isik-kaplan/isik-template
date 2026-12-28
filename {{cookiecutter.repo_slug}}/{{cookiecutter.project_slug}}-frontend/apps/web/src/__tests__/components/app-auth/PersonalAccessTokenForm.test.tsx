@@ -1,6 +1,7 @@
-import { PersonalAccessTokenForm, expiresAt } from '@/components/app-auth/PersonalAccessTokenForm'
+import { PersonalAccessTokenForm } from '@/components/app-auth/PersonalAccessTokenForm'
 
 import { afterProving, returningFrom } from '@/__tests__/support/proving'
+import { expiresAt } from '@/lib/useMakeToken'
 
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'

@@ -1,18 +1,11 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-
 import { Button } from '@/components/base/button'
 
 import { useClientTranslation } from '@/i18n/client'
-import { createApi } from '@/lib/apiClients'
-import { apiOrigin } from '@/lib/apiOrigin'
-import { useResumableAct } from '@/lib/pendingAct'
-import { useAPISubmit } from '@/lib/submit'
+import { usePageAct } from '@/lib/usePageAct'
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
-
-import { useIdempotencyKey } from '@isikk/core/hooks'
 
 /** Switching off and on, and deleting once off; a superuser's decision is not the owner's to undo. */
 export function ApplicationLifecycle({
@@ -24,67 +17,35 @@ export function ApplicationLifecycle({
   etag: string | null
 }) {
   const { t } = useClientTranslation(['auth'])
-  const router = useRouter()
-  const { isSubmitting, submit } = useAPISubmit()
-  // One per act, so a retry after a lost answer is recognised as the same one rather than done twice.
-  const disabling = useIdempotencyKey()
-  const restoring = useIdempotencyKey()
-  const deleting = useIdempotencyKey()
-  const api = () => createApi(apiOrigin())
 
-  // What every act says and does after, whether or not it names a version.
-  function settled(success: string, failure: string, { then = '', used }: { then?: string; used: () => void }) {
-    return {
-      success,
-      failure,
-      // Changed since this page loaded: shown as it is now, for its owner to decide again.
-      onStale: () => router.refresh(),
-      leavesOnSuccess: Boolean(then),
-      onSuccess: () => {
-        used()
-        return then ? router.push(then) : router.refresh()
-      },
-    }
-  }
-
-  // Switching it off and on again go under an idempotency key, not a version.
-  // Resumes on the way back from proving who's deleting it, against the version shown when it was asked.
-  const remove = useResumableAct('applications:delete', (version: string | null) =>
-    submit((headers) => api().deleteOAuthApplication(application.id, { ...headers, ...deleting.headerFor(null) }), {
-      ...settled(t('auth:applicationDeleted'), t('auth:applicationDeleteError'), {
-        then: '/applications',
-        used: deleting.used,
-      }),
-      etag: version,
-    })
+  const { id } = application
+  const disabling = usePageAct(
+    'applications:disable',
+    (api, _: void, { key }) => api.disableOAuthApplication(id, key),
+    { said: () => ({ done: t('auth:applicationDisabled'), failed: t('auth:applicationDisableError') }) }
   )
-
-  async function act(
-    call: () => Promise<{ response: Response }>,
-    success: string,
-    failure: string,
-    after: { then?: string; used: () => void }
-  ) {
-    await submit(call, settled(success, failure, after))
-  }
+  const restoring = usePageAct(
+    'applications:restore',
+    (api, _: void, { key }) => api.restoreOAuthApplication(id, key),
+    { said: () => ({ done: t('auth:applicationRestored'), failed: t('auth:applicationRestoreError') }) }
+  )
+  const deleting = usePageAct(
+    'applications:delete',
+    (api, _: string | null, { headers }) => api.deleteOAuthApplication(id, headers),
+    {
+      version: (version) => version,
+      said: () => ({ done: t('auth:applicationDeleted'), failed: t('auth:applicationDeleteError') }),
+      leaves: true,
+      next: () => '/applications',
+    }
+  )
+  const isRunning = [disabling, restoring, deleting].some((each) => each.isRunning)
 
   if (application.approval === 'approved') {
     return (
       <div className="flex flex-col gap-2">
         <p className="text-sm text-muted-foreground">{t('auth:applicationDisableHint')}</p>
-        <Button
-          variant="outline"
-          className="self-start"
-          disabled={isSubmitting}
-          onClick={() =>
-            act(
-              () => api().disableOAuthApplication(application.id, disabling.keyFor(null)),
-              t('auth:applicationDisabled'),
-              t('auth:applicationDisableError'),
-              { used: disabling.used }
-            )
-          }
-        >
+        <Button variant="outline" className="self-start" disabled={isRunning} onClick={() => disabling.run()}>
           {t('auth:applicationDisable')}
         </Button>
       </div>
@@ -96,25 +57,14 @@ export function ApplicationLifecycle({
       <div className="flex flex-col gap-2">
         <p className="text-sm text-muted-foreground">{t('auth:applicationDisabledHint')}</p>
         <div className="flex flex-wrap gap-2">
-          <Button
-            variant="outline"
-            disabled={isSubmitting}
-            onClick={() =>
-              act(
-                () => api().restoreOAuthApplication(application.id, restoring.keyFor(null)),
-                t('auth:applicationRestored'),
-                t('auth:applicationRestoreError'),
-                { used: restoring.used }
-              )
-            }
-          >
+          <Button variant="outline" disabled={isRunning} onClick={() => restoring.run()}>
             {t('auth:applicationRestore')}
           </Button>
           <Button
             variant="destructive"
-            disabled={isSubmitting}
+            disabled={isRunning}
             // Against the version shown, so a change made since is not deleted unseen.
-            onClick={() => remove(etag)}
+            onClick={() => deleting.run(etag)}
           >
             {t('auth:applicationDelete')}
           </Button>

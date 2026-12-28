@@ -1,26 +1,18 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-
 import { useState } from 'react'
 
 import { SettingsPanel, SettingsRow, SettingsRows } from '@/components/app/SettingsPanel'
 import { Unfold } from '@/components/app/Unfold'
+import { ChoiceField, TextField } from '@/components/app/fields'
 import { Badge } from '@/components/base/badge'
 import { Button } from '@/components/base/button'
-import { Input } from '@/components/base/input'
-import { Label } from '@/components/base/label'
 
 import { useClientTranslation } from '@/i18n/client'
-import { createApi } from '@/lib/apiClients'
-import { apiOrigin } from '@/lib/apiOrigin'
 import { settingOriginLabel, settingValueText } from '@/lib/featureGrants'
-import { useResumableAct } from '@/lib/pendingAct'
-import { useAPISubmit } from '@/lib/submit'
+import { usePageAct } from '@/lib/usePageAct'
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
-
-import { useIdempotencyKey } from '@isikk/core/hooks'
 
 type Setting = ApiType<'FeatureSetting'>
 
@@ -33,28 +25,20 @@ export function valueFrom(current: unknown, text: string): unknown {
 
 function ForceForm({ holder, setting }: { holder: string; setting: Setting }) {
   const { t } = useClientTranslation(['auth'])
-  const router = useRouter()
-  const { isSubmitting, submit } = useAPISubmit()
-  const forcing = useIdempotencyKey()
   const [open, setOpen] = useState(false)
   const [value, setValue] = useState(settingValueText(setting.value))
   const [reason, setReason] = useState('')
   const field = `force_${setting.name}`
-  // Resumes on the way back from proving who's forcing it, with what was asked then: the setting is in it.
-  const forceIt = useResumableAct(
+  const { run, isRunning } = usePageAct(
     'feature-settings:force',
-    (data: Parameters<ReturnType<typeof createApi>['forceFeatureSetting']>[0]) =>
-      submit(() => createApi(apiOrigin()).forceFeatureSetting(data, forcing.keyFor(data)), {
-        success: t('auth:personSettingChanged'),
-        failure: t('auth:personSettingError'),
-        onSuccess: () => {
-          forcing.used()
-          setOpen(false)
-          router.refresh()
-        },
-      })
+    (api, asked: { holder: string; name: string; value: unknown; reason: string }, { key }) =>
+      api.forceFeatureSetting(asked, key),
+    {
+      said: () => ({ done: t('auth:personSettingChanged'), failed: t('auth:personSettingError') }),
+      onDone: () => setOpen(false),
+    }
   )
-  const force = () => forceIt({ holder, name: setting.name, value: valueFrom(setting.value, value), reason })
+  const force = () => run({ holder, name: setting.name, value: valueFrom(setting.value, value), reason })
   return (
     <Unfold
       label={t('auth:personSettingForce')}
@@ -62,37 +46,39 @@ function ForceForm({ holder, setting }: { holder: string; setting: Setting }) {
       open={open}
       onOpenChange={setOpen}
       submit={
-        <Button disabled={isSubmitting} onClick={force}>
+        <Button disabled={isRunning} onClick={force}>
           {t('auth:personSettingForce')}
         </Button>
       }
     >
       <div className="flex flex-wrap items-end gap-4">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor={`${field}_value`}>{t('auth:personSettingValueLabel')}</Label>
-          {typeof setting.value === 'boolean' ? (
-            <select
-              id={`${field}_value`}
-              value={value}
-              onChange={(event) => setValue(event.target.value)}
-              className="h-9 border border-input bg-transparent px-2 text-sm"
-            >
-              <option value="true">{t('auth:personSettingYes')}</option>
-              <option value="false">{t('auth:personSettingNo')}</option>
-            </select>
-          ) : (
-            <Input
-              id={`${field}_value`}
-              type={typeof setting.value === 'number' ? 'number' : 'text'}
-              value={value}
-              onChange={(event) => setValue(event.target.value)}
-            />
-          )}
-        </div>
-        <div className="flex min-w-64 grow flex-col gap-2">
-          <Label htmlFor={`${field}_reason`}>{t('auth:personSettingReasonLabel')}</Label>
-          <Input id={`${field}_reason`} value={reason} onChange={(event) => setReason(event.target.value)} />
-        </div>
+        {typeof setting.value === 'boolean' ? (
+          <ChoiceField
+            id={`${field}_value`}
+            label={t('auth:personSettingValueLabel')}
+            value={value}
+            options={[
+              { value: 'true', label: t('auth:personSettingYes') },
+              { value: 'false', label: t('auth:personSettingNo') },
+            ]}
+            onValue={setValue}
+          />
+        ) : (
+          <TextField
+            id={`${field}_value`}
+            label={t('auth:personSettingValueLabel')}
+            type={typeof setting.value === 'number' ? 'number' : 'text'}
+            value={value}
+            onValue={setValue}
+          />
+        )}
+        <TextField
+          id={`${field}_reason`}
+          label={t('auth:personSettingReasonLabel')}
+          fieldClassName="min-w-64 grow"
+          value={reason}
+          onValue={setReason}
+        />
       </div>
     </Unfold>
   )
@@ -110,22 +96,11 @@ export function PersonSettings({
   mayForce: boolean
 }) {
   const { t } = useClientTranslation(['auth'])
-  const router = useRouter()
-  const { isSubmitting, submit } = useAPISubmit()
-  const releasing = useIdempotencyKey()
-  const releaseIt = useResumableAct(
+  const { run: release, isRunning } = usePageAct(
     'feature-settings:release',
-    (data: Parameters<ReturnType<typeof createApi>['releaseFeatureSetting']>[0]) =>
-      submit(() => createApi(apiOrigin()).releaseFeatureSetting(data, releasing.keyFor(data)), {
-        success: t('auth:personSettingChanged'),
-        failure: t('auth:personSettingError'),
-        onSuccess: () => {
-          releasing.used()
-          router.refresh()
-        },
-      })
+    (api, asked: { holder: string; name: string }, { key }) => api.releaseFeatureSetting(asked, key),
+    { said: () => ({ done: t('auth:personSettingChanged'), failed: t('auth:personSettingError') }) }
   )
-  const release = (name: string) => releaseIt({ holder, name })
 
   return (
     <SettingsPanel title={t('auth:personSettingsTitle')} description={t('auth:personSettingsHint')}>
@@ -152,7 +127,12 @@ export function PersonSettings({
             )}
             {mayForce &&
               (setting.origin === 'forced' ? (
-                <Button variant="outline" size="sm" disabled={isSubmitting} onClick={() => release(setting.name)}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={isRunning}
+                  onClick={() => release({ holder, name: setting.name })}
+                >
                   {t('auth:personSettingRelease')}
                 </Button>
               ) : (

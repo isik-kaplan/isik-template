@@ -167,6 +167,19 @@ describe('ScheduleEditor', () => {
     await vi.waitFor(() => expect(screen.queryByRole('region')).toBeNull())
   })
 
+  it.each(['Save', "Back to the code's schedule"])(
+    'holds both ways to change it while one is out: %s',
+    async (name) => {
+      globalThis.fetch = vi.fn(() => new Promise<Response>(() => undefined))
+      await opened(task({ every: null, crontab: '15 2 * * *' }, CRON))
+      const button = (each: string) => screen.getByRole<HTMLButtonElement>('button', { name: each })
+
+      await userEvent.click(button(name))
+
+      expect([button('Save').disabled, button("Back to the code's schedule").disabled]).toEqual([true, true])
+    }
+  )
+
   it('says so when it fails, and reads the page again when somebody changed it since', async () => {
     answering(500)
     await opened(task(CRON))

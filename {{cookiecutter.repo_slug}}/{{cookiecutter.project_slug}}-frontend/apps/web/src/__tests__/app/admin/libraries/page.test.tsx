@@ -1,3 +1,4 @@
+import { looks } from '@/__tests__/support/looks'
 import LibrariesPage from '@/app/admin/libraries/page'
 
 import { render, screen, within } from '@testing-library/react'
@@ -48,6 +49,15 @@ describe('LibrariesPage', () => {
     })
 
     render(await LibrariesPage())
+    expect(looks()).toMatchInlineSnapshot(`
+      [
+        "Library |  |  | font-medium hover:underline",
+        "Takes |  | whitespace-normal | ",
+        "Unused files |  |  | ",
+        "Who adds |  | font-mono text-2xs | ",
+        "Holds |  |  | ",
+      ]
+    `)
 
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Libraries')
     expect(screen.getByTestId('description').textContent).toBe(

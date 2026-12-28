@@ -13,13 +13,9 @@ import {
   DialogTitle,
 } from '@/components/base/dialog'
 
-type Selection = {
-  ids: string[]
-  chosen: Set<string>
-  toggle: (id: string) => void
-  toggleAll: () => void
-  clear: () => void
-}
+import { useRowSelection } from '@isikk/core/hooks'
+
+type Selection = ReturnType<typeof useRowSelection<string>>
 
 const SelectionContext = createContext<Selection | null>(null)
 
@@ -31,20 +27,7 @@ function useSelection(): Selection {
 
 /** The rows of one listing page that may be picked for a bulk action; a new page starts with none picked. */
 export function BulkSelection({ ids, children }: { ids: string[]; children: React.ReactNode }) {
-  const [chosen, setChosen] = useState<Set<string>>(new Set())
-  // Rows gone from the page - acted on, or filtered away - are no longer picked.
-  const picked = new Set(ids.filter((id) => chosen.has(id)))
-  const selection: Selection = {
-    ids,
-    chosen: picked,
-    toggle: (id) => {
-      const next = new Set(picked)
-      if (!next.delete(id)) next.add(id)
-      setChosen(next)
-    },
-    toggleAll: () => setChosen(picked.size === ids.length ? new Set() : new Set(ids)),
-    clear: () => setChosen(new Set()),
-  }
+  const selection = useRowSelection(ids)
   return <SelectionContext.Provider value={selection}>{children}</SelectionContext.Provider>
 }
 
@@ -52,15 +35,15 @@ const BOX = 'size-4 accent-primary'
 
 /** The header's box: picks every row on the page, or none. */
 export function SelectAllBox({ label }: { label: string }) {
-  const { ids, chosen, toggleAll } = useSelection()
+  const { all, some, toggleAll } = useSelection()
   return (
     <input
       type="checkbox"
       aria-label={label}
       className={BOX}
-      checked={ids.length > 0 && chosen.size === ids.length}
+      checked={all}
       ref={(box) => {
-        if (box) box.indeterminate = chosen.size > 0 && chosen.size < ids.length
+        if (box) box.indeterminate = some
       }}
       onChange={toggleAll}
     />
@@ -80,7 +63,8 @@ export type BulkAction = {
   // Asked before it runs: the title and what it does.
   confirm: { title: string; description: string }
   destructive?: boolean
-  run: (ids: string[]) => Promise<unknown>
+  /** Answers whether it was done: refused, the rows stay picked to try again. */
+  run: (ids: string[]) => Promise<boolean>
 }
 
 /** What may be done to the picked rows, shown once any is picked, each confirmed first in a dialog naming how many. */
@@ -92,10 +76,10 @@ export function BulkActions({ count, actions }: { count: (picked: number) => str
 
   async function go(action: BulkAction) {
     setRunning(true)
-    await action.run([...chosen])
+    const done = await action.run([...chosen])
     setRunning(false)
     setAsking(null)
-    clear()
+    if (done) clear()
   }
 
   return (

@@ -6,12 +6,13 @@ import pytest
 from django.conf import settings
 from django.urls import Resolver404, get_resolver
 from django_hosts.resolvers import get_host_patterns
+from isik.django.apps.inbound.mail_reports import BUILT_IN
 from isik.django.apps.inbound.sources import sources
 
 from apps.common.logging.addresses import routes
 
 
-NAMED_IN_SETTINGS = [*settings.BOUNCE_ADAPTERS, *getattr(settings, "BILLING_BACKENDS", ())]
+NAMED_IN_SETTINGS = [*BUILT_IN, *getattr(settings, "BILLING_BACKENDS", ())]
 OTHERS = ["expo", "garage", "minio", "rabbitmq", "redis", "sentry", "smtp", "twilio"]
 
 

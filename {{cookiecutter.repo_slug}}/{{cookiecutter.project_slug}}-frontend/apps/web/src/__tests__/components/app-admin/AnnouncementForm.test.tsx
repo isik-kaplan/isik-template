@@ -1,5 +1,7 @@
 import { AnnouncementForm } from '@/components/app-admin/AnnouncementForm'
 
+import { afterProving, returningFrom } from '@/__tests__/support/proving'
+
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
@@ -239,4 +241,13 @@ describe('AnnouncementForm', () => {
 
     expect(toast.error).toHaveBeenCalledWith(said)
   })
+
+  it('makes it as it was asked, once they are back from proving it is them', () =>
+    afterProving(async (sent) => {
+      const changes = { title: 'Hello', body: 'There.' }
+      returningFrom('announcements:save', { changes, version: null }, '/announcements/new')
+      show()
+
+      expect(await (await sent('POST', '/v0/one-off-notices/')).json()).toEqual(changes)
+    }))
 })

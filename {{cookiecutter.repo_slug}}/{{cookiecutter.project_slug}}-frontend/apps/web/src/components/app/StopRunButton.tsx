@@ -1,40 +1,14 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-
-import { Button } from '@/components/base/button'
-
-import { useClientTranslation } from '@/i18n/client'
-import { createApi } from '@/lib/apiClients'
-import { apiOrigin } from '@/lib/apiOrigin'
-import { useAPISubmit } from '@/lib/submit'
-
-import { useIdempotencyKey } from '@isikk/core/hooks'
+import { act } from '@/components/app/act'
 
 /** Stops a run: at once while it waits, and where it next says how far it is once it runs. */
-export function StopRunButton({ id }: { id: string }) {
-  const { t } = useClientTranslation(['auth'])
-  const router = useRouter()
-  const { isSubmitting, submit } = useAPISubmit()
-  const asking = useIdempotencyKey()
-
-  return (
-    <Button
-      variant="outline"
-      size="sm"
-      disabled={isSubmitting}
-      onClick={() =>
-        submit(() => createApi(apiOrigin()).cancelTaskRun(id, asking.keyFor(id)), {
-          success: t('auth:taskRunsStopDone'),
-          failure: t('auth:taskRunsStopError'),
-          onSuccess: () => {
-            asking.used()
-            router.refresh()
-          },
-        })
-      }
-    >
-      {t('auth:taskRunsStop')}
-    </Button>
-  )
-}
+export const StopRunButton = act({
+  name: 'task-runs:stop',
+  call: (api, { id }: { id: string }, { key }) => api.cancelTaskRun(id, key),
+  words: (t) => ({
+    label: t('auth:taskRunsStop'),
+    done: t('auth:taskRunsStopDone'),
+    failed: t('auth:taskRunsStopError'),
+  }),
+})

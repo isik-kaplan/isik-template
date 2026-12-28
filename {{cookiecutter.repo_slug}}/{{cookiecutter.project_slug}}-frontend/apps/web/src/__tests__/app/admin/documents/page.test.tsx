@@ -1,3 +1,4 @@
+import { looks } from '@/__tests__/support/looks'
 import DocumentsPage from '@/app/admin/documents/page'
 import { legalDocuments } from '@/lib/legalDocumentList'
 
@@ -61,6 +62,13 @@ describe('DocumentsPage', () => {
 
   it('lists each document with its versions, and starts a draft from the one published', async () => {
     render(await DocumentsPage())
+    expect(looks()).toMatchInlineSnapshot(`
+      [
+        "Version |  |  | font-medium hover:underline",
+        "Status |  |  | text-xs font-medium whitespace-nowrap text-foreground",
+        "Languages |  |  | ",
+      ]
+    `)
 
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Legal documents')
     expect(screen.getByTestId('description').textContent).toBe(

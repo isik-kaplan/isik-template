@@ -9,8 +9,7 @@ import { createApi } from '@/lib/apiClients'
 import { apiOrigin } from '@/lib/apiOrigin'
 import { personLabel } from '@/lib/names'
 
-import type { RemoteSource } from './filterSpec'
-import { LISTING_PAGE_SIZE } from './paging'
+import { LISTING_PAGE_SIZE, type RemoteSource } from './filterSpec'
 import { useFilterParams } from './useFilterParams'
 
 /** How each source is searched, one page at a time. */

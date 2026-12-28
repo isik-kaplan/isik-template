@@ -453,6 +453,12 @@ describe('Api', () => {
 {%- if cookiecutter.webhooks != "excluded" %}
     ['notificationEndpoints', (api: Api) => api.notificationEndpoints(), 'GET', '/v0/notifications/endpoints/'],
     [
+      'notificationEndpointVersions',
+      (api: Api) => api.notificationEndpointVersions(),
+      'GET',
+      '/v0/notifications/endpoints/versions/',
+    ],
+    [
       'registerNotificationEndpoint',
       (api: Api) => api.registerNotificationEndpoint({ url: 'https://a.test/hook' }, KEY),
       'POST',

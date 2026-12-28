@@ -1,28 +1,20 @@
-import { headers } from 'next/headers'
-{%- if cookiecutter.legal_documents != "excluded" %}
-import Link from 'next/link'
-{%- endif %}
-import { notFound } from 'next/navigation'
-
-import { AdminPage } from '@/components/app-admin/AdminPage'
 import { AttachmentDetailsForm } from '@/components/app-admin/AttachmentDetailsForm'
 import { AttachmentLibraries } from '@/components/app-admin/AttachmentLibraries'
 import { DeleteAttachmentButton } from '@/components/app-admin/DeleteAttachmentButton'
 import { HistoryTable } from '@/components/app-admin/HistoryTable'
-import { DetailPanel, DetailRow } from '@/components/app/DetailPanel'
-import { ListTable } from '@/components/app/ListTable'
+import { RowTable } from '@/components/app-admin/pages/RowTable'
+import { detailPage } from '@/components/app-admin/pages/detailPage'
+{%- if cookiecutter.legal_documents != "excluded" %}
+import { RowLink } from '@/components/app-admin/pages/fields'
+{%- endif %}
 import { TablePanel } from '@/components/app/TablePanel'
-import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/base/table'
 
-import { sUseTranslation } from '@/i18n'
-import { mayManageAttachments, maySeeAttachments } from '@/lib/access'
+import type { Translate } from '@/i18n/config'
+import { mayManageAttachments } from '@/lib/access'
 import { attachmentUrl } from '@/lib/attachmentUrls'
 import { fileSize, isImage } from '@/lib/attachments'
-import { siblingOrigin } from '@/lib/hosts'
-import { requestOrigin } from '@/lib/requestOrigin'
-import { serverApi } from '@/lib/serverApi'
 
-import { etagOf } from '@{{ cookiecutter.repo_slug }}/api'
+import { attachments, filesOrigin, inUse } from '../resource'
 {%- if cookiecutter.legal_documents != "excluded" %}
 
 // A document's text links to the version it belongs to, which is where the admin edits it.
@@ -31,111 +23,90 @@ const DOCUMENT_TEXT = 'documents.DocumentText'
 
 /** One attached file: what it is, where it sits, what shows it and what happened to it; holders of the attachments
  *  permission rename it, move it between libraries, and delete it while nothing shows it. */
-export default async function AttachmentPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
-  const api = await serverApi()
-  const { data: me } = await api.me()
-  if (!me || !maySeeAttachments(me)) notFound()
-  const read = await api.attachment(id)
-  const attachment = read.data
-  if (!attachment) notFound()
-  const etag = etagOf(read.response)
-  const { t, i18n } = await sUseTranslation(['auth'])
-  const [{ data: libraries }, { data: history }] = await Promise.all([
-    api.attachmentLibraries(),
-    api.attachmentHistory(id),
-  ])
-  // A history that answered nothing lists nothing, rather than failing the page.
-  const events = history?.results ?? []
+export default detailPage(attachments, {
+  load: async ({ api, id, row }) => {
+    const [{ data: libraries }, { data: history }, files] = await Promise.all([
+      api.attachmentLibraries(),
+      api.attachmentHistory(id),
+      filesOrigin(),
+    ])
 {%- if cookiecutter.legal_documents != "excluded" %}
-  const uses = await Promise.all(
-    (attachment.uses ?? []).map(async (use) => {
-      if (use.model !== DOCUMENT_TEXT) return { ...use, href: null }
-      const { data: text } = await api.documentText(use.id)
-      return { ...use, href: text ? `/documents/${text.version}` : null }
-    })
-  )
+    const uses = await Promise.all(
+      (row.uses ?? []).map(async (use) => {
+        if (use.model !== DOCUMENT_TEXT) return { ...use, href: null }
+        const { data: text } = await api.documentText(use.id)
+        return { ...use, href: text ? `/documents/${text.version}` : null }
+      })
+    )
 {%- else %}
-  const uses = attachment.uses ?? []
+    const uses = row.uses ?? []
 {%- endif %}
-  const files = siblingOrigin(requestOrigin(await headers()), 'api')
-  const when = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' })
-  const manages = mayManageAttachments(me)
-  const back = { href: '/attachments', label: t('auth:attachmentsBack') }
-  // Spelled out: i18next-parser only finds a literal key.
-  const actions: Record<string, string> = {
-    insert: t('auth:attachmentHistoryInsert'),
-    update: t('auth:attachmentHistoryUpdate'),
-    delete: t('auth:attachmentHistoryDelete'),
-  }
+    return { libraries: libraries ?? [], history: history?.results, files, uses }
+  },
+  actions: ({ me, id, etag, row }) =>
+    mayManageAttachments(me) && row.unused_since !== null && <DeleteAttachmentButton id={id} etag={etag} />,
+  main: ({ me, t, language, id, etag, row, more: { history, files, uses } }) => (
+    <>
+      {isImage(row.content_type) && (
+        <div className="flex justify-center border border-border bg-card p-4">
+          {/* eslint-disable-next-line @next/next/no-img-element -- served by the API at its own size. */}
+          <img src={attachmentUrl(files, id)} alt={row.alt} className="max-h-96 max-w-full object-contain" />
+        </div>
+      )}
+      <AttachmentDetailsForm id={id} etag={etag} name={row.name} alt={row.alt} mayChange={mayManageAttachments(me)} />
+      <TablePanel title={t('auth:attachmentUsesTitle')}>
+        <RowTable
+          rows={uses}
+          keyOf={(use) => `${use.model}:${use.id}:${use.field}`}
+          empty={t('auth:attachmentUsesEmpty')}
+          fields={[
+            {
+              label: t('auth:attachmentUsesColumnWhat'),
+{%- if cookiecutter.legal_documents != "excluded" %}
+              cell: (use) =>
+                use.href ? (
+                  <RowLink strong href={use.href}>
+                    {t('auth:attachmentUsesDocumentText')}
+                  </RowLink>
+                ) : (
+                  <span className="font-mono text-2xs">{`${use.model} ${use.id}`}</span>
+                ),
+{%- else %}
+              cell: (use) => <span className="font-mono text-2xs">{`${use.model} ${use.id}`}</span>,
+{%- endif %}
+            },
+            {
+              label: t('auth:attachmentUsesColumnField'),
+              className: 'font-mono text-2xs',
+              cell: (use) => use.field,
+            },
+          ]}
+          t={t}
+        />
+      </TablePanel>
+      <HistoryTable events={history} words={historyWords(t)} t={t} language={language} />
+    </>
+  ),
+  fields: (show, { t, language }) => [
+    show.text('content_type', t('auth:attachmentType')),
+    show.text(({ size }) => fileSize(size, language), t('auth:attachmentSize')),
+    show.moment('created_at', t('auth:attachmentUploaded')),
+    show.text((attachment) => inUse(attachment, show.at, t), t('auth:attachmentsColumnUse')),
+  ],
+  aside: ({ me, id, row, more }) => (
+    <AttachmentLibraries
+      id={id}
+      holding={row.libraries}
+      libraries={more.libraries}
+      mayChange={mayManageAttachments(me)}
+    />
+  ),
+})
 
-  return (
-    <AdminPage
-      title={attachment.name}
-      back={back}
-      actions={manages && attachment.unused_since !== null && <DeleteAttachmentButton id={id} etag={etag} />}
-    >
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex min-w-0 flex-col gap-6">
-          {isImage(attachment.content_type) && (
-            <div className="flex justify-center border border-border bg-card p-4">
-              {/* eslint-disable-next-line @next/next/no-img-element -- served by the API at its own size. */}
-              <img src={attachmentUrl(files, id)} alt={attachment.alt} className="max-h-96 max-w-full object-contain" />
-            </div>
-          )}
-          <AttachmentDetailsForm id={id} etag={etag} name={attachment.name} alt={attachment.alt} mayChange={manages} />
-          <TablePanel title={t('auth:attachmentUsesTitle')}>
-            <ListTable rows={uses.length} empty={t('auth:attachmentUsesEmpty')}>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('auth:attachmentUsesColumnWhat')}</TableHead>
-                  <TableHead>{t('auth:attachmentUsesColumnField')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {uses.map((use) => (
-                  <TableRow key={`${use.model}:${use.id}:${use.field}`}>
-                    <TableCell>
-{%- if cookiecutter.legal_documents != "excluded" %}
-                      {use.href ? (
-                        <Link href={use.href} className="font-medium hover:underline">
-                          {t('auth:attachmentUsesDocumentText')}
-                        </Link>
-                      ) : (
-                        <span className="font-mono text-2xs">{`${use.model} ${use.id}`}</span>
-                      )}
-{%- else %}
-                      <span className="font-mono text-2xs">{`${use.model} ${use.id}`}</span>
-{%- endif %}
-                    </TableCell>
-                    <TableCell className="font-mono text-2xs">{use.field}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </ListTable>
-          </TablePanel>
-          <HistoryTable
-            events={events}
-            title={t('auth:attachmentHistoryTitle')}
-            empty={t('auth:attachmentHistoryEmpty')}
-            actions={actions}
-            language={i18n.language}
-          />
-        </div>
-        <div className="flex flex-col gap-6">
-          <DetailPanel>
-            <DetailRow label={t('auth:attachmentType')}>{attachment.content_type}</DetailRow>
-            <DetailRow label={t('auth:attachmentSize')}>{fileSize(attachment.size, i18n.language)}</DetailRow>
-            <DetailRow label={t('auth:attachmentUploaded')}>{when.format(new Date(attachment.created_at))}</DetailRow>
-            <DetailRow label={t('auth:attachmentsColumnUse')}>
-              {attachment.unused_since
-                ? t('auth:attachmentsUnusedSince', { when: when.format(new Date(attachment.unused_since)) })
-                : t('auth:attachmentsInUse')}
-            </DetailRow>
-          </DetailPanel>
-          <AttachmentLibraries id={id} holding={attachment.libraries} libraries={libraries ?? []} mayChange={manages} />
-        </div>
-      </div>
-    </AdminPage>
-  )
-}
+const historyWords = (t: Translate) => ({
+  title: t('auth:attachmentHistoryTitle'),
+  empty: t('auth:attachmentHistoryEmpty'),
+  insert: t('auth:attachmentHistoryInsert'),
+  update: t('auth:attachmentHistoryUpdate'),
+  delete: t('auth:attachmentHistoryDelete'),
+})

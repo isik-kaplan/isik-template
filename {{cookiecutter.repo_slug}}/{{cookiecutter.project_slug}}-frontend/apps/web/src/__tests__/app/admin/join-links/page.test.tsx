@@ -1,3 +1,4 @@
+import { bulkActsOffered, looks } from '@/__tests__/support/looks'
 import JoinLinksPage from '@/app/admin/join-links/page'
 
 import { render, screen, within } from '@testing-library/react'
@@ -75,11 +76,26 @@ describe('JoinLinksPage', () => {
 
   it('lists each link on the site itself, with its uses and expiry, and what may be done to it', async () => {
     render(await page())
+    expect(looks()).toMatchInlineSnapshot(`
+      [
+        " |  |  | ",
+        "Name (sorts) |  |  | font-medium hover:underline",
+        "Link |  |  | ",
+        "Used |  |  | ",
+        "Expires (sorts) |  |  | ",
+        " |  |  | ",
+      ]
+    `)
+    expect(bulkActsOffered()).toMatchInlineSnapshot(`
+      [
+        "Revoke",
+      ]
+    `)
 
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Join links')
     expect(screen.getByRole('link', { name: 'New join link' }).getAttribute('href')).toBe('/join-links/new')
     expect(JSON.parse(screen.getByTestId('filters').textContent!)).toEqual([
-      { name: 'search', label: 'Search', placeholder: 'Name', anyLabel: '', options: [], kind: 'search' },
+      { name: 'search', label: 'Search', placeholder: 'Name', kind: 'search' },
       {
         name: 'is_revoked',
         label: 'Revoked',
@@ -88,15 +104,11 @@ describe('JoinLinksPage', () => {
           { value: 'true', label: 'Revoked' },
           { value: 'false', label: 'Not revoked' },
         ],
-        boolean: true,
+        kind: 'boolean',
       },
       {
         name: 'ordering',
-        label: '',
-        anyLabel: '',
-        options: ['created_at', 'expires_at', 'label']
-          .flatMap((field) => [field, `-${field}`])
-          .map((value) => ({ value, label: value })),
+        fields: ['created_at', 'expires_at', 'label'],
         kind: 'ordering',
       },
     ])

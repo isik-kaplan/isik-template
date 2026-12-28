@@ -26,7 +26,7 @@ export function isImage(contentType: string): boolean {
 /** What a listing of files is narrowed by, whichever library they are in. */
 export function attachmentFilters(t: Translate): FilterSpec<AttachmentsQuery>[] {
   return [
-    filtersFor<AttachmentsQuery>().on({
+    filtersFor<AttachmentsQuery>().one({
       name: 'content_type',
       label: t('auth:attachmentsTypeFilter'),
       anyLabel: t('auth:attachmentsFilterAny'),

@@ -1,3 +1,4 @@
+import { looks } from '@/__tests__/support/looks'
 import PeoplePage from '@/app/admin/people/page'
 
 {% if cookiecutter.profile_photo != "excluded" %}import { ResolvingImage } from '../../../support/resolvingImage'
@@ -24,10 +25,11 @@ vi.mock('@/components/app/Filters/ResourceFilters', () => ({
   }: {
     specs: {
       name: string
-      label: string
-      anyLabel: string
+      label?: string
+      anyLabel?: string
       placeholder?: string
-      options: { value: string; label: string }[]
+      options?: { value: string; label: string }[]
+      fields?: string[]
       words?: Record<string, string>
     }[]
   }) => (
@@ -38,7 +40,7 @@ vi.mock('@/components/app/Filters/ResourceFilters', () => ({
         .filter((spec) => spec.name !== 'language')
         .map(
           (spec) =>
-            `${spec.name}(${spec.label}|${spec.anyLabel}${spec.placeholder ? `|${spec.placeholder}` : ''})=${spec.options.map((option) => option.label).join('/')}${spec.words ? `[${Object.values(spec.words).join('|')}]` : ''}`
+            `${spec.name}(${spec.label ?? ''}|${spec.anyLabel ?? ''}${spec.placeholder ? `|${spec.placeholder}` : ''})=${(spec.fields ?? (spec.options ?? []).map((option) => option.label)).join('/')}${spec.words ? `[${Object.values(spec.words).join('|')}]` : ''}`
         )
         .join(' ')}
     </p>
@@ -50,7 +52,7 @@ vi.mock('@/components/app/ResourcePaginator', () => ({
 }))
 {%- if cookiecutter.profile_photo != "excluded" %}
 vi.mock('@/lib/photoUrl', () => ({
-  photoUrl: async (photo?: string) => photo && `http://api.example.test${photo}`,
+  photoUrls: async () => (photo?: string) => photo && `http://api.example.test${photo}`,
 }))
 {%- endif %}
 const me = vi.fn()
@@ -140,6 +142,18 @@ describe('PeoplePage', () => {
     me.mockResolvedValue({ data: { is_staff: true, permissions: ['notifications:send:one_off_notice'] } })
 
     render(await page({ is_staff: 'true', joined_from: '2026-01-02', ordering: 'email', page: '2' }))
+    expect(looks()).toMatchInlineSnapshot(`
+      [
+{%- if cookiecutter.profile_photo != "excluded" %}
+        "Name (sorts) |  |  | ",
+{%- else %}
+        "Name (sorts) |  |  | font-medium hover:underline",
+{%- endif %}
+        "Email (sorts) |  |  | ",
+        "Status |  |  | text-xs font-medium whitespace-nowrap text-primary-foreground",
+        "Last sign-in (sorts) |  | text-muted-foreground | ",
+      ]
+    `)
 
     const link = screen.getByRole('link', { name: 'Send an announcement to these people' })
     expect(link.getAttribute('href')).toBe('/announcements/new?is_staff=true&joined_from=2026-01-02')
@@ -179,7 +193,7 @@ describe('PeoplePage', () => {
           'second_factor(Two-factor|Any)=On/Off email_confirmed(Email address|Any)=Confirmed/Not confirmed ' +
           'email_refused(Mail to them|Any)=Comes back/Arrives ' +
           'joined_from(Joined from|)= joined_until(Joined until|)= used_from(Last used from|)= used_until(Last used until|)= ' +
-          'ordering(|)=username/-username/email/-email/created_at/-created_at/last_login/-last_login'
+          'ordering(|)=username/email/created_at/last_login'
       )
     ).toBeTruthy()
     expect(screen.getByText('pages 3')).toBeTruthy()

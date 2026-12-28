@@ -1,4 +1,4 @@
-import { photoUrl } from '@/lib/photoUrl'
+import { photoUrl, photoUrls } from '@/lib/photoUrl'
 
 import { describe, expect, it, vi } from 'vitest'
 
@@ -17,5 +17,12 @@ describe('photoUrl', () => {
 
     expect(await photoUrl(photo)).toBeUndefined()
     expect(headers).not.toHaveBeenCalled()
+  })
+
+  it('is asked for a whole list at once, with some having none', async () => {
+    const urlOf = await photoUrls()
+
+    expect(urlOf('/p.jpg')).toBe('https://api.example.test:8443/p.jpg')
+    expect(urlOf(null)).toBeUndefined()
   })
 })
