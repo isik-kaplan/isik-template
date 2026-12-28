@@ -122,8 +122,10 @@ CONFIG = config(
         "BILLING": {
             # Off, the webhook isn't served and nothing is granted; subscriptions and grants already made stay.
             "ENABLED": boolean(missing_default={{ cookiecutter.billing == "on" }}),
-            # The Authorization values RevenueCat's webhook may send: more than one while one is rotated out.
-            "REVENUECAT": {"WEBHOOK_SECRETS": comma_separated_list(missing_default=[])},
+            # Who tells of purchases: a key of settings.BILLING_BACKENDS.
+            "BACKEND": string(missing_default="revenuecat"),
+            # What the backend's webhook may prove itself with: more than one while one is rotated out.
+            "WEBHOOK_SECRETS": comma_separated_list(missing_default=[]),
             # entitlement=feature pairs: what each of the store's entitlements grants.
             "ENTITLEMENTS": comma_separated_list(missing_default=[]),
             # product=monthly|yearly pairs, for showing a subscription's period: a trial's length tells nothing.
@@ -256,7 +258,9 @@ CONFIG = config(
             "DEFAULT_FROM": string(),
             # Emails refused without a clear reason before our notices skip the address; or site.
             "UNCLEAR_BOUNCES": string(missing_default="site"),
-            "STALWART_WEBHOOK_KEY": string(missing_default=""),
+            # Who reports mail that came back later: a key of settings.BOUNCE_ADAPTERS.
+            "BOUNCE_ADAPTER": string(missing_default="stalwart"),
+            "BOUNCE_WEBHOOK_KEY": string(missing_default=""),
         },
 {%- if cookiecutter.phone != "excluded" %}
         "SMS": {

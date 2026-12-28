@@ -30,8 +30,8 @@ narrow the list of people by "Mail to them" and the day they last used their acc
 A refusal while sending is always noticed. Many servers take an email first and find out later that it can't be
 delivered, and only the mail server hears of that. Stalwart can report it here:
 
-1. Make up a long random key and set it as `{{ cookiecutter.config_prefix }}__EMAIL__STALWART_WEBHOOK_KEY`.
-2. In Stalwart, add a webhook to `https://api.{{ cookiecutter.domain }}/v0/inbound/stalwart/`, with that key as its signature key.
+1. Make up a long random key and set it as `{{ cookiecutter.config_prefix }}__EMAIL__BOUNCE_WEBHOOK_KEY`.
+2. In Stalwart, add a webhook to `https://api.{{ cookiecutter.domain }}/v0/inbound/email/`, with that key as its signature key.
 3. Have it include `delivery.dsn-perm-fail` and nothing else. The events policy starts as "exclude", which would send
    everything but that. The other refusal events leave out the exact status the server gave.
 
@@ -40,8 +40,13 @@ apps is fine. What a report says is dropped once it is handled.
 
 ## Another mail provider
 
-Declare one more source in `apps/notifications/inbound_sources.py`, whose handler sends isik's `email_bounced` with a
-`Bounce` for each address refused. The rest follows from the signal.
+The address and the key stay; only the adapter changes:
+
+1. Write a `MailReports` in `apps/notifications/mail_reports.py`, as `Stalwart` is there: how a request proves it is from
+   the provider, the reports it holds, and a `Bounce` for each address refused.
+2. Name it in `BOUNCE_ADAPTERS` in `settings.py`, and set `{{ cookiecutter.config_prefix }}__EMAIL__BOUNCE_ADAPTER` to that name.
+
+One provider is listened to at a time.
 
 ## Watch out for
 

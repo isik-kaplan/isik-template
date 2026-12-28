@@ -13,7 +13,7 @@ from apps.common.links import api_path
 from apps.users.models.user import User
 
 
-WEBHOOK = api_path("billing:inbound", "revenuecat")
+WEBHOOK = api_path("billing:inbound")
 SUBSCRIPTIONS = api_path("billing:subscriptions-list")
 DELETION = api_path("users:account-deletion")
 SECRET = "a-shared-secret"

@@ -221,7 +221,7 @@ class TestReports:
 
     @pytest.fixture(autouse=True)
     def _a_key(self, settings, limit):
-        settings.STALWART_WEBHOOK_KEY = KEY
+        settings.BOUNCE_WEBHOOK_KEY = KEY
 
     def _report(self, client, address, *, when=None, status="5.1.1", key=KEY):
         event = {
@@ -299,7 +299,7 @@ class TestReports:
 
     @pytest.mark.parametrize("ours", [KEY, ""])
     def test_one_not_signed_with_our_key_is_turned_away(self, client, alice, settings, ours):
-        settings.STALWART_WEBHOOK_KEY = ours
+        settings.BOUNCE_WEBHOOK_KEY = ours
 
         assert self._report(client, alice.email, key="another").status_code == 401
         assert self._report(client, alice.email, key="").status_code == 401

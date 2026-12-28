@@ -8,6 +8,7 @@ from django.utils import timezone
 from isik.django.apps.notifications.kinds import raise_notice
 
 from apps.billing.models import InboundEvent, Subscription
+from apps.billing.store_backend import store_backend
 from apps.notifications.kinds import TRIAL_ENDING
 from apps.notifications.models import Notice
 
@@ -28,8 +29,9 @@ def turning():
 
 def stores_of(references):
     """{reference: the store that sells it}, from the events kept: isik's subscription doesn't say."""
-    told = InboundEvent.objects.filter(payload__event__original_transaction_id__in=references).order_by("received_at")
-    named = told.values_list("payload__event__original_transaction_id", "payload__event__store")
+    backend = store_backend()
+    told = InboundEvent.objects.filter(**{f"{backend.reference_lookup}__in": references})
+    named = told.order_by("received_at").values_list(backend.reference_lookup, backend.store_lookup)
     return {reference: store for reference, store in named if store}
 
 

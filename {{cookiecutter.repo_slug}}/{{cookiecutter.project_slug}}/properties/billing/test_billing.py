@@ -42,7 +42,7 @@ def test_off_neither_the_webhook_nor_the_subscriptions_are_there_and_on_both_are
 
         listed = client.get(api_path("billing:subscriptions-list")).status_code
         # No secret is set, so even on, the webhook refuses anybody.
-        told = client.post(api_path("billing:inbound", "revenuecat"), "{}", content_type="application/json")
+        told = client.post(api_path("billing:inbound"), "{}", content_type="application/json")
 
         assert (listed, told.status_code) == ((200, 401) if enabled else (404, 404))
         transaction.set_rollback(True)

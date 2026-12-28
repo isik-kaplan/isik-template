@@ -15,7 +15,8 @@ app of your own.
 `{{ cookiecutter.config_prefix }}__BILLING__ENABLED`, {{ "on" if cookiecutter.billing == "on" else "off" }} by default{% if cookiecutter.include_mobile %}, and `EXPO_PUBLIC_BILLING_ENABLED` for the app's build{% endif %}. The rest is in
 [settings](settings.md#billing):
 
-- `{{ cookiecutter.config_prefix }}__BILLING__REVENUECAT__WEBHOOK_SECRETS`: the Authorization value set on RevenueCat's webhook. Unset,
+- `{{ cookiecutter.config_prefix }}__BILLING__BACKEND`: who tells of purchases, `revenuecat` by default.
+- `{{ cookiecutter.config_prefix }}__BILLING__WEBHOOK_SECRETS`: the Authorization value set on RevenueCat's webhook. Unset,
   every webhook is refused.
 - `{{ cookiecutter.config_prefix }}__BILLING__ENTITLEMENTS`: which feature each entitlement grants, as `pro=pro` pairs. An entitlement
   not named grants nothing.
@@ -27,7 +28,7 @@ app of your own.
 {% endif %}
 ## How it works
 
-1. RevenueCat posts each purchase event to `/v0/inbound/revenuecat/`. It is checked, stored once and answered at once.
+1. RevenueCat posts each purchase event to `/v0/inbound/purchases/`. It is checked, stored once and answered at once.
 2. A task hands it to `apps/billing/handling.py`, which grants or revokes the features of its entitlements, until the
    period paid for ends plus the leeway. A renewal and a cancellation settle the same grant.
 3. The person is told when a payment fails, the subscription ends or a purchase is refunded, and a day before a free
@@ -73,8 +74,11 @@ permission_classes = [IsAuthenticated, HasFeature(PRO)]
 {%- else %}.
 {%- endif %}
 
-To sell through something other than RevenueCat, write an isik `BillingBackend` and name it in
-`ISIK["DJANGO"]["BILLING"]["BACKEND"]` in `settings.py`. What the features open stays as it is.
+To sell through something other than RevenueCat, write a `StoreBackend` (`apps/billing/store_backend.py`), as
+`apps/billing/revenuecat.py` is, name it in `BILLING_BACKENDS` in `settings.py`, and set
+`{{ cookiecutter.config_prefix }}__BILLING__BACKEND` to that name. The webhook's address and what the features open stay as they
+are. Leave the old one listed while grants from it are left.{% if cookiecutter.include_mobile %} The app buys through `lib/purchases.ts`, which needs the new
+provider too.{% endif %}
 
 ## Watch out for
 

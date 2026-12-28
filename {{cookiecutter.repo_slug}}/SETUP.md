@@ -300,8 +300,8 @@ always a feature the backend grants, so the store can be swapped without touchin
 
 - In RevenueCat, add both stores' apps and their products, and an entitlement per thing sold. Put the public SDK keys
   in `EXPO_PUBLIC_REVENUECAT_IOS_KEY` and `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY`.
-- Add a webhook to `https://api.{{ cookiecutter.domain }}/v0/inbound/revenuecat/` with an authorization header,
-  and put the same value in `{{ cookiecutter.config_prefix }}__BILLING__REVENUECAT__WEBHOOK_SECRETS`.
+- Add a webhook to `https://api.{{ cookiecutter.domain }}/v0/inbound/purchases/` with an authorization header,
+  and put the same value in `{{ cookiecutter.config_prefix }}__BILLING__WEBHOOK_SECRETS`.
 - Map each entitlement to the feature it grants in `{{ cookiecutter.config_prefix }}__BILLING__ENTITLEMENTS` and,
   the same pairs, `EXPO_PUBLIC_BILLING_ENTITLEMENTS`; declare those features with `declare_feature` in
   `apps/features/declarations.py`.

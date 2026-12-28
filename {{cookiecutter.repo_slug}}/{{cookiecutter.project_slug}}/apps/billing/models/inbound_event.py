@@ -5,7 +5,7 @@ from apps.common.models.base import primary_key
 
 
 class InboundEvent(AbstractInboundEvent):
-    """A store's webhook as it arrived, kept until it's handled: what RevenueCat told, once per event."""
+    """A store's webhook as it arrived, kept until it's handled: what the store told, once per event."""
 
     id = primary_key()
 

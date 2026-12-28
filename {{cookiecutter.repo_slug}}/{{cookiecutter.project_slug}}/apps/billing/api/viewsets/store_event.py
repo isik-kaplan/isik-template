@@ -2,7 +2,6 @@ from django.db import transaction
 from django.utils.translation import gettext_lazy as _
 from django_filters import ChoiceFilter, UUIDFilter
 from drf_spectacular.utils import extend_schema
-from isik.django.apps.billing.revenuecat import RevenueCat
 from isik.django.apps.inbound.pipeline import RetryRefused, retry_event
 from isik.django.drf.permissions import guarding
 from isik.django.drf.viewsets import NoPrecondition
@@ -16,10 +15,10 @@ from apps.billing.api.serializers.store_event import StoreEventSerializer
 from apps.billing.api.serializers.store_event_detail import StoreEventDetailSerializer
 from apps.billing.api.serializers.store_event_type import StoreEventTypeSerializer
 from apps.billing.api.switch import WhileBillingIsOn
-from apps.billing.event_types import StoreEventType
 from apps.billing.models import InboundEvent
 from apps.billing.outcomes import STATES, StoreEventOutcome
-from apps.billing.people import about, with_people
+from apps.billing.people import with_people
+from apps.billing.store_backend import store_backend
 from apps.common.api.viewsets import BaseModelViewSet
 from apps.common.logging import STORE_EVENT_RETRIED, audit
 
@@ -45,9 +44,9 @@ class StoreEventViewSet(WhileBillingIsOn, BaseModelViewSet):
             choices=StoreEventOutcome.choices,
             method=lambda queryset, name, outcome: queryset.filter(state__in=STATES[outcome]),
         ),
-        "person": UUIDFilter(method=lambda queryset, name, person: queryset.filter(about(person))),
+        "person": UUIDFilter(method=lambda queryset, name, person: queryset.filter(store_backend().about(person))),
     }
-    search_fields = ["source", "event_type", "event_id", "payload__event__original_transaction_id"]
+    search_fields = ["source", "event_type", "event_id", store_backend().reference_lookup]
     ordering_fields = ["received_at"]
     ordering = ["-received_at"]
     precondition_exempt_actions = {
@@ -59,7 +58,7 @@ class StoreEventViewSet(WhileBillingIsOn, BaseModelViewSet):
 
     def get_queryset(self):
         # The mail server's reports are kept in the same table.
-        return super().get_queryset().filter(source=RevenueCat.name)
+        return super().get_queryset().filter(source=store_backend().name)
 
     def paginate_queryset(self, queryset):
         return with_people(super().paginate_queryset(queryset))
@@ -76,7 +75,7 @@ class StoreEventViewSet(WhileBillingIsOn, BaseModelViewSet):
     @action(detail=False, methods=["get"], pagination_class=None)
     def types(self, request):
         """Every type of event a store may send, and how staff read each."""
-        types = [{"name": name, "label": label} for name, label in StoreEventType.choices]
+        types = [{"name": name, "label": label} for name, label in store_backend().event_types.choices]
         return Response(StoreEventTypeSerializer(types, many=True).data)
 
     @extend_schema(request=None, responses=StoreEventDetailSerializer)

@@ -8,10 +8,11 @@ from hypothesis import example, given
 from hypothesis import strategies as st
 from isik.django.apps.inbound.choices import EventState
 
-from apps.billing.event_types import StoreEventType, label_of
+from apps.billing.event_types import label_of
 from apps.billing.models import InboundEvent
 from apps.billing.outcomes import OUTCOME_OF
 from apps.billing.redaction import SECRET_WORDS, without_secrets
+from apps.billing.revenuecat import RevenueCatEventType
 from apps.common.links import api_path
 from apps.users.models.user import User
 
@@ -45,11 +46,11 @@ def test_a_secret_is_never_shown_however_deep_and_its_name_always_is(payload, na
     assert shown["event"][0]["beside"] == payload
 
 
-@given(sent=st.sampled_from(StoreEventType.values) | st.text(max_size=20))
+@given(sent=st.sampled_from(RevenueCatEventType.values) | st.text(max_size=20))
 def test_a_known_type_reads_by_its_name_and_any_other_as_it_was_sent(sent):
-    known = sent in StoreEventType.values
+    known = sent in RevenueCatEventType.values
 
-    assert label_of(sent) == (StoreEventType(sent).label if known else sent)
+    assert label_of(sent) == (RevenueCatEventType(sent).label if known else sent)
 
 
 # Each side of every gate, pinned: who may see, who may retry, a failure or not, and billing off.
@@ -85,7 +86,7 @@ def test_events_are_read_and_retried_by_who_may_and_only_a_failure_once(settings
         readable = 404 if not enabled else 200 if held else 403
         assert (listed.status_code, read.status_code, types.status_code) == (readable, readable, readable)
         if readable == 200:
-            assert [row["name"] for row in types.json()] == StoreEventType.values
+            assert [row["name"] for row in types.json()] == RevenueCatEventType.values
             assert [row["id"] for row in listed.json()["results"]] == ([str(event.pk)] if named == "them" else [])
             assert read.json()["outcome"] == OUTCOME_OF[state]
             assert read.json()["person"] == (str(person.pk) if named == "them" else None)

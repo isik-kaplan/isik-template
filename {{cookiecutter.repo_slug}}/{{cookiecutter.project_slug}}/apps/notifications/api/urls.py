@@ -18,7 +18,7 @@ from apps.notifications.api.viewsets.staff_webhook_delivery import StaffWebhookD
 from apps.notifications.api.viewsets.staff_webhook_endpoint import StaffWebhookEndpointViewSet
 {% endif -%}
 from apps.notifications.api.viewsets.subscription import SubscriptionViewSet
-from apps.notifications.inbound_sources import STALWART
+from apps.notifications.inbound_sources import MAIL_REPORTS
 
 
 app_name = "notifications"
@@ -39,6 +39,6 @@ router.register("staff-webhook-deliveries", StaffWebhookDeliveryViewSet, basenam
 
 urlpatterns = [
     *router.urls,
-    # Its signature is what lets it in.
-    path(f"inbound/{STALWART}/", receive, {"source": STALWART}, name="mail-reports"),
+    # The adapter's verifier is what lets a request in.
+    path("inbound/email/", receive, {"source": MAIL_REPORTS}, name="mail-reports"),
 ]

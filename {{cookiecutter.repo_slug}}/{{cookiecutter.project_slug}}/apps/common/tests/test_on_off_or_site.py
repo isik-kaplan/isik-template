@@ -1,7 +1,7 @@
 import pytest
 from django.core.exceptions import ImproperlyConfigured
 
-from apps.common.on_off_or_site import between, number_or_site, on_off_or_site
+from apps.common.on_off_or_site import between, number_or_site, on_off_or_site, one_of
 
 
 @pytest.mark.parametrize(("given", "read"), [("on", True), (" Off ", False), ("SITE", "site")])
@@ -35,3 +35,13 @@ def test_one_beyond_them_stops_the_start_by_name(value):
         between("A__SETTING", value, 7, 89)
 
     assert str(raised.value) == f"A__SETTING is {value}; it is from 7 to 89"
+
+
+def test_one_of_a_few_is_taken_and_any_other_stops_the_start_by_name():
+    known = {"a": 1, "b": 2}
+    assert one_of("A__SETTING", "b", known) == "b"
+
+    with pytest.raises(ImproperlyConfigured) as raised:
+        one_of("A__SETTING", "c", known)
+
+    assert str(raised.value) == "A__SETTING is 'c'; it is one of a, b"

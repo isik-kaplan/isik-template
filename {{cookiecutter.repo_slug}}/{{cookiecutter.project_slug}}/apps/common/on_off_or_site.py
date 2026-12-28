@@ -1,6 +1,8 @@
 """A setting that is on, off or `site`, for the admin's site settings to decide. Read at startup, so it imports
 nothing that needs Django set up."""
 
+from collections.abc import Iterable
+
 from django.core.exceptions import ImproperlyConfigured
 
 
@@ -28,4 +30,10 @@ def between(name: str, value: int, least: int, most: int) -> int:
     """The same limits the site settings hold staff to, for the environment."""
     if not least <= value <= most:
         raise ImproperlyConfigured(f"{name} is {value}; it is from {least} to {most}")
+    return value
+
+
+def one_of(name: str, value: str, known: Iterable[str]) -> str:
+    if value not in known:
+        raise ImproperlyConfigured(f"{name} is {value!r}; it is one of {', '.join(known)}")
     return value

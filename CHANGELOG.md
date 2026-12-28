@@ -8,6 +8,34 @@ a project taking it, listed under its **Upgrading**; a patch release (0.1.1) nev
 A generated project's `.template-version` says which release it came from. Note each change under Unreleased as it
 lands.
 
+## [0.11.0] - 2026-12-28
+
+### Changed
+
+- An address says what it is for, never which provider is behind it. Reports of undelivered mail come to
+  `/v0/inbound/email/`, and purchases to `/v0/inbound/purchases/`. A test holds every route to it.
+- The provider behind each is an adapter, picked by `<PREFIX>__EMAIL__BOUNCE_ADAPTER` (`stalwart`) and
+  `<PREFIX>__BILLING__BACKEND` (`revenuecat`). Another one is a class and a name in `settings.py`: a `MailReports`, or
+  a `StoreBackend`, which now holds all that is RevenueCat's own. See `docs/bounced-email.md` and `docs/billing.md`.
+
+### Fixed
+
+- A report from a mail provider added by the project counts against an address only when it is about an email the
+  project sent, as Stalwart's already did.
+
+### Upgrading
+
+- Rename `<PREFIX>__EMAIL__STALWART_WEBHOOK_KEY` to `<PREFIX>__EMAIL__BOUNCE_WEBHOOK_KEY`, and
+  `<PREFIX>__BILLING__REVENUECAT__WEBHOOK_SECRETS` to `<PREFIX>__BILLING__WEBHOOK_SECRETS`. Under the old names they
+  are not read, and every webhook is refused.
+- As you deploy, point Stalwart's webhook at `/v0/inbound/email/` and RevenueCat's at `/v0/inbound/purchases/`. The old
+  addresses are gone. RevenueCat tries a refused event again only a few times, so send again from its dashboard any
+  that failed meanwhile.
+- A billing backend of your own now extends `StoreBackend` and is named in `BILLING_BACKENDS`. A mail source of your own
+  becomes a `MailReports` named in `BOUNCE_ADAPTERS`.
+- `StoreEventType` is `RevenueCatEventType` in `apps/billing/revenuecat.py`, and `apps.billing.people.about()` is the
+  backend's.
+
 ## [0.10.1] - 2026-12-27
 
 ### Fixed

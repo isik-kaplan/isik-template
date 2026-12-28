@@ -10,6 +10,8 @@ from django.db.models import F, OuterRef, Q, Subquery
 from django.db.models.functions import Lower
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
+from isik.django.apps.notifications.channels.email import EmailChannel
+from isik.django.apps.notifications.pipeline import record_email
 from isik.django.bounces import email_bounced
 
 from apps.common.logging import EMAIL_REFUSED, log
@@ -102,10 +104,14 @@ def note(bounce, *, later):
         log(EMAIL_REFUSED, reply=bounce.code, enhanced=bounce.enhanced, certain=certain)
 
 
+def _while_sending(sender):
+    return sender is record_email or (isinstance(sender, type) and issubclass(sender, EmailChannel))
+
+
 @receiver(email_bounced)
 def bounced(sender, bounce, **kwargs):
-    # A report's sender is its handler, named after the source; a refusal while sending comes from isik's own sending.
-    note(bounce, later=sender.__module__.startswith("isik.django.apps.inbound"))
+    # Anyone else's word is a report from outside, which must be about an email of ours.
+    note(bounce, later=not _while_sending(sender))
 
 
 @receiver(email_confirmed)

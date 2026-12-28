@@ -4,8 +4,8 @@ What the stores sent about people's purchases, in the admin's **Store events**: 
 whether it was handled, is waiting or failed. An event's page shows its attempts, its last error and what the store sent,
 with the secrets left out.
 
-The types and the names staff read them by are `StoreEventType` in `apps/billing/event_types.py`; one the store has added
-since shows as it was sent. `GET /v0/store-events/types/` lists them, for a filter.
+The types and the names staff read them by are `RevenueCatEventType` in `apps/billing/revenuecat.py`; one the store has
+added since shows as it was sent. `GET /v0/store-events/types/` lists them, for a filter.
 
 ## Who sees them
 
@@ -29,12 +29,12 @@ An event for an account nobody has shows **Nobody known**: somebody bought befor
 the mark stand or fall together:
 
 ```python
-@handles(RevenueCat.name, *KINDS)
+@handles(store.name, *store.handled)
 def apply_and_tell(inbound):
-    event = RevenueCat().event(inbound.payload)
-    applied = apply(event, source=RevenueCat.name)
+    event = store.event(inbound.payload)
+    applied = apply(event, source=store.name)
     if settings.BILLING_ENABLED:
-        tell(inbound, event, applied=applied)
+        tell(inbound, event, store.purchase(inbound.payload), applied=applied)
 ```
 
 What each event tells the person is `news()` in `apps/billing/notices.py`.

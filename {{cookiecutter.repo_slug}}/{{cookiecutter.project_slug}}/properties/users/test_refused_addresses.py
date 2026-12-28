@@ -140,7 +140,7 @@ def _report(client, enhanced, when):
 @example(sent=True, seconds=60, enhanced="5.2.2")
 @example(sent=True, seconds=-60, enhanced="5.1.1")
 def test_a_later_report_counts_only_for_an_email_we_sent_in_the_week_before(sent, seconds, enhanced):
-    with transaction.atomic(), override_settings(UNCLEAR_BOUNCES=3, STALWART_WEBHOOK_KEY=KEY):
+    with transaction.atomic(), override_settings(UNCLEAR_BOUNCES=3, BOUNCE_WEBHOOK_KEY=KEY):
         person = _person()
         when = timezone.now()
         if sent:

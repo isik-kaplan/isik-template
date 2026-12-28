@@ -12,7 +12,7 @@ from hypothesis import strategies as st
 from apps.common.language import saved_language
 from apps.common.middleware.language import negotiated
 from apps.common.offered_languages import offered_languages as parsed
-from apps.common.on_off_or_site import between, number_or_site, on_off_or_site
+from apps.common.on_off_or_site import between, number_or_site, on_off_or_site, one_of
 from apps.users import site_decides as decides
 from apps.users.models.site_settings import SiteSettings
 from apps.users.models.user import User
@@ -136,6 +136,18 @@ def test_a_switch_and_a_number_read_what_they_know_and_nothing_else_starts(value
             assert cleaned not in known if read is on_off_or_site else cleaned != "site" and not cleaned.isdecimal()
         else:
             assert answer == (expected.get(cleaned) if expected.get(cleaned) is not None else int(cleaned))
+
+
+@given(st.text(max_size=3), st.sets(st.text(max_size=3), max_size=4))
+@example("a", {"a", "b"})
+@example("c", {"a", "b"})
+def test_only_a_known_name_is_taken(value, known):
+    try:
+        assert one_of("A__SETTING", value, known) == value
+    except ImproperlyConfigured:
+        assert value not in known
+    else:
+        assert value in known
 
 
 @given(st.integers(-5, 20), st.integers(0, 5), st.integers(5, 10))

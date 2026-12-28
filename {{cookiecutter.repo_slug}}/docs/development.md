@@ -298,6 +298,9 @@ Each of these fails a commit (pre-commit) and CI rather than relying on review:
   to be one; `python manage.py exemptions` lists them by rule.
 - **Serializers over a `BaseModel` list `created_at` and `updated_at`.** By hand - a sweep test in
   `apps/common/tests/test_serializer_conventions.py` checks every `apps/*/api/serializers/` module.
+- **An address says what it is for, never who is behind it.** `/v0/inbound/email/`, not the mail provider's name: a
+  provider is an adapter named in the settings, so changing it changes no address.
+  `apps/common/tests/test_provider_names.py` checks every route.
 - **The API documents are clean and the clients match them.** `openapi-check` fails on any
   drf-spectacular warning, then checks `packages/api/src/schema.ts` is exactly what openapi-typescript
   generates from the current API, and that every endpoint the hand-written `packages/auth-api` declares

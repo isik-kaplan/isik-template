@@ -24,7 +24,7 @@ from conftest import deliver_waiting_notices
 
 NOON = datetime(2031, 1, 1, 12, tzinfo=UTC)
 LONG_AGO, FAR = datetime(2020, 1, 1, tzinfo=UTC), datetime(2040, 1, 1, tzinfo=UTC)
-WEBHOOK = api_path("billing:inbound", "revenuecat")
+WEBHOOK = api_path("billing:inbound")
 AGAIN = "You can subscribe again in the app at any time."
 FAILED = (
     "The store couldn't take the payment for your {site} subscription. It will try again, and the access your "

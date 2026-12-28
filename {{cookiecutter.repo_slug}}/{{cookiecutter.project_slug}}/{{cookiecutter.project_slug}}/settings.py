@@ -14,7 +14,7 @@ from isik.django.apps.notifications.channels import Channel
 {% endif %}from apps.common.caches import configured_caches
 from apps.common.logging.scrub import start_sentry
 from apps.common.offered_languages import offered_languages
-from apps.common.on_off_or_site import between, number_or_site, on_off_or_site
+from apps.common.on_off_or_site import between, number_or_site, on_off_or_site, one_of
 from apps.common.storages import configured_storage
 from apps.notifications.push import push_credentials
 {%- if cookiecutter.oauth_provider != "excluded" %}
@@ -87,7 +87,10 @@ MINIMUM_AGE = number_or_site("ACCOUNTS__MINIMUM_AGE", config.ACCOUNTS.MINIMUM_AG
 STORE_AGE_CHECK = on_off_or_site("ACCOUNTS__STORE_AGE_CHECK", config.ACCOUNTS.STORE_AGE_CHECK)
 REFUSE_TEMPORARY_EMAILS = on_off_or_site("ACCOUNTS__REFUSE_TEMPORARY_EMAILS", config.ACCOUNTS.REFUSE_TEMPORARY_EMAILS)
 UNCLEAR_BOUNCES = number_or_site("EMAIL__UNCLEAR_BOUNCES", config.EMAIL.UNCLEAR_BOUNCES)
-STALWART_WEBHOOK_KEY = config.EMAIL.STALWART_WEBHOOK_KEY
+# By the name kept with each report.
+BOUNCE_ADAPTERS = {"stalwart": "apps.notifications.mail_reports.Stalwart"}
+BOUNCE_ADAPTER = one_of("EMAIL__BOUNCE_ADAPTER", config.EMAIL.BOUNCE_ADAPTER, BOUNCE_ADAPTERS)
+BOUNCE_WEBHOOK_KEY = config.EMAIL.BOUNCE_WEBHOOK_KEY
 STORE_AGE_REGIONS = [region.strip().upper() for region in config.ACCOUNTS.STORE_AGE_REGIONS if region.strip()]
 {%- if cookiecutter.data_export != "excluded" %}
 DATA_EXPORT = on_off_or_site("DATA_EXPORT__ENABLED", config.DATA_EXPORT.ENABLED)
@@ -468,6 +471,10 @@ ATTACHMENTS_ENABLED = {% if cookiecutter.__attachments == "excluded" %}False{% e
 IMPERSONATION_ENABLED = {% if cookiecutter.impersonation == "excluded" %}False{% else %}config.IMPERSONATION.ENABLED{% endif %}
 # Off, the store's webhook isn't served and nothing is granted from it; subscriptions and grants already made stay.
 BILLING_ENABLED = {% if cookiecutter.billing == "excluded" %}False{% else %}config.BILLING.ENABLED{% endif %}
+{%- if cookiecutter.billing != "excluded" %}
+# By the name kept with each event and grant. One no longer in use stays listed while grants of its are left.
+BILLING_BACKENDS = {"revenuecat": "apps.billing.revenuecat.RevenueCatStore"}
+{%- endif %}
 # Off, no invitation is issued, shown or lets anybody sign up; the ones already made stay.
 INVITATIONS_ENABLED = {% if cookiecutter.invitations == "excluded" %}False{% else %}config.INVITATIONS.ENABLED{% endif %}
 PERSONAL_ACCESS_TOKENS_ENABLED = {% if cookiecutter.personal_access_tokens == "excluded" %}False{% else %}config.PERSONAL_ACCESS_TOKENS.ENABLED{% endif %}
@@ -823,8 +830,8 @@ ISIK = {
             "SWEEP_MODEL": "features.SweepCursor",
             "OVERRIDES_MODEL": "features.UserOverrides",
             "SETTINGS": "apps.features.declarations",
-            # A grant's source: given by staff, a trial with an end{% if cookiecutter.billing != "excluded" %}, or a store subscription through RevenueCat{% endif %}.
-            "GRANT_SOURCES": ("staff", "trial"{% if cookiecutter.billing != "excluded" %}, "revenuecat"{% endif %}),
+            # A grant's source: given by staff, a trial with an end{% if cookiecutter.billing != "excluded" %}, or a store subscription by whoever told of it{% endif %}.
+            "GRANT_SOURCES": ("staff", "trial"{% if cookiecutter.billing != "excluded" %}, *BILLING_BACKENDS{% endif %}),
             # One run at the next boundary, rather than a minute's tick that almost always finds nothing.
             "SWEEP": "next_boundary",
 {%- if cookiecutter.webhooks == "users" or cookiecutter.personal_access_tokens != "excluded" %}
@@ -844,8 +851,8 @@ ISIK = {
         },
 {%- if cookiecutter.billing != "excluded" %}
         "BILLING": {
-            "BACKEND": "isik.django.apps.billing.revenuecat.RevenueCat",
-            "OPTIONS": {"SECRETS": config.BILLING.REVENUECAT.WEBHOOK_SECRETS},
+            "BACKEND": BILLING_BACKENDS[one_of("BILLING__BACKEND", config.BILLING.BACKEND, BILLING_BACKENDS)],
+            "OPTIONS": {"SECRETS": config.BILLING.WEBHOOK_SECRETS},
             "ENTITLEMENTS": pairs("BILLING__ENTITLEMENTS", config.BILLING.ENTITLEMENTS),
             "LEEWAY": timedelta(hours=config.BILLING.LEEWAY_HOURS),
             "PERIODS": pairs("BILLING__PERIODS", config.BILLING.PERIODS),
