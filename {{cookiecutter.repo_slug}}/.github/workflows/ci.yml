@@ -655,7 +655,13 @@ jobs:
           docker compose up -d --wait --wait-timeout 600
       - name: Install Maestro
         run: |
-          curl -Ls "https://get.maestro.mobile.dev" | bash
+          # Its download fails now and then, and its installer doesn't always say so.
+          for try in 1 2 3; do
+            curl -fsSL "https://get.maestro.mobile.dev" | bash || true
+            [ -x "$HOME/.maestro/bin/maestro" ] && break
+            sleep 15
+          done
+          test -x "$HOME/.maestro/bin/maestro"
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
       # The emulator needs KVM, which the runner has but doesn't open to its user.
       - name: Enable KVM
@@ -725,7 +731,13 @@ jobs:
           xcrun simctl bootstatus "$udid" -b
       - name: Install Maestro
         run: |
-          curl -Ls "https://get.maestro.mobile.dev" | bash
+          # Its download fails now and then, and its installer doesn't always say so.
+          for try in 1 2 3; do
+            curl -fsSL "https://get.maestro.mobile.dev" | bash || true
+            [ -x "$HOME/.maestro/bin/maestro" ] && break
+            sleep 15
+          done
+          test -x "$HOME/.maestro/bin/maestro"
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
       - name: Run the flows
         # Maestro's XCTest driver takes longer than its default two minutes to start on a cold runner.

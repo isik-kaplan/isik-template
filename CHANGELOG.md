@@ -39,6 +39,7 @@ lands.
   connection, without reading the page again.
 - Of two actions waiting for a proof, neither is lost.
 - Two files of one name, uploaded one after the other, are both kept.
+- CI tries again when Maestro, which drives the phone app's tests, fails to download.
 
 ### Upgrading
 
