@@ -98,7 +98,11 @@ describe('AttachmentPage', () => {
     expect(uses.slice(1).map((row) => row.lastElementChild!.textContent)).toEqual(['body', 'picture'])
     expect(looks("Where it's shown")).toMatchInlineSnapshot(`
       [
+{%- if cookiecutter.legal_documents != "excluded" %}
         "Shown by |  |  | font-medium hover:underline",
+{%- else %}
+        "Shown by |  |  | font-mono text-2xs",
+{%- endif %}
         "Field |  | font-mono text-2xs | ",
       ]
     `)

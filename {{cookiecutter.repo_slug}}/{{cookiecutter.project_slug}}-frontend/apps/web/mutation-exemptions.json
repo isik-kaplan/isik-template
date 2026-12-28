@@ -3513,16 +3513,6 @@
       ]
     }
   ],
-  "src/app/admin/people/[id]/page.tsx": [
-    {
-      "mutator": "StringLiteral",
-      "fingerprint": "729d5588e09d",
-      "reason": [
-        "equivalent mutant. A list item's key only tells React which item is which between renders;",
-        "this list is drawn once per page and never reordered."
-      ]
-    }
-  ],
 {%- if cookiecutter.oauth_provider != "excluded" %}
   "src/app/profile/(tabs)/applications/page.tsx": [
     {
