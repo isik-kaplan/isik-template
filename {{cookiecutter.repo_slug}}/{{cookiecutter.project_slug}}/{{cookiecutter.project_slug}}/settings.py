@@ -776,6 +776,7 @@ ISIK = {
         },
         "NOTIFICATIONS": {
             "KIND_POLICY_MODEL": "notifications.NoticeKindPolicy",
+            "KIND_NARROWING_MODEL": "notifications.KindNarrowing",
             "NOTICE_MODEL": "notifications.Notice",
             "FAN_OUT_SHARD_MODEL": "notifications.FanOutShard",
             "DELIVERY_MODEL": "notifications.Delivery",

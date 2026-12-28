@@ -28,6 +28,7 @@ TRACKED = {
     "notifications.Endpoint",
     "notifications.EndpointKind",
     "notifications.InboxItem",
+    "notifications.KindNarrowing",
     "notifications.NoticeKindPolicy",
     "notifications.OneOffNotice",
     "notifications.Subscription",

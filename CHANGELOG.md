@@ -20,6 +20,8 @@ lands.
 - What a person is told, and this browser's notifications, moved from the profile's Notifications page to a page of
   their own, `/profile/notification-settings`, as in the app. Notifications is now the inbox alone, and first in the
   profile's menu.
+- `isik` 0.87.0, whose narrowings of a notification's kinds have a table of this project's own, `KindNarrowing`. Nothing
+  uses it yet.
 
 ### Fixed
 
@@ -29,6 +31,8 @@ lands.
 
 ### Upgrading
 
+- `isik` 0.87.0 needs `KindNarrowing`, its `KIND_NARROWING_MODEL` setting and migration `0010_kind_narrowing`. A project on
+  an older release that takes `isik` 0.87.0 without them has a migration to make.
 - `useNotifications` is now `useInbox` and `useNotificationSettings`, and the choices left `NotificationsList` for
   `NotificationSettings`. A page of your own that used them imports the one it needs.
 

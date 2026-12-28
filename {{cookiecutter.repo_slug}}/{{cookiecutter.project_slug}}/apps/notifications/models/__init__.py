@@ -10,6 +10,7 @@ from apps.notifications.models.inbound_event import InboundEvent
 {%- endif %}
 from apps.notifications.models.inbox_delivery import InboxDelivery
 from apps.notifications.models.inbox_item import InboxItem
+from apps.notifications.models.kind_narrowing import KindNarrowing
 from apps.notifications.models.notice import Notice
 from apps.notifications.models.notice_kind_policy import NoticeKindPolicy
 from apps.notifications.models.one_off_notice import OneOffNotice
@@ -35,6 +36,7 @@ __all__ = [
 {%- endif %}
     "InboxDelivery",
     "InboxItem",
+    "KindNarrowing",
     "Notice",
     "NoticeKindPolicy",
     "OneOffNotice",
