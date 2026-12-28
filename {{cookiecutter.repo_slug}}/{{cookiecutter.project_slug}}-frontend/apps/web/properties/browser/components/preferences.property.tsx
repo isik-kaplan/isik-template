@@ -1,4 +1,5 @@
 import { NOTIFICATIONS_READ, NotificationBell } from '@/components/app-auth/NotificationBell'
+import { NotificationSettings } from '@/components/app-auth/NotificationSettings'
 import { NotificationsList, messageOf } from '@/components/app-auth/NotificationsList'
 import { SettingsList, lastEnd, optionsOf, parsed, whyOf } from '@/components/app-auth/SettingsList'
 
@@ -381,15 +382,32 @@ describe("this person's notifications", () => {
     expect(messageOf(each as never, t)).toBe(each.message ?? 'auth:notificationSomethingChanged')
   })
 
-  test.prop([items, kinds])(
+  test.prop([items, kinds, fc.nat({ max: 2 }), fc.boolean(), fc.boolean()], {
+    examples: [
+      [[], [], 0, true, true],
+      [[], [], 0, false, false],
+    ],
+  })(
     'offer marking what is unread, and only the kinds a person decides or staff decided',
-    (list, offered) => {
+    (list, offered, elsewhere, filtered, paged) => {
       freshDom()
-      render(<NotificationsList initialItems={list as never} initialKinds={offered as never} />)
-      expect(screen.queryAllByRole('button', { name: 'Mark read' })).toHaveLength(
-        list.filter((each) => !each.read_at).length
+      const unread = list.filter((each) => !each.read_at).length
+      render(
+        <>
+          <NotificationsList
+            initialItems={list as never}
+            initialUnread={elsewhere + unread}
+            filtered={filtered}
+            paginator={paged && <p>its pages</p>}
+          />
+          <NotificationSettings initialKinds={offered as never} />
+        </>
       )
-      expect(screen.queryByRole('button', { name: 'Mark all read' }) !== null).toBe(list.some((each) => !each.read_at))
+      expect(screen.queryByText('its pages') !== null).toBe(paged)
+      if (list.length === 0)
+        expect(screen.getByText(filtered ? 'Nothing here.' : 'Nothing to tell you yet.')).toBeTruthy()
+      expect(screen.queryAllByRole('button', { name: 'Mark read' })).toHaveLength(unread)
+      expect(screen.queryByRole('button', { name: 'Mark all read' }) !== null).toBe(elsewhere + unread > 0)
       expect(screen.queryAllByRole('checkbox')).toHaveLength(
         offered.reduce((count, each) => count + offeredOf(each).length, 0)
       )
@@ -420,7 +438,9 @@ describe("this person's notifications", () => {
           'fetch',
           vi.fn(async () => (ok ? json(200, stamped ? { read_at: new Date().toISOString() } : {}) : json(500, {})))
         )
-        render(<NotificationsList initialItems={list as never} initialKinds={[]} />)
+        render(
+          <NotificationsList initialItems={list as never} initialUnread={list.filter((each) => !each.read_at).length} />
+        )
         const unread = list.filter((each) => !each.read_at).length
         fireEvent.click(
           all
@@ -450,7 +470,7 @@ describe("this person's notifications", () => {
       )
       const each = { kind: 'chosen', label: null, channels: { inbox: { ...inbox, may_change: true, forced: false } } }
       const beside = others.filter((other) => other.kind !== each.kind)
-      render(<NotificationsList initialItems={[]} initialKinds={[each, ...beside] as never} />)
+      render(<NotificationSettings initialKinds={[each, ...beside] as never} />)
       const boxes = () => screen.getAllByRole('checkbox') as HTMLInputElement[]
       const before = boxes().map((box) => box.checked)
       fireEvent.click(boxes()[0])
@@ -472,7 +492,7 @@ describe('a kind staff decided', () => {
     (each, inbox, reason) => {
       freshDom()
       const forced = { ...each, channels: { inbox: { ...inbox, forced: true, forced_reason: reason } } }
-      render(<NotificationsList initialItems={[]} initialKinds={[forced] as never} />)
+      render(<NotificationSettings initialKinds={[forced] as never} />)
       expect(
         screen.getByText(reason ? `Decided for you by staff: ${reason}` : 'Decided for you by staff.')
       ).toBeTruthy()

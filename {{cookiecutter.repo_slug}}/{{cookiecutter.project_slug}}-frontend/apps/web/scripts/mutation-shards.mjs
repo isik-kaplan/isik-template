@@ -190,6 +190,7 @@ export const SHARDS = {
     'src/app/profile/(tabs)/details/page.tsx',
     'src/app/profile/(tabs)/emails/page.tsx',
     'src/app/profile/(tabs)/layout.tsx',
+    'src/app/profile/(tabs)/notification-settings/page.tsx',
     'src/app/profile/(tabs)/notifications/page.tsx',
     'src/app/profile/(tabs)/password/page.tsx',
 {%- if cookiecutter.phone != "excluded" %}
@@ -218,6 +219,8 @@ export const SHARDS = {
     'src/components/app-auth/EmailsList.tsx',
     'src/components/app-auth/LogoutButton.tsx',
     'src/components/app-auth/NotificationBell.tsx',
+    'src/components/app-auth/Inbox.tsx',
+    'src/components/app-auth/NotificationSettings.tsx',
     'src/components/app-auth/NotificationsList.tsx',
     'src/lib/browserPush.ts',
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
@@ -260,7 +263,8 @@ export const SHARDS = {
 {%- endif %}
     'src/lib/useChangePassword.ts',
     'src/lib/useEmails.ts',
-    'src/lib/useNotifications.ts',
+    'src/lib/useInbox.ts',
+    'src/lib/useNotificationSettings.ts',
     'src/lib/useProfileNames.ts',
     'src/lib/useSessions.ts',
     'src/lib/useSettings.ts',

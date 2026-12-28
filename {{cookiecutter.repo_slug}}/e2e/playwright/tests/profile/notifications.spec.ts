@@ -37,4 +37,15 @@ test('a token somebody makes reaches their inbox, says they made it, and stays r
 
   await page.reload()
   await expect(page.getByRole('button', { name: 'Mark read' })).toHaveCount(0)
+
+  // Read, so it is not among the unread; and the address keeps the filter.
+  await expect(notice).toBeVisible()
+  await page.getByLabel('Show').selectOption('Unread')
+  await expect(page).toHaveURL(/unread=true/)
+  await expect(notice).toHaveCount(0)
+  await expect(page.getByText('Nothing here.')).toBeVisible()
+
+  await page.getByRole('link', { name: 'Settings', exact: true }).and(page.locator('section a')).click()
+  await expect(page).toHaveURL(/\/profile\/notification-settings/)
+  await expect(page.getByRole('region', { name: "What you're told" })).toBeVisible()
 })

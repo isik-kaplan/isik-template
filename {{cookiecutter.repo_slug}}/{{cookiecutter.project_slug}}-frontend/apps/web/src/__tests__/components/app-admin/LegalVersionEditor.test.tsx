@@ -11,6 +11,7 @@ import { attachmentUrl } from '@/lib/attachmentUrls'
 import type { ResolvedReference } from '@isikk/core/richtext/references'
 import {% if cookiecutter.offline != "excluded" %}{ act, fireEvent, render, screen, waitFor }{% else %}{ fireEvent, render, screen, waitFor }{% endif %} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { renderToString } from 'react-dom/server'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -52,7 +53,11 @@ vi.mock('@/components/app/RichTextEditor', () => ({
     actions?: React.ReactNode
     onReady?: (editor: unknown) => void
     variables?: { name: string }[]
-    references: { resolved: ResolvedReference[]; onNamed: (reference: ResolvedReference) => void }
+    references: {
+      find: { kinds: () => Promise<unknown> }
+      resolved: ResolvedReference[]
+      onNamed: (reference: ResolvedReference) => void
+    }
   }) => (
     <div>
       <p>
@@ -61,6 +66,7 @@ vi.mock('@/components/app/RichTextEditor', () => ({
       {editable && (
         <button onClick={() => references.onNamed({ ...PRIVACY, id: 'd2', text: 'Cookies' })}>refer {label}</button>
       )}
+      {editable && <button onClick={() => references.find.kinds()}>find for {label}</button>}
       {variables && (
         <p>
           names in {label}: {variables.map((each) => each.name).join(', ')}
@@ -175,6 +181,29 @@ describe('LegalVersionEditor', () => {
 
   afterEach(() => {
     globalThis.fetch = originalFetch
+  })
+
+  it('is drawn on the server, which has no location to read', () => {
+    vi.stubGlobal('window', undefined)
+    try {
+      expect(
+        renderToString(
+          <LegalVersionEditor version={VERSION} etag='"v1-1"' texts={TEXTS} languages={['en']} mayManage />
+        )
+      ).toContain('shown in')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('asks the API what a text may refer to', async () => {
+    const fetchMock = answering([] as object)
+    editor({ languages: ['en'] })
+
+    await userEvent.click(screen.getByText(/^find for/))
+
+    const [request] = fetchMock.mock.calls[0] as unknown as [Request]
+    expect(request.url.startsWith(`${apiOrigin()}/v0/references/?`)).toBe(true)
   })
 
   it('opens each language on its saved text, or on an empty document where it has none', () => {

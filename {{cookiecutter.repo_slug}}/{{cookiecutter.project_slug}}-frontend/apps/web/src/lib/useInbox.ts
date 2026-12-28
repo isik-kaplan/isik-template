@@ -19,13 +19,12 @@ import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
 import { toast } from 'sonner'
 
 type Item = ApiType<'InboxItem'>
-type Kind = ApiType<'NoticeKind'>
 
-/** Somebody's notifications and the kinds of them they may turn off: marking them read, and choosing. */
-export function useNotifications({ initialItems, initialKinds }: { initialItems: Item[]; initialKinds: Kind[] }) {
+/** One page of somebody's notifications, and marking them read. */
+export function useInbox({ initialItems, initialUnread }: { initialItems: Item[]; initialUnread: number }) {
   const { t } = useClientTranslation(['auth'])
   const [items, setItems] = useState(initialItems)
-  const [kinds, setKinds] = useState(initialKinds)
+  const [unread, setUnread] = useState(initialUnread)
   const [pending, setPending] = useState<string | null>(null)
 {%- if cookiecutter.offline != "excluded" %}
   const { copy } = useOffline()
@@ -34,6 +33,7 @@ export function useNotifications({ initialItems, initialKinds }: { initialItems:
   // `null` is every item: when one already read was read shows nowhere, so it may as well move.
   function marked(id: string | null, at: string) {
     setItems((current) => current.map((item) => (id === null || item.id === id ? { ...item, read_at: at } : item)))
+    setUnread((current) => (id === null ? 0 : current - 1))
     window.dispatchEvent(new Event(NOTIFICATIONS_READ))
   }
 
@@ -76,32 +76,13 @@ export function useNotifications({ initialItems, initialKinds }: { initialItems:
     toast.error(t('auth:profileNotificationsMarkError'))
   }
 
-  async function choose(kind: Kind, channel: string, on: boolean) {
-    setPending(`${kind.kind}:${channel}`)
-    const { data } = await createApi(apiOrigin()).chooseNotifications(kind.kind, on, channel)
-    setPending(null)
-    if (data) {
-      // What they get there now is what they chose: a channel they may change isn't forced.
-      setKinds((current) =>
-        current.map((each) =>
-          each.kind === kind.kind
-            ? { ...each, channels: { ...each.channels, [channel]: { ...each.channels[channel], enabled: on } } }
-            : each
-        )
-      )
-      toast.success(t('auth:profileNotificationsSaved'))
-      return
-    }
-    toast.error(t('auth:profileNotificationsSaveError'))
-  }
-
   return {
     items,
-    kinds,
-    /** What waits for its answer: a notification's id, `all`, or `<kind>:<channel>`. */
+    /** How many are unread on every page, not only this one. */
+    unread,
+    /** What waits for its answer: a notification's id, or `all`. */
     pending,
     markRead,
     markAllRead,
-    choose,
   }
 }

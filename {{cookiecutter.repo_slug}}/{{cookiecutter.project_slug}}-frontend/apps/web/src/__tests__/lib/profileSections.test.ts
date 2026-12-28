@@ -34,8 +34,9 @@ describe('profileSections', () => {
 {%- endif %}
   })
 
-  it("lists the account's sections, then its preferences, then what a developer uses", () => {
-    expect(profileSections(ME).slice(0, {{ 8 if cookiecutter.social_login != "excluded" else 7 }})).toEqual([
+  it("lists the inbox, then the account's sections, then its preferences, then what a developer uses", () => {
+    expect(profileSections(ME).slice(0, {{ 9 if cookiecutter.social_login != "excluded" else 8 }})).toEqual([
+      { href: '/profile/notifications' },
       { href: '/profile/details', group: 'account' },
       { href: '/profile/emails', group: 'account' },
       { href: '/profile/password', group: 'account' },
@@ -44,7 +45,7 @@ describe('profileSections', () => {
 {%- if cookiecutter.social_login != "excluded" %}
       { href: '/profile/connections', group: 'account' },
 {%- endif %}
-      { href: '/profile/notifications', group: 'preferences' },
+      { href: '/profile/notification-settings', group: 'preferences' },
       { href: '/profile/settings', group: 'preferences' },
     ])
   })
@@ -54,7 +55,7 @@ describe('profileSections', () => {
   it('has a phone section only while accounts have numbers', () => {
     phone.current = 'optional'
 
-    expect(profileSections(ME)[2]).toEqual({ href: '/profile/phone', group: 'account' })
+    expect(profileSections(ME)[3]).toEqual({ href: '/profile/phone', group: 'account' })
   })
 {%- else %}
 
@@ -62,7 +63,7 @@ describe('profileSections', () => {
     phone.current = 'optional'
     passwords.signIn = false
 
-    expect(profileSections(ME)[2]).toEqual({ href: '/profile/phone', group: 'account' })
+    expect(profileSections(ME)[3]).toEqual({ href: '/profile/phone', group: 'account' })
     expect(hrefs()).not.toContain('/profile/password')
   })
 {%- endif %}
@@ -91,7 +92,7 @@ describe('profileSections', () => {
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
 
   it('leads to the tokens, first of what a developer uses, while they are on, and not while off', () => {
-    expect(profileSections(ME)[{{ 8 if cookiecutter.social_login != "excluded" else 7 }}]).toEqual({ href: '/profile/tokens', group: 'developer' })
+    expect(profileSections(ME)[{{ 9 if cookiecutter.social_login != "excluded" else 8 }}]).toEqual({ href: '/profile/tokens', group: 'developer' })
 
     CONFIG.PERSONAL_ACCESS_TOKENS.ENABLED = false
     expect(hrefs()).not.toContain('/profile/tokens')
@@ -109,7 +110,7 @@ describe('profileSections', () => {
 
   it("leaves out what needs the person's rights while the API can't say who they are", () => {
     expect(profileSections(undefined).map(({ href }) => href)).not.toContain('/webhooks')
-    expect(profileSections(undefined)[0]).toEqual({ href: '/profile/details', group: 'account' })
+    expect(profileSections(undefined)).toContainEqual({ href: '/profile/details', group: 'account' })
   })
 {%- if cookiecutter.social_login != "excluded" %}
 

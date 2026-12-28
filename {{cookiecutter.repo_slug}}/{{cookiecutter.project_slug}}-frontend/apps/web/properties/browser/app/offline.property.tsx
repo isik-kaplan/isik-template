@@ -721,7 +721,7 @@ test.prop([fc.boolean()], { examples: [[true], [false]] })(
     const server = syncServer('u1', [one], profileOf('u1'))
     await aBrowser(server, 'offline')
     await leftBehind(server, { user: 'u1', language: languages[0], days: 30 }, false)
-    const list = <NotificationsList initialItems={[one] as never} initialKinds={[]} />
+    const list = <NotificationsList initialItems={[one] as never} initialUnread={1} />
     const { unmount } = render(app('u1', keeps ? 30 : null, languages[0], list))
     expect(await settled()).toBe(keeps)
     server.online = false

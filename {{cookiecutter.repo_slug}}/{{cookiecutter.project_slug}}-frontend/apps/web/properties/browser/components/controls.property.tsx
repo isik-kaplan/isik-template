@@ -183,8 +183,8 @@ describe("the profile's sections", () => {
       for (const always of ['/profile/details', '/profile/emails', '/profile/password', '/profile/settings'])
         expect(hrefs).toContain(always)
       // A group never comes back after another has started, and a developer may have nothing to see.
-      const order = sections.map(({ group }) => group).filter((group, at, all) => group !== all[at - 1])
-      expect(['account', 'preferences', 'developer'].slice(0, order.length)).toEqual(order)
+      const order = sections.map(({ group }) => group).filter((group, at, all) => at === 0 || group !== all[at - 1])
+      expect([undefined, 'account', 'preferences', 'developer'].slice(0, order.length)).toEqual(order)
     }
   )
 })
@@ -226,8 +226,8 @@ describe("the profile's sections", () => {
       // What every account has, whatever was drawn.
       for (const always of ['/profile/details', '/profile/emails', '/profile/settings']) expect(hrefs).toContain(always)
       // A group never comes back after another has started, and a developer may have nothing to see.
-      const order = sections.map(({ group }) => group).filter((group, at, all) => group !== all[at - 1])
-      expect(['account', 'preferences', 'developer'].slice(0, order.length)).toEqual(order)
+      const order = sections.map(({ group }) => group).filter((group, at, all) => at === 0 || group !== all[at - 1])
+      expect([undefined, 'account', 'preferences', 'developer'].slice(0, order.length)).toEqual(order)
       expect(order.length).toBeGreaterThanOrEqual(2)
     }
   )

@@ -6,10 +6,10 @@ Built on isik's notifications app; every one of its tables is this project's own
 kind that isn't there (`REQUIRE_DECLARED_KINDS`). Some are written by the database: `@notifies(...)` on a
 model compiles to a trigger that inserts the notice in the same transaction as the change, so a raw
 `UPDATE` notifies too. Fan-out then turns each notice into deliveries: the inbox (the profile's
-Notifications tab), email (`templates/notifications/<kind>/`, in the recipient's language){% if cookiecutter.webhooks != "excluded" %}, [webhooks](webhooks.md){% endif %}
+Notifications page), email (`templates/notifications/<kind>/`, in the recipient's language){% if cookiecutter.webhooks != "excluded" %}, [webhooks](webhooks.md){% endif %}
 and push, once it has credentials.
 
-People choose what they get on the Notifications tab, except the notices that are mandatory. Staff see every kind and
+People choose what they get on the Notification settings page, except the notices that are mandatory. Staff see every kind and
 its rules in the admin's **Notifications**.
 
 ## Kinds worth knowing
@@ -19,7 +19,7 @@ its rules in the admin's **Notifications**.
 {% endif -%}
 - **Signed out by the sign-in ladder:** one notice per person shut out, by inbox and email.
 - **Account changes:** allauth mails these itself; `account_changed` copies them into the inbox, which
-  somebody may turn off on the Notifications tab. Security notices can't be turned off.
+  somebody may turn off on the Notification settings page. Security notices can't be turned off.
 {%- if billing %}
 - **Purchases:** `subscription_changed` when a payment fails, a subscription ends or a purchase is refunded, and
   `trial_ending` the day before a free trial turns into a paid plan. Both may be turned off.

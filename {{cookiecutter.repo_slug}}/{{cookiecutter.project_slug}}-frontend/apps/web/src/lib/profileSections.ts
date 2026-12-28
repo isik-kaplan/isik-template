@@ -19,12 +19,14 @@ export type ProfileSection = {
     | '/profile/connections'
 {%- endif %}
     | '/profile/notifications'
+    | '/profile/notification-settings'
     | '/profile/settings'
     | '/profile/tokens'
     | '/profile/applications'
     | '/applications'
     | '/webhooks'
-  group: 'account' | 'preferences' | 'developer'
+  /** None for the inbox, which is not a setting: it stands above the groups. */
+  group?: 'account' | 'preferences' | 'developer'
 }
 
 /** The parts of the profile `me` has (undefined while the API can't say who they are: then nothing that needs their
@@ -33,6 +35,7 @@ export type ProfileSection = {
  *  they are switched on. */
 export function profileSections(me: ApiType<'User'> | undefined): ProfileSection[] {
   const sections: (ProfileSection | false)[] = [
+    { href: '/profile/notifications' },
     { href: '/profile/details', group: 'account' },
     { href: '/profile/emails', group: 'account' },
     phoneRequirement() !== 'none' && { href: '/profile/phone', group: 'account' },
@@ -46,7 +49,7 @@ export function profileSections(me: ApiType<'User'> | undefined): ProfileSection
 {%- if cookiecutter.social_login != "excluded" %}
     socialLoginIsUsable() && { href: '/profile/connections', group: 'account' },
 {%- endif %}
-    { href: '/profile/notifications', group: 'preferences' },
+    { href: '/profile/notification-settings', group: 'preferences' },
     { href: '/profile/settings', group: 'preferences' },
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
     personalAccessTokensAreOn() && { href: '/profile/tokens', group: 'developer' },

@@ -58,6 +58,7 @@ export const COUNTED_PAGES: readonly string[] = [
 {%- endif %}
   '/profile/details',
   '/profile/emails',
+  '/profile/notification-settings',
   '/profile/notifications',
   '/profile/password',
 {%- if cookiecutter.phone != "excluded" %}

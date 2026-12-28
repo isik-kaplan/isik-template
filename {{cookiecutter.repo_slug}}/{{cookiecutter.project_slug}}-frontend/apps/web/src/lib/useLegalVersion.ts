@@ -81,7 +81,8 @@ export function useLegalVersion({ {% if cookiecutter.offline != "excluded" %}tit
   // What the texts name, as saved, and what was put in since.
   const [named, setNamed] = useState<ResolvedReference[]>([])
   const references = {
-    find: createApi(apiOrigin()).references(TEXT_FIELD),
+    // Drawn on the server first, which has no location to read and asks nothing: any address does there.
+    find: createApi(typeof window === 'undefined' ? 'http://server.invalid' : apiOrigin()).references(TEXT_FIELD),
     resolved: [...texts.flatMap((entry) => entry.text.references), ...named],
     onNamed: (reference: ResolvedReference) => setNamed((current) => [...current, reference]),
   }

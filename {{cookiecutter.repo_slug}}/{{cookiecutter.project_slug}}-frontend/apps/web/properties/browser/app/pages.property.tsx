@@ -36,6 +36,8 @@ import DocumentPage from '@/app/docs/legal/[doc]/page'
 {% endif -%}
 import HomePage from '@/app/page'
 import ProfileDetailsPage from '@/app/profile/(tabs)/details/page'
+import NotificationSettingsPage from '@/app/profile/(tabs)/notification-settings/page'
+import NotificationsPage from '@/app/profile/(tabs)/notifications/page'
 import SettingsPage from '@/app/profile/(tabs)/settings/page'
 import ProfileTwoFactorPage from '@/app/profile/(tabs)/two-factor/page'
 {%- if cookiecutter.legal_documents != "excluded" %}
@@ -745,6 +747,24 @@ describe("this person's history", () => {
       expect(screen.getByText(said)).toBeTruthy()
     }
   })
+})
+
+describe("this person's notifications", () => {
+  test.prop([answered, fc.boolean(), fc.boolean()], { numRuns: 20 })(
+    'open whatever the address asks for and the API answers, the inbox and what they are told apart',
+    async (w, unread, answering) => {
+      const served = without(
+        backend(w, 'member', 'everything') as unknown as typeof fetch,
+        answering ? null : /\/notifications\/(inbox|kinds)\/$/
+      )
+      const asked = unread ? { unread: 'true' } : {}
+      expect(await open(NotificationsPage, { searchParams: Promise.resolve(asked) }, served)).toBe('shown')
+      expect(screen.queryAllByRole('listitem')).toHaveLength(answering ? w.inbox.length : 0)
+      expect(screen.queryByLabelText('Show') !== null).toBe(unread || (answering && w.inbox.length > 0))
+      expect(await open(NotificationSettingsPage, {}, served)).toBe('shown')
+      expect(screen.getByText('Nothing to choose: every notice here always reaches you.')).toBeTruthy()
+    }
+  )
 })
 
 describe('the deletion scheduled page', () => {

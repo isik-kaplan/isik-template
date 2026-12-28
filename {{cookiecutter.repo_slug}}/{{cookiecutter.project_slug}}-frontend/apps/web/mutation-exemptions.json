@@ -2723,6 +2723,24 @@
       ]
     }
   ],
+  "src/components/app-auth/Inbox.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "8abfebfaf906",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "8abfebfaf906",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    }
+  ],
 {%- if cookiecutter.social_login != "excluded" %}
   "src/components/app-auth/CompleteSignupForm.tsx": [
     {
@@ -3821,6 +3839,24 @@
       ]
     }
   ],
+  "src/components/app-auth/NotificationSettings.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    }
+  ],
   "src/components/app-auth/NotificationsList.tsx": [
     {
       "mutator": "ArrayDeclaration",
@@ -4807,12 +4843,30 @@
     }
   ],
 {%- endif %}
-  "src/lib/useNotifications.ts": [
+  "src/lib/useInbox.ts": [
     {
       "mutator": "ArrowFunction",
       "fingerprint": "0fad47d86a61",
       "reason": ["equivalent mutant. Only whether there was an answer is asked, and undefined is none as well."]
     },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    }
+  ],
+  "src/lib/useNotificationSettings.ts": [
     {
       "mutator": "StringLiteral",
       "fingerprint": "56eb6d8002e5",

@@ -20,6 +20,9 @@ import userEvent from '@testing-library/user-event'
 import type { Editor } from '@tiptap/core'
 {% endif -%}
 import fc from 'fast-check'
+{%- if cookiecutter.legal_documents != "excluded" %}
+import { renderToString } from 'react-dom/server'
+{%- endif %}
 import { describe, expect, vi } from 'vitest'
 
 {% if cookiecutter.legal_documents != "excluded" -%}
@@ -306,6 +309,19 @@ describe("a legal document's new text, saved twice before the page is read again
 const EDITED = ['en', 'tr']
 
 describe("a legal document's editor", () => {
+  test.prop([fc.boolean(), word])('is drawn on the server, which has no location to read', (mayManage, note) => {
+    vi.stubGlobal('window', undefined)
+    try {
+      const version = { ...DRAFT, note } as never
+      const drawn = renderToString(
+        <LegalVersionEditor version={version} etag={null} texts={[]} languages={EDITED} mayManage={mayManage} />
+      )
+      expect(drawn).toContain('role="tab"')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   test.prop([fc.constantFrom(...EDITED), fc.boolean()], {
     examples: [
       ['tr', false],

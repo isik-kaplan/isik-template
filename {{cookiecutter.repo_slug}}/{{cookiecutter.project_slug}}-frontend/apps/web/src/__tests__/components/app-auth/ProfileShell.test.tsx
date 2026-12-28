@@ -63,12 +63,13 @@ describe('ProfileShell', () => {
   it("lays the profile out in the dashboard's shell, its sections grouped and named, back to the app's home", async () => {
     render(await ProfileShell({ children: <p>content</p> }))
 
-    const items = props().navItems as { href: string; label: string; group: string }[]
-    expect(items.slice(0, 2)).toEqual([
+    const items = props().navItems as { href: string; label: string; group?: string }[]
+    expect(items.slice(0, 3)).toEqual([
+      expect.objectContaining({ href: '/profile/notifications', label: 'Notifications', group: undefined }),
       expect.objectContaining({ href: '/profile/details', label: 'Details', group: 'Account' }),
       expect.objectContaining({ href: '/profile/emails', label: 'Emails', group: 'Account' }),
     ])
-    expect(items.find(({ href }) => href === '/profile/notifications')?.group).toBe('Preferences')
+    expect(items.find(({ href }) => href === '/profile/notification-settings')?.group).toBe('Preferences')
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
     expect(items.find(({ href }) => href === '/profile/tokens')?.group).toBe('Developer')
 {%- endif %}
@@ -131,6 +132,7 @@ describe('ProfileShell', () => {
       '/profile/connections': 'Linked accounts',
 {%- endif %}
       '/profile/notifications': 'Notifications',
+      '/profile/notification-settings': 'Notification settings',
       '/profile/settings': 'Settings',
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
       '/profile/tokens': 'Tokens',
@@ -158,7 +160,8 @@ describe('ProfileShell', () => {
 {%- if cookiecutter.social_login != "excluded" %}
     ['/profile/connections', 'Accounts elsewhere that you can sign in with.'],
 {%- endif %}
-    ['/profile/notifications', "What you've been told, and how you'd like to be told."],
+    ['/profile/notifications', "What you've been told."],
+    ['/profile/notification-settings', "What you're told, and where."],
     ['/profile/settings', 'Your own settings, and what you have access to.'],
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
     ['/profile/tokens', 'Tokens that let your scripts use the API as you.'],

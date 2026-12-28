@@ -8,6 +8,30 @@ a project taking it, listed under its **Upgrading**; a patch release (0.1.1) nev
 A generated project's `.template-version` says which release it came from. Note each change under Unreleased as it
 lands.
 
+## [0.13.0] - 2026-12-28
+
+### Added
+
+- The website's notifications come in pages of 25, and can be narrowed to the unread. "Mark all read" is offered while
+  any page has an unread one.
+
+### Changed
+
+- What a person is told, and this browser's notifications, moved from the profile's Notifications page to a page of
+  their own, `/profile/notification-settings`, as in the app. Notifications is now the inbox alone, and first in the
+  profile's menu.
+
+### Fixed
+
+- Opening a version of a legal document in the admin no longer answers with an error the browser had to recover from.
+- The website's public pages have square corners too, as the admin and the profile do; the legal documents' page and its
+  bar were still round. For round corners there, set `--radius` under `:root` in `apps/web/src/app/globals.css`.
+
+### Upgrading
+
+- `useNotifications` is now `useInbox` and `useNotificationSettings`, and the choices left `NotificationsList` for
+  `NotificationSettings`. A page of your own that used them imports the one it needs.
+
 ## [0.12.0] - 2026-12-28
 
 ### Added
