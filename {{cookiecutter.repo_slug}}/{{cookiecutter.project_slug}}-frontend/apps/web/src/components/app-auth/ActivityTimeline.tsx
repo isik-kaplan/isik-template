@@ -5,6 +5,7 @@ import {
   Blocks,
 {%- endif %}
   Circle,
+  // The circle is for a part without an icon of its own.
 {%- if cookiecutter.impersonation != "excluded" %}
   Headset,
 {%- endif %}

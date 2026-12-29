@@ -3879,9 +3879,7 @@
     {
       "mutator": "ArrayDeclaration",
       "fingerprint": "2f1ef7567450",
-      "reason": [
-        "equivalent mutant. Only the marking of this one is used; its rows are drawn by nobody."
-      ]
+      "reason": ["equivalent mutant. Only the marking of this one is used; its rows are drawn by nobody."]
     },
     {
       "mutator": "ArrayDeclaration",
@@ -3922,9 +3920,7 @@
     {
       "mutator": "ArrowFunction",
       "fingerprint": "49042438683c",
-      "reason": [
-        "equivalent mutant. Nothing is subscribed to, and React takes no unsubscribe as nothing to undo."
-      ]
+      "reason": ["equivalent mutant. Nothing is subscribed to, and React takes no unsubscribe as nothing to undo."]
     },
     {
       "mutator": "ArrayDeclaration",

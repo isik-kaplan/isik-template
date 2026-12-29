@@ -2,6 +2,7 @@
 
 import {
   Bell,
+  // The bell is for a kind without an icon of its own.
 {%- if cookiecutter.oauth_provider != "excluded" %}
   Blocks,
 {%- endif %}
