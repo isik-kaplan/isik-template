@@ -29,6 +29,7 @@ export const QUERY_GRAMMAR: Readonly<Record<string, Readonly<Record<string, Quer
   },
 {%- endif %}
   notifications: {
+    kind: {},
     unread: {},
   },
 {%- if cookiecutter.webhooks != "excluded" %}

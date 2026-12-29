@@ -86,6 +86,17 @@ describe('ManyFilter', () => {
     expect(checked('radio')).toEqual(['All'])
   })
 
+  it('asks nothing about matching where the endpoint only knows any of them', () => {
+    open('labels=test&labels=press&=all', { match: undefined, presence: undefined })
+    expect(screen.queryByRole('group', { name: 'Match' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Partner' }))
+
+    const [address] = push.mock.lastCall as [string]
+    expect(new URLSearchParams(address.split('?')[1]).getAll('labels')).toHaveLength(3)
+    expect(address).not.toContain('undefined')
+  })
+
   it('keeps the values open after the last is unticked', () => {
     const { rerender } = open('labels=test')
     fireEvent.click(screen.getByRole('checkbox', { name: 'Possible test account' }))

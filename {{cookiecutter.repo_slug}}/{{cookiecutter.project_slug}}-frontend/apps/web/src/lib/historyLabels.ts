@@ -20,14 +20,6 @@ export function historyFieldLabels(t: Translate): Record<string, string> {
   }
 }
 
-export function historyActionLabels(t: Translate) {
-  return {
-    insert: t('auth:profileHistoryActionInsert'),
-    update: t('auth:profileHistoryActionUpdate'),
-    delete: t('auth:profileHistoryActionDelete'),
-  }
-}
-
 // Bookkeeping every save touches, which says nothing about what the person changed.
 const UNTOLD = new Set(['updated_at'])
 

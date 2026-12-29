@@ -34,9 +34,10 @@ describe('profileSections', () => {
 {%- endif %}
   })
 
-  it("lists the inbox, then the account's sections, then its preferences, then what a developer uses", () => {
-    expect(profileSections(ME).slice(0, {{ 9 if cookiecutter.social_login != "excluded" else 8 }})).toEqual([
-      { href: '/profile/notifications' },
+  it("lists what happened, then the account's sections, then its preferences, then what a developer uses", () => {
+    expect(profileSections(ME).slice(0, {{ 10 if cookiecutter.social_login != "excluded" else 9 }})).toEqual([
+      { href: '/profile/notifications', group: 'activity' },
+      { href: '/profile/activity', group: 'activity' },
       { href: '/profile/details', group: 'account' },
       { href: '/profile/emails', group: 'account' },
       { href: '/profile/password', group: 'account' },
@@ -55,7 +56,7 @@ describe('profileSections', () => {
   it('has a phone section only while accounts have numbers', () => {
     phone.current = 'optional'
 
-    expect(profileSections(ME)[3]).toEqual({ href: '/profile/phone', group: 'account' })
+    expect(profileSections(ME)[4]).toEqual({ href: '/profile/phone', group: 'account' })
   })
 {%- else %}
 
@@ -63,7 +64,7 @@ describe('profileSections', () => {
     phone.current = 'optional'
     passwords.signIn = false
 
-    expect(profileSections(ME)[3]).toEqual({ href: '/profile/phone', group: 'account' })
+    expect(profileSections(ME)[4]).toEqual({ href: '/profile/phone', group: 'account' })
     expect(hrefs()).not.toContain('/profile/password')
   })
 {%- endif %}
@@ -92,7 +93,7 @@ describe('profileSections', () => {
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
 
   it('leads to the tokens, first of what a developer uses, while they are on, and not while off', () => {
-    expect(profileSections(ME)[{{ 9 if cookiecutter.social_login != "excluded" else 8 }}]).toEqual({ href: '/profile/tokens', group: 'developer' })
+    expect(profileSections(ME)[{{ 10 if cookiecutter.social_login != "excluded" else 9 }}]).toEqual({ href: '/profile/tokens', group: 'developer' })
 
     CONFIG.PERSONAL_ACCESS_TOKENS.ENABLED = false
     expect(hrefs()).not.toContain('/profile/tokens')

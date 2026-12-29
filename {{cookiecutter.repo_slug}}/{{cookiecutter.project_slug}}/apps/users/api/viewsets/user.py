@@ -1,5 +1,5 @@
 from django.db.models import Prefetch
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import extend_schema, extend_schema_view
 from isik.django.drf.permissions import guarding
 from isik.django.drf.viewsets import HistoryMixin
 {%- if cookiecutter.people_export != "excluded" %}
@@ -11,6 +11,7 @@ from rest_framework.response import Response
 
 from apps.common.api.reauthentication import ProvesWhoTheyAre
 from apps.common.api.viewsets import BaseModelViewSet
+from apps.users.activity import FILTERS, PART, PARTS, AboutSerializer, about_columns
 from apps.users.api.permissions.may_manage_users import MayManageUsers
 {%- if cookiecutter.people_export != "excluded" %}
 from apps.users.api.permissions.people_export_on import PeopleExportOn
@@ -39,6 +40,7 @@ def _mark_partial(serializer):
     serializer.partial = True
 
 
+@extend_schema_view(history=extend_schema(parameters=[PART]), history_list=extend_schema(parameters=[PART]))
 class UserViewSet({% if cookiecutter.people_export != "excluded" %}TabularMixin, {% endif %}ProvesWhoTheyAre, HistoryMixin, BaseModelViewSet):
     """The project's accounts. Staff and holders of `users:manage:user` see everybody's, others only their own;
     holders of `users:manage:user` change other people's, and everybody edits their own through `me`."""
@@ -48,6 +50,8 @@ class UserViewSet({% if cookiecutter.people_export != "excluded" %}TabularMixin,
     serializer_class = ManagedUserSerializer
     # A hidden field whose changes still show in the history, as [None, None].
     history_shows_change_of = ["password"]
+    history_also = PARTS
+    extra_history_filters = FILTERS
     permission_classes = [
         IsAuthenticated,
         guarding(MayManageUsers, actions=["partial_update"]),
@@ -75,8 +79,10 @@ class UserViewSet({% if cookiecutter.people_export != "excluded" %}TabularMixin,
     # version as it was. The ETag still goes out, for If-Match.
     precondition_not_modified = False
 {%- if cookiecutter.impersonation != "excluded" %}
-    # Each row says who from support made it, where somebody did.
-    history_serializer_bases = (SupportActorSerializer,)
+    # Each row says which one it is about, and who from support made it, where somebody did.
+    history_serializer_bases = (AboutSerializer, SupportActorSerializer)
+{%- else %}
+    history_serializer_bases = (AboutSerializer,)
 {%- endif %}
     # An application holding `users:manage:user` for somebody who has it may read the accounts they can.
     token_actions = frozenset({"list", "retrieve"})
@@ -93,6 +99,9 @@ class UserViewSet({% if cookiecutter.people_export != "excluded" %}TabularMixin,
         if self.action in ("me", "update_me"):
             return UserSerializer
         return super().get_serializer_class()
+
+    def get_serializer_context(self):
+        return {**super().get_serializer_context(), "about_columns": about_columns(self)}
 
     def get_queryset(self):
         labellings = Prefetch("labellings", UserLabel.objects.select_related("label", "added_by"))

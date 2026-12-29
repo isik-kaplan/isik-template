@@ -26,7 +26,6 @@ const ASKS_THE_API_ITSELF = [
 {%- endif %}
   'app-auth/LanguageSwitcher',
   'app-auth/LogoutButton',
-  'app-auth/NotificationBell',
 {%- if cookiecutter.profile_photo != "excluded" %}
   'app-auth/ProfilePhoto',
 {%- endif %}

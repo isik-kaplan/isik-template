@@ -6,11 +6,17 @@ Built on isik's notifications app; every one of its tables is this project's own
 kind that isn't there (`REQUIRE_DECLARED_KINDS`). Some are written by the database: `@notifies(...)` on a
 model compiles to a trigger that inserts the notice in the same transaction as the change, so a raw
 `UPDATE` notifies too. Fan-out then turns each notice into deliveries: the inbox (the profile's
-Notifications page), email (`templates/notifications/<kind>/`, in the recipient's language){% if cookiecutter.webhooks != "excluded" %}, [webhooks](webhooks.md){% endif %}
+Notifications page, and the latest few under the bell), email (`templates/notifications/<kind>/`, in the recipient's language){% if cookiecutter.webhooks != "excluded" %}, [webhooks](webhooks.md){% endif %}
 and push, once it has credentials.
 
 People choose what they get on the Notification settings page, except the notices that are mandatory. Staff see every kind and
 its rules in the admin's **Notifications**.
+
+The inbox can be narrowed to the unread and to some kinds (`?kind=`, repeated). A kind the website should show with an
+icon of its own gets one in `NotificationRow.tsx`; any other shows a bell.
+
+A notification is something worth telling somebody. Everything that happened to their account, told or not, is in the
+[activity log](activity-log.md).
 
 ## Kinds worth knowing
 

@@ -2705,7 +2705,7 @@
       ]
     }
   ],
-  "src/components/app-auth/AccountHistory.tsx": [
+  "src/components/app-auth/ActivityLog.tsx": [
     {
       "mutator": "ArrayDeclaration",
       "fingerprint": "8abfebfaf906",
@@ -3857,6 +3857,92 @@
       ]
     }
   ],
+  "src/components/app-auth/ActivityTimeline.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    }
+  ],
+  "src/components/app-auth/LatestNotifications.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "2f1ef7567450",
+      "reason": [
+        "equivalent mutant. Only the marking of this one is used; its rows are drawn by nobody."
+      ]
+    },
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    }
+  ],
+  "src/components/app-auth/NotificationRow.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    }
+  ],
+  "src/lib/useDays.ts": [
+    {
+      "mutator": "ArrowFunction",
+      "fingerprint": "49042438683c",
+      "reason": [
+        "equivalent mutant. Nothing is subscribed to, and React takes no unsubscribe as nothing to undo."
+      ]
+    },
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    }
+  ],
   "src/components/app-auth/NotificationsList.tsx": [
     {
       "mutator": "ArrayDeclaration",
@@ -4843,7 +4929,25 @@
     }
   ],
 {%- endif %}
+  "src/lib/useLatestNotifications.ts": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "fe46519c184b",
+      "reason": [
+        "equivalent mutant. React compares deps by value (Object.is), so a fabricated string literal here is",
+        "the same on every render, as none is."
+      ]
+    }
+  ],
   "src/lib/useInbox.ts": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "8d8587d600a2",
+      "reason": [
+        "equivalent mutant. React compares deps by value (Object.is), so a fabricated string literal here is",
+        "the same on every render, as none is."
+      ]
+    },
     {
       "mutator": "ArrowFunction",
       "fingerprint": "0fad47d86a61",
@@ -5377,7 +5481,7 @@
   "src/lib/announcements.ts": [
     {
       "mutator": "ConditionalExpression",
-      "fingerprint": "958aecacc8e9",
+      "fingerprint": "4251c5034a05",
       "reason": [
         "equivalent mutant. Only a 'many' filter has a `match` or a `presence`, and what the others lack is undefined, which",
         "reads nothing here."

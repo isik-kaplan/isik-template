@@ -13,7 +13,7 @@ async function ownId(request: APIRequestContext): Promise<string> {
 }
 
 // To anybody else signed in the account is not there at all, so its id reveals nothing.
-test("an account history is its owner's to read, not found by anybody else and refused to nobody signed in", async ({
+test("an activity log is its owner's to read, not found by anybody else and refused to nobody signed in", async ({
   page,
   browser,
 }) => {
@@ -27,7 +27,9 @@ test("an account history is its owner's to read, not found by anybody else and r
   expect(own.status()).toBe(200)
   expect((await own.json()).results.some((event: { username: string }) => event.username === owner)).toBe(true)
   const everybody = await (await page.request.get(`${API}/v0/users/history/`)).json()
-  expect(everybody.results.every((event: { id: string }) => event.id === ownerId)).toBe(true)
+  // Whose it is, on every row: one about an address or a session has no `id` of the account's.
+  expect(everybody.results.length).toBeGreaterThan(0)
+  expect(everybody.results.every((event: { subject_id: string }) => event.subject_id === ownerId)).toBe(true)
 
   const otherContext = await browser.newContext()
   const other = await otherContext.newPage()

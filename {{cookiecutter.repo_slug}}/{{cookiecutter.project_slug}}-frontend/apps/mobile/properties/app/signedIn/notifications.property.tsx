@@ -1,7 +1,7 @@
 import Notifications from '@/app/(authenticated)/notifications'
 
 import { text } from '../../support/backend'
-import { type Drawn, held, json, serve, slug } from '../../support/signedIn/server'
+import { type Drawn, held, json, serve as serveAll, slug } from '../../support/signedIn/server'
 import { kept } from '../../support/store'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import fc from 'fast-check'
@@ -28,9 +28,20 @@ type Item = Drawn<typeof item>
 const INBOX = '/v0/notifications/inbox/'
 const page = (results: Item[]) => json(200, { count: results.length, next: null, previous: null, results })
 const failed = () => json(503, {})
+/** `serveAll` for the inbox alone: the types there are to choose are read beside it. */
+function serve(answer: Parameters<typeof serveAll>[0], kinds: object[] = []) {
+  const asked: ReturnType<typeof serveAll> = []
+  serveAll((call) => {
+    if (call.path === '/v0/notifications/kinds/') return json(200, kinds)
+    asked.push(call)
+    return answer(call)
+  })
+  return asked
+}
 
 function shown(rows: Item[]) {
   for (const row of rows) {
+    expect(screen.queryByTestId(`notification-title-${row.id}`)?.props.children ?? null).toBe(row.title)
     expect(screen.getByTestId(`notification-message-${row.id}`).props.children).toBe(row.message ?? row.kind)
     expect(!!screen.queryByTestId(`notification-unread-${row.id}`)).toBe(!row.read_at)
     expect(screen.getByTestId(`notification-read-${row.id}`).props.accessibilityState.disabled).toBe(!!row.read_at)
@@ -51,6 +62,33 @@ describe('the notifications screen', () => {
         await waitFor(() => expect(!!screen.queryByTestId('notifications-empty')).toBe(listed.length === 0))
         shown(listed)
         expect(calls[0].headers.get('X-Session-Token')).toBe(signedIn ? 'a-token' : null)
+        await view.unmount()
+      })
+    )
+  })
+
+  it('asks for the types chosen, of those that reach an inbox, and all of them once none is', async () => {
+    const kind = fc.record({
+      kind: slug,
+      label: fc.option(text, { nil: null }),
+      channels: fc.constantFrom({ inbox: { policy: 'mandatory' } }, { inbox: { policy: 'never' } }, {}),
+    })
+    const kinds = fc.uniqueArray(kind, { selector: (each) => each.kind, maxLength: 3 })
+    await fc.assert(
+      fc.asyncProperty(kinds, slug, items, async (others, first, rows) => {
+        const chosen = { kind: first, label: null, channels: { inbox: { policy: 'default_on' } } }
+        const all = [chosen, ...others.filter((each) => each.kind !== first)]
+        const calls = serve(({ search }) => page(search ? [] : rows), all)
+        const view = await render(<Notifications />)
+        await fireEvent.press(await screen.findByTestId('notifications-types-open'))
+        expect(screen.getAllByTestId(/^notifications-types-(?!open)/)).toHaveLength(
+          all.filter(({ channels }) => 'inbox' in channels && channels.inbox?.policy !== 'never').length
+        )
+        for (const search of [`?kind=${first}`, '']) {
+          await fireEvent.press(screen.getByTestId(`notifications-types-${first}`))
+          await waitFor(() => expect(calls.at(-1)?.search).toBe(search))
+        }
+        await waitFor(() => shown(rows))
         await view.unmount()
       })
     )

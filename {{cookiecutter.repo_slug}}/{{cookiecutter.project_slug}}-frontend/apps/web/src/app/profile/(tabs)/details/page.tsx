@@ -1,10 +1,6 @@
-import { AccountHistory } from '@/components/app-auth/AccountHistory'
-{%- if cookiecutter.data_export != "excluded" %}
-import { DataExport } from '@/components/app-auth/DataExport'
-{%- endif %}
-import { DeleteAccount } from '@/components/app-auth/DeleteAccount'
+{% if cookiecutter.data_export != "excluded" %}import { DataExport } from '@/components/app-auth/DataExport'
+{% endif %}import { DeleteAccount } from '@/components/app-auth/DeleteAccount'
 import { ProfileDetails } from '@/components/app-auth/ProfileDetails'
-import type { Asked } from '@/components/app/Filters/filterSpec'
 
 import { requireSession } from '@/lib/getSession'
 {%- if cookiecutter.profile_photo != "excluded" %}
@@ -14,7 +10,7 @@ import { serverApi } from '@/lib/serverApi'
 
 import { etagOf } from '@{{ cookiecutter.repo_slug }}/api'
 
-export default async function ProfileDetailsPage({ searchParams }: { searchParams: Promise<Asked> }) {
+export default async function ProfileDetailsPage() {
   const session = await requireSession()
   const api = await serverApi()
 {%- if cookiecutter.data_export != "excluded" %}
@@ -37,7 +33,6 @@ export default async function ProfileDetailsPage({ searchParams }: { searchParam
         photo={await photoUrl(me?.photo)}
 {%- endif %}
       />
-      <AccountHistory userId={session.user.id} asked={await searchParams} />
 {%- if cookiecutter.data_export != "excluded" %}
       {/* Switched off, only one staff prepared for them. Refused while support is signed in as them. */}
       {exports && (exports.enabled || exports.exports.length > 0) && <DataExport standing={exports} />}

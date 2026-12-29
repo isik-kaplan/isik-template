@@ -20,7 +20,7 @@ export type ManyWords = { these: string; none?: string; some?: string }
 type Looks = {
   one: { label: string; anyLabel: string }
   boolean: { label: string; anyLabel: string }
-  many: { label: string; anyLabel: string; words: ManyWords; match: string }
+  many: { label: string; anyLabel: string; words: ManyWords }
   search: { label: string; placeholder?: string }
   // `valueLabel` is what the held value reads as, so a picked row shows its name rather than its id.
   remote: { label: string; anyLabel: string; source: RemoteSource; valueLabel?: string }

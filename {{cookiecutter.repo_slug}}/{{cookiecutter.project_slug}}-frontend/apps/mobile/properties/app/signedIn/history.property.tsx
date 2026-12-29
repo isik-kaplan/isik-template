@@ -1,11 +1,20 @@
 import ProfileHistory from '@/app/(authenticated)/profile/history'
+import { type ActivityPart, activityDetail, activityParts, activityTitle } from '@/lib/activity'
+import i18n from '@/lib/i18n'
 
 import { held, json, serve } from '../../support/signedIn/server'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import fc from 'fast-check'
 
+const t = i18n.t
+const PARTS = Object.keys(activityParts(t)) as ActivityPart[]
+const SOMETHING = 'Something changed on your account.'
+
 const event = fc.record({
-  action: fc.constantFrom('insert', 'update', 'delete', 'merge'),
+  // `yours` stands for one a project added.
+  part: fc.constantFrom(...PARTS, 'yours'),
+  action: fc.constantFrom('insert', 'update', 'delete'),
+  about: fc.option(fc.constantFrom('totp', 'google', 'ada@example.test', 'curl/8'), { nil: null }),
   changes: fc.option(fc.dictionary(fc.constantFrom('email', 'first_name', 'updated_at', 'nickname'), fc.constant(1)), {
     nil: null,
   }),
@@ -15,7 +24,7 @@ const event = fc.record({
     .map((at) => at.toISOString()),
 })
 
-describe('the account history screen', () => {
+describe('the activity log screen', () => {
   it('lists every page in order, a page each time older events are asked for, and asks no further', async () => {
     await fc.assert(
       fc.asyncProperty(fc.array(fc.array(event, { maxLength: 3 }), { minLength: 1, maxLength: 4 }), async (pages) => {
@@ -36,9 +45,9 @@ describe('the account history screen', () => {
 
         const all = numbered.flat()
         await waitFor(() =>
-          expect(screen.queryAllByTestId(/^history-\d+$/).map((row) => row.props.testID)).toEqual(
-            all.map((each) => `history-${each.event_id}`)
-          )
+          expect(
+            screen.queryAllByTestId(/^history-(?!(details|title|about|when|support)-)/).map((row) => row.props.testID)
+          ).toEqual(all.map((each) => `history-${each.part}-${each.event_id}`))
         )
         expect(screen.queryByTestId('profile-history-more')).toBeNull()
         expect(Boolean(screen.queryByTestId('profile-history-empty'))).toBe(all.length === 0)
@@ -47,7 +56,7 @@ describe('the account history screen', () => {
     )
   })
 
-  it('names each action, keeping one it has no label for as it came', async () => {
+  it('says what each was, and which one it was about', async () => {
     await fc.assert(
       fc.asyncProperty(event, async (each) => {
         serve((call) =>
@@ -56,14 +65,68 @@ describe('the account history screen', () => {
             : json(200, { results: [{ ...each, event_id: 1 }], total_pages: 1 })
         )
         const view = await render(<ProfileHistory />)
-        const labels: Record<string, string> = {
-          insert: 'Account created',
-          update: 'Account updated',
-          delete: 'Account deleted',
-        }
-        await waitFor(() =>
-          expect(screen.getByTestId('history-action-1').props.children).toBe(labels[each.action] ?? each.action)
+        const row = each as unknown as Parameters<typeof activityTitle>[0]
+        const title = await screen.findByTestId(`history-title-${each.part}-1`)
+        expect(title.props.children).toBe(activityTitle(row, t))
+        const about = screen.queryByTestId(`history-about-${each.part}-1`)
+        expect(about?.props.children ?? null).toBe(activityDetail(row, t))
+        await view.unmount()
+      })
+    )
+  })
+
+  it('has words for each part it knows, whatever changed about it', () => {
+    const flipped = fc.constantFrom([false, true], [true, false])
+    const approval = fc.constantFrom(['pending', 'approved'], ['approved', 'withdrawn'], ['approved', 'disabled'])
+    const changes = fc.record({ primary: flipped, verified: flipped, approval }, { requiredKeys: [] })
+    const words = (part: string, changed: object | null) =>
+      activityTitle({ part, action: 'update', changes: changed } as never, t)
+    for (const part of PARTS) {
+      expect(activityTitle({ part, action: 'insert', changes: null } as never, t)).not.toBe(SOMETHING)
+      expect(words(part, null)).toBeTruthy()
+    }
+    for (const about of ['totp', 'google', 'curl/8', null])
+      for (const part of PARTS)
+        for (const action of ['insert', 'update'])
+          expect(activityDetail({ part, action, about, changes: { updated_at: [1, 2] } } as never, t)).not.toBe('')
+    const changed = (changes: object | null) => activityDetail({ part: 'user', action: 'update', changes } as never, t)
+    expect(changed({ email: [1, 2], updated_at: [1, 2], nickname: [1, 2] })).toBe('Email, nickname')
+    expect(changed(null)).toBeNull()
+    fc.assert(
+      fc.property(changes, (changed) => {
+        let expected = 'Email address changed'
+        if (changed.verified?.[1]) expected = 'Email address confirmed'
+        if (changed.primary?.[1]) expected = 'Email address made primary'
+        expect(words('email', changed)).toBe(expected)
+      }),
+      { examples: [[{ primary: [false, true] }], [{ verified: [false, true] }], [{}]] }
+    )
+{%- if cookiecutter.oauth_provider != "excluded" %}
+    for (const [to, said] of [
+      ['approved', 'Application approved'],
+      ['withdrawn', 'Application withdrawn'],
+      ['disabled', 'Application changed'],
+    ])
+      expect(words('application', { approval: ['pending', to] })).toBe(said)
+{%- endif %}
+  })
+
+  it('asks for the types chosen from the first page on, and all of them once none is', async () => {
+    await fc.assert(
+      fc.asyncProperty(fc.constantFrom(...PARTS), async (part) => {
+        const calls = serve((call) =>
+          call.path === '/v0/users/me/' ? json(200, { id: 'u1' }) : json(200, { results: [], total_pages: 1 })
         )
+        const view = await render(<ProfileHistory />)
+        await fireEvent.press(await screen.findByTestId('profile-history-types-open'))
+        for (const [search, said] of [
+          [`?page=1&part=${part}`, 'Nothing of these types.'],
+          ['?page=1', 'Nothing to show yet.'],
+        ]) {
+          await fireEvent.press(screen.getByTestId(`profile-history-types-${part}`))
+          await waitFor(() => expect(calls.at(-1)?.search).toBe(search))
+          await waitFor(() => expect(screen.getByTestId('profile-history-empty').props.children).toBe(said))
+        }
         await view.unmount()
       })
     )
@@ -98,7 +161,7 @@ describe('the account history screen', () => {
           json(200, { results: events.map((each, at) => ({ ...each, event_id: at + 1 })), total_pages: 1 })
         )
         await new Promise((settle) => setTimeout(settle, 0))
-        expect(screen.queryByTestId('history-1')).toBeNull()
+        expect(screen.queryByTestId(/^history-/)).toBeNull()
       })
     )
   })

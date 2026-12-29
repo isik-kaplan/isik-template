@@ -1,40 +1,46 @@
 import { useEffect, useState } from 'react'
 
+import type { Activity, ActivityPart } from '@/lib/activity'
 import { getApi } from '@/lib/api'
-import { historyActionLabels, historyFieldLabels } from '@/lib/history'
 import { useTranslation } from '@/lib/i18n'
 
-import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
+const FIRST = { page: 1, parts: [] as ActivityPart[] }
 
-import { useIsMounted } from '@isikk/core/hooks'
-
-type Event = ApiType<'UserHistory'>
-
-/** What was done to this account, newest first, a page at a time. */
+/** What happened to this account, newest first, a page at a time, of the parts chosen or of all of them. */
 export function useHistory() {
-  const { t, i18n } = useTranslation()
-  const [events, setEvents] = useState<Event[]>([])
-  const [page, setPage] = useState(1)
+  const { i18n } = useTranslation()
+  const [asked, setAsked] = useState(FIRST)
+  const [events, setEvents] = useState<Activity[]>([])
   const [more, setMore] = useState(false)
   const [loaded, setLoaded] = useState(false)
-  const isMounted = useIsMounted()
 
   useEffect(() => {
+    // Of the screen gone, or of what was asked before other parts were chosen.
+    let stale = false
+    const { page, parts } = asked
     const api = getApi()
     void (async () => {
       const { data: me } = await api.me()
       // Past the last page DRF answers 404, which reads as nothing more rather than a crash.
-      const { data } = me ? await api.userHistory(me.id, { page }) : { data: undefined }
-      if (!isMounted()) return
-      setEvents((shown) => [...shown, ...(data?.results ?? [])])
+      const { data } = me ? await api.userHistory(me.id, { page, part: parts }) : { data: undefined }
+      if (stale) return
+      const results = data?.results ?? []
+      setEvents((shown) => (page === 1 ? results : [...shown, ...results]))
       setMore(Boolean(data && page < data.total_pages))
       setLoaded(true)
     })()
-  }, [page, isMounted])
+    return () => {
+      stale = true
+    }
+  }, [asked])
 
-  const actions = historyActionLabels(t)
-  const fields = historyFieldLabels(t)
-  const when = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })
-
-  return { actions, fields, when, events, page, setPage, more, loaded }
+  return {
+    when: new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }),
+    events,
+    more,
+    showMore: () => setAsked({ ...asked, page: asked.page + 1 }),
+    loaded,
+    parts: asked.parts,
+    choose: (parts: ActivityPart[]) => setAsked({ page: 1, parts }),
+  }
 }

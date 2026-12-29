@@ -107,6 +107,33 @@ describe('the inbox kept on the phone', () => {
     )
   })
 
+  it('is narrowed there to the types chosen', async () => {
+    await fc.assert(
+      fc.asyncProperty(inbox, async (rows) => {
+        const backend = syncBackend({ inbox: rows, profile: [JANE] })
+        await signedInWithCopy(backend, 'jane')
+        const answer = backend.answer
+        const [{ kind }] = rows
+        backend.answer = (call) => {
+          if (call.path === '/v0/notifications/kinds/')
+            return json(200, [{ kind, label: null, channels: { inbox: { policy: 'mandatory' } } }])
+          if (call.path.startsWith('/v0/notifications/')) throw new TypeError('Network request failed')
+          return answer(call)
+        }
+        const view = await render(<Notifications />)
+        await waitFor(() => expect(screen.queryAllByTestId(/^notification-message-/)).toHaveLength(rows.length))
+        await fireEvent.press(await screen.findByTestId('notifications-types-open'))
+        await fireEvent.press(screen.getByTestId(`notifications-types-${kind}`))
+        await waitFor(() =>
+          expect(screen.queryAllByTestId(/^notification-message-/)).toHaveLength(
+            rows.filter((row) => row.kind === kind).length
+          )
+        )
+        await view.unmount()
+      })
+    )
+  })
+
   it('puts nothing aside for a press the server refused', async () => {
     const backend = syncBackend({ inbox: [UNREAD], profile: [JANE] })
     const copy = await signedInWithCopy(backend, 'jane')

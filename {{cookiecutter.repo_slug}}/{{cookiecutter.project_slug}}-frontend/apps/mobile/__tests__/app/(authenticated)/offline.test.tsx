@@ -28,6 +28,12 @@ const change = (made: () => Promise<unknown>) => act(async () => void (await mad
 const settled = () => act(() => new Promise((settle) => setTimeout(settle, 20)))
 const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { ETag: '"v1"' } })
 
+const KINDS = [ITEM.kind, 'another_kind'].map((kind) => ({
+  kind,
+  label: null,
+  channels: { inbox: { policy: 'mandatory' } },
+}))
+
 /** Answers the screens' own requests, which the sync server doesn't; undefined leaves one without an answer. */
 function answerWith(answer: (request: Request) => unknown) {
   const real = global.fetch
@@ -35,6 +41,7 @@ function answerWith(answer: (request: Request) => unknown) {
   global.fetch = (async (...args: Parameters<typeof fetch>) => {
     const request = new Request(...args)
     if (request.url.includes('/v0/sync/')) return real(...args)
+    if (request.url.includes('/v0/notifications/kinds/')) return json(KINDS)
     asked.push(`${request.method} ${new URL(request.url).pathname}`)
     const body = await answer(request)
     if (body === undefined) throw new TypeError('Network request failed')
@@ -98,6 +105,19 @@ describe('the notifications without internet', () => {
     server.reachable = false
     await render(<Notifications />)
     await waitFor(() => expect(screen.getByTestId('notifications-empty')).toBeTruthy())
+  })
+
+  it('are narrowed there to the types chosen', async () => {
+    await openCopy()
+    answerWith(() => undefined)
+    await render(<Notifications />)
+    await waitFor(() => expect(screen.getByTestId('notification-n1')).toBeTruthy())
+    await fireEvent.press(await screen.findByTestId('notifications-types-open'))
+
+    await fireEvent.press(screen.getByTestId('notifications-types-another_kind'))
+    await waitFor(() => expect(said('notifications-empty')).toBe('Nothing of these types.'))
+    await fireEvent.press(screen.getByTestId(`notifications-types-${ITEM.kind}`))
+    await waitFor(() => expect(screen.getByTestId('notification-n1')).toBeTruthy())
   })
 
   it.each([

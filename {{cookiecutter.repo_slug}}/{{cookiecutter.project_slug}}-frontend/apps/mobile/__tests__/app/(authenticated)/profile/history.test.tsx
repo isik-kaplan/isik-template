@@ -1,7 +1,7 @@
 import ProfileHistory from '@/app/(authenticated)/profile/history'
 import { look, themeOf } from '@/theme'
 
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 
 const LIGHT = themeOf('light')
 
@@ -13,6 +13,8 @@ jest.mock('@/lib/api', () => ({
 
 const event = (id: number, more: Record<string, unknown> = {}) => ({
   event_id: id,
+  part: 'user',
+  about: null,
   event_created_at: '2027-01-02T12:30:00Z',
   action: 'update',
   changes: null,
@@ -38,8 +40,8 @@ describe('ProfileHistory', () => {
     mockHistory.mockResolvedValue(page([]))
     await opened()
 
-    expect(mockHistory).toHaveBeenCalledWith('u1', { page: 1 })
-    expect(screen.getByTestId('profile-history-heading').props.children).toBe('Account history')
+    expect(mockHistory).toHaveBeenCalledWith('u1', { page: 1, part: [] })
+    expect(screen.getByTestId('profile-history-heading').props.children).toBe('Activity log')
   })
 
   it('says there is nothing yet once it knows, and not before', async () => {
@@ -54,12 +56,16 @@ describe('ProfileHistory', () => {
     await waitFor(() => expect(screen.getByTestId('profile-history-empty').props.children).toBe('Nothing to show yet.'))
   })
 
-  it('says what was done and when, in UTC', async () => {
+  it("says what was done and when, in the phone's own time", async () => {
     mockHistory.mockResolvedValue(page([event(1, { action: 'insert' })]))
     await opened()
 
-    await waitFor(() => expect(screen.getByTestId('history-action-1').props.children).toBe('Account created'))
-    expect(screen.getByTestId('history-when-1').props.children).toBe('Jan 2, 2027, 12:30 PM')
+    await waitFor(() => expect(screen.getByTestId('history-title-user-1').props.children).toBe('Account created'))
+    expect(screen.getByTestId('history-when-user-1').props.children).toBe(
+      new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' }).format(
+        new Date('2027-01-02T12:30:00Z')
+      )
+    )
     expect(screen.queryByTestId('profile-history-empty')).toBeNull()
   })
 
@@ -69,7 +75,7 @@ describe('ProfileHistory', () => {
     )
     await opened()
 
-    await waitFor(() => expect(screen.getByTestId('history-fields-2').props.children).toBe('First name, nickname'))
+    await waitFor(() => expect(screen.getByTestId('history-about-user-2').props.children).toBe('First name, nickname'))
   })
 
   it('names no fields for an update that changed only bookkeeping, nor for anything but an update', async () => {
@@ -78,16 +84,43 @@ describe('ProfileHistory', () => {
     )
     await opened()
 
-    await waitFor(() => expect(screen.getByTestId('history-3')).toBeTruthy())
-    expect(screen.queryByTestId('history-fields-3')).toBeNull()
-    expect(screen.queryByTestId('history-fields-4')).toBeNull()
+    await waitFor(() => expect(screen.getByTestId('history-user-3')).toBeTruthy())
+    expect(screen.queryByTestId('history-about-user-3')).toBeNull()
+    expect(screen.queryByTestId('history-about-user-4')).toBeNull()
   })
 
-  it('keeps an action it has no label for as it came', async () => {
-    mockHistory.mockResolvedValue(page([event(5, { action: 'merge' })]))
+  it('says of what hangs off the account which one it was, rows numbered alike apart', async () => {
+    mockHistory.mockResolvedValue(
+      page([
+        event(5, { part: 'email', action: 'insert', about: 'second@example.test' }),
+        event(5, { part: 'session', action: 'delete', about: 'curl/8' }),
+      ])
+    )
     await opened()
 
-    await waitFor(() => expect(screen.getByTestId('history-action-5').props.children).toBe('merge'))
+    await waitFor(() => expect(screen.getByTestId('history-title-email-5').props.children).toBe('Email address added'))
+    expect(screen.getByTestId('history-about-email-5').props.children).toBe('second@example.test')
+    expect(screen.getByTestId('history-title-session-5').props.children).toBe('Session ended')
+    expect(screen.getByTestId('history-about-session-5').props.children).toBe('curl')
+  })
+
+  it('narrows to the types chosen, from the first page, and drops what was asked before', async () => {
+    let late: (value: unknown) => void = () => undefined
+    mockHistory
+      .mockResolvedValueOnce(page([event(1)], 2))
+      .mockReturnValueOnce(new Promise((settle) => (late = settle)))
+      .mockResolvedValueOnce(page([]))
+    await opened()
+    await fireEvent.press(await screen.findByTestId('profile-history-more'))
+    await fireEvent.press(screen.getByTestId('profile-history-types-open'))
+    await fireEvent.press(screen.getByTestId('profile-history-types-email'))
+
+    await waitFor(() =>
+      expect(screen.getByTestId('profile-history-empty').props.children).toBe('Nothing of these types.')
+    )
+    expect(mockHistory).toHaveBeenLastCalledWith('u1', { page: 1, part: ['email'] })
+    await act(async () => late(page([event(2)], 2)))
+    expect(screen.queryByTestId('history-user-2')).toBeNull()
   })
 {%- if cookiecutter.impersonation != "excluded" %}
 
@@ -95,8 +128,10 @@ describe('ProfileHistory', () => {
     mockHistory.mockResolvedValue(page([event(6, { support_by: 'Grace' }), event(7)]))
     await opened()
 
-    await waitFor(() => expect(screen.getByTestId('history-support-6').props.children).toBe('By Grace, from support'))
-    expect(screen.queryByTestId('history-support-7')).toBeNull()
+    await waitFor(() =>
+      expect(screen.getByTestId('history-support-user-6').props.children).toBe('By Grace, from support')
+    )
+    expect(screen.queryByTestId('history-support-user-7')).toBeNull()
   })
 {%- endif %}
 
@@ -107,9 +142,9 @@ describe('ProfileHistory', () => {
     expect(within(await screen.findByTestId('profile-history-more')).getByText('Show older')).toBeTruthy()
     await fireEvent.press(screen.getByTestId('profile-history-more'))
 
-    await waitFor(() => expect(screen.getByTestId('history-9')).toBeTruthy())
-    expect(mockHistory).toHaveBeenLastCalledWith('u1', { page: 2 })
-    expect(screen.getByTestId('history-8')).toBeTruthy()
+    await waitFor(() => expect(screen.getByTestId('history-user-9')).toBeTruthy())
+    expect(mockHistory).toHaveBeenLastCalledWith('u1', { page: 2, part: [] })
+    expect(screen.getByTestId('history-user-8')).toBeTruthy()
     expect(screen.queryByTestId('profile-history-more')).toBeNull()
   })
 
@@ -130,17 +165,17 @@ describe('ProfileHistory', () => {
     answer(page([event(10)]))
     await new Promise((settle) => setTimeout(settle, 0))
 
-    expect(screen.queryByTestId('history-10')).toBeNull()
+    expect(screen.queryByTestId('history-user-10')).toBeNull()
   })
 
   it('styles the screen, the heading and each event', async () => {
     mockHistory.mockResolvedValue(page([event(11)]))
     await opened()
 
-    await waitFor(() => expect(screen.getByTestId('history-11')).toBeTruthy())
+    await waitFor(() => expect(screen.getByTestId('history-user-11')).toBeTruthy())
     expect(screen.getByTestId('profile-history').props.contentContainerStyle).toEqual(look.screen())
     expect(screen.getByTestId('profile-history-heading').props.style).toEqual(look.heading(LIGHT))
-    expect(screen.getByTestId('history-11').props.style).toEqual(look.row(LIGHT))
-    expect(screen.getByTestId('history-details-11').props.style).toEqual({ flex: 1, gap: 2 })
+    expect(screen.getByTestId('history-user-11').props.style).toEqual(look.row(LIGHT))
+    expect(screen.getByTestId('history-details-user-11').props.style).toEqual({ flex: 1, gap: 2 })
   })
 })

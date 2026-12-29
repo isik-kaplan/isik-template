@@ -5,6 +5,10 @@ from apps.users.models.label import Label
 {% if cookiecutter.profile_photo != "excluded" %}from apps.users.models.profile_photo import ProfilePhoto
 {% endif %}from apps.users.models.protected_content_type import ProtectedContentType
 from apps.users.models.protected_permission import ProtectedPermission
+{% if cookiecutter.social_login != "excluded" %}from apps.users.models.recorded_connection import RecordedConnection
+{% endif %}from apps.users.models.recorded_email import RecordedEmail
+from apps.users.models.recorded_second_factor import RecordedSecondFactor
+from apps.users.models.recorded_session import RecordedSession
 from apps.users.models.refused_address import RefusedAddress
 from apps.users.models.site_settings import SiteSettings
 from apps.users.models.user import User
@@ -23,6 +27,12 @@ __all__ = [
 {%- endif %}
     "ProtectedContentType",
     "ProtectedPermission",
+{%- if cookiecutter.social_login != "excluded" %}
+    "RecordedConnection",
+{%- endif %}
+    "RecordedEmail",
+    "RecordedSecondFactor",
+    "RecordedSession",
     "RefusedAddress",
     "SiteSettings",
     "User",

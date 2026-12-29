@@ -27,7 +27,7 @@ export function audienceLines(specs: FilterSpec<PeopleQuery>[], audience: Audien
     const held = audience[spec.name]
     if (held) {
       const values = held.map((value) => wordFor(spec, value))
-      const all = spec.kind === 'many' && audience[spec.match]?.[0] === 'all'
+      const all = spec.kind === 'many' && audience[spec.match!]?.[0] === 'all'
       return [`${spec.label}: ${values.join(all ? t('auth:audienceAnd') : ', ')}`]
     }
     if (spec.kind !== 'many' || !spec.presence) return []

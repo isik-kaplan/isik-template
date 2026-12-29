@@ -70,6 +70,20 @@ def test_reading_one_or_all_marks_them_and_unread_lists_what_is_left(client, sig
 
 
 @pytest.mark.django_db
+def test_kinds_list_only_theirs_and_marking_all_read_ignores_them(client, signed_in):
+    _notice_for(signed_in)
+    (item,) = InboxItem.objects.filter(user=signed_in)
+    kind = item.kind.name
+
+    def listed(*kinds):
+        return [row["id"] for row in client.get(INBOX, {"kind": kinds}).json()["results"]]
+
+    assert listed(kind) == listed(kind, "data_export_ready") == listed() == [str(item.pk)]
+    assert listed("another_kind") == []
+    assert client.post(f"{READ_ALL}?kind=another_kind").json() == {"marked": 1}
+
+
+@pytest.mark.django_db
 def test_somebody_else_cannot_mark_an_item_read(client, signed_in):
     bob = User.objects.create_user(username="bob", email="bob@example.test")
     _notice_for(bob)

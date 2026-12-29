@@ -205,7 +205,10 @@ export const SHARDS = {
     'src/app/profile/page.tsx',
     'src/components/app-auth/BrowserPushPanel.tsx',
     'src/components/app-auth/ChangePasswordForm.tsx',
-    'src/components/app-auth/AccountHistory.tsx',
+    'src/app/profile/(tabs)/activity/page.tsx',
+    'src/components/app-auth/ActivityLog.tsx',
+    'src/components/app-auth/ActivityTimeline.tsx',
+    'src/lib/activity.ts',
 {%- if cookiecutter.data_export != "excluded" %}
     'src/components/app-auth/DataExport.tsx',
 {%- endif %}
@@ -219,6 +222,8 @@ export const SHARDS = {
     'src/components/app-auth/EmailsList.tsx',
     'src/components/app-auth/LogoutButton.tsx',
     'src/components/app-auth/NotificationBell.tsx',
+    'src/components/app-auth/LatestNotifications.tsx',
+    'src/components/app-auth/NotificationRow.tsx',
     'src/components/app-auth/Inbox.tsx',
     'src/components/app-auth/NotificationSettings.tsx',
     'src/components/app-auth/NotificationsList.tsx',
@@ -263,7 +268,11 @@ export const SHARDS = {
 {%- endif %}
     'src/lib/useChangePassword.ts',
     'src/lib/useEmails.ts',
+    'src/lib/notificationsRead.ts',
+    'src/lib/useDays.ts',
     'src/lib/useInbox.ts',
+    'src/lib/useLatestNotifications.ts',
+    'src/lib/useUnread.ts',
     'src/lib/useNotificationSettings.ts',
     'src/lib/useProfileNames.ts',
     'src/lib/useSessions.ts',
@@ -615,6 +624,7 @@ export const SHARDS = {
     'src/components/app/ForgottenTheme.tsx',
     'src/components/app/DetailPanel.tsx',
     'src/components/app/EmptyState.tsx',
+    'src/components/app/IconTile.tsx',
     'src/components/app/ListTable.tsx',
     'src/components/app/PageTitle.tsx',
 {%- if cookiecutter.profile_photo != "excluded" %}

@@ -183,7 +183,7 @@ describe('ProfileSessions', () => {
     expect(screen.getByTestId('support-sessions-heading').props.children).toBe('Support sessions')
     expect(
       screen.getByText(
-        'Each time somebody from support signed in as you. Everything they changed is in your account history under their name.'
+        'Each time somebody from support signed in as you. Everything they changed is in your activity log under their name.'
       )
     ).toBeTruthy()
     expect(screen.getByTestId('support-session-s1')).toBeTruthy()

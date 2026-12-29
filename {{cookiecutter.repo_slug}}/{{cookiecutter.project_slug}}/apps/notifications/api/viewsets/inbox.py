@@ -3,8 +3,8 @@ from django.db.models import Exists, OuterRef, UUIDField
 from django.db.models.functions import Cast
 {%- if cookiecutter.offline != "excluded" %}
 from django.utils import timezone
-from drf_spectacular.utils import extend_schema
 {%- endif %}
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from isik.django.apps.notifications import drf
 {%- if cookiecutter.offline != "excluded" %}
 from isik.django.drf.viewsets import NoPrecondition
@@ -18,9 +18,14 @@ from apps.notifications.api.serializers.inbox_item import InboxItemSerializer{% 
 from apps.notifications.api.serializers.inbox_read import InboxReadSerializer{% endif %}
 
 
+UNREAD = OpenApiParameter("unread", bool, description="Only the unread notifications.")
+KIND = OpenApiParameter("kind", str, many=True, description="Only these kinds of notification, by key.")
+
+
+@extend_schema_view(list=extend_schema(parameters=[UNREAD, KIND]))
 class InboxViewSet(drf.InboxViewSet):
-    """The signed-in person's notifications, newest first: ?unread=true for the unread, marked read one at a time
-    or all at once."""
+    """The signed-in person's notifications, newest first: ?unread=true for the unread, ?kind= for some kinds, marked
+    read one at a time or all at once."""
 
     endpoint = "inbox"
 {%- if cookiecutter.offline != "excluded" %}
@@ -34,7 +39,9 @@ class InboxViewSet(drf.InboxViewSet):
     def get_queryset(self):
         # actor_id is isik's loose text id; the user table keys by UUID.
         staff = get_user_model()._default_manager.filter(pk=Cast(OuterRef("actor_id"), UUIDField()), is_staff=True)
-        return super().get_queryset().annotate(actor_is_staff=Exists(staff))
+        items = super().get_queryset().annotate(actor_is_staff=Exists(staff))
+        kinds = self.request.query_params.getlist("kind") if self.action == "list" else []
+        return items.filter(kind__name__in=kinds) if kinds else items
 
     def get_serializer_class(self):
         return InboxItemSerializer

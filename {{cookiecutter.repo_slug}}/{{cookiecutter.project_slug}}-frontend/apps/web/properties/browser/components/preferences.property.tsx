@@ -1,9 +1,11 @@
-import { NOTIFICATIONS_READ, NotificationBell } from '@/components/app-auth/NotificationBell'
+import { NotificationBell } from '@/components/app-auth/NotificationBell'
+import { messageOf } from '@/components/app-auth/NotificationRow'
 import { NotificationSettings } from '@/components/app-auth/NotificationSettings'
-import { NotificationsList, messageOf } from '@/components/app-auth/NotificationsList'
+import { NotificationsList } from '@/components/app-auth/NotificationsList'
 import { SettingsList, lastEnd, optionsOf, parsed, whyOf } from '@/components/app-auth/SettingsList'
 
 import type { Translate } from '@/i18n/config'
+import { onRead, tellRead } from '@/lib/notificationsRead'
 
 import { freshDom } from '../../support/dom'
 import { toast } from '../../support/requests'
@@ -332,7 +334,7 @@ const item = fc.record({
   id: fc.uuid(),
   kind: name,
   variant: fc.constant(null),
-  title: fc.constant(null),
+  title: fc.option(word, { nil: null }),
   message: fc.option(word, { nil: null }),
   actor: fc.constantFrom('self', 'staff', 'other', null),
   subject_label: fc.constant(null),
@@ -433,7 +435,7 @@ describe("this person's notifications", () => {
       async (list, all) => {
         freshDom()
         const told = vi.fn()
-        window.addEventListener(NOTIFICATIONS_READ, told)
+        const stop = onRead(told)
         vi.stubGlobal(
           'fetch',
           vi.fn(async () => (ok ? json(200, stamped ? { read_at: new Date().toISOString() } : {}) : json(500, {})))
@@ -456,7 +458,7 @@ describe("this person's notifications", () => {
           await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith("Couldn't mark it read. Try again."))
           expect(screen.getAllByRole('button', { name: 'Mark read' })).toHaveLength(unread)
         }
-        window.removeEventListener(NOTIFICATIONS_READ, told)
+        stop()
       }
     )
 
@@ -513,12 +515,53 @@ describe('the notification bell', () => {
         render(<NotificationBell />)
         await vi.waitFor(() => expect(sent).toHaveBeenCalledTimes(1))
         const shown = answered ? count : 0
-        const link = screen.getByRole('link')
+        const bell = screen.getByRole('button', { name: /^Notifications/ })
         const badge = shown > 99 ? '99+' : String(shown)
-        await vi.waitFor(() => expect(link.textContent).toBe(shown === 0 ? '' : badge))
-        expect(link.getAttribute('href')).toBe('/profile/notifications')
-        await act(async () => window.dispatchEvent(new Event(NOTIFICATIONS_READ)))
+        await vi.waitFor(() => expect(bell.textContent).toBe(shown === 0 ? '' : badge))
+        await act(async () => tellRead('n1', '2001-01-02T03:04:05Z'))
         expect(sent).toHaveBeenCalledTimes(2)
+      }
+    )
+})
+
+describe('the panel under the bell', () => {
+  // An empty and a full list, one answered, one refused and one that never arrives: each a property.
+  for (const how of ['answered', 'refused', 'unanswered'] as const)
+    test.prop([items, fc.boolean()], { examples: [[[], true]] })(
+      `shows the latest, marks them read, and leads to the rest: ${how}`,
+      async (list, all) => {
+        freshDom()
+        const held = list.map((each) => ({ ...each }))
+        const unread = () => held.filter((each) => !each.read_at).length
+        vi.stubGlobal(
+          'fetch',
+          vi.fn(async (request: Request) => {
+            const { pathname, searchParams } = new URL(request.url)
+            if (request.method === 'POST') {
+              for (const each of held) if (all || pathname.includes(each.id)) each.read_at ??= '2030-01-01T00:00:00Z'
+              return json(200, {})
+            }
+            if (searchParams.get('unread')) return json(200, { count: unread(), results: [] })
+            if (how === 'unanswered') throw new TypeError('Failed to fetch')
+            return how === 'answered' ? json(200, { results: held }) : json(500, {})
+          })
+        )
+        const { unmount } = render(<NotificationBell />)
+        fireEvent.click(screen.getByRole('button', { name: /^Notifications/ }))
+        expect((await screen.findByRole('link', { name: 'See all' })).getAttribute('href')).toBe(
+          '/profile/notifications'
+        )
+        const said = held.length === 0 ? 'Nothing to tell you yet.' : null
+        const status = how === 'answered' ? said : "Couldn't load them. Try again."
+        await vi.waitFor(() => expect(screen.queryByRole('status')?.textContent ?? null).toBe(status))
+        const before = unread()
+        const marks = () => screen.queryAllByRole('button', { name: 'Mark read' })
+        expect(marks()).toHaveLength(how === 'answered' ? before : 0)
+        if (how === 'answered' && before > 0) {
+          fireEvent.click(all ? await screen.findByRole('button', { name: 'Mark all read' }) : marks()[0])
+          await vi.waitFor(() => expect(marks()).toHaveLength(all ? 0 : before - 1))
+        }
+        unmount()
       }
     )
 })

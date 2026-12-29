@@ -25,8 +25,6 @@ vi.mock('@/components/app-auth/DataExport', () => ({ DataExport: (props: object)
 {%- else %}
 vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ me, accountDeletion }) }))
 {%- endif %}
-const AccountHistory = vi.fn((_props: object) => <p>history</p>)
-vi.mock('@/components/app-auth/AccountHistory', () => ({ AccountHistory: (props: object) => AccountHistory(props) }))
 const DeleteAccount = vi.fn((_props: object) => <p>delete</p>)
 vi.mock('@/components/app-auth/DeleteAccount', () => ({ DeleteAccount: (props: object) => DeleteAccount(props) }))
 
@@ -43,18 +41,16 @@ describe('ProfileDetailsPage', () => {
 {%- endif %}
   })
 
-  it("renders the visitor's details from the API, and their history narrowed by the address bar", async () => {
+  it("renders the visitor's details from the API", async () => {
     me.mockResolvedValue({
       data: { id: 'u1', username: 'jane', email: 'jane@test.test', first_name: 'Jane', last_name: 'Doe' },
     })
 
-    render(await ProfileDetailsPage({ searchParams: Promise.resolve({ action: 'update' }) }))
+    render(await ProfileDetailsPage())
 
     expect(valueOf('Username')).toBe('jane')
     expect(valueOf('First name')).toBe('Jane')
     expect(valueOf('Last name')).toBe('Doe')
-    expect(screen.getByText('history')).toBeTruthy()
-    expect(AccountHistory).toHaveBeenCalledWith({ userId: 'u1', asked: { action: 'update' } })
     expect(DeleteAccount).toHaveBeenCalledWith({ deletion: DELETION })
     // Where the question about legal documents leads.
     expect(document.getElementById('delete-account')?.textContent).toBe('delete')
@@ -66,12 +62,12 @@ describe('ProfileDetailsPage', () => {
     const jane = { id: 'u1', username: 'jane', email: 'jane@test.test', photo: '/photo?v=1', photos_on: true }
     const response = new Response(null, { headers: { ETag: '"v1"' } })
     me.mockResolvedValue({ data: jane, response })
-    const { unmount } = render(await ProfileDetailsPage({ searchParams: Promise.resolve({}) }))
+    const { unmount } = render(await ProfileDetailsPage())
     expect(screen.getByRole('button', { name: 'Change photo' })).toBeTruthy()
     unmount()
 
     me.mockResolvedValue({ data: { ...jane, photo: null, photos_on: false }, response })
-    render(await ProfileDetailsPage({ searchParams: Promise.resolve({}) }))
+    render(await ProfileDetailsPage())
     expect(screen.queryByRole('button', { name: /photo/ })).toBeNull()
   })
 {%- endif %}
@@ -80,7 +76,7 @@ describe('ProfileDetailsPage', () => {
     me.mockResolvedValue({ data: undefined })
     accountDeletion.mockResolvedValue({ data: undefined })
 
-    render(await ProfileDetailsPage({ searchParams: Promise.resolve({}) }))
+    render(await ProfileDetailsPage())
 
     expect(screen.queryByText('delete')).toBeNull()
   })
@@ -89,7 +85,7 @@ describe('ProfileDetailsPage', () => {
     me.mockResolvedValue({ data: undefined })
     accountDeletion.mockResolvedValue({ data: { ...DELETION, self_deletion: false } })
 
-    render(await ProfileDetailsPage({ searchParams: Promise.resolve({}) }))
+    render(await ProfileDetailsPage())
 
     expect(screen.queryByText('delete')).toBeNull()
   })
@@ -97,7 +93,7 @@ describe('ProfileDetailsPage', () => {
   it("falls back to the session's own details, names unset, when the API cannot answer", async () => {
     me.mockResolvedValue({ data: undefined })
 
-    render(await ProfileDetailsPage({ searchParams: Promise.resolve({}) }))
+    render(await ProfileDetailsPage())
 
     expect(valueOf('Username')).toBe('jane')
     expect(valueOf('Email')).toBe('jane@test.test')
@@ -115,7 +111,7 @@ describe('ProfileDetailsPage', () => {
     me.mockResolvedValue({ data: undefined })
     dataExports.mockResolvedValue({ data: standing })
 
-    render(await ProfileDetailsPage({ searchParams: Promise.resolve({}) }))
+    render(await ProfileDetailsPage())
 
     expect(screen.queryByText('export') !== null).toBe(shown)
     if (shown) expect(DataExport).toHaveBeenLastCalledWith({ standing })

@@ -1,4 +1,4 @@
-import { changedFields, historyActionLabels, historyFieldLabels } from '@/lib/history'
+import { changedFields, historyFieldLabels } from '@/lib/history'
 import i18n from '@/lib/i18n'
 
 describe('history labels', () => {
@@ -16,14 +16,6 @@ describe('history labels', () => {
       is_active: 'Active',
       is_staff: 'Staff',
       is_superuser: 'Superuser',
-    })
-  })
-
-  it('labels every action', () => {
-    expect(historyActionLabels(i18n.t)).toEqual({
-      insert: 'Account created',
-      update: 'Account updated',
-      delete: 'Account deleted',
     })
   })
 

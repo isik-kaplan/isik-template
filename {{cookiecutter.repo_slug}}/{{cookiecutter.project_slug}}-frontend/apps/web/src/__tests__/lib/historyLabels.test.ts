@@ -1,5 +1,5 @@
 import { echoKeys } from '@/__tests__/support/translate'
-import { changedFields, historyActionLabels, historyFieldLabels } from '@/lib/historyLabels'
+import { changedFields, historyFieldLabels } from '@/lib/historyLabels'
 
 import { test } from '@fast-check/vitest'
 import fc from 'fast-check'
@@ -22,16 +22,6 @@ describe('historyFieldLabels', () => {
       is_active: 'auth:profileHistoryFieldActive',
       is_staff: 'auth:profileHistoryFieldStaff',
       is_superuser: 'auth:profileHistoryFieldSuperuser',
-    })
-  })
-})
-
-describe('historyActionLabels', () => {
-  it('names each action', () => {
-    expect(historyActionLabels(echoKeys)).toEqual({
-      insert: 'auth:profileHistoryActionInsert',
-      update: 'auth:profileHistoryActionUpdate',
-      delete: 'auth:profileHistoryActionDelete',
     })
   })
 })

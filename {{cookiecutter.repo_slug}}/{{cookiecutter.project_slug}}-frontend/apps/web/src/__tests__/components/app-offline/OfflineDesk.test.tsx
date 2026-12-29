@@ -267,7 +267,11 @@ describe('what waits', () => {
   })
 
   it('lists fifty and says how many more there are', async () => {
-    const inbox = Array.from({ length: 52 }, (_, at) => ({ id: `n${at}`, read_at: null, created_at: `2026-${at}` }))
+    const inbox = Array.from({ length: 52 }, (_, at) => ({
+      id: `n${at}`,
+      read_at: null,
+      created_at: new Date(at).toISOString(),
+    }))
     await show({ inbox: inbox as never }, async ({ copy }) => {
       for (const { id } of inbox) await copy.update('inbox', id, { read_at: 'now' })
     })

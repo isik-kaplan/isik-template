@@ -35,8 +35,8 @@ export function ManyFilter({
 }: {
   /** The query parameter holding the values, repeated once for each. */
   name: string
-  /** The one saying `all`: any of them otherwise. */
-  match: string
+  /** The one saying `all`: any of them otherwise, and without it always. */
+  match?: string
   /** The yes-or-no one saying whether there is a value at all. */
   presence?: string
   label: string
@@ -52,7 +52,7 @@ export function ManyFilter({
 
   const asked = heldAll(name)
   const ticked = options.filter((option) => asked.includes(option.value))
-  const all = ticked.length > 1 && held(match) === 'all'
+  const all = ticked.length > 1 && held(match!) === 'all'
   const present = presence && held(presence)
   let mode: Mode = picking ? 'these' : 'any'
   if (ticked.length > 0) mode = 'these'
@@ -60,7 +60,7 @@ export function ManyFilter({
   else if (present === 'false') mode = 'none'
 
   const show = (values: string[], has: string, matching = '') =>
-    showAll({ [name]: values, [match]: matching, ...(presence ? { [presence]: has } : {}) })
+    showAll({ [name]: values, ...(match ? { [match]: matching } : {}), ...(presence ? { [presence]: has } : {}) })
 
   function choose(chosen: Mode) {
     setPicking(chosen === 'these')
@@ -130,7 +130,7 @@ export function ManyFilter({
               ))}
             </div>
           )}
-          {ticked.length > 1 && (
+          {match && ticked.length > 1 && (
             <div
               role="group"
               aria-label={t('auth:filterMatch')}

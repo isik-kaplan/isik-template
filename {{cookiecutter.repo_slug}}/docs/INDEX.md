@@ -64,6 +64,7 @@ checklist before launch.
 - [Minimum age](minimum-age.md): asking for a birth date{% if cookiecutter.include_mobile %}, and the store's word on it{% endif %}
 - [Temporary email addresses](temporary-emails.md): refusing them at signup
 - [Notifications](notifications.md): the inbox, email and push
+- [Activity log](activity-log.md): what happened to an account, and adding a part to it
 - [Email that comes back](bounced-email.md): when notices stop going to an address
 {%- if cookiecutter.webhooks != "excluded" %}
 - [Webhooks](webhooks.md)

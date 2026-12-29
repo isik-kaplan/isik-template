@@ -2,6 +2,7 @@ import { Inbox } from '@/components/app-auth/Inbox'
 import { LISTING_PAGE_SIZE } from '@/components/app/Filters/filterSpec'
 
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/getSession', () => ({ getLanguage: async () => 'en' }))
@@ -15,9 +16,15 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/components/app/OfflineProvider', () => ({ useOffline: () => ({ copy: null }) }))
 {%- endif %}
 const notifications = vi.fn()
-vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ notifications }) }))
+const notificationKinds = vi.fn()
+vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ notifications, notificationKinds }) }))
 
 const AT = '2001-01-02T03:04:05Z'
+const kind = (name: string, label: string | null, policy = 'mandatory', channel = 'inbox') => ({
+  kind: name,
+  label,
+  channels: { [channel]: { policy } },
+})
 const item = (id: string, read_at: string | null = AT) => ({ id, message: `Notice ${id}`, read_at, created_at: AT })
 
 function answer(page: object | undefined, unread?: number) {
@@ -30,6 +37,7 @@ describe('Inbox', () => {
   beforeEach(() => {
     search = ''
     notifications.mockReset()
+    notificationKinds.mockResolvedValue({ data: [] })
   })
 
   it('shows the first page, with everything as it is and how to narrow it', async () => {
@@ -41,7 +49,7 @@ describe('Inbox', () => {
       [{ page: 1, page_size: LISTING_PAGE_SIZE }],
       [{ unread: true, page_size: 1 }],
     ])
-    expect(screen.getAllByRole('listitem').map((row) => row.querySelector('span')?.textContent)).toEqual([
+    expect(screen.getAllByRole('listitem').map((row) => row.querySelector('.font-medium')?.textContent)).toEqual([
       'Notice a',
       'Notice b',
     ])
@@ -68,12 +76,45 @@ describe('Inbox', () => {
     expect(screen.getByText('Mark all read')).toBeTruthy()
   })
 
+  it('narrows to several types at once, of those that reach an inbox', async () => {
+    search = 'kind=token_created&kind=yours'
+    notificationKinds.mockResolvedValue({
+      data: [
+        kind('token_created', 'New tokens'),
+        kind('yours', null, 'default_on'),
+        kind('mailed', 'Mailed', 'never'),
+        kind('posted', 'Posted', 'mandatory', 'email'),
+      ],
+    })
+    answer({ total_pages: 1, results: [item('a')] }, 0)
+
+    render(await Inbox({ asked: { kind: ['token_created', 'yours', 'mailed'] } }))
+
+    expect(notifications).toHaveBeenCalledWith(expect.objectContaining({ kind: ['token_created', 'yours'] }))
+    await userEvent.click(screen.getByRole('button', { name: 'Type New tokens, yours' }))
+    const choices = await screen.findAllByRole('checkbox')
+    expect(screen.getAllByRole('radio').map((each) => each.parentElement?.textContent)).toEqual([
+      'All types',
+      'Only these',
+    ])
+    expect(choices.map((choice) => choice.parentElement?.textContent)).toEqual(['New tokens', 'yours'])
+  })
+
+  it('still lists them when the types could not be read', async () => {
+    notificationKinds.mockResolvedValue({ data: undefined })
+    answer({ total_pages: 1, results: [item('a')] }, 0)
+
+    render(await Inbox({ asked: {} }))
+
+    expect(screen.getByText('Notice a')).toBeTruthy()
+  })
+
   it('offers marking all read when the unread ones are on another page', async () => {
     answer({ total_pages: 2, results: [item('a')] }, 1)
 
     render(await Inbox({ asked: {} }))
 
-    expect(screen.queryByText('Mark read')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Mark read' })).toBeNull()
     expect(screen.getByText('Mark all read')).toBeTruthy()
   })
 

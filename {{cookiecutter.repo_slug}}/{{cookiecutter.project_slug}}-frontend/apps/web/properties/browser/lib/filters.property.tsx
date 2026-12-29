@@ -152,7 +152,6 @@ describe('a listing filter on several values', () => {
   })
   const plain = filtersFor<Query>().many({
     name: 'tags',
-    match: 'tags_match',
     label: 'Tags',
     anyLabel: 'All rows',
     words: { these: 'With these' },
@@ -178,7 +177,7 @@ describe('a listing filter on several values', () => {
     const has = knows && (asked.tagged === 'true' || asked.tagged === 'false')
     let sent: Query = has ? { tagged: asked.tagged === 'true' } : {}
     if (values.length > 0) sent = { tags: values }
-    if (values.length > 1 && asked.tags_match === 'all') sent.tags_match = 'all'
+    if (knows && values.length > 1 && asked.tags_match === 'all') sent.tags_match = 'all'
 
     expect(queryFrom([knows ? tags : plain], asked)).toEqual(sent)
   })
@@ -193,7 +192,8 @@ describe('a listing filter on several values', () => {
     examples: [
       [['With these', 'Tag b', 'Tag a', 'All of them', 'Tag c', 'Tag a', 'Tag c', 'Tag b'], true],
       [['Without a tag', 'With any tag', 'With these', 'Tag a', 'All rows'], true],
-      [['With these', 'Tag a', 'Tag b', 'All of them', 'Any of them'], false],
+      [['With these', 'Tag a', 'Tag b', 'All of them', 'Any of them'], true],
+      [['With these', 'Tag a', 'Tag b'], false],
     ],
   })('leaves an address that sends just what it shows, whatever is pressed', (acts, knows) => {
     freshDom()

@@ -24,7 +24,7 @@ name: Signed in, every profile screen opens, and a changed name is kept
       LINK: profile-link
       SCREEN: profile-heading
 
-# The details screen saves a name, and its history opens from there.
+# The details screen saves a name, and the activity log opens from there.
 - runFlow:
     file: common/open.yaml
     env:
@@ -56,6 +56,12 @@ name: Signed in, every profile screen opens, and a changed name is kept
     env:
       LINK: profile-history-link
       SCREEN: profile-history
+- tapOn:
+    id: profile-history-types-open
+- extendedWaitUntil:
+    visible:
+      id: profile-history-types-session
+    timeout: 60000
 - runFlow:
     file: common/back-to.yaml
     env:

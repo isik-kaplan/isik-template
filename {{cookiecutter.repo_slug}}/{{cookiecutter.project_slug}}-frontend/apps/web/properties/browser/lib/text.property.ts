@@ -2,7 +2,7 @@ import type { Translate } from '@/i18n/config'
 import { languages } from '@/i18n/config'
 import { OAUTH_AUTHORIZE_PATH, afterSignIn } from '@/lib/afterSignIn'
 import { formatUserAgent } from '@/lib/formatUserAgent'
-import { changedFields, historyActionLabels, historyFieldLabels } from '@/lib/historyLabels'
+import { changedFields, historyFieldLabels } from '@/lib/historyLabels'
 import { personLabel } from '@/lib/names'
 import { describedScopes, scopeLabel } from '@/lib/oauthScopes'
 import { fieldsOf, parseQuery, queryFrom } from '@/lib/queryGrammar'
@@ -251,11 +251,6 @@ describe('the account history', () => {
   test('keeps a field named like an Object member, and reads no changes as none', () => {
     expect(changedFields({ constructor: 1, toString: 2 }, historyFieldLabels(t))).toEqual(['constructor', 'toString'])
     expect(changedFields(null, {})).toEqual([])
-    expect(Object.values(historyActionLabels(t))).toEqual([
-      'auth:profileHistoryActionInsert',
-      'auth:profileHistoryActionUpdate',
-      'auth:profileHistoryActionDelete',
-    ])
   })
 })
 

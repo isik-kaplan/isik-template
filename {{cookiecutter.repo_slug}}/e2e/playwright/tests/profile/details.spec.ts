@@ -2,9 +2,7 @@ import { expect, test } from '@playwright/test'
 
 import { login, signUpAndVerify } from '../helpers'
 
-test('details open read-only, save names through Edit, and the change shows in the account history', async ({
-  page,
-}) => {
+test('details open read-only, save names through Edit, and the change shows in the activity log', async ({ page }) => {
   const username = `details-${Date.now()}`
   await signUpAndVerify(page, username, `${username}@example.test`, 'correct-horse-battery-staple')
   await login(page, username, 'correct-horse-battery-staple')
@@ -27,15 +25,23 @@ test('details open read-only, save names through Edit, and the change shows in t
   // Saved for real, not only held in the page: a fresh load reads it back from the API.
   await page.reload()
   await expect(page.getByText('Lovelace', { exact: true })).toBeVisible()
-  const history = page.getByRole('list').filter({ hasText: 'Account created' })
-  await expect(history.getByRole('listitem').filter({ hasText: 'Account updated' }).first()).toContainText(
-    'First name'
-  )
 
-  await page.getByLabel('Change').selectOption({ label: 'Account created' })
-  await expect(page).toHaveURL(/action=insert/)
-  await expect(page.getByRole('listitem').filter({ hasText: 'Account updated' })).toHaveCount(0)
-  await expect(page.getByRole('listitem').filter({ hasText: 'Account created' })).toHaveCount(1)
+  await page.getByRole('link', { name: 'Activity log' }).click()
+  await expect(page).toHaveURL(/\/profile\/activity$/)
+  const rows = page.getByRole('main').getByRole('listitem')
+  await expect(rows.filter({ hasText: 'Account updated' }).filter({ hasText: 'First name' })).not.toHaveCount(0)
+  await expect(rows.filter({ hasText: 'Signed in' })).not.toHaveCount(0)
+
+  // Narrowed to sign-ins, which the address keeps.
+  await page.getByRole('button', { name: /^Type/ }).click()
+  await page.getByRole('radio', { name: 'Only these' }).check()
+  const signIns = page.getByRole('checkbox', { name: 'Sign-ins', exact: true })
+  // Clicked rather than checked: it is ticked once the address says so.
+  await signIns.click()
+  await expect(page).toHaveURL(/part=session/)
+  await expect(signIns).toBeChecked()
+  await expect(rows.filter({ hasText: 'Account updated' })).toHaveCount(0)
+  await expect(rows.filter({ hasText: 'Signed in' })).not.toHaveCount(0)
 })
 
 test('cancelling an edit throws the typed names away', async ({ page }) => {

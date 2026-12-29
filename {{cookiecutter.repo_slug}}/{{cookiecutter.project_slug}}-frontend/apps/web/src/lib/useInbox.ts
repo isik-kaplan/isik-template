@@ -1,15 +1,15 @@
 'use client'
 
-import { useState } from 'react'
-
-import { NOTIFICATIONS_READ } from '@/components/app-auth/NotificationBell'
+import { useEffect, useState } from 'react'
 {%- if cookiecutter.offline != "excluded" %}
+
 import { useOffline } from '@/components/app/OfflineProvider'
 {%- endif %}
 
 import { useClientTranslation } from '@/i18n/client'
 import { createApi } from '@/lib/apiClients'
 import { apiOrigin } from '@/lib/apiOrigin'
+import { onRead, tellRead } from '@/lib/notificationsRead'
 {%- if cookiecutter.offline != "excluded" %}
 import { sendLater } from '@/lib/offline'
 {%- endif %}
@@ -30,12 +30,15 @@ export function useInbox({ initialItems, initialUnread }: { initialItems: Item[]
   const { copy } = useOffline()
 {%- endif %}
 
-  // `null` is every item: when one already read was read shows nowhere, so it may as well move.
-  function marked(id: string | null, at: string) {
-    setItems((current) => current.map((item) => (id === null || item.id === id ? { ...item, read_at: at } : item)))
-    setUnread((current) => (id === null ? 0 : current - 1))
-    window.dispatchEvent(new Event(NOTIFICATIONS_READ))
-  }
+  // Here as elsewhere on the page, the bell's panel say. `null` is every item: when one already read was read shows nowhere, so it may as well move.
+  useEffect(
+    () =>
+      onRead((id, at) => {
+        setItems((current) => current.map((item) => (id === null || item.id === id ? { ...item, read_at: at } : item)))
+        setUnread((current) => (id === null ? 0 : current - 1))
+      }),
+    []
+  )
 
   async function markRead(id: string) {
 {%- if cookiecutter.offline != "excluded" %}
@@ -47,7 +50,7 @@ export function useInbox({ initialItems, initialUnread }: { initialItems: Item[]
     setPending(null)
     const now = new Date().toISOString()
     if (!answer && (await sendLater(copy, (held) => held.update('inbox', id, { read_at: now })))) {
-      marked(id, now)
+      tellRead(id, now)
       toast.info(t('auth:offlineWaits'))
       return
     }
@@ -59,7 +62,7 @@ export function useInbox({ initialItems, initialUnread }: { initialItems: Item[]
     setPending(null)
 {%- endif %}
     if (data) {
-      marked(id, data.read_at ?? new Date().toISOString())
+      tellRead(id, data.read_at ?? new Date().toISOString())
       return
     }
     toast.error(t('auth:profileNotificationsMarkError'))
@@ -70,7 +73,7 @@ export function useInbox({ initialItems, initialUnread }: { initialItems: Item[]
     const { response } = await createApi(apiOrigin()).markAllNotificationsRead()
     setPending(null)
     if (response.ok) {
-      marked(null, new Date().toISOString())
+      tellRead(null, new Date().toISOString())
       return
     }
     toast.error(t('auth:profileNotificationsMarkError'))

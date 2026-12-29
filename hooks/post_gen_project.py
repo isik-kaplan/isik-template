@@ -730,6 +730,7 @@ def main() -> None:
             "social_login",
             "adapters/social_account",
             "backends/superusers_only_without_passwords",
+            "models/recorded_connection",
             "reauthentication/forms/prove_with_provider",
             "reauthentication/forms/provider_token",
             "reauthentication/views/manage_providers",

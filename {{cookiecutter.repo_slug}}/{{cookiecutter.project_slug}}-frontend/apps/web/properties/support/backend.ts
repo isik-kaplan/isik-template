@@ -226,6 +226,9 @@ const rows = <T>(row: fc.Arbitrary<T>) => fc.array(row, { maxLength: 3 })
 
 const historyEvent = fc.record({
   event_id: fc.uuid(),
+  // `yours` stands for one a project added.
+  part: fc.constantFrom('user', 'email', 'session', 'yours'),
+  about: fc.option(text, { nil: null }),
   action: fc.constantFrom('insert', 'update'),
   event_created_at: when,
   // Who from support made it, where somebody signed in as the person did.

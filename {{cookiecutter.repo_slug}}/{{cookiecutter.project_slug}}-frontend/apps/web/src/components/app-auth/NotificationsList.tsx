@@ -1,39 +1,21 @@
 'use client'
 
-import Link from 'next/link'
-
 import type { ReactNode } from 'react'
 
+import { NotificationRow } from '@/components/app-auth/NotificationRow'
 import { EmptyState } from '@/components/app/EmptyState'
-import { SettingsPanel, SettingsRows } from '@/components/app/SettingsPanel'
-import { Button, buttonVariants } from '@/components/base/button'
+import { Button } from '@/components/base/button'
 
 import { useClientTranslation } from '@/i18n/client'
-import type { Translate } from '@/i18n/config'
+import { useDays } from '@/lib/useDays'
 import { useInbox } from '@/lib/useInbox'
-import { cn } from '@/lib/utils'
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
 
 type Item = ApiType<'InboxItem'>
 
-/** What a notification says: the backend renders it, in the request's language, from what its notice carried. */
-export function messageOf(item: Item, t: Translate): string {
-  return item.message ?? t('auth:notificationSomethingChanged')
-}
-
-function actorOf(item: Item, t: Translate): string | null {
-  if (item.actor === 'self') return t('auth:profileNotificationsByYou')
-  if (item.actor === 'staff') return t('auth:profileNotificationsByStaff')
-  if (item.actor === 'other') return t('auth:profileNotificationsByOther')
-  return null
-}
-
-export function moment(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
-}
-
-/** One page of this person's notifications, the unread marked as such, under its filters and over its page links. */
+/** One page of this person's notifications by day, the unread marked as such, under its filters and over its page
+ *  links. */
 export function NotificationsList({
   initialItems,
   initialUnread,
@@ -50,53 +32,40 @@ export function NotificationsList({
 }) {
   const { t } = useClientTranslation(['auth'])
   const { items, unread, pending, markRead, markAllRead } = useInbox({ initialItems, initialUnread })
+  const { days, time } = useDays(items, (item) => item.created_at)
 
   return (
-    <SettingsPanel
-      title={t('auth:profileNotificationsInboxTitle')}
-      description={t('auth:profileNotificationsInboxHint')}
-      actions={
-        <>
+    <div className="flex flex-col gap-6">
+      {(filters || unread > 0) && (
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          {filters}
           {unread > 0 && (
             <Button variant="outline" size="sm" disabled={pending === 'all'} onClick={markAllRead}>
               {t('auth:profileNotificationsMarkAllRead')}
             </Button>
           )}
-          <Link
-            href="/profile/notification-settings"
-            className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
-          >
-            {t('auth:profileNotificationsSettingsLink')}
-          </Link>
-        </>
-      }
-    >
-      {filters && <div className="border-b border-border px-5 py-3">{filters}</div>}
-      {items.length === 0 ? (
-        <EmptyState>{t(filtered ? 'auth:profileNotificationsNoMatches' : 'auth:profileNotificationsEmpty')}</EmptyState>
-      ) : (
-        <SettingsRows>
-          {items.map((item) => {
-            const actor = actorOf(item, t)
-            return (
-              <li key={item.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-4">
-                <div className="flex min-w-0 flex-1 basis-40 flex-col gap-0.5">
-                  <span className={item.read_at ? 'text-sm' : 'text-sm font-semibold'}>{messageOf(item, t)}</span>
-                  <span className="text-sm text-muted-foreground tabular-nums">
-                    {actor ? `${moment(item.created_at)} · ${actor}` : moment(item.created_at)}
-                  </span>
-                </div>
-                {!item.read_at && (
-                  <Button variant="outline" size="sm" disabled={pending === item.id} onClick={() => markRead(item.id)}>
-                    {t('auth:profileNotificationsMarkRead')}
-                  </Button>
-                )}
-              </li>
-            )
-          })}
-        </SettingsRows>
+        </div>
       )}
-      {paginator && <div className="border-t border-border px-5 py-3">{paginator}</div>}
-    </SettingsPanel>
+      {items.length === 0 && (
+        <EmptyState>{t(filtered ? 'auth:profileNotificationsNoMatches' : 'auth:profileNotificationsEmpty')}</EmptyState>
+      )}
+      {days.map(({ day, heading, rows }) => (
+        <section key={day} aria-label={heading} className="flex flex-col gap-2">
+          <h2 className="font-heading text-sm font-semibold">{heading}</h2>
+          <ul className="divide-y divide-border border border-border bg-card">
+            {rows.map((item) => (
+              <NotificationRow
+                key={item.id}
+                item={item}
+                when={time(item.created_at)}
+                pending={pending === item.id}
+                onRead={() => markRead(item.id)}
+              />
+            ))}
+          </ul>
+        </section>
+      ))}
+      {paginator}
+    </div>
   )
 }

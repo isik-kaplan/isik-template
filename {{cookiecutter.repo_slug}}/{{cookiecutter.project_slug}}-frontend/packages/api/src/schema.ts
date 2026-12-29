@@ -1473,8 +1473,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description The signed-in person's notifications, newest first: ?unread=true for the unread, marked read one at a time
-         *     or all at once.
+         * @description The signed-in person's notifications, newest first: ?unread=true for the unread, ?kind= for some kinds, marked
+         *     read one at a time or all at once.
          */
         get: operations["notifications_inbox_list"];
         put?: never;
@@ -1493,8 +1493,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description The signed-in person's notifications, newest first: ?unread=true for the unread, marked read one at a time
-         *     or all at once.
+         * @description The signed-in person's notifications, newest first: ?unread=true for the unread, ?kind= for some kinds, marked
+         *     read one at a time or all at once.
          */
         get: operations["notifications_inbox_retrieve"];
         put?: never;
@@ -7965,13 +7965,10 @@ export interface components {
             columns: components["schemas"]["UserColumnsColumn"][];
         };
 {%- endif %}
-{%- if not (cookiecutter.impersonation == "excluded") %}
-        /**
-         * @description Mixed into the account history: the name of whoever from support made a change while signed in as the
-         *     person, which the history context's `impersonator` names (apps.common.middleware.history).
-         */
-{%- endif %}
+        /** @description One thing that happened to an account, or to something of its: an address, a token, a session. */
         UserHistory: {
+            /** @description Which one it was: an address, a kind of second factor, a provider, a browser, or a name. Null for the account itself. */
+            readonly about: string | null;
 {%- if not (cookiecutter.impersonation == "excluded") %}
             /** @description Who from support made this change while signed in as the person, or null. */
             readonly support_by: string | null;
@@ -7980,52 +7977,58 @@ export interface components {
             /** Format: date-time */
             readonly event_created_at: string;
             readonly action: string;
-            readonly changes: unknown;
+            readonly changes: {
+                [key: string]: unknown;
+            } | null;
             /**
              * Format: uuid
              * @description Identifies this record. A UUIDv7, so ids sort roughly by when they were created.
              */
-            readonly id: string;
+            readonly id: string | null;
             /** @description A handle this user chose, or empty if they have none. */
             readonly username: string | null;
             /**
              * Format: email
              * @description The address this user signs in with and is written to at.
              */
-            readonly email: string;
+            readonly email: string | null;
 {%- if cookiecutter.phone != "excluded" %}
             /** @description This user's phone number, or empty if they have none. */
             readonly phone: string | null;
             /** @description Whether this user proved the phone number is theirs with a code sent to it. */
-            readonly phone_verified: boolean;
+            readonly phone_verified: boolean | null;
 {%- endif %}
             /** @description The person's given name. Whether signup asks for one is the project's name requirement. */
-            readonly first_name: string;
+            readonly first_name: string | null;
             /** @description The person's family name. Whether signup asks for one is the project's name requirement. */
-            readonly last_name: string;
+            readonly last_name: string | null;
             /** @description The language this user chose for the interface, or blank to follow their browser's. */
-            readonly language: components["schemas"]["UserLanguage"];
+            readonly language: components["schemas"]["UserLanguage"] | null;
             /**
              * Active
              * @description Whether they may sign in at all.
              */
-            is_active?: boolean;
+            is_active?: boolean | null;
             /**
              * Staff status
              * @description Whether they may sign in to the admin, and read everybody's account.
              */
-            is_staff?: boolean;
+            is_staff?: boolean | null;
             /**
              * Superuser status
              * @description Whether they may do everything, without being granted anything.
              */
-            is_superuser?: boolean;
+            is_superuser?: boolean | null;
             /**
              * Format: date-time
              * @description When the row was created, by the database's clock. Never changes.
              */
-            readonly created_at: string;
+            readonly created_at: string | null;
             readonly actor_id: string | null;
+            readonly part: string;
+            readonly subject_id: string | null;
+            readonly subject_label: string | null;
+            readonly detail: string | null;
         };
         /** @description A label an account carries, why, and who put it there. */
         UserLabel: {
@@ -12340,6 +12343,8 @@ export interface operations {
     notifications_inbox_list: {
         parameters: {
             query?: {
+                /** @description Only these kinds of notification, by key. */
+                kind?: string[];
                 /** @description Which field to use when ordering the results. */
                 ordering?: string;
                 /** @description A page number within the paginated result set. */
@@ -16144,11 +16149,14 @@ export interface operations {
                 actor?: string;
                 created_after?: string;
                 created_before?: string;
+                happened_from?: string;
+                happened_until?: string;
                 object_id?: string;
                 /** @description A page number within the paginated result set. */
                 page?: number;
                 /** @description Number of results to return per page. */
                 page_size?: number;
+                part?: ({% if cookiecutter.oauth_provider != "excluded" %}"application" | {% endif %}{% if cookiecutter.social_login != "excluded" %}"connection" | {% endif %}"email" | "second_factor" | "session"{% if cookiecutter.impersonation != "excluded" %} | "support_session"{% endif %}{% if cookiecutter.personal_access_tokens != "excluded" %} | "token"{% endif %} | "user")[];
             };
             header?: never;
             path: {
@@ -16440,11 +16448,14 @@ export interface operations {
                 actor?: string;
                 created_after?: string;
                 created_before?: string;
+                happened_from?: string;
+                happened_until?: string;
                 object_id?: string;
                 /** @description A page number within the paginated result set. */
                 page?: number;
                 /** @description Number of results to return per page. */
                 page_size?: number;
+                part?: ({% if cookiecutter.oauth_provider != "excluded" %}"application" | {% endif %}{% if cookiecutter.social_login != "excluded" %}"connection" | {% endif %}"email" | "second_factor" | "session"{% if cookiecutter.impersonation != "excluded" %} | "support_session"{% endif %}{% if cookiecutter.personal_access_tokens != "excluded" %} | "token"{% endif %} | "user")[];
             };
             header?: never;
             path?: never;

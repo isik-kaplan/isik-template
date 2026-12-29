@@ -288,11 +288,11 @@ describe('ProfileDetails', () => {
   })
 {%- endif %}
 
-  it('links to the account history', async () => {
+  it('links to the activity log', async () => {
     await opened()
 
     expect(screen.getByTestId('profile-history-link').props.accessibilityHint).toBe('/profile/history')
-    expect(screen.getByText('Account history')).toBeTruthy()
+    expect(screen.getByText('Activity log')).toBeTruthy()
   })
 
   it('styles the screen, the heading and each row', async () => {

@@ -8,6 +8,41 @@ a project taking it, listed under its **Upgrading**; a patch release (0.1.1) nev
 A generated project's `.template-version` says which release it came from. Note each change under Unreleased as it
 lands.
 
+## [0.14.0] - 2026-12-29
+
+### Added
+
+- An activity log, `/profile/activity` on the website and a screen in the app: everything that happened to somebody's
+  account, by day, with whether support did it. Beside changes to the account itself it has email addresses, two-factor
+  methods, Google and Apple connections, sign-ins and ended sessions, and what the project's features add: tokens,
+  applications, support sessions. It narrows by type, and on the website by date. See `docs/activity-log.md`.
+- The bell opens the latest notifications in a panel, from any page, with a link to all of them.
+- Notifications can be narrowed to some types, on the website and in the app: `?kind=` on the inbox, repeated.
+- `?part=` on an account's history takes several values, and `happened_from` and `happened_until` take days.
+
+### Changed
+
+- The website's notifications are grouped by day, each with an icon, and a dot that marks it read.
+- The profile's menu has an **Activity** group, with Notifications and the Activity log.
+- The account history left the profile's Details page for the activity log. In the app it is still opened from there.
+- `isik` 0.87.1.
+
+### Fixed
+
+- The notifications page no longer gives an error the browser had to recover from when the reader's time zone isn't the
+  server's.
+
+### Upgrading
+
+- Migration `users/0014_activity` adds the tables the log is kept in. Email addresses, two-factor methods, connections and
+  sessions are recorded from the day it runs; nothing older is filled in. No IP address or secret is recorded.
+- With `isik` 0.87.1, erasing an account also erases the history of what it had deleted before.
+- Rows of an account's history now come from several tables. A client of `/v0/users/{id}/history/` tells them apart by
+  `part`, `event_id` is unique only within one, and the account's own fields, `id` among them, are null on the others:
+  `subject_id` says whose each row is. `?part=user` gives what it gave before.
+- `AccountHistory` is now `ActivityLog`, and `historyActionLabels` is `activityTitle` in `lib/activity.ts`. A kind of
+  your own shows a bell until it has an icon in `NotificationRow.tsx`.
+
 ## [0.13.0] - 2026-12-28
 
 ### Added

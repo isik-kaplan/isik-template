@@ -45,7 +45,12 @@ test('a token somebody makes reaches their inbox, says they made it, and stays r
   await expect(notice).toHaveCount(0)
   await expect(page.getByText('Nothing here.')).toBeVisible()
 
-  await page.getByRole('link', { name: 'Settings', exact: true }).and(page.locator('section a')).click()
-  await expect(page).toHaveURL(/\/profile\/notification-settings/)
-  await expect(page.getByRole('region', { name: "What you're told" })).toBeVisible()
+  // From any page, the bell opens the latest few, and leads on to all of them.
+  await page.goto('/profile/details')
+  await page.getByRole('button', { name: /^Notifications/ }).click()
+  const latest = page.getByRole('dialog', { name: 'Notifications' })
+  await expect(latest.getByText('A personal access token named "Deploys" was created.')).toBeVisible()
+  await latest.getByRole('link', { name: 'See all' }).click()
+  await expect(page).toHaveURL(/\/profile\/notifications$/)
+  await expect(notice).toBeVisible()
 })

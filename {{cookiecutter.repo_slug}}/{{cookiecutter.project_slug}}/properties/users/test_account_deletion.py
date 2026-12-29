@@ -56,6 +56,8 @@ DUE_IN = st.one_of(st.none(), st.integers(min_value=-3, max_value=3))
 
 
 @pytest.mark.django_db
+@example(mode="erase", due_in=[None, 0, 1])
+@example(mode="anonymize", due_in=[None, 0, 1])
 @given(mode=MODES, due_in=st.lists(DUE_IN, min_size=1, max_size=3))
 def test_the_sweep_takes_exactly_the_accounts_whose_time_has_come_as_the_mode_says(mode, due_in):
     with transaction.atomic():

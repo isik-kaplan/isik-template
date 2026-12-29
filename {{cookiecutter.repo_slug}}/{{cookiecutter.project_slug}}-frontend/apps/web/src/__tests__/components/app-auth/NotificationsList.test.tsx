@@ -1,4 +1,7 @@
-import { NotificationsList, messageOf } from '@/components/app-auth/NotificationsList'
+import { messageOf } from '@/components/app-auth/NotificationRow'
+import { NotificationsList } from '@/components/app-auth/NotificationsList'
+
+import { onRead } from '@/lib/notificationsRead'
 
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -37,9 +40,8 @@ function jsonResponse(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 }
 
-function moment(iso: string) {
-  return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
-}
+const time = (iso: string) => new Intl.DateTimeFormat('en', { timeStyle: 'short' }).format(new Date(iso))
+const row = (text: string) => screen.getByText(text).closest('li')!
 
 /** The list with as many unread on every page as this one shows. */
 function Listed({ initialItems, ...rest }: Pick<Props, 'initialItems'> & Partial<Props>) {
@@ -70,21 +72,30 @@ describe('NotificationsList', () => {
     globalThis.fetch = originalFetch
   })
 
-  it('says when there is nothing, and always leads to the settings', () => {
+  it('says when there is nothing', () => {
     render(<Listed initialItems={[]} />)
 
-    expect(screen.getByRole('region', { name: 'Inbox' })).toBeTruthy()
-    expect(screen.getByText('Notices about your account, newest first.')).toBeTruthy()
     expect(screen.getByText('Nothing to tell you yet.')).toBeTruthy()
     expect(screen.queryByText('Mark all read')).toBeNull()
-    expect(screen.getByRole('link', { name: 'Settings' }).getAttribute('href')).toBe('/profile/notification-settings')
+    expect(screen.queryByRole('region')).toBeNull()
   })
 
-  it('gives the way to the settings the look of the button beside it', () => {
-    render(<Listed initialItems={[item({})]} />)
+  it('splits them by day, the latest two by name', () => {
+    const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString()
+    render(
+      <Listed
+        initialItems={[
+          item({ id: 'a', created_at: ago(0), message: 'One' }),
+          item({ id: 'b', created_at: ago(0), message: 'Two' }),
+          item({ id: 'c', created_at: ago(1), message: 'Three' }),
+          item({ id: 'd', created_at: AT, message: 'Four' }),
+        ]}
+      />
+    )
 
-    const look = (name: string, role: string) => new Set(screen.getByRole(role, { name }).className.split(' '))
-    expect(look('Settings', 'link')).toEqual(look('Mark all read', 'button'))
+    const days = screen.getAllByRole('region')
+    expect(days.map((day) => day.getAttribute('aria-label'))).toEqual(['Today', 'Yesterday', 'January 2, 2001'])
+    expect(days.map((day) => day.querySelectorAll('li').length)).toEqual([2, 1, 1])
   })
 
   it('says a filter found nothing, rather than that there is nothing', () => {
@@ -95,21 +106,22 @@ describe('NotificationsList', () => {
   })
 
   it('puts its filters above the rows and its page links below, each only when given', () => {
-    const { container, rerender } = render(<Listed initialItems={[item({})]} />)
-    const parts = () => Array.from(container.querySelector('section')!.children).map((part) => part.textContent)
-    expect(parts()).toHaveLength(2)
+    const read = item({ read_at: AT })
+    const { container, rerender } = render(<Listed initialItems={[read]} />)
+    const parts = () => Array.from(container.firstElementChild!.children).map((part) => part.textContent)
+    expect(parts()).toHaveLength(1)
 
-    rerender(<Listed initialItems={[item({})]} filters={<p>filters</p>} paginator={<p>pages</p>} />)
-    expect([parts()[1], parts()[3]]).toEqual(['filters', 'pages'])
-    expect(parts()).toHaveLength(4)
+    rerender(<Listed initialItems={[read]} filters={<p>filters</p>} paginator={<p>pages</p>} />)
+    expect([parts()[0], parts()[2]]).toEqual(['filters', 'pages'])
+    expect(parts()).toHaveLength(3)
   })
 
   it('offers marking them all read while any page has an unread one', async () => {
     globalThis.fetch = vi.fn(async () => jsonResponse(200, item({ read_at: AT }))) as never
     render(<Listed initialItems={[item({})]} initialUnread={2} />)
 
-    await userEvent.click(screen.getByText('Mark read'))
-    expect(screen.queryByText('Mark read')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Mark read' }))
+    expect(screen.queryByRole('button', { name: 'Mark read' })).toBeNull()
 
     await userEvent.click(screen.getByText('Mark all read'))
     expect(screen.queryByText('Mark all read')).toBeNull()
@@ -119,14 +131,14 @@ describe('NotificationsList', () => {
     let answer: (response: Response) => void = () => undefined
     globalThis.fetch = vi.fn(() => new Promise<Response>((resolve) => (answer = resolve))) as never
     render(<Listed initialItems={[item({ id: 'a' }), item({ id: 'b' })]} />)
-    const [first, second] = screen.getAllByText('Mark read') as HTMLButtonElement[]
+    const [first, second] = screen.getAllByRole('button', { name: 'Mark read' }) as HTMLButtonElement[]
 
     await userEvent.click(first)
     expect(first.disabled).toBe(true)
     expect(second.disabled).toBe(false)
     expect((screen.getByText('Mark all read') as HTMLButtonElement).disabled).toBe(false)
     answer(jsonResponse(200, item({ id: 'a', read_at: AT })))
-    await vi.waitFor(() => expect(screen.getAllByText('Mark read')).toHaveLength(1))
+    await vi.waitFor(() => expect(screen.getAllByRole('button', { name: 'Mark read' })).toHaveLength(1))
 
     await userEvent.click(screen.getByText('Mark all read'))
     expect((screen.getByText('Mark all read') as HTMLButtonElement).disabled).toBe(true)
@@ -154,31 +166,84 @@ describe('NotificationsList', () => {
 
     const created = screen.getByText('A personal access token named "CI" was created.')
     expect(created.className).toContain('font-semibold')
-    expect(screen.getByText(`${moment(AT)} · By you`)).toBeTruthy()
-    expect(screen.getByText('The personal access token named "CI" was revoked.').className).not.toContain(
-      'font-semibold'
-    )
-    expect(screen.getByText(`${moment(AT)} · By a staff member`)).toBeTruthy()
-    expect(screen.getByText(`${moment(AT)} · By someone else`)).toBeTruthy()
-    expect(screen.getByText(moment(AT))).toBeTruthy()
-    expect(screen.getAllByText('Mark read')).toHaveLength(1)
+    expect(created.closest('li')!.textContent).toContain('By you')
+    const revoked = screen.getByText('The personal access token named "CI" was revoked.')
+    expect(revoked.className).not.toContain('font-semibold')
+    expect(revoked.closest('li')!.textContent).toContain('By a staff member')
+    expect(row('Signed out.').textContent).toContain('By someone else')
+    expect(row('Something changed on your account.').textContent).toBe(`Something changed on your account.${time(AT)}`)
+    expect(screen.getAllByRole('button', { name: 'Mark read' })).toHaveLength(1)
     expect(screen.getByText('Mark all read')).toBeTruthy()
+  })
+
+  it('heads one that has a title with it, over what it says', () => {
+    render(<Listed initialItems={[item({ title: 'Down on Sunday', message: 'From 10:00.' })]} />)
+
+    expect(screen.getByText('Down on Sunday').className).toContain('font-semibold')
+    expect(screen.getByText('From 10:00.').className).not.toContain('font-semibold')
+  })
+
+  it('lights the picture of an unread one, and puts the time beside the words', () => {
+    render(<Listed initialItems={[item({}), item({ id: 'n2', message: 'Read', read_at: AT })]} />)
+
+    const [unread, read] = screen.getAllByRole('listitem')
+    expect(unread.firstElementChild!.className).toContain('bg-primary/15 text-primary')
+    expect(read.firstElementChild!.className).toContain('bg-muted text-muted-foreground')
+    expect(read.firstElementChild!.className).toContain('size-9 shrink-0 items-center')
+    expect(read.querySelector('time')!.parentElement).toBe(read)
+    // Nobody acted, so there is no empty line for who did.
+    expect(screen.getByText('Read').parentElement!.children).toHaveLength(1)
+    expect(read.querySelectorAll('time')).toHaveLength(1)
+    const mark = screen.getByRole('button', { name: 'Mark read' })
+    expect(mark.title).toBe('Mark read')
+    // Not left to the tooltip, which would name it too.
+    expect(mark.getAttribute('aria-label')).toBe('Mark read')
+    expect(mark.className).toContain('focus-visible:ring-2')
+  })
+
+  it('names who acted in a muted line', () => {
+    render(<Listed initialItems={[item({ title: 'Head', actor: 'self' })]} />)
+
+    expect(screen.getByText('By you').className).toBe('text-muted-foreground')
+    expect(screen.getByText('A personal access token named "CI" was created.').className).toBe('text-muted-foreground')
+  })
+
+  it.each([
+    ['account_changed', 'shield-check'],
+    ['second_factor_reset', 'shield-check'],
+    ['one_off', 'megaphone'],
+{%- if cookiecutter.personal_access_tokens != "excluded" %}
+    ['token_revoked', 'terminal'],
+{%- endif %}
+  ])('pictures %s as a %s', (kind, icon) => {
+    render(<Listed initialItems={[item({ kind })]} />)
+
+    expect(screen.getByRole('listitem').querySelector(`svg.lucide-${icon}`)).toBeTruthy()
+  })
+
+  it('shows a kind it has no picture for all the same', () => {
+    render(
+      <Listed initialItems={[item({ kind: 'token_created' }), item({ id: 'n2', kind: 'yours', message: 'Hi' })]} />
+    )
+
+    expect(row('Hi').querySelector('svg.lucide-bell')).toBeTruthy()
+    expect(document.querySelectorAll('svg')).toHaveLength(2)
   })
 
   it('marks one read with the time the server gave', async () => {
     const fetchMock = vi.fn(async () => jsonResponse(200, item({ read_at: AT })))
     globalThis.fetch = fetchMock as never
     const told = vi.fn()
-    window.addEventListener('notifications-read', told)
+    const stop = onRead(told)
     render(<Listed initialItems={[item({})]} />)
 
-    await userEvent.click(screen.getByText('Mark read'))
-    window.removeEventListener('notifications-read', told)
+    await userEvent.click(screen.getByRole('button', { name: 'Mark read' }))
+    stop()
 
     // So a bell on the page counts again.
-    expect(told).toHaveBeenCalledOnce()
+    expect(told).toHaveBeenCalledExactlyOnceWith('n1', AT)
 
-    expect(screen.queryByText('Mark read')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Mark read' })).toBeNull()
     expect(screen.queryByText('Mark all read')).toBeNull()
     const [request] = fetchMock.mock.calls[0] as unknown as [Request]
     expect(request.url).toContain('/v0/notifications/inbox/n1/read/')
@@ -188,24 +253,24 @@ describe('NotificationsList', () => {
     globalThis.fetch = vi.fn(async () => jsonResponse(200, item({ read_at: null }))) as never
     render(<Listed initialItems={[item({})]} />)
 
-    await userEvent.click(screen.getByText('Mark read'))
+    await userEvent.click(screen.getByRole('button', { name: 'Mark read' }))
 
-    expect(screen.queryByText('Mark read')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Mark read' })).toBeNull()
   })
 
   it('says so when marking one read fails, and leaves it unread', async () => {
     globalThis.fetch = vi.fn(async () => jsonResponse(500, {})) as never
     const told = vi.fn()
-    window.addEventListener('notifications-read', told)
+    const stop = onRead(told)
     render(<Listed initialItems={[item({})]} />)
 
-    await userEvent.click(screen.getByText('Mark read'))
-    window.removeEventListener('notifications-read', told)
+    await userEvent.click(screen.getByRole('button', { name: 'Mark read' }))
+    stop()
 
     expect(told).not.toHaveBeenCalled()
 
     expect(toast.error).toHaveBeenCalledWith("Couldn't mark it read. Try again.")
-    expect(screen.getByText('Mark read')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Mark read' })).toBeTruthy()
   })
 
 {%- if cookiecutter.offline != "excluded" %}
@@ -259,7 +324,7 @@ describe('NotificationsList', () => {
 
     await userEvent.click(screen.getByText('Mark all read'))
 
-    expect(screen.queryByText('Mark read')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Mark read' })).toBeNull()
     expect(screen.queryByText('Mark all read')).toBeNull()
   })
 
@@ -280,18 +345,19 @@ describe('NotificationsList', () => {
   ])('says a notification %s acted on was by %s', (actor, words) => {
     render(<Listed initialItems={[item({ actor: actor as Item['actor'] })]} />)
 
-    expect(screen.getByText(`${moment(AT)} · ${words}`)).toBeTruthy()
+    expect(screen.getByText(words)).toBeTruthy()
   })
 
   it('names nobody when nobody acted', () => {
     render(<Listed initialItems={[item({ actor: null })]} />)
 
-    expect(screen.getByText(moment(AT))).toBeTruthy()
+    expect(screen.queryByText(/^By /)).toBeNull()
+    expect(screen.getByText(time(AT)).getAttribute('datetime')).toBe(AT)
   })
 
   it('shows a read notification in plain text', () => {
     render(<Listed initialItems={[item({ read_at: AT })]} />)
 
-    expect(screen.getByText('A personal access token named "CI" was created.').className).toBe('text-sm')
+    expect(screen.getByText('A personal access token named "CI" was created.').className).toBe('font-medium')
   })
 })

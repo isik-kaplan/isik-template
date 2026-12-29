@@ -5,6 +5,7 @@ import {
   Bell,
   BellRing,
   Blocks,
+  History,
   KeyRound,
 {%- if cookiecutter.social_login != "excluded" %}
   Link2,
@@ -45,6 +46,7 @@ const ICONS: Record<ProfileSection['href'], React.ReactNode> = {
   '/profile/connections': <Link2 />,
 {%- endif %}
   '/profile/notifications': <Bell />,
+  '/profile/activity': <History />,
   '/profile/notification-settings': <BellRing />,
   '/profile/settings': <SlidersHorizontal />,
   '/profile/tokens': <Terminal />,
@@ -73,6 +75,7 @@ export async function ProfileShell({ children }: { children: React.ReactNode }) 
     '/profile/connections': t('auth:profileConnectionsTab'),
 {%- endif %}
     '/profile/notifications': t('auth:profileNotificationsTab'),
+    '/profile/activity': t('auth:profileActivityTab'),
     '/profile/notification-settings': t('auth:profileNotificationSettingsTab'),
     '/profile/settings': t('auth:profileSettingsTab'),
     '/profile/tokens': t('auth:profileTokensTab'),
@@ -92,12 +95,14 @@ export async function ProfileShell({ children }: { children: React.ReactNode }) 
     '/profile/connections': t('auth:profileConnectionsSectionHint'),
 {%- endif %}
     '/profile/notifications': t('auth:profileNotificationsSectionHint'),
+    '/profile/activity': t('auth:profileActivitySectionHint'),
     '/profile/notification-settings': t('auth:profileNotificationSettingsSectionHint'),
     '/profile/settings': t('auth:profileSettingsSectionHint'),
     '/profile/tokens': t('auth:profileTokensSectionHint'),
     '/profile/applications': t('auth:profileApplicationsSectionHint'),
   }
-  const groups: Record<NonNullable<ProfileSection['group']>, string> = {
+  const groups: Record<ProfileSection['group'], string> = {
+    activity: t('auth:profileGroupActivity'),
     account: t('auth:profileGroupAccount'),
     preferences: t('auth:profileGroupPreferences'),
     developer: t('auth:profileGroupDeveloper'),
@@ -106,7 +111,7 @@ export async function ProfileShell({ children }: { children: React.ReactNode }) 
     href,
     label: labels[href],
     icon: ICONS[href],
-    group: group && groups[group],
+    group: groups[group],
   }))
 
   const home = { href: '/', label: t('auth:profileBackToHomeLink') }

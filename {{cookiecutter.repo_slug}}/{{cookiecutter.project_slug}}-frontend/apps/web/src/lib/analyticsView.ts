@@ -50,6 +50,7 @@ export const COUNTED_PAGES: readonly string[] = [
   '/offline',
 {%- endif %}
   '/profile',
+  '/profile/activity',
 {%- if cookiecutter.oauth_provider != "excluded" %}
   '/profile/applications',
 {%- endif %}

@@ -64,8 +64,9 @@ describe('ProfileShell', () => {
     render(await ProfileShell({ children: <p>content</p> }))
 
     const items = props().navItems as { href: string; label: string; group?: string }[]
-    expect(items.slice(0, 3)).toEqual([
-      expect.objectContaining({ href: '/profile/notifications', label: 'Notifications', group: undefined }),
+    expect(items.slice(0, 4)).toEqual([
+      expect.objectContaining({ href: '/profile/notifications', label: 'Notifications', group: 'Activity' }),
+      expect.objectContaining({ href: '/profile/activity', label: 'Activity log', group: 'Activity' }),
       expect.objectContaining({ href: '/profile/details', label: 'Details', group: 'Account' }),
       expect.objectContaining({ href: '/profile/emails', label: 'Emails', group: 'Account' }),
     ])
@@ -132,6 +133,7 @@ describe('ProfileShell', () => {
       '/profile/connections': 'Linked accounts',
 {%- endif %}
       '/profile/notifications': 'Notifications',
+      '/profile/activity': 'Activity log',
       '/profile/notification-settings': 'Notification settings',
       '/profile/settings': 'Settings',
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
@@ -161,6 +163,7 @@ describe('ProfileShell', () => {
     ['/profile/connections', 'Accounts elsewhere that you can sign in with.'],
 {%- endif %}
     ['/profile/notifications', "What you've been told."],
+    ['/profile/activity', 'What happened to your account, newest first.'],
     ['/profile/notification-settings', "What you're told, and where."],
     ['/profile/settings', 'Your own settings, and what you have access to.'],
 {%- if cookiecutter.personal_access_tokens != "excluded" %}

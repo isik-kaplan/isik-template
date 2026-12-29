@@ -237,6 +237,16 @@ def test_what_support_changes_meanwhile_is_theirs_in_the_history(client, proven,
     assert changed["support_by"] == "alice"
 
 
+@pytest.mark.django_db
+def test_the_session_support_opens_is_not_logged_as_the_persons_own_sign_in(client, proven, bob):
+    _impersonate(client, bob)
+
+    rows = client.get(f"/v0/users/{bob.pk}/history/", {"part": ["session", "support_session"]}).json()["results"]
+
+    assert {row["part"] for row in rows} == {"session", "support_session"}
+    assert {row["support_by"] for row in rows if row["part"] == "session"} == {"alice"}
+
+
 def _version(client):
     return {"If-Match": client.get(ME).headers["ETag"]}
 

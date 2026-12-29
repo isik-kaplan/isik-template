@@ -35,6 +35,7 @@ import PublishedVersionPage from '@/app/docs/legal/[doc]/[version]/page'
 import DocumentPage from '@/app/docs/legal/[doc]/page'
 {% endif -%}
 import HomePage from '@/app/page'
+import ActivityPage from '@/app/profile/(tabs)/activity/page'
 import ProfileDetailsPage from '@/app/profile/(tabs)/details/page'
 import NotificationSettingsPage from '@/app/profile/(tabs)/notification-settings/page'
 import NotificationsPage from '@/app/profile/(tabs)/notifications/page'
@@ -717,33 +718,33 @@ describe('the account details page', () => {
         backend(w, 'member', 'everything') as unknown as typeof fetch,
         told ? null : /\/deletion\/$/
       )
-      expect(await open(ProfileDetailsPage, { searchParams: Promise.resolve({}) }, served)).toBe('shown')
+      expect(await open(ProfileDetailsPage, {}, served)).toBe('shown')
       expect(screen.queryByRole('heading', { name: 'Delete account' }) !== null).toBe(told)
     }
   )
 })
 
-describe("this person's history", () => {
-  // The history read answering and failing, each in every run.
-  // Everything read, the history unread, and the account itself unread, each in every run.
-  for (const [answering, failing, label] of [
-    [true, null, 'read'],
-    [false, /\/history\/$/, 'history unread'],
-    [true, /\/users\/me\/$/, 'account unread'],
+describe("this person's activity log", () => {
+  // The log read answering and failing, each in every run.
+  for (const [failing, label] of [
+    [null, 'read'],
+    [/\/history\/$/, 'unread'],
   ] as const)
-    test.prop([answered])(`lists what happened, naming the fields an update changed: ${label}`, async (w) => {
+    test.prop([answered])(`lists everything that happened, a day at a time: ${label}`, async (w) => {
       const served = without(backend(w, 'member', 'everything') as unknown as typeof fetch, failing)
-      expect(await open(ProfileDetailsPage, { searchParams: Promise.resolve({}) }, served)).toBe('shown')
-      expect(screen.queryByText('Nothing to show yet.') === null).toBe(answering && w.history.length > 0)
+      expect(await open(ActivityPage, { searchParams: Promise.resolve({}) }, served)).toBe('shown')
+      const listed = failing ? [] : w.history
+      expect(screen.queryAllByRole('listitem').filter((row) => row.querySelector('time'))).toHaveLength(listed.length)
+      expect(screen.queryByText('Nothing to show yet.') === null).toBe(listed.length > 0)
     })
 
-  test.prop([answered])('says whether nothing happened, or nothing of the kind asked for', async (w) => {
+  test.prop([answered])('says whether nothing happened, or nothing of the type asked for', async (w) => {
     const served = backend({ ...w, history: [] }, 'member', 'everything') as unknown as typeof fetch
     for (const [asked, said] of [
       [{}, 'Nothing to show yet.'],
-      [{ action: 'update' }, 'Nothing matches these filters.'],
+      [{ part: 'email' }, 'Nothing matches these filters.'],
     ] as const) {
-      expect(await open(ProfileDetailsPage, { searchParams: Promise.resolve(asked) }, served)).toBe('shown')
+      expect(await open(ActivityPage, { searchParams: Promise.resolve(asked) }, served)).toBe('shown')
       expect(screen.getByText(said)).toBeTruthy()
     }
   })
@@ -759,7 +760,9 @@ describe("this person's notifications", () => {
       )
       const asked = unread ? { unread: 'true' } : {}
       expect(await open(NotificationsPage, { searchParams: Promise.resolve(asked) }, served)).toBe('shown')
-      expect(screen.queryAllByRole('listitem')).toHaveLength(answering ? w.inbox.length : 0)
+      expect(screen.queryAllByRole('listitem').filter((row) => row.querySelector('time'))).toHaveLength(
+        answering ? w.inbox.length : 0
+      )
       expect(screen.queryByLabelText('Show') !== null).toBe(unread || (answering && w.inbox.length > 0))
       expect(await open(NotificationSettingsPage, {}, served)).toBe('shown')
       expect(screen.getByText('Nothing to choose: every notice here always reaches you.')).toBeTruthy()

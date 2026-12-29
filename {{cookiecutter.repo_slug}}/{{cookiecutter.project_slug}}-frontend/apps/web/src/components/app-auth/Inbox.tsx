@@ -13,17 +13,28 @@ type InboxQuery = NonNullable<ApiQuery<'/v0/notifications/inbox/'>>
 /** This person's notifications, newest first, narrowed and paged by the address bar. */
 export async function Inbox({ asked }: { asked: Asked }) {
   const { t } = await sUseTranslation(['auth'])
+  const api = await serverApi()
+  const { data: kinds } = await api.notificationKinds()
+  const by = filtersFor<InboxQuery>()
   const specs = [
     // The API narrows to the unread only, so there is no asking for the read ones.
-    filtersFor<InboxQuery>().one({
+    by.one({
       name: 'unread',
       label: t('auth:profileNotificationsFilter'),
       anyLabel: t('auth:profileNotificationsFilterAll'),
       options: [{ value: 'true', label: t('auth:profileNotificationsFilterUnread') }],
     }),
+    by.many({
+      name: 'kind',
+      label: t('auth:filterType'),
+      anyLabel: t('auth:filterTypeAny'),
+      words: { these: t('auth:filterTypeThese') },
+      options: (kinds ?? [])
+        .filter((kind) => kind.channels.inbox && kind.channels.inbox.policy !== 'never')
+        .map((kind) => ({ value: kind.kind, label: kind.label ?? kind.kind })),
+    }),
   ]
   const query = pagedQueryFrom(specs, asked)
-  const api = await serverApi()
   // One row is enough to count the unread: the page's `count` is the number.
   const [page, unread] = await Promise.all([
     api.notifications(query),
