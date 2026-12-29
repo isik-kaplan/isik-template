@@ -8,6 +8,14 @@ a project taking it, listed under its **Upgrading**; a patch release (0.1.1) nev
 A generated project's `.template-version` says which release it came from. Note each change under Unreleased as it
 lands.
 
+## [0.15.1] - 2026-12-29
+
+### Security
+
+- HTML mails show text from outside as text. A browser's name in a security notice, the name of whoever sent an
+  invitation, and a username or an address could put links and markup of their own into the mail. If you have mail
+  templates of your own, take `{% autoescape off %}` out of the `.html` ones; the `.txt` ones need it.
+
 ## [0.15.0] - 2026-12-29
 
 ### Added

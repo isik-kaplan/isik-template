@@ -168,3 +168,30 @@ def test_password_reset_request_sends_the_reset_key_email(client):
 
     assert len(mail.outbox) == 1
     assert mail.outbox[0].to == [user.email]
+
+
+HOSTILE = '<a href="https://evil.test">press</a>'
+TEMPLATES = settings.BASE_DIR / "templates"
+HTML_MAILS = sorted(str(path.relative_to(TEMPLATES)) for path in TEMPLATES.glob("*/email/*/message.html"))
+
+
+@pytest.mark.parametrize("template", HTML_MAILS)
+def test_nothing_from_outside_reaches_a_mail_as_html(template):
+    names = [*DUMMY_CONTEXT, "invited_by", "invitation_url", "expires_at", "site_name", "site_url"]
+    context = {**dict.fromkeys(names, HOSTILE), "user": User(username=HOSTILE), "provider": {"name": HOSTILE}}
+
+    assert '<a href="https://evil.test"' not in mjml_template(template, context, None)
+
+
+@pytest.mark.parametrize(
+    ("template", "name"),
+    [
+        ("account/email/password_changed/message.html", "user_agent"),
+        ("account/email/unknown_account/message.html", "email"),
+{%- if cookiecutter.invitations != "excluded" %}
+        ("invitations/email/direct_invitation/message.html", "invited_by"),
+{%- endif %}
+    ],
+)
+def test_what_came_from_outside_is_shown_as_it_was_typed(template, name):
+    assert "&lt;a href=&quot;https://evil.test&quot;&gt;press" in mjml_template(template, {name: HOSTILE}, None)
