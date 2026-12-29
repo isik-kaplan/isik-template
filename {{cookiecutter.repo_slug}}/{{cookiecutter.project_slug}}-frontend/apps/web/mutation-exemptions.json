@@ -481,10 +481,10 @@
   "src/app/layout.tsx": [
     {
       "mutator": "StringLiteral",
-      "fingerprint": "48cb57e88ded",
+      "fingerprint": "90edaee4d3c7",
       "reason": [
-        "equivalent mutant. A request with no path header reads as any path outside the shell; 'Stryker was here!'",
-        "is no shell path either, so the look is the app's as it is for ''."
+        "equivalent mutant. A request with no path header reads as any path outside the shell and the legal pages;",
+        "'Stryker was here!' is neither, so the look is the app's as it is for ''."
       ]
     }
   ],
