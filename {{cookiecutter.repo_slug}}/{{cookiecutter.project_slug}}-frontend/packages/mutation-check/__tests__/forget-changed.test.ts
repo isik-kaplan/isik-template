@@ -51,6 +51,15 @@ describe('forgetChanged', () => {
     expect(left(now)).toEqual({ ids: ['killed by b', 'survived b', 'reached by none'], forgotten: 2 })
   })
 
+  it('drops a timeout whatever changed, so a slow run is not held against the next', () => {
+    const mutants = [mutant('timed out', 'Timeout', ['1']), mutant('killed by a', 'Killed', ['1'], ['1'])]
+
+    expect(left(SOURCES, { ...report, files: { 'lib/one.ts': { source: 'one', mutants } } })).toEqual({
+      ids: ['killed by a'],
+      forgotten: 1,
+    })
+  })
+
   it('rewrites the saved file, and says so where there is none', () => {
     const folder = mkdtempSync(path.join(tmpdir(), 'forget-'))
     const run = () =>

@@ -8,6 +8,13 @@ a project taking it, listed under its **Upgrading**; a patch release (0.1.1) nev
 A generated project's `.template-version` says which release it came from. Note each change under Unreleased as it
 lands.
 
+## [0.15.2] - 2026-12-29
+
+### Fixed
+
+- The website's mutation run in CI failed on a slow runner: a mutant that ran out of time counted as one no test caught,
+  and stayed so in every later run. It has a minute more than its tests need, and one that timed out is tried again.
+
 ## [0.15.1] - 2026-12-29
 
 ### Security
