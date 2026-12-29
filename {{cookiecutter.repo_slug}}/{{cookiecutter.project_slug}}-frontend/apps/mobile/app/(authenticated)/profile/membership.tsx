@@ -1,7 +1,7 @@
 import { Button, ErrorText, Heading, ListRow, Screen, Text } from '@/components'
 
 import { useTranslation } from '@/lib/i18n'
-import { store } from '@/lib/purchases'
+import { soldElsewhere, store } from '@/lib/purchases'
 import { useMembership } from '@/lib/useMembership'
 
 /** What they subscribe to, as the store last told the backend, and the store's plans to buy or restore. */
@@ -16,6 +16,7 @@ export default function Membership() {
     )
 
   const current = subscriptions[0]
+  const elsewhere = current && soldElsewhere(current.store)
 
   return (
     <Screen testID="membership" back>
@@ -56,9 +57,10 @@ export default function Membership() {
               />
             ))}
           <Button testID="membership-restore" disabled={busy} onPress={restore} label={t('membershipRestore')} />
-          {current && (
+          {current && !elsewhere && (
             <Button testID="membership-manage" onPress={() => store.manage()} label={t('membershipManage')} />
           )}
+          {elsewhere && <Text testID="membership-manage-elsewhere">{t(elsewhere)}</Text>}
         </>
       )}
       {said === 'failed' ? (

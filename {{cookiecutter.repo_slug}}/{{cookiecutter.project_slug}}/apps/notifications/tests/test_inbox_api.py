@@ -129,6 +129,8 @@ def test_every_kind_but_allauths_own_mail_is_listed_and_only_some_may_be_turned_
         "one_off_marketing",
 {%- if cookiecutter.billing != "excluded" %}
         "subscription_changed",
+        "subscription_renewed",
+        "subscription_updated",
         "trial_ending",
 {%- endif %}
     }
@@ -223,5 +225,5 @@ def test_nobody_is_offered_the_subscription_kinds_while_billing_is_off(client, s
     kinds = {entry["kind"] for entry in client.get(KINDS).json()}
 
     assert "account_changed" in kinds
-    assert not kinds & {"subscription_changed", "trial_ending"}
+    assert not kinds & {"subscription_changed", "subscription_renewed", "subscription_updated", "trial_ending"}
 {%- endif %}

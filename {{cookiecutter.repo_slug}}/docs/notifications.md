@@ -18,6 +18,10 @@ icon of its own gets one in `NotificationRow.tsx`; any other shows a bell.
 A notification is something worth telling somebody. Everything that happened to their account, told or not, is in the
 [activity log](activity-log.md).
 
+A time in a mail is in the person's own time zone, and names it. The website and the app say which zone their device is
+in (`X-Time-Zone`), and the account keeps the last one (`User.time_zone`); with none it is UTC. In a kind of your own,
+`written_in(user.time_zone, at)` from `apps/common/time_zones.py` does the same.
+
 ## Kinds worth knowing
 
 {% if cookiecutter.personal_access_tokens != "excluded" or cookiecutter.oauth_provider != "excluded" -%}
@@ -27,8 +31,10 @@ A notification is something worth telling somebody. Everything that happened to 
 - **Account changes:** allauth mails these itself; `account_changed` copies them into the inbox, which
   somebody may turn off on the Notification settings page. Security notices can't be turned off.
 {%- if billing %}
-- **Purchases:** `subscription_changed` when a payment fails, a subscription ends or a purchase is refunded, and
-  `trial_ending` the day before a free trial turns into a paid plan. Both may be turned off.
+- **Purchases:** `subscription_changed` when a payment fails, a subscription or a free trial ends or a purchase is
+  refunded; `subscription_updated` when a plan starts, changes or is cancelled; `trial_ending` the day before a free
+  trial turns into a paid plan; and `subscription_renewed`, off unless somebody turns it on. All may be turned off, and
+  staff may change what each starts as.
 {%- endif %}
 - **allauth's mail is recorded, not queued:** a reset link has to go out at once, so the account adapter
   sends it and `record_email` writes it to the ledger afterwards, keyed by its task so its

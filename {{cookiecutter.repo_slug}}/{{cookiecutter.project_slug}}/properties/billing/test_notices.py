@@ -17,8 +17,10 @@ from isik.django.scheduling import declared_tasks
 
 from apps.billing.models import InboundEvent, Subscription
 from apps.billing.tasks import remind_of_trials_ending
-from apps.billing.templatetags.moments import moment
+from apps.billing.templatetags.moments import until
 from apps.common.links import api_path
+from apps.common.time_zones import zone_named
+from apps.notifications.kinds import BILLING_KINDS
 from apps.notifications.models import InboxItem, Notice
 from apps.users.models.user import User
 from conftest import declare_switched_tasks, deliver_waiting_notices
@@ -46,7 +48,7 @@ def _rolled_back():
         transaction.set_rollback(True)
 
 
-def _arrives(number, kind, reason, hour, app_user_id):
+def _arrives(number, kind, reason, hour, app_user_id, **fields):
     event = {
         "id": f"event-{number}",
         "type": kind,
@@ -58,6 +60,7 @@ def _arrives(number, kind, reason, hour, app_user_id):
         "expiration_at_ms": int((START + timedelta(days=30)).timestamp() * 1000),
         "event_timestamp_ms": int((START + timedelta(hours=hour)).timestamp() * 1000),
         "cancel_reason" if kind == "CANCELLATION" else "expiration_reason": reason,
+        **fields,
     }
     written = InboundEvent.objects.create(
         source="revenuecat", event_id=event["id"], event_type=kind, payload={"event": event}
@@ -100,6 +103,34 @@ def test_each_thing_that_happened_to_a_purchase_is_told_once(settings, events, k
             assert settings.PROJECT_NAME in said
 
 
+UPDATES = {
+    ("INITIAL_PURCHASE", "NORMAL"): "started",
+    ("INITIAL_PURCHASE", "TRIAL"): None,
+    ("PRODUCT_CHANGE", "NORMAL"): "switched",
+    ("CANCELLATION", "NORMAL"): "cancelled",
+    ("CANCELLATION", "TRIAL"): "trial_cancelled",
+    ("UNCANCELLATION", "NORMAL"): None,
+    ("SUBSCRIPTION_EXTENDED", "NORMAL"): None,
+}
+
+
+@pytest.mark.django_db
+@given(event=st.sampled_from(sorted(UPDATES)), minutes=st.none() | st.integers(-60, 60).filter(bool))
+@example(event=("CANCELLATION", "TRIAL"), minutes=60)
+@example(event=("INITIAL_PURCHASE", "NORMAL"), minutes=60)
+@example(event=("INITIAL_PURCHASE", "NORMAL"), minutes=None)
+@example(event=("PRODUCT_CHANGE", "NORMAL"), minutes=-60)
+def test_a_change_of_plan_is_told_only_while_the_plan_still_runs(event, minutes):
+    (kind, period), now = event, timezone.now()
+    ends = None if minutes is None else int((now + timedelta(minutes=minutes)).timestamp() * 1000)
+    with _rolled_back():
+        person = User.objects.create_user(username="alice", email="alice@example.test")
+        _arrives(1, kind, None, 0, str(person.pk), period_type=period, expiration_at_ms=ends)
+
+        told = Notice.objects.filter(kind__name="subscription_updated").values_list("variant", flat=True)
+        assert list(told) == ([UPDATES[event]] if UPDATES[event] and (minutes or 0) > 0 else [])
+
+
 @pytest.mark.django_db
 @given(
     minutes=st.integers(-60, 48 * 60).filter(lambda minutes: minutes not in (0, 24 * 60)),
@@ -138,7 +169,7 @@ def test_only_a_trial_about_to_be_charged_for_is_reminded_of_and_once(
         assert [item.user for item in items] == ([person] if due and not turns_first else [])
         for item in items:
             said = rendered(text_of(item.kind.name).message, item.payload["data"], item.variant)
-            assert moment(ends.isoformat()) in said
+            assert until({"until": ends.isoformat()}) in said
 
 
 @pytest.mark.django_db
@@ -151,9 +182,7 @@ def test_the_settings_page_offers_the_subscription_kinds_only_while_billing_is_o
 
         offered = {entry["kind"] for entry in client.get(api_path("notifications:kinds-list")).json()}
 
-        assert offered & {"subscription_changed", "trial_ending"} == (
-            {"subscription_changed", "trial_ending"} if enabled else set()
-        )
+        assert offered & BILLING_KINDS == (BILLING_KINDS if enabled else set())
 
 
 @pytest.mark.parametrize("enabled", [True, False])
@@ -164,8 +193,14 @@ def test_the_reminder_is_scheduled_only_while_billing_is_on(monkeypatch, setting
     assert ("remind_of_trials_ending" in declared_tasks()) is enabled
 
 
-@given(at=st.datetimes(timezones=st.just(UTC)))
-def test_a_moment_says_its_year_and_its_zone(at):
-    written = moment(at.isoformat())
+# A day short of either end of the calendar, which no zone may leave.
+@given(
+    at=st.datetimes(datetime(1, 1, 2), datetime(9999, 12, 30), timezones=st.just(UTC)),
+    zone=st.timezone_keys(allow_prefix=False) | st.text(max_size=5),
+)
+@example(at=START, zone="")
+def test_an_end_says_its_year_there_and_its_zone(at, zone):
+    written, known = until({"until": at.isoformat(), "time_zone": zone}), zone_named(zone)
 
-    assert str(at.year) in written and written.endswith(" UTC")
+    assert str(at.astimezone(known or UTC).year) in written
+    assert written.endswith(f" {known.key.replace('_', ' ') if known else 'UTC'}")

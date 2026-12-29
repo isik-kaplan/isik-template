@@ -1,14 +1,14 @@
 from django import template
 from django.utils.dateparse import parse_datetime
-from django.utils.formats import date_format
-from django.utils.timezone import localtime
+
+from apps.common.time_zones import written_in
 
 
 register = template.Library()
 
 
 @register.filter
-def moment(written):
-    """A notice's ISO time as the reader's language writes it. The zone is named: nobody told us theirs."""
-    at = localtime(parse_datetime(written))
-    return f"{date_format(at, 'DATETIME_FORMAT')} {at.tzname()}"
+def until(data):
+    """The time a notice's `until` is, where its reader was when it was raised."""
+    # A notice from before its zone was kept has none.
+    return written_in(data.get("time_zone"), parse_datetime(data["until"]))

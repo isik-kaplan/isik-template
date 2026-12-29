@@ -5,7 +5,6 @@ import datetime
 from dataclasses import dataclass
 from functools import reduce
 from operator import or_
-from zoneinfo import ZoneInfo
 
 from django.db.models import Q
 from django.db.models.functions import TruncDate
@@ -14,6 +13,7 @@ from django.dispatch import receiver
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from apps.common.time_zones import zone_named
 from apps.users.models.user import User
 from apps.users.site_decides import minimum_age, store_age_check
 
@@ -40,12 +40,7 @@ def years_between(start, end):
 
 def their_today(time_zone):
     """The date where they are, by their device's time zone."""
-    try:
-        zone = ZoneInfo(time_zone or "")
-    # A name it can't find is a KeyError, a malformed one a ValueError, and a folder's an OSError.
-    except (KeyError, ValueError, OSError):
-        zone = LAST_ZONE
-    return timezone.now().astimezone(zone).date()
+    return timezone.now().astimezone(zone_named(time_zone) or LAST_ZONE).date()
 
 
 def refusal(birth_date, limit, time_zone):

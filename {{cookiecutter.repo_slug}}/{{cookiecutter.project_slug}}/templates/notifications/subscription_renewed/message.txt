@@ -1,0 +1,3 @@
+{% raw -%}
+{% autoescape off %}{% include "notifications/subscription_renewed/what_happened.txt" %} {% include "notifications/subscription_renewed/what_to_do.txt" %}{% endautoescape %}
+{%- endraw %}

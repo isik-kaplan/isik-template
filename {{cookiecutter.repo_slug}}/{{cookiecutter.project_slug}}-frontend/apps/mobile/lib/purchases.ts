@@ -23,6 +23,19 @@ export const store = revenueCatProvider({
   },
 })
 
+const HERE: Record<string, string> = { ios: 'APP_STORE', android: 'PLAY_STORE' }
+const ELSEWHERE: Record<string, 'membershipInAppStore' | 'membershipInPlayStore'> = {
+  APP_STORE: 'membershipInAppStore',
+  PLAY_STORE: 'membershipInPlayStore',
+}
+
+/** Where a plan this phone's own store can't open is managed, as the words for it; null for one it can, or for one
+ *  whose store nobody told. */
+export function soldElsewhere(soldBy: string) {
+  if (!soldBy || soldBy === HERE[Platform.OS]) return null
+  return ELSEWHERE[soldBy] ?? 'membershipInAnotherStore'
+}
+
 /** The features the backend says they hold now. */
 export async function heldFeatures(): Promise<string[]> {
   const { data } = await getApi().features()

@@ -36,6 +36,7 @@ from conftest import deliver_waiting_notices
 
 
 AFTER, WARNING = 100, 10
+ZONES = ["Europe/Berlin", "Asia/Tokyo"]
 ON = {"DELETE_INACTIVE": True, "INACTIVE_AFTER_DAYS": AFTER, "INACTIVE_WARNING_DAYS": WARNING}
 WAYS = [
     "nobody",
@@ -89,6 +90,20 @@ def _asks(person, way):
     # After signing in, which is use of its own.
     User.objects.filter(pk=person.pk).update(last_used_on=last_used_on, inactivity_warning=uuid4())
     return client.get(api_path("users:users-list"), **headers)
+
+
+@pytest.mark.django_db
+@given(told=st.lists(st.sampled_from([*ZONES, "", "Mars/Olympus", "../etc", "\0"]), max_size=5))
+@example(told=["Europe/Berlin", "Mars/Olympus"])
+def test_the_account_keeps_the_last_time_zone_there_is(told):
+    with transaction.atomic():
+        person = _unused(0)
+        for zone in told:
+            record_use(person, zone)
+
+        kept = User.objects.get(pk=person.pk).time_zone
+        assert kept == person.time_zone == next((zone for zone in reversed(told) if zone in ZONES), "")
+        transaction.set_rollback(True)
 
 
 @pytest.mark.django_db

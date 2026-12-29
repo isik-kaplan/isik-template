@@ -1,0 +1,3 @@
+{% raw -%}
+{% load i18n moments %}{% blocktrans with date=data|until %}Your {{ site_name }} subscription was renewed. It now runs until {{ date }}.{% endblocktrans %}
+{%- endraw %}

@@ -43,6 +43,17 @@ describe('visitorFetch', () => {
     expect([...sent().keys()]).toEqual(['cookie', 'x-forwarded-proto'])
   })
 
+  it.each([
+    ['time_zone=Europe%2FBerlin', 'Europe%2FBerlin'],
+    ['sessionid=abc; time_zone=UTC; theme=dark', 'UTC'],
+    ['last_time_zone=UTC', null],
+    ['time_zone=', null],
+  ])('passes on the time zone this browser said it is in, of the cookies %s', async (cookie, said) => {
+    await visitorFetch(new Headers({ cookie }), baseFetch)('http://auth.test.test/')
+
+    expect(sent().get('X-Time-Zone')).toBe(said)
+  })
+
   it('keeps the headers a Request brings, the session cookie among them', async () => {
     const request = new Request('http://auth.example.test/v0/browser/auth/session', {
       headers: { Cookie: 'sessionid=abc', Accept: 'application/json' },

@@ -224,14 +224,37 @@ def in_a_template(kind):
 
 SUBSCRIPTION_CHANGED = declare_kind(
     "subscription_changed",
-    variants=("payment_failed", "ended", "refunded"),
+    variants=("payment_failed", "ended", "refunded", "trial_ended"),
     audience=Field("user"),
     channels=sent_on(Policy.DEFAULT_ON, Channel.INBOX, Channel.EMAIL, Channel.PUSH),
     admin_may_set=staff_may_set(Channel.INBOX, Channel.EMAIL, Channel.PUSH),
     push=PushContent(badge=True),
     label=_("Problems with your subscription"),
-    description=_("When a payment fails, your subscription ends or a purchase is refunded."),
+    description=_("When a payment fails, your subscription or free trial ends, or a purchase is refunded."),
     message=in_a_template("subscription_changed"),
+)
+SUBSCRIPTION_UPDATED = declare_kind(
+    "subscription_updated",
+    variants=("started", "trial_converted", "switched", "cancelled", "trial_cancelled"),
+    audience=Field("user"),
+    channels=sent_on(Policy.DEFAULT_ON, Channel.INBOX, Channel.EMAIL, Channel.PUSH),
+    admin_may_set=staff_may_set(Channel.INBOX, Channel.EMAIL, Channel.PUSH),
+    push=PushContent(badge=True),
+    label=_("Changes to your subscription"),
+    description=_("When your subscription starts, changes to another plan or is cancelled."),
+    message=in_a_template("subscription_updated"),
+)
+# Off until somebody asks for it: a monthly plan would say so every month, and the store sends a receipt.
+SUBSCRIPTION_RENEWED = declare_kind(
+    "subscription_renewed",
+    variants=("renewed",),
+    audience=Field("user"),
+    channels=sent_on(Policy.DEFAULT_OFF, Channel.INBOX, Channel.EMAIL, Channel.PUSH),
+    admin_may_set=staff_may_set(Channel.INBOX, Channel.EMAIL, Channel.PUSH),
+    push=PushContent(badge=True),
+    label=_("Your subscription renewing"),
+    description=_("Each time your subscription renews. Off unless you turn it on."),
+    message=in_a_template("subscription_renewed"),
 )
 TRIAL_ENDING = declare_kind(
     "trial_ending",
@@ -245,7 +268,7 @@ TRIAL_ENDING = declare_kind(
     message=in_a_template("trial_ending"),
 )
 # With BILLING__ENABLED off, nobody is shown them.
-BILLING_KINDS = {SUBSCRIPTION_CHANGED, TRIAL_ENDING}
+BILLING_KINDS = {SUBSCRIPTION_CHANGED, SUBSCRIPTION_UPDATED, SUBSCRIPTION_RENEWED, TRIAL_ENDING}
 {%- endif %}
 
 

@@ -181,6 +181,7 @@ def test_their_account_its_history_and_their_rights(alice, bob):
             "created_at": moment(alice.created_at),
             "last_login": None,
             "last_used_on": alice.last_used_on.isoformat(),
+            "time_zone": "",
             "deletes_at": None,
             "age_checked_on": None,
             "age_checked_against": None,

@@ -8,6 +8,9 @@ Each row has an **Allowed** checkbox. What the site can't work without is ticked
 time zone, notifications and Google Analytics can be unticked: what was stored is deleted, and isn't stored again. It holds for one
 browser and one address, so the admin has its own.
 
+Whoever is signed in also has their time zone kept on their account, for the times in their mail. Unticking it stops the
+browser saying it; the account keeps the last one it heard.
+
 ## Counting visits
 
 `{{ cookiecutter.config_prefix }}__ANALYTICS__TOOL` is `none`, `plausible`, `umami` or `google`, `{{ cookiecutter.analytics }}` here by default. It counts nothing until

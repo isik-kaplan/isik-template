@@ -1,12 +1,13 @@
 import time
+from datetime import UTC{% if cookiecutter.social_login != "excluded" %}, date{% endif %}, datetime
 {%- if cookiecutter.social_login != "excluded" %}
-from datetime import date, datetime
 from datetime import timezone as dt_timezone
 {%- endif %}
 from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
+from allauth.account.models import EmailAddress
 from allauth.core.context import request_context
 {%- if cookiecutter.social_login != "excluded" %}
 from django.contrib.auth import get_user_model
@@ -65,6 +66,53 @@ def test_a_change_to_the_account_lands_in_its_owners_inbox_beside_the_mail(alice
         "password_changed",
         {"user": str(alice.pk)},
     )
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("zone", "said"),
+    [("", "Date: Jan. 1, 2031, 10:30 p.m. UTC"), ("Asia/Tokyo", "Date: Jan. 2, 2031, 7:30 a.m. Asia/Tokyo")],
+)
+def test_what_allauth_mails_about_an_account_says_when_in_its_owners_time_and_reaches_their_inbox(alice, zone, said):
+    alice.time_zone = zone
+    EmailAddress.objects.update_or_create(user=alice, email=alice.email, defaults={"primary": True, "verified": True})
+    at = datetime(2031, 1, 1, 22, 30, tzinfo=UTC)
+    with (
+        request_context(RequestFactory().get("/", HTTP_USER_AGENT="a browser")),
+        patch("apps.users.adapters.account.send_account_mail") as task,
+        patch("allauth.account.adapter.timezone.now", return_value=at),
+    ):
+        AccountAdapter().send_notification_mail("account/email/password_changed", alice)
+
+    _, text, html, to, _, user_id = task.delay.call_args.args
+    assert said in text and said in html
+    assert (to, user_id) == (alice.email, str(alice.pk))
+    assert Notice.objects.get().variant == "password_changed"
+
+
+@pytest.mark.django_db
+def test_what_allauth_mails_to_an_address_of_its_own_goes_there(alice):
+    with (
+        request_context(RequestFactory().get("/", HTTP_USER_AGENT="a browser")),
+        patch("apps.users.adapters.account.send_account_mail") as task,
+    ):
+        AccountAdapter().send_notification_mail(
+            "account/email/email_changed", alice, {"from_email": "old", "to_email": "new"}, "old@example.test"
+        )
+
+    assert task.delay.call_args.args[3] == "old@example.test"
+
+
+@pytest.mark.django_db
+def test_a_mail_about_nobody_gives_its_time_in_utc():
+    context = {"timestamp": datetime(2031, 1, 1, 22, 30, tzinfo=UTC), "ip": "192.0.2.1", "user_agent": "a browser"}
+    with (
+        request_context(RequestFactory().get("/")),
+        patch("apps.users.adapters.account.send_account_mail") as task,
+    ):
+        AccountAdapter().send_mail("account/email/password_changed", "nobody@example.test", context)
+
+    assert "Date: Jan. 1, 2031, 10:30 p.m. UTC" in task.delay.call_args.args[1]
 
 
 @pytest.mark.django_db

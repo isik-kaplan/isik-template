@@ -1,0 +1,3 @@
+{% raw -%}
+{% load i18n %}{% if notice.variant == "started" %}{% blocktrans %}Your subscription has started{% endblocktrans %}{% elif notice.variant == "trial_converted" %}{% blocktrans %}Your free trial is now a subscription{% endblocktrans %}{% elif notice.variant == "switched" %}{% blocktrans %}Your subscription is changing{% endblocktrans %}{% elif notice.variant == "cancelled" %}{% blocktrans %}Your subscription is cancelled{% endblocktrans %}{% else %}{% blocktrans %}Your free trial is cancelled{% endblocktrans %}{% endif %}
+{%- endraw %}

@@ -24,4 +24,19 @@ describe("a server read on a visitor's behalf", () => {
       expect(headers.get('Accept')).toBe('application/json')
     }
   )
+  test.prop([fc.option(fc.constantFrom('Europe/Berlin', 'America/Port_of_Spain'), { nil: null }), fc.boolean()], {
+    // With a zone and without one, whatever the seed draws.
+    examples: [
+      ['Europe/Berlin', true],
+      [null, true],
+    ],
+  })("names the visitor's time zone as their cookie has it, and none without one", async (zone, among) => {
+    const sent = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => new Response(null))
+    const cookie = [among && 'theme=dark', zone && `time_zone=${encodeURIComponent(zone)}`].filter(Boolean).join('; ')
+
+    await visitorFetch(new Headers({ cookie }), sent)('http://api.test-project.test/')
+
+    const told = new Headers(sent.mock.calls[0][1]?.headers).get('X-Time-Zone')
+    expect(told).toBe(zone && encodeURIComponent(zone))
+  })
 })

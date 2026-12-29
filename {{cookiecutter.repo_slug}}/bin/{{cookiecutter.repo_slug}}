@@ -111,7 +111,11 @@ case "$command" in
     fi
     ;;
   up) compose up -d "$@" ;;
-  down) compose down "$@" ;;
+  down)
+    # An image's own unnamed volume, the broker's, would stay behind each time; named ones hold the data and stay.
+    [ $# -gt 0 ] || compose rm --stop --force --volumes
+    compose down "$@"
+    ;;
   logs) compose logs -f "$@" ;;
   status) compose ps --all ;;
   dev-tls) run "$ROOT/scripts/dev-tls.sh" "$@" ;;

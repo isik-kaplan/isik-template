@@ -22,6 +22,7 @@ from apps.common.language import saved_language
 {%- if cookiecutter.phone != "excluded" %}
 from apps.common.logging import SMS_FAILED, log
 {%- endif %}
+from apps.common.time_zones import written_in
 {%- if cookiecutter.legal_documents != "excluded" %}
 from apps.documents.acceptances import accept_once_saved
 {%- endif %}
@@ -96,12 +97,19 @@ class AccountAdapter(DefaultAccountAdapter):
 {%- endif %}
 
     # send_mail() gets no request; allauth's request ContextVar is the only way to reach it.
+    def send_notification_mail(self, template_prefix, user, context=None, email=None):
+        """allauth's own names nobody to send_mail, which needs them: for their language, their time and their inbox."""
+        super().send_notification_mail(template_prefix, user, {**(context or {}), "user": user}, email)
+
     def send_mail(self, template_prefix, email, context):
         request = allauth_context.request
         context = {**context, "email": email}
         prefix = f"{self.email_folder}{template_prefix}"
         # The active language is whoever triggered the send, not necessarily the recipient.
         with translation.override(saved_language(context.get("user")) or translation.get_language()):
+            if "timestamp" in context:
+                zone = getattr(context.get("user"), "time_zone", None)
+                context["timestamp"] = written_in(zone, context["timestamp"])
             html_content = mjml_template(f"{prefix}/message.html", context, request)
             text_content = text_template(f"{prefix}/message.txt", context, request)
             subject = text_template(f"{prefix}/subject.txt", context, request).strip()

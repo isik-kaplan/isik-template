@@ -28,6 +28,7 @@ erasure(
         "phone_verified": False,
 {%- endif %}
         "language": "",
+        "time_zone": "",
         "age_checked_on": None,
         "age_checked_against": None,
         "age_asked_from": None,

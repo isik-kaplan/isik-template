@@ -7,6 +7,7 @@ from apps.billing.models import InboundEvent
 from apps.billing.outcomes import OUTCOME_OF
 from apps.billing.people import with_people
 from apps.billing.redaction import SECRET_WORDS, without_secrets
+from apps.billing.revenuecat import RevenueCatStore
 from apps.users.models.user import User
 
 
@@ -86,3 +87,16 @@ def test_what_the_app_attached_to_its_customer_is_named_and_not_shown(attached, 
 @pytest.mark.parametrize("payload", [None, "token", 7])
 def test_a_payload_of_no_names_is_shown_as_it_is(payload):
     assert without_secrets(payload) == payload
+
+
+@pytest.mark.parametrize(
+    ("named", "product"),
+    [
+        ({"product_id": "pro"}, "pro"),
+        ({"product_id": "pro", "new_product_id": "plus"}, "plus"),
+        ({"product_id": None}, ""),
+        ({}, ""),
+    ],
+)
+def test_the_product_is_the_one_switched_to_or_the_one_there_is_or_nothing(named, product):
+    assert RevenueCatStore().purchase({"event": {"type": "RENEWAL", **named}}).product == product

@@ -7,7 +7,7 @@ from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 from isik.django.apps.billing.revenuecat import KINDS, RevenueCat
 
-from apps.billing.store_backend import Purchase, Reason, StoreBackend
+from apps.billing.store_backend import Purchase, Reason, Step, StoreBackend
 
 
 class RevenueCatEventType(models.TextChoices):
@@ -31,6 +31,7 @@ REASONS = {
     "CUSTOMER_SUPPORT": Reason.GIVEN_BACK,
     "SUBSCRIPTION_PAUSED": Reason.PAUSED,
 }
+STEPS = {"RENEWAL": Step.RENEWED, "PRODUCT_CHANGE": Step.SWITCHED}
 ONE = ("app_user_id", "original_app_user_id")
 # The receiving side of a transfer first: the purchase is theirs now.
 SEVERAL = ("aliases", "transferred_to", "transferred_from")
@@ -46,8 +47,9 @@ class RevenueCatStore(StoreBackend, RevenueCat):
         told = payload["event"]
         return Purchase(
             reference=told.get("transaction_id"),
-            store=told.get("store"),
             reason=REASONS.get(told.get("cancel_reason") or told.get("expiration_reason")),
+            step=Step.CONVERTED if told.get("is_trial_conversion") else STEPS.get(told["type"]),
+            product=told.get("new_product_id") or told.get("product_id") or "",
         )
 
     def account_ids(self, payload):

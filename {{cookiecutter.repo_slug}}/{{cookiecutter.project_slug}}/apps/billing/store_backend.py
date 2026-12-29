@@ -18,17 +18,28 @@ class Reason(enum.Enum):
     PAUSED = "paused"
 
 
+class Step(enum.Enum):
+    """What a renewal was, where the person is told of it."""
+
+    RENEWED = "renewed"
+    # A free trial that became a paid plan.
+    CONVERTED = "converted"
+    SWITCHED = "switched"
+
+
 @dataclass(frozen=True)
 class Purchase:
     # The provider's id of the one payment, where it says.
     reference: str | None
-    # APP_STORE, PLAY_STORE, or any other name, for which the instructions stay general.
-    store: str | None
     reason: Reason | None
+    step: Step | None = None
+    # The product it is for: the one switched to, on a switch.
+    product: str = ""
 
 
 class StoreBackend(BillingBackend, ABC):
-    """An isik `BillingBackend` that also says what the notices and the admin's Store events read."""
+    """An isik `BillingBackend` that also says what the notices and the admin's Store events read. Its events name their
+    store as APP_STORE, PLAY_STORE, or anything else, for which the instructions stay general."""
 
     # The types of event handled, and a TextChoices of every type sent, labelled for staff.
     handled: tuple

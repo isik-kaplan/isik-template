@@ -20,6 +20,7 @@ jest.mock('@/lib/purchases', () => ({
     return mockStore
   },
   unlock: (onFeatures: (features: string[]) => void) => mockUnlock(onFeatures),
+  soldElsewhere: (soldBy: string) => (soldBy === 'STRIPE' ? 'membershipInAnotherStore' : null),
 }))
 
 function deferred() {
@@ -36,6 +37,7 @@ const subscription = fc.record({
   id: fc.constant('s'),
   product: fc.constantFrom('pro', 'plus'),
   period: fc.constantFrom('monthly', 'yearly', ''),
+  store: fc.constantFrom('APP_STORE', 'STRIPE', ''),
   renews: fc.boolean(),
   in_trial: fc.boolean(),
   billing_issue: fc.boolean(),
@@ -66,10 +68,15 @@ describe('the membership screen', () => {
           expect(screen.queryByTestId('membership-billing-issue') !== null).toBe(current?.billing_issue ?? false)
           expect(screen.queryByTestId('membership-current-until') !== null).toBe(Boolean(current?.expires_at))
           expect(screen.queryByTestId('membership-not-sold') !== null).toBe(!selling)
-          expect(screen.queryByTestId('membership-manage') !== null).toBe(selling && current !== undefined)
+          expect(screen.queryByTestId('membership-manage') !== null).toBe(
+            selling && current !== undefined && current.store !== 'STRIPE'
+          )
+          expect(screen.queryByTestId('membership-manage-elsewhere') !== null).toBe(
+            selling && current?.store === 'STRIPE'
+          )
           expect(screen.queryByTestId('membership-buy-monthly') !== null).toBe(selling && current === undefined)
           if (!selling) return void (await view.unmount())
-          if (current) {
+          if (current && current.store !== 'STRIPE') {
             await fireEvent.press(screen.getByTestId('membership-manage'))
             expect(mockStore.manage).toHaveBeenCalledTimes(1)
           }
@@ -110,6 +117,7 @@ describe('the membership screen', () => {
               id: 's',
               product: 'pro',
               period: '',
+              store: 'STRIPE',
               renews: false,
               in_trial: true,
               billing_issue: true,
@@ -123,6 +131,7 @@ describe('the membership screen', () => {
               id: 's',
               product: 'plus',
               period: 'yearly',
+              store: 'APP_STORE',
               renews: true,
               in_trial: false,
               billing_issue: false,

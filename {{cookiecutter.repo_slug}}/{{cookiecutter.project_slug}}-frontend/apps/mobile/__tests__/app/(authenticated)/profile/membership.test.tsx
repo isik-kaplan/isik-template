@@ -14,6 +14,7 @@ jest.mock('@/lib/purchases', () => ({
     return mockStore
   },
   unlock: (...args: unknown[]) => mockUnlock(...args),
+  soldElsewhere: (soldBy: string) => (soldBy === 'PLAY_STORE' ? 'membershipInPlayStore' : null),
 }))
 
 const MONTHLY = { period: 'monthly', price: '$5', amount: 5, perMonth: null, pack: {} }
@@ -22,6 +23,7 @@ const SUBSCRIBED = {
   id: 's',
   product: 'pro',
   period: 'monthly',
+  store: 'APP_STORE',
   renews: true,
   in_trial: false,
   billing_issue: false,
@@ -106,6 +108,14 @@ describe('Membership', () => {
     expect(screen.queryByTestId('membership-billing-issue')).toBeNull()
     await fireEvent.press(screen.getByText('Manage in the store'))
     expect(mockStore.manage).toHaveBeenCalled()
+    expect(screen.queryByTestId('membership-manage-elsewhere')).toBeNull()
+  })
+
+  it('says where a plan of another store is managed, instead of opening this one', async () => {
+    await opened({ subscriptions: [{ ...SUBSCRIBED, store: 'PLAY_STORE' }] })
+
+    expect(screen.getByText('You bought it on Google Play, so change or cancel it there.')).toBeTruthy()
+    expect(screen.queryByTestId('membership-manage')).toBeNull()
   })
 
   it('says a trial is a trial, one ending will not renew, and a failed charge needs fixing', async () => {

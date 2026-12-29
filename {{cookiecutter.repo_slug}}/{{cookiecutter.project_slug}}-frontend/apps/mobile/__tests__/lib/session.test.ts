@@ -121,6 +121,7 @@ describe('session', () => {
     expect(Object.fromEntries(init.headers)).toEqual({
       accept: 'application/json',
       'x-session-token': 'stored-token',
+      'x-time-zone': Intl.DateTimeFormat().resolvedOptions().timeZone,
     })
   })
 

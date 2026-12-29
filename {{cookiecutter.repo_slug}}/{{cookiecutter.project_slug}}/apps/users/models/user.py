@@ -45,10 +45,10 @@ AGE_FIELDS = ("age_checked_on", "age_checked_against", "age_asked_from")
 @syncs("profile", scope="id", kind="user", viewset="apps.users.api.viewsets.profile.ProfileViewSet")
 {% endif -%}
 # Signing in moves last_login every time: in the history that is noise, and the sessions list shows it anyway.
-@track_events(exclude=["last_login", "last_used_on", "inactivity_warning", *AGE_FIELDS, "updated_at"])
+@track_events(exclude=["last_login", "last_used_on", "time_zone", "inactivity_warning", *AGE_FIELDS, "updated_at"])
 class User(DeletableAccount, AbstractUser, BaseModel):
     # Written beneath whatever page is open on the account, so they move neither updated_at nor the ETag.
-    BOOKKEEPING_FIELDS = ("last_used_on", "inactivity_warning", *AGE_FIELDS)
+    BOOKKEEPING_FIELDS = ("last_used_on", "time_zone", "inactivity_warning", *AGE_FIELDS)
 
     password = redeclare(
         AbstractUser.password,
@@ -141,6 +141,15 @@ class User(DeletableAccount, AbstractUser, BaseModel):
         editable=False,
         help_text="The last day this person used their account, however they got in.",
         db_comment="Moved by any session or token, once a day. Starts as the day the row, or this column, was made.",
+    )
+    time_zone = models.CharField(
+        verbose_name=_("time zone"),
+        max_length=64,
+        blank=True,
+        default="",
+        editable=False,
+        help_text="The time zone of the device they last used, or blank if none said.",
+        db_comment="An IANA name such as Europe/Berlin, from X-Time-Zone, for the times in their mail. Empty: UTC.",
     )
     inactivity_warning = models.UUIDField(
         verbose_name=_("inactivity warning"),

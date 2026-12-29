@@ -7006,6 +7006,8 @@ export interface components {
 {%- endif %}
         ScheduledTask: {
             readonly name: string;
+            /** @description The partition it runs in as this says - null deployment-wide. */
+            readonly partition: string | null;
             /** @description What staff see it as. */
             readonly title: string | null;
             /** @description What it does, in a sentence. */
@@ -7020,6 +7022,8 @@ export interface components {
             readonly effective: components["schemas"]["State"];
             /** @description What staff may do to it. */
             readonly may: string[];
+            /** @description Whether staff may change it in its partition. */
+            readonly writable: boolean;
             /** Format: date-time */
             readonly run_by_hand_at: string | null;
             /**
@@ -7576,6 +7580,8 @@ export interface components {
             readonly product: string;
             /** @description How often it renews, as ISIK['DJANGO']['BILLING']['PERIODS'] names it. */
             readonly period: string;
+            /** @description The store that sold it. */
+            readonly store: string;
             /** @description Whether it renews at its end. */
             readonly renews: boolean;
             /** @description Whether the period it's in is a free trial. */

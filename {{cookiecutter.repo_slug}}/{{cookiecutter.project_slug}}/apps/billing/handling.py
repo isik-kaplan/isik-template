@@ -14,6 +14,6 @@ store = store_backend()
 @handles(store.name, *store.handled)
 def apply_and_tell(inbound):
     event = store.event(inbound.payload)
-    applied = apply(event, source=store.name)
+    subscription = apply(event, source=store.name, received_at=inbound.received_at)
     if settings.BILLING_ENABLED:
-        tell(inbound, event, store.purchase(inbound.payload), applied=applied)
+        tell(inbound, event, store.purchase(inbound.payload), subscription)

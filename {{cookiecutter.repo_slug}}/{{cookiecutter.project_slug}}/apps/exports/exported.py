@@ -139,7 +139,7 @@ ACCOUNT = [
 exported(
     User,
     label=_("Your account"),
-    fields=["id", *ACCOUNT, "created_at", "last_login", "last_used_on", "deletes_at", *AGE_FIELDS],
+    fields=["id", *ACCOUNT, "created_at", "last_login", "last_used_on", "time_zone", "deletes_at", *AGE_FIELDS],
 )
 exported(
     User.pgh_event_model,

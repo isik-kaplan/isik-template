@@ -451,6 +451,15 @@ inactive page by name, which reads neither argument."""
 reason = """respond_user_inactive(request, None) instead of (request, user). allauth's answer is a redirect to its
 inactive page by name, which reads neither argument."""
 
+["apps.common.time_zones.x_zone_named__mutmut__1e42aaa3c272"]
+reason = """Looks "XXXX" up instead of "" for no name at all. Neither is a time zone, so both answer None."""
+
+["apps.users.last_use.x_record_use__mutmut__1e42aaa3c272"]
+reason = """Takes "XXXX" as the time zone nobody named, instead of "". Neither is one, so neither is written."""
+
+["apps.users.last_use.xǁLastUseMiddlewareǁafter__mutmut__1e42aaa3c272"]
+reason = """Reads a missing header as "XXXX" instead of "". Neither is a time zone, so neither is written."""
+
 ["apps.features.api.viewsets.feature_changes.xǁFeatureChangesViewSetǁchange__mutmut__2430f52c63e8"]
 reason = """save(update_fields=None) instead of update_fields=["offered"]. The row was read under
 select_for_update in the same transaction, so every other column is written back as it already is."""
@@ -537,7 +546,7 @@ verified_by = "apps/common/tests/test_library_assumptions.py::test_a_response_he
 {%- endif %}
 {%- if cookiecutter.billing != "excluded" %}
 
-["apps.billing.notices.x_tell__mutmut__d5873a250535"]
+["apps.billing.notices.x_tell__mutmut__3dd91208852f"]
 reason = """Looks for an earlier notice of any kind instead of this one. Only this kind's snapshot has a
 purchase, which the next line asks for."""
 

@@ -7,5 +7,6 @@ class BillingConfig(AppConfig):
     name = "apps.billing"
 
     def ready(self):
-        # Registers the handler of the store's events, which nothing else imports.
+        # The handler of the store's events, and what fills old subscriptions in: nothing else imports either.
         import_module("apps.billing.handling")
+        import_module("apps.billing.stores")

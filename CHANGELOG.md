@@ -8,6 +8,48 @@ a project taking it, listed under its **Upgrading**; a patch release (0.1.1) nev
 A generated project's `.template-version` says which release it came from. Note each change under Unreleased as it
 lands.
 
+## [Unreleased]
+
+## [0.16.0] - 2026-12-29
+
+### Added
+
+- Notices of a subscription starting, changing to another plan and being cancelled, each with the day it runs to, and of
+  a free trial becoming a paid plan, being cancelled or ending. Staff may change what each starts as, in the admin.
+- A notice of each renewal, off until somebody turns it on.
+- Mail gives times in the person's own time zone, and names it: security notices, trials and subscriptions. The website
+  and the app say which zone their device is in, and the account keeps the last one, in `User.time_zone`.
+- A subscription says which store sold it (`store`, in `/v0/subscriptions/` too), filled in for the ones there already
+  from the store events kept. In the app, a plan bought in another store says where to manage it, instead of opening
+  this phone's own.
+- `BILLING__PRODUCTS` gives a product its features when the store ties it to no entitlement, so a slip in the store's
+  setup doesn't leave somebody who paid with nothing.
+
+### Changed
+
+- `isik` 0.90.0, which keeps the store on a subscription and handles store events that come late or incomplete.
+
+### Fixed
+
+- `down` on the project's command line, and `e2e/reset.sh`, no longer leave a volume without a name behind each time.
+- Two people whose purchases the store named without a reference shared one subscription, so the second one's purchase
+  went to the first. Each now has their own.
+- A store event that doesn't say when it happened is handled, from when it came, instead of failing. A start or a renewal
+  that arrives after its period and the leeway are over no longer shows a plan as renewing.
+- A changed password, email address, second factor or sign-in provider reaches the person's inbox, as the notification
+  settings say it does, and its mail is in the language they chose. Only the mail came, in the language of the request.
+
+### Upgrading
+
+- Run `migrate`: it adds one column to the accounts, one to the subscriptions and one to the scheduled tasks' states. The
+  last needs Postgres 15 or newer, which the project's own image is.
+- A `StoreBackend` of your own names the store in the `BillingEvent` it makes (`store=`); `Purchase` no longer takes one.
+  It may say what a renewal was with `Purchase(step=...)`, without which nobody is told of one.
+- Subscriptions the store named without a reference, all kept as one row with an empty `reference`, stay as they are and
+  are never matched again. The next event of each person makes a row of their own.
+- Your privacy policy may need to say that the account keeps the time zone. Data exports include it, and anonymizing an
+  account clears it.
+
 ## [0.15.2] - 2026-12-29
 
 ### Fixed

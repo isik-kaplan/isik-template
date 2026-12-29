@@ -175,3 +175,42 @@ def test_a_full_save_after_it_keeps_the_day(alice):
     alice.save()
 
     assert _used_today(alice)
+
+
+@pytest.mark.django_db
+def test_the_time_zone_the_device_says_is_kept_and_followed_when_it_moves(client, signed_in):
+    def kept(**headers):
+        assert client.get(ME, **headers).status_code == 200
+        signed_in.refresh_from_db()
+        return signed_in.time_zone
+
+    assert kept() == ""
+    assert kept(HTTP_X_TIME_ZONE="Europe%2FBerlin") == "Europe/Berlin"
+    # Neither saying nothing nor nonsense takes it away.
+    assert kept() == kept(HTTP_X_TIME_ZONE="Mars/Olympus") == kept(HTTP_X_TIME_ZONE="../etc") == "Europe/Berlin"
+    assert kept(HTTP_X_TIME_ZONE="America/New_York") == "America/New_York"
+
+
+@pytest.mark.django_db
+def test_a_time_zone_alone_leaves_the_day_and_a_known_one_is_not_written_again(alice, django_assert_num_queries):
+    record_use(alice, "Europe/Berlin")
+    with django_assert_num_queries(0):
+        record_use(alice, "Europe/Berlin")
+
+    alice.save()
+    alice.refresh_from_db()
+    assert (alice.time_zone, alice.last_used_on) == ("Europe/Berlin", timezone.localdate())
+{%- if cookiecutter.impersonation != "excluded" %}
+
+
+@pytest.mark.django_db
+def test_the_time_zone_of_support_signed_in_as_them_is_not_theirs(client, signed_in):
+    session = client.session
+    session[IMPERSONATOR_SESSION_KEY] = str(uuid4())
+    session.save()
+
+    client.get(ME, HTTP_X_TIME_ZONE="Europe/Berlin")
+
+    signed_in.refresh_from_db()
+    assert signed_in.time_zone == ""
+{%- endif %}

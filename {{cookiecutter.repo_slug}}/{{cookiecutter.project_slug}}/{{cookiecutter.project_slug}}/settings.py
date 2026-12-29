@@ -10,7 +10,7 @@ from django.conf.locale import LANG_INFO
 from isik.django.apps.common.checks import Check, CheckOption, Severity
 from isik.django.apps.notifications.channels import Channel
 
-{% if cookiecutter.billing != "excluded" %}from apps.billing.pairs import pairs
+{% if cookiecutter.billing != "excluded" %}from apps.billing.pairs import lists, pairs
 {% endif %}from apps.common.caches import configured_caches
 from apps.common.logging.scrub import start_sentry
 from apps.common.offered_languages import offered_languages
@@ -854,6 +854,7 @@ ISIK = {
             "OPTIONS": {"SECRETS": config.BILLING.WEBHOOK_SECRETS},
             "ENTITLEMENTS": pairs("BILLING__ENTITLEMENTS", config.BILLING.ENTITLEMENTS),
             "LEEWAY": timedelta(hours=config.BILLING.LEEWAY_HOURS),
+            "PRODUCTS": lists("BILLING__PRODUCTS", config.BILLING.PRODUCTS),
             "PERIODS": pairs("BILLING__PERIODS", config.BILLING.PERIODS),
             "SUBSCRIPTION_MODEL": "billing.Subscription",
         },

@@ -1,18 +1,22 @@
 """Store events as staff see them: whatever a store sent is readable, without secrets, and only a failure is retried."""
 
+from datetime import timedelta
+
 import pytest
 from django.contrib.auth.models import Permission as PermissionRow
 from django.db import transaction
 from django.test import Client
+from django.utils import timezone
 from hypothesis import example, given
 from hypothesis import strategies as st
 from isik.django.apps.inbound.choices import EventState
 
 from apps.billing.event_types import label_of
-from apps.billing.models import InboundEvent
+from apps.billing.models import InboundEvent, Subscription
 from apps.billing.outcomes import OUTCOME_OF
 from apps.billing.redaction import SECRET_WORDS, without_secrets
 from apps.billing.revenuecat import RevenueCatEventType
+from apps.billing.stores import fill_stores
 from apps.common.links import api_path
 from apps.users.models.user import User
 
@@ -100,4 +104,35 @@ def test_events_are_read_and_retried_by_who_may_and_only_a_failure_once(settings
         event.refresh_from_db()
         assert event.state == (EventState.PENDING if allowed and failed else state)
         assert client.post(api_path("billing:store-events-list")).status_code == (405 if readable == 200 else refused)
+        transaction.set_rollback(True)
+
+
+@pytest.mark.django_db
+@given(
+    known=st.sampled_from(["", "PLAY_STORE"]),
+    named=st.lists(st.sampled_from([None, "APP_STORE", "STRIPE"]), max_size=4),
+)
+@example(known="", named=["STRIPE", "APP_STORE", None])
+def test_an_old_subscription_gets_the_last_store_its_events_named_and_a_known_one_keeps_its_own(known, named):
+    with transaction.atomic():
+        holder = User.objects.create_user(email="old@example.test")
+        Subscription.objects.create(
+            holder=holder,
+            reference="subscription-1",
+            store=known,
+            renews=True,
+            in_trial=False,
+            billing_issue=False,
+            last_event_at=timezone.now(),
+        )
+        for number, store in enumerate(named):
+            event = {"original_transaction_id": "subscription-1", "store": store}
+            at = timezone.now() + timedelta(minutes=number)
+            InboundEvent.objects.create(source="revenuecat", payload={"event": event}, received_at=at)
+
+        fill_stores()
+        fill_stores()
+
+        last = next((store for store in reversed(named) if store), "")
+        assert Subscription.objects.get().store == (known or last)
         transaction.set_rollback(True)

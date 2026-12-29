@@ -4,15 +4,16 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from django.core import mail
-from django.utils import timezone
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from isik.django.apps.notifications.kinds import get_kind, rendered, text_of
 from isik.django.apps.tasks.declarations import NOTHING_DONE
 from isik.django.scheduling import Source, StaffMay, declared_tasks
 
 from apps.billing import trials
-from apps.billing.models import InboundEvent, Subscription
+from apps.billing.models import Subscription
 from apps.billing.tasks import remind_of_trials_ending
-from apps.billing.templatetags.moments import moment
+from apps.billing.templatetags.moments import until
 from apps.notifications.models import InboxItem, Notice
 from apps.users.models.user import User
 from conftest import declare_switched_tasks, deliver_waiting_notices
@@ -24,7 +25,7 @@ CANCEL = {
     "APP_STORE": "To cancel, open Settings on your iPhone, tap your name, then Subscriptions, and choose {site}.",
     "PLAY_STORE": "To cancel, open the Google Play app, tap your profile picture, then Payments & subscriptions, then "
     "Subscriptions, and choose {site}.",
-    None: "To cancel, open your subscriptions in the store where you started the trial.",
+    "": "To cancel, open your subscriptions in the store you used.",
 }
 
 
@@ -55,21 +56,13 @@ def _trial(holder, *, reference="subscription-1", ends_in=timedelta(hours=20), *
     )
 
 
-def _sold_by(store, *, reference="subscription-1", ago=0):
-    event = {"original_transaction_id": reference, "store": store}
-    return InboundEvent.objects.create(
-        source="revenuecat", payload={"event": event}, received_at=timezone.now() - timedelta(days=ago)
-    )
-
-
 def _reminded():
     return list(Notice.objects.filter(kind__name="trial_ending").order_by("occurred_at", "pk"))
 
 
 @pytest.mark.django_db
 def test_a_trial_is_reminded_of_once(alice):
-    trial = _trial(alice)
-    _sold_by("APP_STORE")
+    trial = _trial(alice, store="APP_STORE")
 
     assert (remind_of_trials_ending(), remind_of_trials_ending()) == (1, NOTHING_DONE)
     (notice,) = _reminded()
@@ -77,6 +70,7 @@ def test_a_trial_is_reminded_of_once(alice):
         "user": str(alice.pk),
         "subscription": "subscription-1",
         "until": trial.expires_at.isoformat(),
+        "time_zone": "",
         "store": "APP_STORE",
     }
 
@@ -123,21 +117,19 @@ def test_one_already_told_does_not_keep_the_next_from_hearing(alice):
 
 
 @pytest.mark.django_db
-def test_the_store_is_the_latest_one_its_events_name():
-    _sold_by("PLAY_STORE", ago=2)
-    _sold_by("APP_STORE", ago=1)
-    _sold_by(None)
-    _sold_by("STRIPE", reference="subscription-2")
+def test_their_holders_are_read_with_them_not_one_by_one():
+    for name in ("bob", "carol"):
+        _trial(User.objects.create_user(username=name, email=f"{name}@example.test"), reference=name)
+    with CaptureQueriesContext(connection) as queries:
+        assert trials.remind() == 2
 
-    assert trials.stores_of(["subscription-1", "subscription-3"]) == {"subscription-1": "APP_STORE"}
+    assert not [query for query in queries if 'WHERE "users_user"."id" = ' in query["sql"]]
 
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("store", CANCEL)
 def test_it_says_when_and_how_to_cancel_in_their_store_alone(alice, settings, store):
-    _trial(alice)
-    if store:
-        _sold_by(store)
+    _trial(alice, store=store)
 
     trials.remind()
     deliver_waiting_notices()
@@ -227,5 +219,15 @@ def test_the_kind_is_named_for_the_settings_page_and_its_push_goes_stale_before_
     assert get_kind("subscription_changed").push.badge is True
 
 
-def test_a_moment_is_written_in_the_sites_time_and_says_which():
-    assert moment("2031-01-02T01:30:00+03:00") == "Jan. 1, 2031, 10:30 p.m. UTC"
+@pytest.mark.parametrize(
+    ("zone", "said"),
+    [
+        ({}, "Jan. 1, 2031, 10:30 p.m. UTC"),
+        ({"time_zone": ""}, "Jan. 1, 2031, 10:30 p.m. UTC"),
+        ({"time_zone": "Mars/Olympus"}, "Jan. 1, 2031, 10:30 p.m. UTC"),
+        ({"time_zone": "Europe/Berlin"}, "Jan. 1, 2031, 11:30 p.m. Europe/Berlin"),
+        ({"time_zone": "America/New_York"}, "Jan. 1, 2031, 5:30 p.m. America/New York"),
+    ],
+)
+def test_a_notices_end_is_written_in_the_readers_time_and_says_which(zone, said):
+    assert until({"until": "2031-01-02T01:30:00+03:00", **zone}) == said

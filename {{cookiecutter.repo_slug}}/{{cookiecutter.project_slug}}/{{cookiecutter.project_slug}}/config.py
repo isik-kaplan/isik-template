@@ -128,6 +128,8 @@ CONFIG = config(
             "WEBHOOK_SECRETS": comma_separated_list(missing_default=[]),
             # entitlement=feature pairs: what each of the store's entitlements grants.
             "ENTITLEMENTS": comma_separated_list(missing_default=[]),
+            # product=feature pairs: what a purchase grants where the store ties its product to no entitlement.
+            "PRODUCTS": comma_separated_list(missing_default=[]),
             # product=monthly|yearly pairs, for showing a subscription's period: a trial's length tells nothing.
             "PERIODS": comma_separated_list(missing_default=[]),
             # How long past the store's expiry a grant lasts, so a renewal told late cuts nobody off.

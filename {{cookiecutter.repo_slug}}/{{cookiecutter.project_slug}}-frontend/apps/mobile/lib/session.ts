@@ -1,5 +1,6 @@
 import { AppAuthApi } from '@{{ cookiecutter.repo_slug }}/auth-api/app'
 
+import { deviceTimeZone } from './age'
 import { authOrigin } from './config'
 {%- if cookiecutter.invitations != "excluded" %}
 import { INVITATION_HEADER, carriedInvitation } from './invitation'
@@ -76,7 +77,11 @@ export async function sessionHeaders(): Promise<Record<string, string>> {
 export async function signedInFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const headers = new Headers(init?.headers)
   const token = await SecureStore.getItemAsync(TOKEN_KEY)
-  if (token) headers.set(SESSION_TOKEN_HEADER, token)
+  if (token) {
+    headers.set(SESSION_TOKEN_HEADER, token)
+    // For the times in the mail they are sent.
+    headers.set('X-Time-Zone', deviceTimeZone())
+  }
   return reauthenticatingFetch(input, { ...init, headers })
 }
 

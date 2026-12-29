@@ -61,6 +61,8 @@ const ICONS: Record<string, LucideIcon | undefined> = {
 {%- endif %}
 {%- if cookiecutter.billing != "excluded" %}
   subscription_changed: CreditCard,
+  subscription_renewed: CreditCard,
+  subscription_updated: CreditCard,
   trial_ending: CreditCard,
 {%- endif %}
 }

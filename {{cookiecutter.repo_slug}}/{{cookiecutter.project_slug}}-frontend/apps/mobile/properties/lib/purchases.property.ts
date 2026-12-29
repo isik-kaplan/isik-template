@@ -1,6 +1,8 @@
-import { entitlementMapping, heldFeatures, store, unlock } from '@/lib/purchases'
+import en from '@/lib/locales/en.json'
+import { entitlementMapping, heldFeatures, soldElsewhere, store, unlock } from '@/lib/purchases'
 
 import fc from 'fast-check'
+import { Platform } from 'react-native'
 
 const mockFeatures = jest.fn()
 jest.mock('@/lib/api', () => ({ getApi: () => ({ features: () => mockFeatures() }) }))
@@ -62,5 +64,31 @@ describe('the purchases a build makes', () => {
     mockFeatures.mockResolvedValue({ data: undefined })
 
     expect(await heldFeatures()).toEqual([])
+  })
+
+  it('sends nobody elsewhere for a plan of their own store or of one unknown, and anybody else by words there are', () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom('ios' as const, 'android' as const),
+        fc.constantFrom('', 'APP_STORE', 'PLAY_STORE', 'STRIPE', 'AMAZON'),
+        (os, soldBy) => {
+          const platform = jest.replaceProperty(Platform, 'OS', os)
+          const said = soldElsewhere(soldBy)
+          platform.restore()
+
+          const own = { ios: 'APP_STORE', android: 'PLAY_STORE' }[os]
+          expect(said === null).toBe(soldBy === '' || soldBy === own)
+          if (said) expect(en[said]).toBeTruthy()
+        }
+      ),
+      // Each answer there is, whatever the seed draws.
+      {
+        examples: [
+          ['ios', 'APP_STORE'],
+          ['ios', 'PLAY_STORE'],
+          ['ios', 'STRIPE'],
+        ],
+      }
+    )
   })
 })

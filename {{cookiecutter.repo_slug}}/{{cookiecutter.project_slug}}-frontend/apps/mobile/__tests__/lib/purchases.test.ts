@@ -1,4 +1,6 @@
-import { entitlementMapping, heldFeatures, store, unlock } from '@/lib/purchases'
+import { entitlementMapping, heldFeatures, soldElsewhere, store, unlock } from '@/lib/purchases'
+
+import { Platform } from 'react-native'
 
 const mockFeatures = jest.fn()
 jest.mock('@/lib/api', () => ({ getApi: () => ({ features: () => mockFeatures() }) }))
@@ -30,6 +32,20 @@ describe('purchases', () => {
     delete process.env.EXPO_PUBLIC_BILLING_ENTITLEMENTS
 
     expect(entitlementMapping()).toEqual({})
+  })
+
+  it.each([
+    ['ios', 'APP_STORE', null],
+    ['ios', 'PLAY_STORE', 'membershipInPlayStore'],
+    ['android', 'PLAY_STORE', null],
+    ['android', 'APP_STORE', 'membershipInAppStore'],
+    ['ios', 'STRIPE', 'membershipInAnotherStore'],
+    ['ios', '', null],
+  ])('on %s, a plan sold by "%s" is managed: %s', (os, soldBy, said) => {
+    const platform = jest.replaceProperty(Platform, 'OS', os as typeof Platform.OS)
+
+    expect(soldElsewhere(soldBy)).toBe(said)
+    platform.restore()
   })
 
   it('holds only the features the backend says are in force', async () => {

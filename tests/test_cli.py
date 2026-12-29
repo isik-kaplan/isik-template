@@ -59,6 +59,14 @@ def test_a_restore_stops_what_writes_to_the_database_and_brings_it_back(default)
     assert lines[2].endswith("docker compose up -d ")
 
 
+def test_down_takes_the_volumes_without_a_name_along_unless_told_what_to_do(default):
+    lines = _cli(default, "down").stdout.splitlines()
+    assert [line.split("docker compose ")[1].strip() for line in lines] == ["rm --stop --force --volumes", "down"]
+
+    (line,) = _cli(default, "down", "backend").stdout.splitlines()
+    assert line.strip().endswith("docker compose down backend")
+
+
 def test_without_the_mobile_app_there_is_no_mobile_command(cookies):
     result = cookies.bake(extra_context=load_context("minimal"))
     assert result.exit_code == 0
