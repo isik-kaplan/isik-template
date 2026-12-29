@@ -12,8 +12,8 @@ import { noticeKinds } from './resource'
 
 const isRecorded = ({ source }: NoticeKind) => source === 'recorded'
 
-function Kinds({ kinds, t, language }: { kinds: NoticeKind[]; t: Translate; language: string }) {
-  const show = fieldsFor<NoticeKind>(language, ({ id }) => `/notifications/${id}`)
+function Kinds({ kinds, t }: { kinds: NoticeKind[]; t: Translate }) {
+  const show = fieldsFor<NoticeKind>(({ id }) => `/notifications/${id}`)
   return (
     <RowTable
       rows={kinds}
@@ -52,19 +52,19 @@ function Kinds({ kinds, t, language }: { kinds: NoticeKind[]; t: Translate; lang
 /** Every notification kind for staff: the ones this app sends, by their channel policies, and apart from them the
  *  sign-in mail allauth sends itself and the app only records. Each kind's own page changes what its declaration lets staff change. */
 export default async function NotificationPoliciesPage() {
-  const { api, t, language } = await visit(noticeKinds.see)
+  const { api, t } = await visit(noticeKinds.see)
   const kinds = (await api.noticeKindPolicies()).data ?? []
 
   return (
     <AdminPage title={t('auth:noticePoliciesTitle')} description={t('auth:noticePoliciesHint')}>
       <TablePanel title={t('auth:noticePoliciesTitle')}>
-        <Kinds kinds={kinds.filter((kind) => !isRecorded(kind))} t={t} language={language} />
+        <Kinds kinds={kinds.filter((kind) => !isRecorded(kind))} t={t} />
       </TablePanel>
       <TablePanel title={t('auth:noticeSignInMailTitle')}>
         <p className="border-b border-border px-4 py-3 text-sm text-muted-foreground">
           {t('auth:noticeSignInMailHint')}
         </p>
-        <Kinds kinds={kinds.filter(isRecorded)} t={t} language={language} />
+        <Kinds kinds={kinds.filter(isRecorded)} t={t} />
       </TablePanel>
     </AdminPage>
   )

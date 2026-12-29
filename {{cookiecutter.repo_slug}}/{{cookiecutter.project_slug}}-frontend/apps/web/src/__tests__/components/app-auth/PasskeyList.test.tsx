@@ -77,7 +77,7 @@ describe('PasskeyList', () => {
 
     const rows = screen.getAllByRole('listitem')
     expect(rows.map((row) => row.querySelector('.font-medium')?.textContent)).toEqual(['Laptop', 'Phone'])
-    expect(rows[0].textContent).toContain(`Added ${new Date(1700000000 * 1000).toLocaleDateString()}`)
+    expect(rows[0].textContent).toContain('Added Nov 14, 2023')
     expect(screen.queryByText('No passkeys yet.')).toBeNull()
   })
 

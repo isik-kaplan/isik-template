@@ -1,4 +1,4 @@
-import { Button, Heading, ListRow, Screen, Text, TypeFilter{% if cookiecutter.offline != "excluded" %}, WaitingNote{% endif %} } from '@/components'
+import { Button, Heading, ListRow, Screen, Text, TextButton, TypeFilter{% if cookiecutter.offline != "excluded" %}, WaitingNote{% endif %} } from '@/components'
 
 import { useTranslation } from '@/lib/i18n'
 import { useInbox } from '@/lib/useInbox'
@@ -7,7 +7,7 @@ import { Pressable } from 'react-native'
 
 export default function Notifications() {
   const { t } = useTranslation()
-  const { shown, unread{% if cookiecutter.offline != "excluded" %}, waiting{% endif %}, read, readAll, offered, types, choose } = useInbox()
+  const { shown, unread{% if cookiecutter.offline != "excluded" %}, waiting{% endif %}, read, readAll, older, showOlder, offered, types, choose } = useInbox()
 
   return (
     <Screen testID="notifications" back>
@@ -41,6 +41,7 @@ export default function Notifications() {
 {%- endif %}
         </ListRow>
       ))}
+      {older && <TextButton testID="notifications-older" label={t('notificationsOlder')} onPress={showOlder} />}
       {unread.length > 0 && (
         <Button
           testID="notifications-read-all"

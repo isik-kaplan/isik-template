@@ -1,5 +1,6 @@
 import type { Translate } from '@/i18n/config'
 import { isBeingPrepared, standingOf } from '@/lib/dataExport'
+import { HERE } from '@/lib/when'
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
 
@@ -10,7 +11,6 @@ const t = ((key: string, filled?: object) =>
   filled ? `${key} ${Object.values(filled).join()}` : key) as unknown as Translate
 
 type Export = ApiType<'DataExport'>
-const when = new Intl.DateTimeFormat('en', { dateStyle: 'medium' })
 const copy = (status: Export['status']): Export => ({
   id: 'e1',
   status,
@@ -34,13 +34,13 @@ describe('isBeingPrepared', () => {
 
 describe('standingOf', () => {
   it.each([
-    [null, 'auth:personExportNone'],
-    [copy('queued'), 'auth:personExportPreparing'],
-    [copy('building'), 'auth:personExportPreparing'],
-    [copy('ready'), 'auth:personExportReady Dec 8, 2026'],
-    [copy('failed'), 'auth:personExportFailed Dec 1, 2026'],
-    [copy('expired'), 'auth:personExportExpired Dec 1, 2026'],
-  ])('says of %o: %s', (latest, said) => {
-    expect(standingOf(latest, t, when)).toBe(said)
+    [null, { said: 'auth:personExportNone' }],
+    [copy('queued'), { said: 'auth:personExportPreparing' }],
+    [copy('building'), { said: 'auth:personExportPreparing' }],
+    [copy('ready'), { said: `auth:personExportReady ${HERE}`, at: '2026-12-08T10:05:00Z' }],
+    [copy('failed'), { said: `auth:personExportFailed ${HERE}`, at: '2026-12-01T10:00:00Z' }],
+    [copy('expired'), { said: `auth:personExportExpired ${HERE}`, at: '2026-12-01T10:00:00Z' }],
+  ])('says of %o: %o', (latest, standing) => {
+    expect(standingOf(latest, t)).toEqual(standing)
   })
 })

@@ -2,6 +2,7 @@ import Link from 'next/link'
 
 import type React from 'react'
 
+import { When } from '@/components/app/When'
 import { Badge } from '@/components/base/badge'
 
 import { cn } from '@/lib/utils'
@@ -31,16 +32,13 @@ export type Fields<Row> = ReturnType<typeof fieldsFor<Row>>
 
 /** The kinds of field there are, each with its one look; `pageOf` is where a row's own page is, for whoever may open
  *  it. Anything else is a field written out: `{ label, cell }`. */
-export function fieldsFor<Row>(language: string, pageOf?: (row: Row) => string | false) {
+export function fieldsFor<Row>(pageOf?: (row: Row) => string | false) {
   const read = <Value,>(from: From<Row, Value>) =>
     typeof from === 'function'
       ? { cell: from as (row: Row) => Value }
       : { name: String(from), cell: (row: Row) => row[from as keyof Row] as Value }
-  const day = new Intl.DateTimeFormat(language, { dateStyle: 'medium' })
-  const moment = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' })
-  const exact = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'medium' })
   const dated =
-    (format: Intl.DateTimeFormat) =>
+    (as: 'date' | 'moment' | 'exact') =>
     (from: From<Row, string | null | undefined>, label: string, none?: React.ReactNode): Field<Row> => {
       const { cell, ...field } = read(from)
       return {
@@ -48,7 +46,7 @@ export function fieldsFor<Row>(language: string, pageOf?: (row: Row) => string |
         label,
         cell: (row) => {
           const at = cell(row)
-          return at ? format.format(new Date(at)) : none
+          return at ? <When at={at} as={as} /> : none
         },
       }
     }
@@ -97,14 +95,14 @@ export function fieldsFor<Row>(language: string, pageOf?: (row: Row) => string |
       const { cell, ...field } = read(from)
       return { ...field, label, cell: (row) => <span className="font-mono text-2xs break-all">{cell(row)}</span> }
     },
-    day: dated(day),
+    day: dated('date'),
     /** The day and the time. */
-    moment: dated(moment),
+    moment: dated('moment'),
     /** The same to the second. */
-    exact: dated(exact),
-    /** A day or a moment on its own, for a field that says more than when. */
-    on: (iso: string) => day.format(new Date(iso)),
-    at: (iso: string) => moment.format(new Date(iso)),
+    exact: dated('exact'),
+    /** A day or a moment on its own, for a field that says more than when; `said` is a sentence with HERE in it. */
+    on: (iso: string, said?: string) => <When at={iso} as="date" said={said} />,
+    at: (iso: string, said?: string) => <When at={iso} said={said} />,
     badge: (from: From<Row, Tag>, label: string): Field<Row> => {
       const { cell, ...field } = read(from)
       return {

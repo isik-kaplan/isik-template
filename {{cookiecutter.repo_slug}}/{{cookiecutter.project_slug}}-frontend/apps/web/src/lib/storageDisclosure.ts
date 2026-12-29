@@ -26,6 +26,7 @@ export function storagePurposeLabels(t: Translate) {
     impersonation: t('legal:storagePurposeImpersonation'),
 {%- endif %}
     sidebar: t('legal:storagePurposeSidebar'),
+    timeZone: t('legal:storagePurposeTimeZone'),
     theme: t('legal:storagePurposeTheme'),
     pendingAct: t('legal:storagePurposePendingAct'),
     tooYoung: t('legal:storagePurposeTooYoung'),

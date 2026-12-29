@@ -7,6 +7,7 @@ import { Button } from '@/components/base/button'
 
 import { useClientTranslation } from '@/i18n/client'
 import { grantSourceLabel, grantStatusLabel } from '@/lib/featureGrants'
+import { useWhen } from '@/lib/useDays'
 import { usePageAct } from '@/lib/usePageAct'
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
@@ -26,9 +27,9 @@ export function PersonFeatures({
   declared: Declared[]
   mayGrant: boolean
 }) {
-  const { t, i18n } = useClientTranslation(['auth'])
+  const { t } = useClientTranslation(['auth'])
   const labelOf = (name: string) => declared.find((each) => each.name === name)?.label ?? name
-  const when = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' })
+  const { date } = useWhen()
   const { run: revoke, isRunning } = usePageAct(
     'features:revoke',
     (api, id: string, { key }) => api.revokeFeatureGrant(id, key),
@@ -47,7 +48,7 @@ export function PersonFeatures({
               key={grant.id}
               label={labelOf(grant.feature)}
               description={`${grantSourceLabel(grant.source, t)} · ${
-                grant.expires_at ? when.format(new Date(grant.expires_at)) : t('auth:featureGrantsForever')
+                grant.expires_at ? date(grant.expires_at) : t('auth:featureGrantsForever')
               }`}
             >
               <div className="flex items-center gap-2">

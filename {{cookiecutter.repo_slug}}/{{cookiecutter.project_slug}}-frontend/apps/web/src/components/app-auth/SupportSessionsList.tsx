@@ -4,6 +4,7 @@ import { SettingsPanel, SettingsRow, SettingsRows } from '@/components/app/Setti
 import { Badge } from '@/components/base/badge'
 
 import { useClientTranslation } from '@/i18n/client'
+import { useWhen } from '@/lib/useDays'
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
 
@@ -11,7 +12,7 @@ import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
  *  refuse; ending the session itself is a sign-out like any other. */
 export function SupportSessionsList({ sessions }: { sessions: ApiType<'SupportSession'>[] }) {
   const { t } = useClientTranslation(['auth'])
-  const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+  const { moment } = useWhen()
 
   return (
     <SettingsPanel title={t('auth:supportSessionsTitle')} description={t('auth:supportSessionsHint')}>
@@ -23,10 +24,10 @@ export function SupportSessionsList({ sessions }: { sessions: ApiType<'SupportSe
             description={
               session.ended_at
                 ? t('auth:supportSessionsEnded', {
-                    started: when.format(new Date(session.created_at)),
-                    ended: when.format(new Date(session.ended_at)),
+                    started: moment(session.created_at),
+                    ended: moment(session.ended_at),
                   })
-                : t('auth:supportSessionsStarted', { started: when.format(new Date(session.created_at)) })
+                : t('auth:supportSessionsStarted', { started: moment(session.created_at) })
             }
             badges={!session.ended_at && <Badge variant="destructive">{t('auth:supportSessionsOngoing')}</Badge>}
           />

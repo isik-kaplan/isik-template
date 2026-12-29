@@ -4,6 +4,7 @@ import { ForgottenTheme } from '@/components/app/ForgottenTheme'
 import { ThemeToggle } from '@/components/app/ThemeToggle'
 import { SidebarProvider, useSidebar } from '@/components/base/sidebar'
 
+import { TimeZoneProvider } from '@/lib/TimeZoneContext'
 import type { Analytics } from '@/lib/analytics'
 import { chooseToKeep, mayKeep } from '@/lib/storageChoices'
 import { STORAGE_ITEMS } from '@/lib/storageDisclosure'
@@ -58,7 +59,7 @@ describe('what a visitor lets the site keep', () => {
   )
 
   test.prop([fc.uniqueArray(fc.constantFrom(...KEPT))], { examples: [[[]], [KEPT]] })(
-    'is not stored again by the theme and the sidebar once refused, in this tab or by another',
+    'is not stored again by the theme, the sidebar and the time zone once refused, in this tab or by another',
     (refused) => {
       freshDom()
       window.localStorage.clear()
@@ -74,9 +75,11 @@ describe('what a visitor lets the site keep', () => {
         <ThemeProvider attribute="data-theme" defaultTheme="system" enableSystem>
           <ForgottenTheme />
           <ThemeToggle />
-          <SidebarProvider>
-            <Edge />
-          </SidebarProvider>
+          <TimeZoneProvider last="UTC">
+            <SidebarProvider>
+              <Edge />
+            </SidebarProvider>
+          </TimeZoneProvider>
         </ThemeProvider>
       )
       fireEvent.click(screen.getByRole('button', { name: /theme$/ }))

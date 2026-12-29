@@ -1,33 +1,28 @@
 'use client'
 
-import { useSyncExternalStore } from 'react'
-
 import { useClientTranslation } from '@/i18n/client'
 import { useLanguage } from '@/lib/LanguageContext'
-
-const never = () => () => {}
-
-/** This browser's time zone, once it is known: the server renders in UTC, and hydrating has to match it. */
-function useTimeZone(): string {
-  return useSyncExternalStore(
-    never,
-    () => new Intl.DateTimeFormat().resolvedOptions().timeZone,
-    () => 'UTC'
-  )
-}
+import { useTimeZone } from '@/lib/TimeZoneContext'
 
 /** Moments in the reader's own language and time zone. */
 export function useWhen() {
   const locale = useLanguage()
   const timeZone = useTimeZone()
   const written = (options: Intl.DateTimeFormatOptions) => {
-    const format = new Intl.DateTimeFormat(locale, { ...options, timeZone })
-    return (at: string | Date) => format.format(new Date(at))
+    let format: Intl.DateTimeFormat | undefined
+    return (at: string | Date) => {
+      format ??= new Intl.DateTimeFormat(locale, { ...options, timeZone })
+      return format.format(new Date(at))
+    }
   }
   return {
     day: written({ dateStyle: 'long' }),
+    /** The same, shorter. */
+    date: written({ dateStyle: 'medium' }),
     time: written({ timeStyle: 'short' }),
     moment: written({ dateStyle: 'medium', timeStyle: 'short' }),
+    /** To the second. */
+    exact: written({ dateStyle: 'medium', timeStyle: 'medium' }),
   }
 }
 

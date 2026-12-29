@@ -179,9 +179,7 @@ describe("a copy of somebody's data, for them", () => {
       expired: 'auth:personExportExpired',
     }
 
-    expect(standingOf(latest, t, new Intl.DateTimeFormat('en'))).toBe(
-      latest ? said[latest.status] : 'auth:personExportNone'
-    )
+    expect(standingOf(latest, t).said).toBe(latest ? said[latest.status] : 'auth:personExportNone')
   })
 
   test.prop([fc.boolean(), fc.boolean(), fc.boolean(), fc.boolean()], {

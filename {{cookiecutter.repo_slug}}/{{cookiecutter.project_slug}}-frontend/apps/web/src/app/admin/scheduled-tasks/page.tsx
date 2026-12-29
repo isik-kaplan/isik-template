@@ -26,7 +26,7 @@ export default async function ScheduledTasksPage() {
   // Only tasks a bulk action can reach are picked: pausing, resuming or running them now.
   const actable = ({ may }: Task) => may.some((act) => act === 'pause' || act === 'run_now')
   const may = Object.fromEntries(tasks.map((task) => [task.name, task.may]))
-  const show = fieldsFor<Task>(language, ({ name }) => `/scheduled-tasks/${encodeURIComponent(name)}`)
+  const show = fieldsFor<Task>(({ name }) => `/scheduled-tasks/${encodeURIComponent(name)}`)
 
   return (
     <AdminPage title={t('auth:scheduledTasksTitle')} description={t('auth:scheduledTasksHint')}>

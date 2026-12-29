@@ -8,6 +8,35 @@ a project taking it, listed under its **Upgrading**; a patch release (0.1.1) nev
 A generated project's `.template-version` says which release it came from. Note each change under Unreleased as it
 lands.
 
+## [0.15.0] - 2026-12-29
+
+### Added
+
+- The app's notifications go back further than the first page: **Show older** at the end of the list, without internet too.
+
+### Changed
+
+- What an authenticator app and the recovery codes are worked out from is stored enciphered with `CREDENTIAL_KEY`. See
+  `docs/two-factor.md`.
+- The website remembers the reader's time zone in a cookie, `time_zone`, so that the server can write times in it. It is
+  on the cookies page, where it can be unticked.
+- `isik` 0.88.1, which says by itself that an account's history can be asked for several parts at once.
+
+### Fixed
+
+- Times on the profile and in the admin are in the reader's own time zone. The admin's were in UTC without saying so, and
+  the profile's could change under the reader while the page loaded. Scheduled tasks stay in UTC, as they run by it.
+
+### Upgrading
+
+- Set `CREDENTIAL_KEY` where two-factor is on. Without it two-factor works as before, with its secrets in the clear, and
+  `check --deploy` now warns of it (`users.W103`), which fails a deploy run with `--fail-level WARNING`.
+- The next `migrate` enciphers the secrets already stored. Keep a copy of the key beside your backups: once it is lost,
+  nobody can sign in with their app or recovery codes until their two-factor is reset. Going back to an earlier
+  release has the same effect. Backups made before still hold the secrets in the clear.
+- `fieldsFor` and `HistoryTable` no longer take a language, `standingOf` returns a sentence and its moment, and
+  `deletionDay` is `deletionMoment`: change your own admin pages that call them.
+
 ## [0.14.1] - 2026-12-29
 
 ### Added

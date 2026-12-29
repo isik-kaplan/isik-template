@@ -1,9 +1,12 @@
 import { redirect } from 'next/navigation'
 
+import type { ReactNode } from 'react'
+
 import { AnnouncementAudience } from '@/components/app-admin/AnnouncementAudience'
 import { AnnouncementForm } from '@/components/app-admin/AnnouncementForm'
 import { type Shown, detailPage } from '@/components/app-admin/pages/detailPage'
-import { shown } from '@/components/app-admin/pages/fields'
+import { type Maybe, shown } from '@/components/app-admin/pages/fields'
+import { When } from '@/components/app/When'
 import { Badge } from '@/components/base/badge'
 
 import { mayForceOneOffNotices, maySendOneOffNotices } from '@/lib/access'
@@ -58,15 +61,14 @@ async function Draft(page: NoticePage) {
 
 /** What was sent, and to whom. */
 async function Sent(page: NoticePage) {
-  const { api, t, language, row: notice } = page
+  const { api, t, row: notice } = page
   const lines = audienceLines(await peopleFilters(api, t), audienceOf(page), t)
-  const when = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' })
-  const facts = [
+  const facts: Maybe<[string, ReactNode]>[] = [
     [t('auth:announcementAudience'), lines.join('; ') || t('auth:peopleLabelsEveryone')],
     [t('auth:announcementChannelsLabel'), notice.channels.map((channel) => channelLabel(channel, t)).join(', ')],
     notice.forced && [t('auth:announcementReachingLabel'), t('auth:announcementForced')],
     notice.marketing && [t('auth:announcementReachingLabel'), t('auth:announcementMarketing')],
-    notice.sending_from && [t('auth:announcementColumnSent'), when.format(new Date(notice.sending_from))],
+    notice.sending_from && [t('auth:announcementColumnSent'), <When key="at" at={notice.sending_from} />],
     notice.sending_from && [t('auth:announcementColumnReached'), String(notice.reached)],
     notice.sent_by_label && [t('auth:announcementSentBy'), notice.sent_by_label],
   ]

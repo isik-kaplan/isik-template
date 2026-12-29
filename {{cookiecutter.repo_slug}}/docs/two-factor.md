@@ -23,6 +23,14 @@ Whoever holds `users:manage:user` can **Reset 2FA** on a person's admin
 page, for somebody who lost their phone: it deletes their factors and recovery codes, after a fresh proof, is
 audited (`mfa.reset`), and the person is told whatever they chose to hear about.
 
+## The secrets behind it
+
+What an authenticator app and the recovery codes are worked out from is stored enciphered with
+`{{ cookiecutter.config_prefix }}__CREDENTIAL_KEY`. Without that key they are stored in the clear, and `check --deploy` warns
+(`users.W103`). Those stored before there was a key are enciphered by the next `migrate`; backups made before that
+still hold them as they were. Keep a copy of the key: without it nobody can use their app or their codes, and each has
+to have their two-factor reset.
+
 ## A rule of your own
 
 Any module will do. A function is read again each time, so it may ask the database:

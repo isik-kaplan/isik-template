@@ -86,8 +86,8 @@ describe('the notifications without internet', () => {
     expect(server.asked.filter(({ path }) => path.endsWith('/read-all/'))).toEqual([])
   })
 
-  it('shows no more than the newest hundred', async () => {
-    server.rows.inbox = Array.from({ length: 101 }, (_, at) => ({
+  it('shows the newest hundred, and older ones when asked', async () => {
+    server.rows.inbox = Array.from({ length: 201 }, (_, at) => ({
       ...ITEM,
       id: `m${at}`,
       created_at: new Date(Date.UTC(2026, 0, 1, 0, at)).toISOString(),
@@ -97,6 +97,13 @@ describe('the notifications without internet', () => {
     await render(<Notifications />)
     await waitFor(() => expect(screen.getAllByTestId(/^notification-message-/)).toHaveLength(100))
     expect(screen.queryByTestId('notification-m0')).toBeNull()
+
+    await fireEvent.press(screen.getByTestId('notifications-older'))
+    await waitFor(() => expect(screen.getAllByTestId(/^notification-message-/)).toHaveLength(200))
+    await fireEvent.press(screen.getByTestId('notifications-older'))
+    await waitFor(() => expect(screen.getByTestId('notification-m0')).toBeTruthy())
+    expect(screen.getAllByTestId(/^notification-message-/)).toHaveLength(201)
+    expect(screen.queryByTestId('notifications-older')).toBeNull()
   })
 
   it('says nothing is there only once the phone was read', async () => {

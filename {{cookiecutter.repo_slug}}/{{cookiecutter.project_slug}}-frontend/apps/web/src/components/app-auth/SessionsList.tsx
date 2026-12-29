@@ -6,6 +6,7 @@ import { Button } from '@/components/base/button'
 
 import { useClientTranslation } from '@/i18n/client'
 import { formatUserAgent } from '@/lib/formatUserAgent'
+import { useWhen } from '@/lib/useDays'
 import { type Session, useSessions } from '@/lib/useSessions'
 
 import { toDate } from '@isikk/core'
@@ -20,6 +21,7 @@ export type SessionsListProps = {
 
 export function SessionsList({ initialSessions{% if cookiecutter.impersonation != "excluded" %}, supportBy = {}{% endif %} }: SessionsListProps) {
   const { t } = useClientTranslation(['auth'])
+  const { date } = useWhen()
   const { sessions, others, pending, revoke } = useSessions(initialSessions)
 
   return (
@@ -64,11 +66,7 @@ export function SessionsList({ initialSessions{% if cookiecutter.impersonation !
                 <span className="text-sm text-muted-foreground tabular-nums">
                   {t('auth:profileSessionsMeta', {
                     ip: session.ip,
-                    date: toDate(session.created_at, 'seconds').toLocaleDateString(undefined, {
-                      day: 'numeric',
-                      month: 'short',
-                      year: 'numeric',
-                    }),
+                    date: date(toDate(session.created_at, 'seconds')),
                   })}
                 </span>
               </div>

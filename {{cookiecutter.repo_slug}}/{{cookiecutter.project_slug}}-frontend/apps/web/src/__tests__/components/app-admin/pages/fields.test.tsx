@@ -1,13 +1,15 @@
 import { type Field, fieldsFor } from '@/components/app-admin/pages/fields'
 
+import { HERE } from '@/lib/when'
+
 import { render } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 type Row = { id: string; name: string; made: string | null }
 const ROW: Row = { id: 'r1', name: 'First', made: '2026-01-02T03:04:05Z' }
 
-const opened = fieldsFor<Row>('en', ({ id }) => `/rows/${id}`)
-const closed = fieldsFor<Row>('en')
+const opened = fieldsFor<Row>(({ id }) => `/rows/${id}`)
+const closed = fieldsFor<Row>()
 
 function drawn({ className, cell }: Field<Row>, row = ROW) {
   const { container, unmount } = render(<div className={className}>{cell(row)}</div>)
@@ -43,6 +45,19 @@ describe('the kinds of field', () => {
   it('say a note quietly, wrapped only when told to', () => {
     expect(opened.note('name', 'Name').className).toBe('text-muted-foreground')
     expect(opened.note('name', 'Name', { wrap: true }).className).toBe('whitespace-normal text-muted-foreground')
+  })
+
+  it('say when, to the day, the minute or the second, or that there is no such moment', () => {
+    expect(drawn(opened.day('made', 'Made'))).toContain('Jan 2, 2026')
+    expect(drawn(opened.moment('made', 'Made'))).toMatch(/Jan 2, 2026, 3:04\sAM/)
+    expect(drawn(opened.exact('made', 'Made'))).toMatch(/Jan 2, 2026, 3:04:05\sAM/)
+    expect(drawn(opened.day('made', 'Made', 'Never'), { ...ROW, made: null })).toContain('Never')
+    const { container } = render(
+      <>
+        {opened.on(ROW.made!, `Made ${HERE}.`)} {opened.at(ROW.made!)}
+      </>
+    )
+    expect(container.textContent).toMatch(/^Made Jan 2, 2026\. Jan 2, 2026, 3:04\sAM$/)
   })
 
   it('name the field they read, which is what a list sorts by', () => {

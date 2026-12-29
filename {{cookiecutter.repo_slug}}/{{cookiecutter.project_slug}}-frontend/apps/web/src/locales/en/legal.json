@@ -63,6 +63,7 @@
   "storagePurposeImpersonation": "Marks that support staff are signed in to an account to help its owner. Set only in their own browser.",
 {%- endraw %}{% endif %}{% raw %}
   "storagePurposeSidebar": "Remembers whether you left the sidebar and its groups open or closed.",
+  "storagePurposeTimeZone": "Remembers your time zone, so times are shown in it.",
   "storagePurposeTheme": "Remembers the light or dark theme you picked.",
   "storagePurposeTooYoung": "Remembers that a birth date given here was too young for an account, so another one isn't tried right away. It holds the time, not the date, and is never sent to us.",
   "storagePurposePendingAct": "Holds what you asked for while you confirm it's you, so it can go on afterwards.",

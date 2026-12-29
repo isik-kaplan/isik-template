@@ -1,5 +1,5 @@
 from django.db.models import Prefetch
-from drf_spectacular.utils import extend_schema, extend_schema_view
+from drf_spectacular.utils import extend_schema
 from isik.django.drf.permissions import guarding
 from isik.django.drf.viewsets import HistoryMixin
 {%- if cookiecutter.people_export != "excluded" %}
@@ -11,7 +11,7 @@ from rest_framework.response import Response
 
 from apps.common.api.reauthentication import ProvesWhoTheyAre
 from apps.common.api.viewsets import BaseModelViewSet
-from apps.users.activity import FILTERS, PART, PARTS, AboutSerializer, about_columns
+from apps.users.activity import FILTERS, PARTS, AboutSerializer, about_columns
 from apps.users.api.permissions.may_manage_users import MayManageUsers
 {%- if cookiecutter.people_export != "excluded" %}
 from apps.users.api.permissions.people_export_on import PeopleExportOn
@@ -40,7 +40,6 @@ def _mark_partial(serializer):
     serializer.partial = True
 
 
-@extend_schema_view(history=extend_schema(parameters=[PART]), history_list=extend_schema(parameters=[PART]))
 class UserViewSet({% if cookiecutter.people_export != "excluded" %}TabularMixin, {% endif %}ProvesWhoTheyAre, HistoryMixin, BaseModelViewSet):
     """The project's accounts. Staff and holders of `users:manage:user` see everybody's, others only their own;
     holders of `users:manage:user` change other people's, and everybody edits their own through `me`."""

@@ -45,6 +45,10 @@ export const SHARDS = {
     'src/i18n/config.ts',
     'src/i18n/server.ts',
     'src/lib/LanguageContext.tsx',
+    'src/lib/TimeZoneContext.tsx',
+    'src/lib/lastTimeZone.ts',
+    'src/lib/timeZoneCookie.ts',
+    'src/lib/when.ts',
     'src/lib/access.ts',
     'src/lib/pendingAct.ts',
     'src/lib/afterSignIn.ts',
@@ -633,6 +637,7 @@ export const SHARDS = {
 {%- endif %}
     'src/components/app/TablePanel.tsx',
     'src/components/app/Unfold.tsx',
+    'src/components/app/When.tsx',
     'src/hooks/use-mobile.ts',
     'src/lib/queryGrammar.ts',
     'src/lib/searchableResources.ts',

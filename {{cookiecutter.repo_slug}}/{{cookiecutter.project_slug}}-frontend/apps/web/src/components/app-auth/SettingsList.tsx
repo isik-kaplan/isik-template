@@ -8,6 +8,7 @@ import { Input } from '@/components/base/input'
 
 import { useClientTranslation } from '@/i18n/client'
 import type { Translate } from '@/i18n/config'
+import { useWhen } from '@/lib/useDays'
 import { useSettings } from '@/lib/useSettings'
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
@@ -25,10 +26,6 @@ export function whyOf(setting: Setting, t: Translate): string | null {
   if (setting.origin === 'feature_missing') return t('auth:profileSettingsNeedsFeature')
   if (setting.origin === 'limited') return t('auth:profileSettingsLimited')
   return null
-}
-
-function day(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, { dateStyle: 'medium' })
 }
 
 /** When a feature stops, as the last of its grants ends; none while any grant never does. */
@@ -80,6 +77,7 @@ export function SettingsList({
   features: Feature[]
 }) {
   const { t } = useClientTranslation(['auth'])
+  const { date } = useWhen()
   const { settings, drafts, setDrafts, pending, change } = useSettings({ initialSettings, initialEtag })
 
   function control(setting: Setting) {
@@ -219,7 +217,7 @@ export function SettingsList({
               return (
                 <li key={feature.name} className="px-5 py-3 text-sm">
                   {feature.label ?? feature.name}
-                  {ends ? ` · ${t('auth:profileFeaturesUntil', { date: day(ends) })}` : ''}
+                  {ends ? ` · ${t('auth:profileFeaturesUntil', { date: date(ends) })}` : ''}
                 </li>
               )
             })}

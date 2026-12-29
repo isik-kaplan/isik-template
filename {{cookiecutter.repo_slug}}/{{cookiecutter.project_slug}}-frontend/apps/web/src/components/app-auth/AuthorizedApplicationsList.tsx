@@ -8,6 +8,7 @@ import { Button } from '@/components/base/button'
 
 import { useClientTranslation } from '@/i18n/client'
 import { scopeLabel } from '@/lib/oauthScopes'
+import { useWhen } from '@/lib/useDays'
 import { usePageAct } from '@/lib/usePageAct'
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
@@ -21,6 +22,7 @@ export type AuthorizedApplicationsListProps = {
 /** The applications this person let into their account, and a way to shut each one out again. */
 export function AuthorizedApplicationsList({ initialApplications, described = {} }: AuthorizedApplicationsListProps) {
   const { t } = useClientTranslation(['auth'])
+  const { date } = useWhen()
   const [applications, setApplications] = useState(initialApplications)
 
   const forget = (id: number) => setApplications((current) => current.filter((application) => application.id !== id))
@@ -43,11 +45,7 @@ export function AuthorizedApplicationsList({ initialApplications, described = {}
                 </span>
                 <span className="text-sm text-muted-foreground tabular-nums">
                   {t('auth:profileAuthorizedApplicationsSince', {
-                    date: new Date(application.granted_at).toLocaleDateString(undefined, {
-                      day: 'numeric',
-                      month: 'short',
-                      year: 'numeric',
-                    }),
+                    date: date(application.granted_at),
                   })}
                 </span>
               </div>

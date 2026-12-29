@@ -20,9 +20,9 @@ export default detailPage(scheduledTasks, {
         <ScheduledTaskActions task={row} />
       </>
     ),
-  main: ({ t, language, row, more: events }) => (
+  main: ({ t, row, more: events }) => (
     <>
-      <HistoryTable events={events} t={t} language={language} />
+      <HistoryTable events={events} t={t} />
       {row.last_error && (
         <Block title={t('auth:scheduledTasksLastError')} className="max-h-48">
           {row.last_error}

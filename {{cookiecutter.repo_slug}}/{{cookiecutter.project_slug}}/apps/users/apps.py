@@ -29,6 +29,8 @@ class UsersConfig(AppConfig):
         import_module("apps.users.passkeys").install()
         # Registers the system check on MFA__REQUIRED and MFA__REQUIRED_FROM.
         import_module("apps.users.second_factor_requirement")
+        # Enciphers the second factors stored in the clear after a migrate, and registers the check on the key.
+        import_module("apps.users.second_factor_secrets")
 {%- if cookiecutter.impersonation != "excluded" %}
         import_module("apps.users.impersonation")
 {%- endif %}

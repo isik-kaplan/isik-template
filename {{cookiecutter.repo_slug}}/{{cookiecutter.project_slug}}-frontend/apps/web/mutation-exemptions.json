@@ -228,7 +228,7 @@
   "src/app/auth/invitation/[token]/page.tsx": [
     {
       "mutator": "ArrayDeclaration",
-      "fingerprint": "2c53237c3778",
+      "fingerprint": "8abfebfaf906",
       "reason": [
         "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
         "unprefixed lookup - none of them are."
@@ -236,7 +236,7 @@
     },
     {
       "mutator": "StringLiteral",
-      "fingerprint": "2c53237c3778",
+      "fingerprint": "8abfebfaf906",
       "reason": [
         "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
         "unprefixed lookup - none of them are."
@@ -593,7 +593,7 @@
   "src/components/app-admin/PersonFeatures.tsx": [
     {
       "mutator": "ArrayDeclaration",
-      "fingerprint": "70ca2beee841",
+      "fingerprint": "56eb6d8002e5",
       "reason": [
         "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
         "unprefixed lookup - none of them are."
@@ -601,7 +601,7 @@
     },
     {
       "mutator": "StringLiteral",
-      "fingerprint": "70ca2beee841",
+      "fingerprint": "56eb6d8002e5",
       "reason": [
         "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
         "unprefixed lookup - none of them are."
@@ -989,22 +989,6 @@
       ]
     },
     {
-      "mutator": "ArrayDeclaration",
-      "fingerprint": "70ca2beee841",
-      "reason": [
-        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
-        "unprefixed lookup - none of them are."
-      ]
-    },
-    {
-      "mutator": "StringLiteral",
-      "fingerprint": "70ca2beee841",
-      "reason": [
-        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
-        "unprefixed lookup - none of them are."
-      ]
-    },
-    {
       "mutator": "StringLiteral",
       "fingerprint": "6b1a4de40d04",
       "reason": [
@@ -1344,7 +1328,7 @@
   "src/app/auth/deletion-scheduled/page.tsx": [
     {
       "mutator": "ArrayDeclaration",
-      "fingerprint": "2c53237c3778",
+      "fingerprint": "8abfebfaf906",
       "reason": [
         "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
         "unprefixed lookup - none of them are."
@@ -1352,7 +1336,7 @@
     },
     {
       "mutator": "StringLiteral",
-      "fingerprint": "2c53237c3778",
+      "fingerprint": "8abfebfaf906",
       "reason": [
         "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
         "unprefixed lookup - none of them are."
@@ -1797,7 +1781,7 @@
   "src/components/app-auth/DataExport.tsx": [
     {
       "mutator": "ArrayDeclaration",
-      "fingerprint": "70ca2beee841",
+      "fingerprint": "56eb6d8002e5",
       "reason": [
         "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
         "unprefixed lookup - none of them are."
@@ -1805,7 +1789,7 @@
     },
     {
       "mutator": "StringLiteral",
-      "fingerprint": "70ca2beee841",
+      "fingerprint": "56eb6d8002e5",
       "reason": [
         "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
         "unprefixed lookup - none of them are."
@@ -3926,12 +3910,21 @@
       ]
     }
   ],
-  "src/lib/useDays.ts": [
+  "src/lib/TimeZoneContext.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "fe46519c184b",
+      "reason": [
+        "equivalent mutant. A list holding one constant never changes, so the cookie is written once either way."
+      ]
+    },
     {
       "mutator": "ArrowFunction",
       "fingerprint": "49042438683c",
       "reason": ["equivalent mutant. Nothing is subscribed to, and React takes no unsubscribe as nothing to undo."]
-    },
+    }
+  ],
+  "src/lib/useDays.ts": [
     {
       "mutator": "ArrayDeclaration",
       "fingerprint": "56eb6d8002e5",

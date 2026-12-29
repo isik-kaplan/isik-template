@@ -481,19 +481,18 @@
   ],
   "lib/useInbox.ts": [
     {
+      "mutator": "ObjectLiteral",
+      "fingerprint": "db01089677f7",
+      "reason": ["equivalent mutant. Nothing of it is shown until the first answer, which replaces all of it."]
+    },
+    {
       "mutator": "ArrayDeclaration",
       "fingerprint": "fe46519c184b",
       "reason": [
         "equivalent mutant. An empty dependency list never changes, and neither does a list holding one constant,",
         "so it runs once either way."
       ]
-    }{%- if cookiecutter.offline != "excluded" %},
-    {
-      "mutator": "ArrayDeclaration",
-      "fingerprint": "f2f14a24db4b",
-      "reason": ["equivalent mutant. The list is read only once it was loaded, so what it starts as is never seen."]
     }
-{%- endif %}
   ],
 {%- if cookiecutter.social_login != "excluded" %}
   "lib/useConnections.ts": [
@@ -559,7 +558,7 @@
   "lib/useOnDevice.ts": [
     {
       "mutator": "ArrayDeclaration",
-      "fingerprint": "b9586c5095e5",
+      "fingerprint": "6752f502886e",
       "reason": ["equivalent mutant. A constant list never changes between renders, so the copy is read the same."]
     },
     {

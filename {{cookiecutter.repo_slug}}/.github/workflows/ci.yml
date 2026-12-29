@@ -87,6 +87,7 @@ jobs:
 {%- endif %}
         run: >-
           docker compose run --rm --no-deps -e {{ cookiecutter.config_prefix }}__DEBUG=false
+          -e {{ cookiecutter.config_prefix }}__CREDENTIAL_KEY=ci
 {%- if cookiecutter.social_login_only %}
           -e {{ cookiecutter.config_prefix }}__SOCIAL_LOGIN__PROVIDERS=github
 {%- endif %}

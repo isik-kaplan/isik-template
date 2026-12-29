@@ -29,6 +29,7 @@ import MonkeyPatches from '@/app/monkeypatches'
 import { PublicConfigScript } from '@/config/public'
 import { LanguageProvider } from '@/lib/LanguageContext'
 import { SessionProvider } from '@/lib/SessionContext'
+import { TimeZoneProvider } from '@/lib/TimeZoneContext'
 import { mfaIsOn } from '@/lib/access'
 {%- if cookiecutter.legal_documents != "excluded" %}
 import { DUE_NOW } from '@/lib/age'
@@ -39,6 +40,7 @@ import { isAdminHost{% if cookiecutter.impersonation != "excluded" %}, siblingOr
 {%- if cookiecutter.impersonation != "excluded" %}
 import { impersonation } from '@/lib/impersonation'
 {%- endif %}
+import { lastTimeZone } from '@/lib/lastTimeZone'
 {%- if cookiecutter.legal_documents != "excluded" %}
 import { legalDocuments } from '@/lib/legalDocumentList'
 import { legalDocumentsAreOn } from '@/lib/legalDocuments'
@@ -144,9 +146,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <SessionProvider session={session}>
             <LanguageProvider language={language} offered={offeredLanguages}>
 {%- if cookiecutter.offline != "excluded" %}
-              <OfflineProvider days={offlineDays}>{page}</OfflineProvider>
+              <TimeZoneProvider last={await lastTimeZone()}>
+                <OfflineProvider days={offlineDays}>{page}</OfflineProvider>
+              </TimeZoneProvider>
 {%- else %}
-              {page}
+              <TimeZoneProvider last={await lastTimeZone()}>{page}</TimeZoneProvider>
 {%- endif %}
             </LanguageProvider>
           </SessionProvider>

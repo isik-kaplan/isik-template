@@ -18,7 +18,7 @@ import { documentVersions } from './resource'
 
 /** Every declared legal document and its versions: staff read them, holders of the permission write them. */
 export default async function DocumentsPage() {
-  const { api, me, t, language } = await visit(documentVersions.see)
+  const { api, me, t } = await visit(documentVersions.see)
   const chosen = await legalDocuments()
   if (chosen.length === 0) notFound()
   const documents = await Promise.all(
@@ -27,7 +27,7 @@ export default async function DocumentsPage() {
       return { slug, title, versions: versions.data?.results ?? [], nextLabel: next.data?.next_label ?? null }
     })
   )
-  const show = fieldsFor<ApiType<'DocumentVersion'>>(language, ({ id }) => `/documents/${id}`)
+  const show = fieldsFor<ApiType<'DocumentVersion'>>(({ id }) => `/documents/${id}`)
 
   return (
     <AdminPage title={t('auth:documentsTitle')} description={t('auth:documentsHint')}>

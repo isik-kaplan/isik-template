@@ -21,6 +21,14 @@
       "choice": "keep"
     },
     {
+      "name": "time_zone",
+      "kind": "cookie",
+      "purpose": "timeZone",
+      "setBy": "site",
+      "lasts": "year",
+      "choice": "keep"
+    },
+    {
       "name": "theme",
       "kind": "localStorage",
       "purpose": "theme",

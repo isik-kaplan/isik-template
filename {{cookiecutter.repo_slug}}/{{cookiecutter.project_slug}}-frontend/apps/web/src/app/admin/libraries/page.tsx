@@ -14,7 +14,7 @@ import { libraries } from './resource'
 export default async function LibrariesPage() {
   const { api, t, language } = await visit(libraries.see)
   const { data } = await api.attachmentLibraries()
-  const show = fieldsFor<ApiType<'AttachmentLibrary'>>(language, ({ key }) => `/libraries/${encodeURIComponent(key)}`)
+  const show = fieldsFor<ApiType<'AttachmentLibrary'>>(({ key }) => `/libraries/${encodeURIComponent(key)}`)
   const rows = (data ?? []).map((library) => ({ ...library, rules: libraryRules(library, t, language) }))
 
   return (

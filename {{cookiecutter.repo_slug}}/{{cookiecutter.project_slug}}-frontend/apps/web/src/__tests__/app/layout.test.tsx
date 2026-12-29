@@ -53,6 +53,7 @@ const host = vi.fn(() => 'example.test')
 const page = vi.hoisted(() => ({ current: '/' as string | null }))
 vi.mock('next/headers', () => ({
   headers: async () => new Headers({ host: host(), ...(page.current === null ? {} : { 'x-page-path': page.current }) }),
+  cookies: async () => ({ get: () => undefined }),
 }))
 {%- if cookiecutter.impersonation != "excluded" %}
 const impersonating = vi.hoisted(() => ({ current: null as { name: string; by: string } | null }))

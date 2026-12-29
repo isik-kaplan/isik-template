@@ -9,7 +9,7 @@ export function LegalPaper({
 }: {
   bar?: React.ReactNode
   title: string
-  subtitle?: string
+  subtitle?: React.ReactNode
   children: React.ReactNode
 }) {
   return (

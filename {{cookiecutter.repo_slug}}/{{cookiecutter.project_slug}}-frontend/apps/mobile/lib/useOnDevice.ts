@@ -10,9 +10,14 @@ import { useLiveQuery, usePendingWrites, useSyncStatus } from '@isikk/core/sync/
  * the person went offline, or something of this table waits to be sent, and goes on leading until the screen is left:
  * what the server said before may be older.
  */
-export function useOnDevice<M extends keyof DeviceTables, R>(table: M, read: (copy: DeviceCopy) => Promise<R>) {
+export function useOnDevice<M extends keyof DeviceTables, R>(
+  table: M,
+  read: (copy: DeviceCopy) => Promise<R>,
+  /** What `read` reads by, for it to be read again once that changes. */
+  deps: readonly unknown[] = []
+) {
   const copy = useDeviceCopy()
-  const { data } = useLiveQuery(copy, read, [], { models: [table] })
+  const { data } = useLiveQuery(copy, read, deps, { models: [table] })
   const waiting = usePendingWrites(copy).entries.filter(({ model }) => model === table)
   const offline = useSyncStatus(copy)?.mode === 'offline'
   const [led, setLed] = useState(false)

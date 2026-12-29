@@ -52,7 +52,7 @@ export function detailPage<One extends object, More = undefined>(
     const found = { ...visitor, asked: (await searchParams) ?? {}, id, row, etag: etagOf(response) }
     const page: Shown<One, More> = { ...found, more: (await detail.load?.(found)) as More }
     const back = { href: of.path, label: of.words(visitor.t).back }
-    const fields = detail.fields && shown(detail.fields(fieldsFor(visitor.language), page))
+    const fields = detail.fields && shown(detail.fields(fieldsFor(), page))
     const panel = fields && (
       <DetailPanel>
         {fields.map(({ label, cell }, at) => (

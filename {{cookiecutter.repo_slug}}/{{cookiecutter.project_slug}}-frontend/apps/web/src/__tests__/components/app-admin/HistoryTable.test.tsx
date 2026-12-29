@@ -14,7 +14,6 @@ describe('HistoryTable', () => {
       <HistoryTable
         words={WORDS}
         t={t}
-        language="en-US"
         events={[
           {
             event_id: 1,
@@ -33,10 +32,11 @@ describe('HistoryTable', () => {
       .map((row) => [...row.querySelectorAll('td')].map((cell) => cell.textContent))
     expect(rows[0].slice(0, 2)).toEqual(['Changed', 'name, email'])
     expect(rows[1].slice(0, 2)).toEqual(['retired', ''])
+    expect(rows[0][2]).toMatch(/^Jan 2, 2027, 10:00\sAM$/)
   })
 
   it('says so when there is nothing', () => {
-    render(<HistoryTable words={WORDS} t={t} language="en-US" />)
+    render(<HistoryTable words={WORDS} t={t} />)
 
     expect(screen.getByText('Nothing yet.')).toBeTruthy()
   })

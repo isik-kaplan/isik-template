@@ -1,4 +1,5 @@
 import type { Translate } from '@/i18n/config'
+import { HERE } from '@/lib/when'
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
 
@@ -9,12 +10,12 @@ export function isBeingPrepared({ status }: Export): boolean {
   return status === 'queued' || status === 'building'
 }
 
-/** How somebody's last copy stands, in a line, for staff. */
-export function standingOf(latest: Export | null, t: Translate, when: Intl.DateTimeFormat): string {
-  if (!latest) return t('auth:personExportNone')
-  if (isBeingPrepared(latest)) return t('auth:personExportPreparing')
-  const asked = when.format(new Date(latest.created_at))
-  if (latest.status === 'failed') return t('auth:personExportFailed', { when: asked })
-  if (latest.status === 'expired') return t('auth:personExportExpired', { when: asked })
-  return t('auth:personExportReady', { until: when.format(new Date(latest.expires_at as string)) })
+/** How somebody's last copy stands, for staff: a line, and the moment it names (components/app/When.tsx). */
+export function standingOf(latest: Export | null, t: Translate): { said: string; at?: string } {
+  if (!latest) return { said: t('auth:personExportNone') }
+  if (isBeingPrepared(latest)) return { said: t('auth:personExportPreparing') }
+  const at = latest.created_at
+  if (latest.status === 'failed') return { said: t('auth:personExportFailed', { when: HERE }), at }
+  if (latest.status === 'expired') return { said: t('auth:personExportExpired', { when: HERE }), at }
+  return { said: t('auth:personExportReady', { until: HERE }), at: latest.expires_at as string }
 }

@@ -21,6 +21,9 @@ import { ManageUserForm } from '@/components/app-people/ManageUserForm'
 {%- if cookiecutter.profile_photo != "excluded" %}
 import { PersonPhoto } from '@/components/app/PersonPhoto'
 {%- endif %}
+{%- if cookiecutter.data_export != "excluded" %}
+import { When } from '@/components/app/When'
+{%- endif %}
 import { Badge } from '@/components/base/badge'
 
 {% if cookiecutter.phone != "excluded" -%}
@@ -48,6 +51,7 @@ import { photoUrl } from '@/lib/photoUrl'
 import { requestOrigin } from '@/lib/requestOrigin'
 {%- endif %}
 import { formatDay } from '@/lib/secondFactor'
+import { HERE } from '@/lib/when'
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
 
@@ -164,7 +168,7 @@ export default detailPage(people, {
         cell: () => (
           <div className="flex flex-col items-start gap-2">
             <span>
-              {t('auth:peopleEmailRefusedAt', { when: show.on(person.email_refused_at!) })}{' '}
+              {show.on(person.email_refused_at!, t('auth:peopleEmailRefusedAt', { when: HERE }))}{' '}
               <span className="text-muted-foreground">{person.email_refused_reason}</span>
             </span>
             {manages(me, person) && <TryEmailAgainButton person={person.id} />}
@@ -203,12 +207,15 @@ export default detailPage(people, {
                     rel="noreferrer"
                     className="underline underline-offset-4"
                   >
-                    {t('auth:peopleTermsAcceptance', {
-                      document: more.titles.get(acceptance.document) ?? acceptance.document,
-                      label: acceptance.label,
-                      language: languageName(acceptance.language),
-                      when: show.on(acceptance.accepted_at),
-                    })}
+                    {show.on(
+                      acceptance.accepted_at,
+                      t('auth:peopleTermsAcceptance', {
+                        document: more.titles.get(acceptance.document) ?? acceptance.document,
+                        label: acceptance.label,
+                        language: languageName(acceptance.language),
+                        when: HERE,
+                      })
+                    )}
                   </a>
                 </li>
               ))}
@@ -224,12 +231,12 @@ export default detailPage(people, {
               <li key={each.label}>
                 <Badge variant="outline">{each.name}</Badge> {each.reason && <span>{each.reason} </span>}
                 <span className="text-muted-foreground">
-                  {each.added_by
-                    ? t('auth:peopleLabelAddedBy', {
-                        who: each.added_by,
-                        date: show.on(each.created_at),
-                      })
-                    : t('auth:peopleLabelAdded', { date: show.on(each.created_at) })}
+                  {show.on(
+                    each.created_at,
+                    each.added_by
+                      ? t('auth:peopleLabelAddedBy', { who: each.added_by, date: HERE })
+                      : t('auth:peopleLabelAdded', { date: HERE })
+                  )}
                 </span>
               </li>
             ))}
@@ -243,16 +250,7 @@ export default detailPage(people, {
         ),
       more.factor && show.text(() => requirement(more.factor!, t, language), t('auth:peopleSecondFactorRequirement')),
 {%- if cookiecutter.data_export != "excluded" %}
-      more.copy &&
-        show.text(
-          () =>
-            standingOf(
-              more.copy!.latest,
-              t,
-              new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' })
-            ),
-          t('auth:personExportLabel')
-        ),
+      more.copy && show.text(() => <When {...standingOf(more.copy!.latest, t)} />, t('auth:personExportLabel')),
 {%- endif %}
       maySeeTaskRuns(me) && {
         label: t('auth:peopleTasks'),

@@ -1,5 +1,6 @@
 import { ListTable } from '@/components/app/ListTable'
 import { TablePanel } from '@/components/app/TablePanel'
+import { When } from '@/components/app/When'
 import { TableBody, TableCell, TableRow } from '@/components/base/table'
 
 import type { Translate } from '@/i18n/config'
@@ -17,13 +18,11 @@ export function HistoryTable({
   events = [],
   words = {},
   t,
-  language,
 }: {
   events?: readonly HistoryEvent[]
   /** The title, what is said for nothing, and each action by its name, where they aren't the usual ones. */
   words?: Record<string, string>
   t: Translate
-  language: string
 }) {
   // An action not named shows as it is.
   const { title, empty, ...actions }: Record<string, string> = {
@@ -34,7 +33,6 @@ export function HistoryTable({
     delete: t('auth:adminHistoryDelete'),
     ...words,
   }
-  const when = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' })
   return (
     <TablePanel title={title}>
       <ListTable rows={events.length} empty={empty}>
@@ -46,7 +44,7 @@ export function HistoryTable({
                 {Object.keys((event.changes ?? {}) as Record<string, unknown>).join(', ')}
               </TableCell>
               <TableCell className="text-right text-muted-foreground">
-                {when.format(new Date(event.event_created_at))}
+                <When at={event.event_created_at} />
               </TableCell>
             </TableRow>
           ))}

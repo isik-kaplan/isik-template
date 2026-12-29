@@ -8,17 +8,19 @@ import { Button } from '@/components/base/button'
 import { useClientTranslation } from '@/i18n/client'
 import { scopeLabel } from '@/lib/oauthScopes'
 import { usePageAct } from '@/lib/usePageAct'
-import { type Token, day, usePersonalAccessTokens } from '@/lib/usePersonalAccessTokens'
+import { type Token, usePersonalAccessTokens } from '@/lib/usePersonalAccessTokens'
 
 import { PersonalAccessTokenForm } from './PersonalAccessTokenForm'
 
 /** This person's tokens; a new one's token is shown here once, and never again. */
 export function PersonalAccessTokensList({ initialTokens, scopes }: { initialTokens: Token[]; scopes: Scope[] }) {
   const { t } = useClientTranslation(['auth'])
-  const { tokens, described, life, making, setMaking, issued, setIssued, made, forget } = usePersonalAccessTokens({
-    initialTokens,
-    scopes,
-  })
+  const { tokens, described, life, date, making, setMaking, issued, setIssued, made, forget } = usePersonalAccessTokens(
+    {
+      initialTokens,
+      scopes,
+    }
+  )
   return (
     <SettingsPanel
       title={t('auth:profileTokensTitle')}
@@ -62,7 +64,7 @@ export function PersonalAccessTokensList({ initialTokens, scopes }: { initialTok
                 <span className="text-sm text-muted-foreground tabular-nums">
                   {life(token)} ·{' '}
                   {token.last_used_at
-                    ? t('auth:profileTokensLastUsed', { date: day(token.last_used_at) })
+                    ? t('auth:profileTokensLastUsed', { date: date(token.last_used_at) })
                     : t('auth:profileTokensNeverUsed')}
                 </span>
               </div>

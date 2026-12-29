@@ -5,6 +5,7 @@ import { Badge } from '@/components/base/badge'
 import { Button } from '@/components/base/button'
 
 import { useClientTranslation } from '@/i18n/client'
+import { useWhen } from '@/lib/useDays'
 import { usePasskeys } from '@/lib/usePasskeys'
 
 import { RecoveryCodesReveal } from './RecoveryCodesReveal'
@@ -26,6 +27,7 @@ export type PasskeyListProps = {
 
 export function PasskeyList({ passkeys, signsIn = false }: PasskeyListProps) {
   const { t } = useClientTranslation(['auth'])
+  const { date } = useWhen()
   const { usable, remove, enroll, isEnrolling, removingId, recoveryCodes } = usePasskeys({ signsIn })
   return (
     <SettingsPanel
@@ -56,7 +58,7 @@ export function PasskeyList({ passkeys, signsIn = false }: PasskeyListProps) {
               <div className="flex min-w-0 flex-col">
                 <span className="truncate font-medium">{passkey.name}</span>
                 <span className="text-sm text-muted-foreground">
-                  {t('auth:passkeyAddedOn', { date: toDate(passkey.createdAt, 'seconds').toLocaleDateString() })}
+                  {t('auth:passkeyAddedOn', { date: date(toDate(passkey.createdAt, 'seconds')) })}
                 </span>
               </div>
               <Button

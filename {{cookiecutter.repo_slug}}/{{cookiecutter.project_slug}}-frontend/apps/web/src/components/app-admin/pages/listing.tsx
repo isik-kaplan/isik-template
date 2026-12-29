@@ -66,7 +66,7 @@ export async function listing<const List extends Listing, More>(
   options: ListingOptions<List, More>,
   { where, pageOf }: { where?: Partial<QueryOf<List>>; pageOf?: (row: RowOf<List>) => string | false } = {}
 ) {
-  const { api, me, t, language, asked } = page
+  const { api, me, t, asked } = page
   const words = of.words(t)
   const { sort, bulk } = options
   const specs = shown(await Promise.all((await options.filters?.(filtersOf(page, words.search), page)) ?? []))
@@ -89,7 +89,7 @@ export async function listing<const List extends Listing, More>(
           <RowTable
             rows={rows}
             keyOf={keyOf}
-            fields={options.fields(fieldsFor(language, pageOf), found)}
+            fields={options.fields(fieldsFor(pageOf), found)}
             empty={(narrowed(specs, asked) && words.noMatches) || words.empty}
             sort={sort}
             pick={bulk?.may(me) && { only: bulk.only, named: of.named, acts: bulk.acts(found) }}

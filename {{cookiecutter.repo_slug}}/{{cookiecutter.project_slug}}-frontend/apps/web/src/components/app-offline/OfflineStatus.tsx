@@ -10,6 +10,7 @@ import type { Translate } from '@/i18n/config'
 import { readKept } from '@/lib/offlineKept'
 import { safeNext } from '@/lib/reauthentication'
 import { LOGIN_PATH } from '@/lib/sessionChannel'
+import { useWhen } from '@/lib/useDays'
 
 import type { DeviceCopy } from '@{{ cookiecutter.repo_slug }}/api/offline'
 
@@ -27,6 +28,7 @@ function progressLine(progress: SyncProgress, t: Translate): string {
 /** How fresh the copy is and whether the site can be reached, with the way to bring it up to date. */
 export function OfflineStatus({ copy }: { copy: DeviceCopy }) {
   const { t } = useClientTranslation(['auth'])
+  const { moment } = useWhen()
   const { online, paused } = useSyncStatus(copy)
   const progress = useSyncProgress(copy)
   const [updating, setUpdating] = useState(false)
@@ -54,7 +56,7 @@ export function OfflineStatus({ copy }: { copy: DeviceCopy }) {
       description={
         synced
           ? t('auth:offlineSynced', {
-              when: new Date(synced).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }),
+              when: moment(new Date(synced)),
             })
           : t('auth:offlineNeverSynced')
       }

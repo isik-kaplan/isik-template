@@ -70,7 +70,8 @@ def run_backend_suite(result):
         if result.context["social_login_only"]:
             stand_ins += ["-e", f"{prefix}__SOCIAL_LOGIN__PROVIDERS=github"]
         compose(
-            "run", "--rm", "--no-deps", "-e", f"{prefix}__DEBUG=false", *stand_ins, "backend",
+            "run", "--rm", "--no-deps", "-e", f"{prefix}__DEBUG=false", "-e", f"{prefix}__CREDENTIAL_KEY=ci",
+            *stand_ins, "backend",
             "python", "manage.py", "check", "--deploy", "--fail-level", "WARNING",
         )  # fmt: skip
         compose("run", "--rm", "--no-deps", "backend", "python", "-m", "pytest")

@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/components/base/input'
 
 import { useClientTranslation } from '@/i18n/client'
+import { useWhen } from '@/lib/useDays'
 import { cn } from '@/lib/utils'
 
 import { Variable } from '@isikk/core/richtext/tiptap'
@@ -221,9 +222,9 @@ export function VariablePicker({
   onOpenChange: (open: boolean) => void
   onPick: (name: string) => void
 }) {
-  const { t, i18n } = useClientTranslation(['auth'])
+  const { t } = useClientTranslation(['auth'])
   const [query, setQuery] = useState('')
-  const when = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' })
+  const { moment } = useWhen()
   const shown = variablesMatching(variables, query)
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -263,7 +264,7 @@ export function VariablePicker({
                   <span className="break-all">{variableShown(each.name, each)}</span>
                   {each.frozen_at && (
                     <span className="text-xs text-muted-foreground">
-                      {t('auth:documentsVariableFrozen', { when: when.format(new Date(each.frozen_at)) })}
+                      {t('auth:documentsVariableFrozen', { when: moment(each.frozen_at) })}
                     </span>
                   )}
                 </button>

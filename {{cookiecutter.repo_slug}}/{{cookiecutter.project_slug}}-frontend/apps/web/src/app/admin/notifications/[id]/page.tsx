@@ -12,10 +12,10 @@ import { noticeKinds } from '../resource'
 export default detailPage(noticeKinds, {
   load: async ({ api, id }) => (await api.noticeKindPolicyHistory(id)).data,
   hint: ({ row }) => (row.source === 'recorded' ? undefined : row.description),
-  main: ({ me, t, language, row, more: events }) => (
+  main: ({ me, t, row, more: events }) => (
     <>
       {mayChangeNoticePolicies(me) && row.changeable.length > 0 && <NoticePolicyForm kind={row} />}
-      <HistoryTable events={events} t={t} language={language} />
+      <HistoryTable events={events} t={t} />
     </>
   ),
   fields: (show, { t, row }) => {

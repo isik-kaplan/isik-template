@@ -4,8 +4,8 @@
 `apps/web/src/legal/storage.json` and what is switched on. The footer links it. Out of the box all of it is needed for
 signing in or remembers a choice the visitor made, so it is disclosed and nobody is asked: there is no banner.
 
-Each row has an **Allowed** checkbox. What the site can't work without is ticked for good. The theme, the sidebar,
-notifications and Google Analytics can be unticked: what was stored is deleted, and isn't stored again. It holds for one
+Each row has an **Allowed** checkbox. What the site can't work without is ticked for good. The theme, the sidebar, the
+time zone, notifications and Google Analytics can be unticked: what was stored is deleted, and isn't stored again. It holds for one
 browser and one address, so the admin has its own.
 
 ## Counting visits

@@ -7,6 +7,7 @@ import type { Scope } from '@/components/app-applications/ScopeChecklist'
 import { useClientTranslation } from '@/i18n/client'
 import { describedScopes } from '@/lib/oauthScopes'
 import { hasPendingAct } from '@/lib/pendingAct'
+import { useWhen } from '@/lib/useDays'
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
 
@@ -20,13 +21,10 @@ export function hasPassed(iso: string, now: number = Date.now()): boolean {
   return new Date(iso).getTime() <= now
 }
 
-export function day(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
-}
-
 /** Somebody's tokens: the one just made, which is shown once, and deleting one. */
 export function usePersonalAccessTokens({ initialTokens, scopes }: { initialTokens: Token[]; scopes: Scope[] }) {
   const { t } = useClientTranslation(['auth'])
+  const { date } = useWhen()
   const [tokens, setTokens] = useState(initialTokens)
   const [making, setMaking] = useState(false)
   // Back from proving who's making one, the form comes back too, to send it again. Read in the browser alone, where the
@@ -48,14 +46,15 @@ export function usePersonalAccessTokens({ initialTokens, scopes }: { initialToke
 
   function life(token: Token): string {
     if (!token.expires_at) return t('auth:profileTokensNeverExpires')
-    if (hasPassed(token.expires_at)) return t('auth:profileTokensExpired', { date: day(token.expires_at) })
-    return t('auth:profileTokensExpires', { date: day(token.expires_at) })
+    if (hasPassed(token.expires_at)) return t('auth:profileTokensExpired', { date: date(token.expires_at) })
+    return t('auth:profileTokensExpires', { date: date(token.expires_at) })
   }
 
   return {
     tokens,
     described,
     life,
+    date,
     making,
     setMaking,
     issued,

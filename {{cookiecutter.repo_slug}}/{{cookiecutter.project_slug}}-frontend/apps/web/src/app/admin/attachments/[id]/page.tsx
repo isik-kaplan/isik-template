@@ -45,7 +45,7 @@ export default detailPage(attachments, {
   },
   actions: ({ me, id, etag, row }) =>
     mayManageAttachments(me) && row.unused_since !== null && <DeleteAttachmentButton id={id} etag={etag} />,
-  main: ({ me, t, language, id, etag, row, more: { history, files, uses } }) => (
+  main: ({ me, t, id, etag, row, more: { history, files, uses } }) => (
     <>
       {isImage(row.content_type) && (
         <div className="flex justify-center border border-border bg-card p-4">
@@ -84,7 +84,7 @@ export default detailPage(attachments, {
           t={t}
         />
       </TablePanel>
-      <HistoryTable events={history} words={historyWords(t)} t={t} language={language} />
+      <HistoryTable events={history} words={historyWords(t)} t={t} />
     </>
   ),
   fields: (show, { t, language }) => [

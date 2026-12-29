@@ -10,6 +10,7 @@ import { Button } from '@/components/base/button'
 import { useClientTranslation } from '@/i18n/client'
 import { apiOrigin } from '@/lib/apiOrigin'
 import { isBeingPrepared } from '@/lib/dataExport'
+import { useWhen } from '@/lib/useDays'
 import { usePageAct } from '@/lib/usePageAct'
 
 import { type ApiType, dataExportPath } from '@{{ cookiecutter.repo_slug }}/api'
@@ -19,9 +20,9 @@ export const LOOK_AGAIN_MS = 5000
 
 /** Asking for a copy of one's own data, and downloading it. The backend first sends them off to prove it is them. */
 export function DataExport({ standing }: { standing: ApiType<'OwnDataExports'> }) {
-  const { t, i18n } = useClientTranslation(['auth'])
+  const { t } = useClientTranslation(['auth'])
   const router = useRouter()
-  const when = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' })
+  const { moment } = useWhen()
   const preparing = standing.exports.some(isBeingPrepared)
 
   useEffect(() => {
@@ -59,14 +60,14 @@ export function DataExport({ standing }: { standing: ApiType<'OwnDataExports'> }
           </p>
           {standing.enabled && standing.next_at && !preparing && (
             <p className="text-sm text-muted-foreground">
-              {t('auth:dataExportNext', { when: when.format(new Date(standing.next_at)) })}
+              {t('auth:dataExportNext', { when: moment(standing.next_at) })}
             </p>
           )}
         </SettingsPanelBody>
         {standing.exports.length > 0 && (
           <SettingsRows className="border-t border-border">
             {standing.exports.map((each) => {
-              const asked = when.format(new Date(each.created_at))
+              const asked = moment(each.created_at)
               const label = each.by_staff
                 ? t('auth:dataExportByStaff', { when: asked })
                 : t('auth:dataExportAsked', { when: asked })
@@ -75,7 +76,7 @@ export function DataExport({ standing }: { standing: ApiType<'OwnDataExports'> }
                   <SettingsRow
                     key={each.id}
                     label={label}
-                    description={t('auth:dataExportReady', { until: when.format(new Date(each.expires_at as string)) })}
+                    description={t('auth:dataExportReady', { until: moment(each.expires_at as string) })}
                   >
                     <Button
                       size="sm"

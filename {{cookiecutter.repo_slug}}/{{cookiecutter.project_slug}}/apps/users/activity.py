@@ -1,7 +1,6 @@
 """What an account's activity log is made of: its own history, and that of the rows hanging off it."""
 
-from django_filters import DateFilter, MultipleChoiceFilter
-from drf_spectacular.utils import OpenApiParameter
+from django_filters import DateFilter
 from isik.django.drf.viewsets.history import HistoryStream
 from rest_framework import serializers
 
@@ -12,7 +11,6 @@ from rest_framework import serializers
 {% endif %}from apps.users.models.recorded_email import RecordedEmail
 from apps.users.models.recorded_second_factor import RecordedSecondFactor
 from apps.users.models.recorded_session import RecordedSession
-from apps.users.models.user import User
 
 
 # The columns whose changes the log lists. Naming one here is what shows it.
@@ -105,23 +103,8 @@ def about_columns(view):
     return {labels[part]: column for part, column in ABOUT.items()}
 
 
-# Said here, or the schema has the filter take one.
-PART = OpenApiParameter("part", str, many=True, enum=["user", *PARTS])
-
-
-class SeveralParts(MultipleChoiceFilter):
-    """Rows of any of the parts asked for."""
-
-    def filter(self, queryset, value):
-        if not value:
-            return queryset
-        models = {"user": User, **{part: stream.model for part, stream in PARTS.items()}}
-        return queryset.filter(pgh_model__in=[models[part].pgh_event_model._meta.label for part in value])
-
-
 FILTERS = {
     # Whole days, the last one included, as a person picks them; created_after and created_before are moments.
     "happened_from": DateFilter(field_name="pgh_created_at", lookup_expr="date__gte"),
     "happened_until": DateFilter(field_name="pgh_created_at", lookup_expr="date__lte"),
-    "part": SeveralParts(choices=[(part, part) for part in ("user", *PARTS)]),
 }

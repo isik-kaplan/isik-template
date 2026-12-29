@@ -26,7 +26,7 @@ const items = fc.uniqueArray(item, { selector: (row) => row.id, maxLength: 4 })
 type Item = Drawn<typeof item>
 
 const INBOX = '/v0/notifications/inbox/'
-const page = (results: Item[]) => json(200, { count: results.length, next: null, previous: null, results })
+const page = (results: Item[], total_pages = 1) => json(200, { count: results.length, total_pages, results })
 const failed = () => json(503, {})
 /** `serveAll` for the inbox alone: the types there are to choose are read beside it. */
 function serve(answer: Parameters<typeof serveAll>[0], kinds: object[] = []) {
@@ -78,17 +78,36 @@ describe('the notifications screen', () => {
       fc.asyncProperty(kinds, slug, items, async (others, first, rows) => {
         const chosen = { kind: first, label: null, channels: { inbox: { policy: 'default_on' } } }
         const all = [chosen, ...others.filter((each) => each.kind !== first)]
-        const calls = serve(({ search }) => page(search ? [] : rows), all)
+        const calls = serve(({ search }) => page(search.includes('kind') ? [] : rows), all)
         const view = await render(<Notifications />)
         await fireEvent.press(await screen.findByTestId('notifications-types-open'))
         expect(screen.getAllByTestId(/^notifications-types-(?!open)/)).toHaveLength(
           all.filter(({ channels }) => 'inbox' in channels && channels.inbox?.policy !== 'never').length
         )
-        for (const search of [`?kind=${first}`, '']) {
+        for (const search of [`?page=1&kind=${first}`, '?page=1']) {
           await fireEvent.press(screen.getByTestId(`notifications-types-${first}`))
           await waitFor(() => expect(calls.at(-1)?.search).toBe(search))
         }
         await waitFor(() => shown(rows))
+        await view.unmount()
+      })
+    )
+  })
+
+  it('shows every page once older ones are asked for, however they overlap', async () => {
+    const pages = fc.array(items, { minLength: 1, maxLength: 4 })
+    await fc.assert(
+      fc.asyncProperty(pages, async (all) => {
+        const calls = serve(({ search }) => page(all[Number(new URLSearchParams(search).get('page')) - 1], all.length))
+        const view = await render(<Notifications />)
+        for (let asked = 1; asked < all.length; asked++) {
+          await fireEvent.press(await screen.findByTestId('notifications-older'))
+          await waitFor(() => expect(calls).toHaveLength(asked + 1))
+        }
+        const once = new Map<string, Item>()
+        for (const row of all.flat()) if (!once.has(row.id)) once.set(row.id, row)
+        await waitFor(() => shown([...once.values()]))
+        await waitFor(() => expect(screen.queryByTestId('notifications-older')).toBeNull())
         await view.unmount()
       })
     )

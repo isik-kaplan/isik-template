@@ -8,6 +8,7 @@ import type React from 'react'
 import { LegalBar } from '@/components/app-legal/LegalBar'
 import { LegalPaper } from '@/components/app-legal/LegalPaper'
 import { Markdown } from '@/components/app/Markdown'
+import { When } from '@/components/app/When'
 
 import { sUseTranslation } from '@/i18n'
 import { richTextUrls } from '@/lib/attachmentUrls'
@@ -18,6 +19,7 @@ import { legalHref } from '@/lib/legalDocuments'
 import { markdownHeadings } from '@/lib/markdownHeadings'
 import { requestOrigin } from '@/lib/requestOrigin'
 import { serverApi } from '@/lib/serverApi'
+import { HERE } from '@/lib/when'
 
 // A link to a heading leaves it below the bar, which takes two lines on a phone.
 const UNDER_THE_BAR = '[&_:is(h2,h3)]:scroll-mt-28 sm:[&_:is(h2,h3)]:scroll-mt-20'
@@ -54,13 +56,16 @@ export async function legalDocumentPage(doc: string, label: string | null) {
       bar={<LegalBar documents={await legalDocuments()} headings={text ? markdownHeadings(text) : []} />}
       title={document.title}
       subtitle={
-        current &&
-        t(label === null ? 'legal:versionLine' : 'legal:pinnedVersionLine', {
-          label: current.label,
-          date: new Intl.DateTimeFormat(language, { dateStyle: 'long' }).format(
-            new Date(current.effective_at ?? current.published_at)
-          ),
-        })
+        current && (
+          <When
+            at={current.effective_at ?? current.published_at}
+            as="day"
+            said={t(label === null ? 'legal:versionLine' : 'legal:pinnedVersionLine', {
+              label: current.label,
+              date: HERE,
+            })}
+          />
+        )
       }
     >
       {current ? (

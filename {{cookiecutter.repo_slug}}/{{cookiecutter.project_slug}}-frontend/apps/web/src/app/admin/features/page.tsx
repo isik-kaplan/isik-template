@@ -10,7 +10,7 @@ type Listed = { name: string; label: string; description?: string; holders?: num
 
 /** The features the project declares and how many hold each, for staff. Each opens its own page. */
 export default async function FeaturesPage() {
-  const { api, t, language } = await visit(features.see)
+  const { api, t } = await visit(features.see)
   const [{ data: declared }, { data: baseline }] = await Promise.all([api.declaredFeatures(), api.featureChanges()])
   const everyone = {
     name: 'everyone',
@@ -19,7 +19,7 @@ export default async function FeaturesPage() {
   }
   // Only where the project has effects: without one, everyone gets nothing that could be set.
   const rows: Listed[] = [...(baseline?.effects.length ? [everyone] : []), ...(declared ?? [])]
-  const show = fieldsFor<Listed>(language, ({ name }) => `/features/${encodeURIComponent(name)}`)
+  const show = fieldsFor<Listed>(({ name }) => `/features/${encodeURIComponent(name)}`)
 
   return (
     <AdminPage title={t('auth:featuresTitle')} description={t('auth:featuresHint')}>

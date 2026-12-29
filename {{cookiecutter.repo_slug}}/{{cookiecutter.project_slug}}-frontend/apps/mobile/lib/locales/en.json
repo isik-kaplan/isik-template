@@ -540,6 +540,7 @@
   "notificationsNoMatches": "Nothing of these types.",
   "notificationsMarkAllRead": "Mark all as read",
   "notificationsUnread": "New",
+  "notificationsOlder": "Show older",
 
   "profileConnectionsHeading": "Connected accounts",
   "profileConnectionsEmpty": "No connected accounts yet.",
