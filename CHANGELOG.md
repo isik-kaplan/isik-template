@@ -10,6 +10,14 @@ lands.
 
 ## [Unreleased]
 
+## [0.16.1] - 2026-12-29
+
+### Fixed
+
+- The app says where to manage a plan bought in another store. 0.16.0 dropped those three sentences from each new
+  project, whose type check then failed.
+- The backend's mutation check runs again: its list of exemptions still named code that 0.16.0 changed.
+
 ## [0.16.0] - 2026-12-29
 
 ### Added

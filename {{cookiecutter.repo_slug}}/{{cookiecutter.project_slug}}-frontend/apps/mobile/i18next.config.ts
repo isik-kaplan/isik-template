@@ -16,7 +16,7 @@ export default defineConfig({
     nsSeparator: false,
     sort: false,
     indentation: 2,
-    // The profile links hand theirs to `t` as a value, which no static read sees.
-    preservePatterns: ['profile*LinkLabel'],
+    // Handed to `t` as values, which no static read sees: the profile links, and where else a plan was bought.
+    preservePatterns: ['profile*LinkLabel'{% if cookiecutter.billing != "excluded" %}, 'membershipIn*Store'{% endif %}],
   },
 })

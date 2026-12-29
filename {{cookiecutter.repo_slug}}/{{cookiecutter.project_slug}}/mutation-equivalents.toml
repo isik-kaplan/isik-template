@@ -495,9 +495,6 @@ reason = """The header named "location" instead of "Location". Its name is read 
 reason = """The header named "LOCATION" instead of "Location". Its name is read in any case."""
 {%- endif %}
 
-["apps.users.age.x_their_today__mutmut__1e42aaa3c272"]
-reason = """No time zone looked up as "XXXX" instead of "". Neither is one, so both are the last zone on Earth."""
-
 ["apps.users.api.viewsets.age.xǁAgeViewSetǁanswer__mutmut__3de7ae48ae7b"]
 reason = """too_young=None instead of False. It is only asked whether it is true."""
 
