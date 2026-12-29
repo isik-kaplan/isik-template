@@ -26,7 +26,10 @@ vi.mock('next/navigation', () => ({
     throw new Error('NEXT_NOT_FOUND')
   },
 }))
-vi.mock('@/lib/sidebarState', () => ({ sidebarOpenHere: async () => false }))
+vi.mock('@/lib/sidebarState', () => ({
+  sidebarOpenHere: async () => false,
+  sidebarFoldedHere: async () => ['Developer'],
+}))
 const shell = vi.fn()
 vi.mock('@/components/app/DashboardShell', () => ({
   DashboardShell: (props: { children: React.ReactNode }) => {
@@ -84,6 +87,7 @@ describe('ProfileShell', () => {
       userName: 'Jane Doe',
       labels: { navigation: 'Your account', toggleSidebar: 'Toggle the sidebar', account: 'Your account' },
       sidebarOpen: false,
+      sidebarFolded: ['Developer'],
     })
     // The page's column is centred in the space beside the sidebar.
     expect(screen.getByTestId('inset').firstElementChild!.className).toContain('mx-auto')

@@ -817,7 +817,7 @@
   "src/components/app/DashboardShell.tsx": [
     {
       "mutator": "StringLiteral",
-      "fingerprint": "076f9644bdd7",
+      "fingerprint": "457ec8ecf35d",
       "reason": [
         "equivalent mutant. Only the run of ungrouped entries has no name, and navGroups makes at most one, so any",
         "fallback string keys it apart from the named groups as '' does."
@@ -1966,6 +1966,16 @@
       "reason": [
         "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
         "unprefixed lookup - none of them are."
+      ]
+    }
+  ],
+  "src/lib/sidebarState.ts": [
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "69527abb09f7",
+      "reason": [
+        "equivalent mutant. With no cookie, the text stands for one that says nothing: only 'false' closes the sidebar,",
+        "and without a comma no group is folded, so any other word reads the same."
       ]
     }
   ],

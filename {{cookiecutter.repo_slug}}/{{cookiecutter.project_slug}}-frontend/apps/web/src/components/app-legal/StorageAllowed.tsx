@@ -41,7 +41,6 @@ function Box({
       <input
         type="checkbox"
         aria-label={t('legal:storageAllow', { name })}
-        className="size-4 accent-primary"
         checked={checked}
         disabled={!answers || note !== undefined}
         onChange={(event) => onChange?.(event.target.checked)}

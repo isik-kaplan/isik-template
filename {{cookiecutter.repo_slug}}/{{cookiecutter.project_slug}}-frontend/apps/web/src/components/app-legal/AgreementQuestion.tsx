@@ -78,7 +78,7 @@ export function AgreementQuestion({
                 <input
                   id={`agree-${text}`}
                   type="checkbox"
-                  className="mt-0.5 size-5 shrink-0 accent-primary"
+                  className="mt-0.5 size-5"
                   checked={ticked.includes(text)}
                   onChange={({ target }) =>
                     setTicked((was) => (target.checked ? [...was, text] : was.filter((each) => each !== text)))

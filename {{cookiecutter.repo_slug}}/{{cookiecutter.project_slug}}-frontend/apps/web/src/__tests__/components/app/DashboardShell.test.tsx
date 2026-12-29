@@ -151,13 +151,40 @@ describe('DashboardShell', () => {
     const nav = screen.getByRole('navigation', { name: 'Admin' })
     expect(
       Array.from(nav.children).map((group) =>
-        Array.from(group.querySelectorAll('p, a')).map((node) => node.textContent)
+        Array.from(group.querySelectorAll('button, a')).map((node) => node.textContent)
       )
     ).toEqual([['Account', 'Details', 'Emails'], ['Preferences', 'Notifications'], ['Tokens']])
     // Each group keyed by its own name, so React tells none apart by position.
     expect(error.mock.calls.filter(([message]) => String(message).includes('same key'))).toEqual([])
     error.mockRestore()
     expect(screen.getByRole('link', { name: 'Your account' }).getAttribute('href')).toBe('/profile')
+  })
+
+  it('starts with the groups folded that were left so, whose title says the page is among them', () => {
+    pathname.mockReturnValue('/profile/details')
+    render(
+      <DashboardShell
+        brandName="Brand"
+        segment="Profile"
+        navItems={[
+          { href: '/profile/details', label: 'Details', icon: null, group: 'Account' },
+          { href: '/profile/emails', label: 'Emails', icon: null, group: 'Account' },
+          { href: '/profile/tokens', label: 'Tokens', icon: null, group: 'Developer' },
+        ]}
+        app={APP}
+        profileHref="/profile"
+        userName="jane"
+        labels={LABELS}
+        sidebarOpen
+        sidebarFolded={['Account', 'Developer']}
+      >
+        <p>content</p>
+      </DashboardShell>
+    )
+
+    const titles = ['Account', 'Developer'].map((name) => screen.getByRole('button', { name }))
+    expect(titles.map((title) => title.getAttribute('aria-expanded'))).toEqual(['false', 'false'])
+    expect(titles.map((title) => title.className.includes('text-sidebar-active-foreground'))).toEqual([true, false])
   })
 
   it('lights the deepest entry a page sits under, not every one above it', () => {

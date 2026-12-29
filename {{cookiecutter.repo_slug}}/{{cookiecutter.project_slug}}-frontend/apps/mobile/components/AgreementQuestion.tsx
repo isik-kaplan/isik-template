@@ -70,9 +70,14 @@ export function AgreementQuestion({ owed, error, sending, onAgree }: AgreementQu
             >
               <View
                 testID={`agreement-box-${document}`}
-                style={[styles.box, { borderColor: colors.primary }, checked && { backgroundColor: colors.primary }]}
+                style={[styles.box, { borderColor: checked ? colors.primary : colors.muted }]}
               >
-                {checked && <NativeText style={[styles.mark, { color: colors.onPrimary }]}>✓</NativeText>}
+                {checked && (
+                  <View
+                    testID={`agreement-mark-${document}`}
+                    style={[styles.mark, { backgroundColor: colors.primary }]}
+                  />
+                )}
               </View>
               <View style={styles.words}>
                 <Text testID={`agreement-title-${document}`}>{t('agreementTick', { title })}</Text>
@@ -135,7 +140,7 @@ const styles = StyleSheet.create({
   document: { gap: spacing.sm, borderWidth: 1, padding: spacing.md },
   tick: { flexDirection: 'row', gap: spacing.md },
   box: { width: 24, height: 24, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  mark: { fontSize: 14, fontWeight: 'bold' },
+  mark: { width: 12, height: 12 },
   words: { flex: 1 },
   ways: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: spacing.lg, rowGap: spacing.md },
 })

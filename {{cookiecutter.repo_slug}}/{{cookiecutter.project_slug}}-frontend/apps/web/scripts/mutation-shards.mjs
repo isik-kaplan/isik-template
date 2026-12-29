@@ -457,6 +457,7 @@ export const SHARDS = {
     'src/lib/bulkAct.ts',
     'src/lib/permissionLabels.ts',
     'src/lib/scheduledTasks.ts',
+    'src/lib/sidebarCookie.ts',
     'src/lib/sidebarState.ts',
     'src/app/admin/announcements/resource.ts',
     'src/app/admin/email-domains/resource.ts',

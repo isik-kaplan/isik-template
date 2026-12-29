@@ -61,7 +61,7 @@ export function CheckSetting({ label, hint, note, disabled, value, onValue }: Se
     <label className="flex items-start gap-2">
       <input
         type="checkbox"
-        className="mt-1"
+        className="mt-px"
         checked={value}
         disabled={disabled}
         onChange={(event) => onValue(event.target.checked)}
@@ -154,7 +154,7 @@ export function ExplainedChoices<Value extends string>({
       <input
         type="radio"
         id={`${id}-${choice.value}`}
-        className="mt-1"
+        className="mt-px"
         name={name}
         value={choice.value}
         checked={value === choice.value}

@@ -31,8 +31,6 @@ export function BulkSelection({ ids, children }: { ids: string[]; children: Reac
   return <SelectionContext.Provider value={selection}>{children}</SelectionContext.Provider>
 }
 
-const BOX = 'size-4 accent-primary'
-
 /** The header's box: picks every row on the page, or none. */
 export function SelectAllBox({ label }: { label: string }) {
   const { all, some, toggleAll } = useSelection()
@@ -40,7 +38,6 @@ export function SelectAllBox({ label }: { label: string }) {
     <input
       type="checkbox"
       aria-label={label}
-      className={BOX}
       checked={all}
       ref={(box) => {
         if (box) box.indeterminate = some
@@ -53,9 +50,7 @@ export function SelectAllBox({ label }: { label: string }) {
 /** One row's box. */
 export function RowBox({ id, label }: { id: string; label: string }) {
   const { chosen, toggle } = useSelection()
-  return (
-    <input type="checkbox" aria-label={label} className={BOX} checked={chosen.has(id)} onChange={() => toggle(id)} />
-  )
+  return <input type="checkbox" aria-label={label} checked={chosen.has(id)} onChange={() => toggle(id)} />
 }
 
 export type BulkAction = {

@@ -33,7 +33,7 @@ export function RotateSecretPanel({ applicationId, clientId }: { applicationId: 
       <label className="flex items-start gap-2 text-sm">
         <input
           type="checkbox"
-          className="mt-1"
+          className="mt-px"
           checked={revoke}
           onChange={(event) => setRevoke(event.target.checked)}
         />

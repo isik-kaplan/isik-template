@@ -33,7 +33,7 @@ import { photoUrl } from '@/lib/photoUrl'
 {%- endif %}
 import { requestOrigin } from '@/lib/requestOrigin'
 import { serverApi } from '@/lib/serverApi'
-import { sidebarOpenHere } from '@/lib/sidebarState'
+import { sidebarFoldedHere, sidebarOpenHere } from '@/lib/sidebarState'
 
 import brand from '@{{ cookiecutter.repo_slug }}/brand/brand.json'
 
@@ -118,6 +118,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 {%- endif %}
       labels={labels}
       sidebarOpen={await sidebarOpenHere()}
+      sidebarFolded={await sidebarFoldedHere()}
     >
       {children}
     </DashboardShell>

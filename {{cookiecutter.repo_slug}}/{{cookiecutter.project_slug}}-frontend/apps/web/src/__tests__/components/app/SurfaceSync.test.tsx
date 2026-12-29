@@ -21,6 +21,10 @@ describe('SurfaceSync', () => {
     pathname.current = '/'
     rerender(<SurfaceSync admin={false} />)
     expect(surface()).toBeUndefined()
+
+    pathname.current = '/docs/storage'
+    rerender(<SurfaceSync admin={false} />)
+    expect(surface()).toBe('admin')
   })
 
   it('keeps the look on the admin host wherever the path goes', () => {

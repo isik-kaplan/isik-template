@@ -2,12 +2,13 @@
 
 import * as React from 'react'
 
-import { PanelLeftIcon } from 'lucide-react'
+import { ChevronDown, PanelLeftIcon } from 'lucide-react'
 
 import { Button } from '@/components/base/button'
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/base/drawer'
 
 import { useIsMobile } from '@/hooks/use-mobile'
+import { SIDEBAR_COOKIE_NAME } from '@/lib/sidebarCookie'
 import { mayKeep } from '@/lib/storageChoices'
 import { cn } from '@/lib/utils'
 
@@ -15,7 +16,6 @@ import { mergeProps } from '@base-ui/react/merge-props'
 import { useRender } from '@base-ui/react/use-render'
 
 // The parts of shadcn's sidebar the admin shell uses.
-export const SIDEBAR_COOKIE_NAME = 'sidebar_state'
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
 const SIDEBAR_KEYBOARD_SHORTCUT = 'b'
 const SIDEBAR_WIDTHS = { '--sidebar-width': '14.5rem', '--sidebar-width-icon': '3rem' }
@@ -26,6 +26,16 @@ type SidebarContextProps = {
   openMobile: boolean
   setOpenMobile: (open: boolean) => void
   toggleSidebar: () => void
+  /** The groups folded away, by name. */
+  folded: readonly string[]
+  toggleGroup: (name: string) => void
+}
+
+// Remembered so the server renders it the same way next time (lib/sidebarState.ts).
+function remember(open: boolean, folded: readonly string[]) {
+  if (!mayKeep(SIDEBAR_COOKIE_NAME)) return
+  const value = encodeURIComponent([open, ...folded].join())
+  document.cookie = `${SIDEBAR_COOKIE_NAME}=${value}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
 }
 
 const SidebarContext = React.createContext<SidebarContextProps | null>(null)
@@ -40,25 +50,34 @@ export function useSidebar() {
 
 export function SidebarProvider({
   defaultOpen = true,
+  defaultFolded = [],
   className,
   style,
   children,
   ...props
-}: React.ComponentProps<'div'> & { defaultOpen?: boolean }) {
+}: React.ComponentProps<'div'> & { defaultOpen?: boolean; defaultFolded?: readonly string[] }) {
   const isMobile = useIsMobile()
   const [openMobile, setOpenMobile] = React.useState(false)
   const [open, setOpen] = React.useState(defaultOpen)
+  const [folded, setFolded] = React.useState(defaultFolded)
 
   const toggleSidebar = React.useCallback(() => {
     if (isMobile) {
       setOpenMobile((shown) => !shown)
       return
     }
-    // Remembered so the server renders it the same way next time (lib/sidebarState.ts).
-    if (mayKeep(SIDEBAR_COOKIE_NAME))
-      document.cookie = `${SIDEBAR_COOKIE_NAME}=${!open}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
+    remember(!open, folded)
     setOpen(!open)
-  }, [isMobile, open])
+  }, [isMobile, open, folded])
+
+  const toggleGroup = React.useCallback(
+    (name: string) => {
+      const next = folded.includes(name) ? folded.filter((each) => each !== name) : [...folded, name]
+      remember(open, next)
+      setFolded(next)
+    },
+    [open, folded]
+  )
 
   React.useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -72,8 +91,16 @@ export function SidebarProvider({
   }, [toggleSidebar])
 
   const value = React.useMemo<SidebarContextProps>(
-    () => ({ state: open ? 'expanded' : 'collapsed', isMobile, openMobile, setOpenMobile, toggleSidebar }),
-    [open, isMobile, openMobile, toggleSidebar]
+    () => ({
+      state: open ? 'expanded' : 'collapsed',
+      isMobile,
+      openMobile,
+      setOpenMobile,
+      toggleSidebar,
+      folded,
+      toggleGroup,
+    }),
+    [open, isMobile, openMobile, toggleSidebar, folded, toggleGroup]
   )
 
   return (
@@ -209,6 +236,38 @@ export function SidebarGroup({ className, ...props }: React.ComponentProps<'div'
       className={cn('relative flex w-full min-w-0 flex-col px-3 py-4 group-data-[collapsible=icon]:px-2', className)}
       {...props}
     />
+  )
+}
+
+/** A group whose title folds its entries away. `lit` says the current page is one of them, which the title shows while
+ *  they are folded. The sidebar collapsed to its icons has no titles, so it shows every entry. */
+export function SidebarFoldingGroup({
+  name,
+  lit,
+  children,
+}: {
+  name: string
+  lit: boolean
+  children: React.ReactNode
+}) {
+  const { folded, toggleGroup } = useSidebar()
+  const open = !folded.includes(name)
+  return (
+    <SidebarGroup>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => toggleGroup(name)}
+        className={cn(
+          'mb-1 flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 px-2 text-left text-xs font-medium text-muted-foreground ring-sidebar-ring outline-hidden group-data-[collapsible=icon]:hidden hover:text-sidebar-foreground focus-visible:ring-2 md:min-h-7',
+          !open && lit && 'text-sidebar-active-foreground'
+        )}
+      >
+        {name}
+        <ChevronDown aria-hidden className={cn('size-3.5 shrink-0 transition-transform', !open && '-rotate-90')} />
+      </button>
+      <SidebarMenu className={cn(!open && 'hidden group-data-[collapsible=icon]:flex')}>{children}</SidebarMenu>
+    </SidebarGroup>
   )
 }
 

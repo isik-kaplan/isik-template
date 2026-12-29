@@ -8,6 +8,25 @@ a project taking it, listed under its **Upgrading**; a patch release (0.1.1) nev
 A generated project's `.template-version` says which release it came from. Note each change under Unreleased as it
 lands.
 
+## [0.14.1] - 2026-12-29
+
+### Added
+
+- The groups in the profile's and the admin's menu fold on their title, and stay as they were left. The title of a folded
+  group is lit while the page is in it.
+
+### Changed
+
+- Checkboxes and radio buttons have a look of their own, square with a green square inside, set once in `globals.css` for
+  every one of them; the app's one checkbox matches.
+- The legal pages and the cookies page wear the profile's and the admin's look, with less space around the text and a
+  green background on the page being read.
+
+### Fixed
+
+- The menu stays collapsed to its icons after a reload, as it was left: the server never found the cookie saying so.
+- The iOS walkthrough's broker no longer starts plugins, one of which now and then found its port taken.
+
 ## [0.14.0] - 2026-12-29
 
 ### Added

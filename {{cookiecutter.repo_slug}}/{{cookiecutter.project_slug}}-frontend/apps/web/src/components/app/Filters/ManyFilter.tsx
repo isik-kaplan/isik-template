@@ -17,7 +17,7 @@ type Mode = 'any' | 'none' | 'some' | 'these'
 function Choice({ children, ...input }: React.ComponentProps<'input'> & { children: ReactNode }) {
   return (
     <label className="flex items-center gap-2">
-      <input className="size-4 shrink-0 accent-primary" {...input} />
+      <input {...input} />
       <span className="min-w-0 break-words">{children}</span>
     </label>
   )

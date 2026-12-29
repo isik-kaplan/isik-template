@@ -31,7 +31,7 @@ import { photoUrl } from '@/lib/photoUrl'
 {%- endif %}
 import { type ProfileSection, profileSections } from '@/lib/profileSections'
 import { serverApi } from '@/lib/serverApi'
-import { sidebarOpenHere } from '@/lib/sidebarState'
+import { sidebarFoldedHere, sidebarOpenHere } from '@/lib/sidebarState'
 
 import brand from '@{{ cookiecutter.repo_slug }}/brand/brand.json'
 
@@ -134,6 +134,7 @@ export async function ProfileShell({ children }: { children: React.ReactNode }) 
 {%- endif %}
       labels={shellLabels}
       sidebarOpen={await sidebarOpenHere()}
+      sidebarFolded={await sidebarFoldedHere()}
     >
       {/* Centred in the space beside the sidebar, however wide the window. */}
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">

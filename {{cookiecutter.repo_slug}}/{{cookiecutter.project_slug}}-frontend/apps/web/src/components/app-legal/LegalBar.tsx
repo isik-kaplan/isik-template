@@ -66,7 +66,7 @@ function Contents({ headings }: { headings: readonly Heading[] }) {
                   href={`#${id}`}
                   aria-current={id === read.id ? 'location' : undefined}
                   onClick={() => setOpen(false)}
-                  className={`block py-2 pr-3 text-muted-foreground hover:text-foreground aria-[current]:bg-muted aria-[current]:font-semibold aria-[current]:text-foreground ${level === 3 ? 'pl-7' : 'pl-3'}`}
+                  className={`block py-2 pr-3 text-muted-foreground hover:text-foreground aria-[current]:bg-sidebar-active aria-[current]:font-semibold aria-[current]:text-sidebar-active-foreground ${level === 3 ? 'pl-7' : 'pl-3'}`}
                 >
                   {text}
                 </a>
@@ -99,19 +99,19 @@ export function LegalBar({
     // On a phone the links are a row of their own, which scrolls away: only what is on the page stays in view.
     <div
       data-legal-bar
-      className="sticky -top-11 z-10 flex flex-wrap items-center justify-between gap-x-7 rounded-t-lg border-b border-border bg-muted px-2 sm:top-0 sm:py-1.5"
+      className="sticky -top-11 z-10 flex flex-wrap items-center justify-between gap-x-7 rounded-t-lg border-b border-border bg-muted sm:top-0"
     >
       {headings.length > 0 && <Contents headings={headings} />}
       <nav
         aria-label={t('legal:documentsNavLabel')}
-        className="order-first flex h-11 w-full items-center gap-x-3 overflow-x-auto px-3 text-xs whitespace-nowrap sm:order-none sm:w-auto sm:gap-x-6 sm:text-sm"
+        className="order-first flex h-11 w-full overflow-x-auto text-xs whitespace-nowrap sm:order-none sm:w-auto sm:text-sm"
       >
         {pages.map(({ href, title }) => (
           <Link
             key={href}
             href={href}
             aria-current={pathname === href || pathname.startsWith(`${href}/`) ? 'page' : undefined}
-            className="py-2.5 text-muted-foreground hover:text-foreground aria-[current]:font-semibold aria-[current]:text-foreground"
+            className="flex items-center border-b-2 border-transparent px-2.5 sm:px-4 text-muted-foreground hover:text-foreground aria-[current]:border-primary aria-[current]:bg-sidebar-active aria-[current]:font-semibold aria-[current]:text-sidebar-active-foreground"
           >
             {title}
           </Link>

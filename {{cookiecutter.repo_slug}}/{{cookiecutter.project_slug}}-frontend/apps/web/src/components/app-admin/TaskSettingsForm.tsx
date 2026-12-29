@@ -94,13 +94,7 @@ function PeriodPicker({
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-1.5 font-medium">{label}</legend>
       <label className="flex items-center gap-2">
-        <input
-          type="radio"
-          name={name}
-          checked={value !== 'forever'}
-          onChange={() => onPick(Number(days) * DAY)}
-          className="accent-primary"
-        />
+        <input type="radio" name={name} checked={value !== 'forever'} onChange={() => onPick(Number(days) * DAY)} />
         <Input
           type="number"
           min={least}
@@ -119,13 +113,7 @@ function PeriodPicker({
       </label>
       {keep.forever_allowed && (
         <label className="flex items-center gap-2">
-          <input
-            type="radio"
-            name={name}
-            checked={value === 'forever'}
-            onChange={() => onPick('forever')}
-            className="accent-primary"
-          />
+          <input type="radio" name={name} checked={value === 'forever'} onChange={() => onPick('forever')} />
           {t('auth:tasksForever')}
         </label>
       )}

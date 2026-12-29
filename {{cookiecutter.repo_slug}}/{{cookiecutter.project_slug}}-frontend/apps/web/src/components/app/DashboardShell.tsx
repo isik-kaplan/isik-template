@@ -12,6 +12,7 @@ import { TopBar } from '@/components/app/TopBar'
 import {
   Sidebar,
   SidebarContent,
+  SidebarFoldingGroup,
   SidebarFooter,
   SidebarGroup,
   SidebarInset,
@@ -44,7 +45,24 @@ export type DashboardShellProps = {
 {%- endif %}
   labels: { navigation: string; toggleSidebar: string; account: string }
   sidebarOpen: boolean
+  // The groups left folded, by name.
+  sidebarFolded?: readonly string[]
   children: React.ReactNode
+}
+
+/** Entries under their group's title, which folds them, or with none on their own. */
+function Group({ name, lit, children }: { name: string | undefined; lit: boolean; children: React.ReactNode }) {
+  if (name)
+    return (
+      <SidebarFoldingGroup name={name} lit={lit}>
+        {children}
+      </SidebarFoldingGroup>
+    )
+  return (
+    <SidebarGroup>
+      <SidebarMenu>{children}</SidebarMenu>
+    </SidebarGroup>
+  )
 }
 
 /** The dashboard shell: a top bar over a collapsible sidebar and the page. The admin sits in it; the profile
@@ -62,6 +80,7 @@ export function DashboardShell({
 {%- endif %}
   labels,
   sidebarOpen,
+  sidebarFolded,
   children,
 }: DashboardShellProps) {
   const pathname = usePathname()
@@ -72,7 +91,7 @@ export function DashboardShell({
 
   return (
     // Around the top bar too: its trigger needs the sidebar's context.
-    <SidebarProvider defaultOpen={sidebarOpen} className="h-svh flex-col">
+    <SidebarProvider defaultOpen={sidebarOpen} defaultFolded={sidebarFolded} className="h-svh flex-col">
       <SessionWatcher />
       <TopBar
         brandName={brandName}
@@ -93,28 +112,21 @@ export function DashboardShell({
           <SidebarContent>
             <nav aria-label={labels.navigation}>
               {navGroups(navItems).map(({ name, items }) => (
-                <SidebarGroup key={name ?? ''}>
-                  {name && (
-                    <p className="px-2 pb-1 text-xs font-medium text-muted-foreground group-data-[collapsible=icon]:hidden">
-                      {name}
-                    </p>
-                  )}
-                  <SidebarMenu>
-                    {items.map((item) => (
-                      <SidebarMenuItem key={item.href}>
-                        <SidebarMenuButton
-                          isActive={item.href === lit}
-                          render={
-                            <Link href={item.href} aria-current={item.href === lit ? 'page' : undefined}>
-                              {item.icon}
-                              <span>{item.label}</span>
-                            </Link>
-                          }
-                        />
-                      </SidebarMenuItem>
-                    ))}
-                  </SidebarMenu>
-                </SidebarGroup>
+                <Group key={name ?? ''} name={name} lit={items.some(({ href }) => href === lit)}>
+                  {items.map((item) => (
+                    <SidebarMenuItem key={item.href}>
+                      <SidebarMenuButton
+                        isActive={item.href === lit}
+                        render={
+                          <Link href={item.href} aria-current={item.href === lit ? 'page' : undefined}>
+                            {item.icon}
+                            <span>{item.label}</span>
+                          </Link>
+                        }
+                      />
+                    </SidebarMenuItem>
+                  ))}
+                </Group>
               ))}
             </nav>
           </SidebarContent>

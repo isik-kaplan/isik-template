@@ -1,6 +1,7 @@
 import {
   Sidebar,
   SidebarContent,
+  SidebarFoldingGroup,
   SidebarFooter,
   SidebarGroup,
   SidebarInset,
@@ -153,6 +154,82 @@ describe('Sidebar on a wide screen', () => {
 
     expect(removed).toHaveBeenCalledWith('keydown', expect.any(Function))
     removed.mockRestore()
+  })
+})
+
+describe('A group that folds', () => {
+  const folding = (lit = false, folded?: string[]) => (
+    <SidebarProvider defaultFolded={folded}>
+      <SidebarTrigger label="Toggle" />
+      <Sidebar label="Navigation">
+        <SidebarFoldingGroup name="Konto, usw." lit={lit}>
+          <SidebarMenuItem>Emails</SidebarMenuItem>
+        </SidebarFoldingGroup>
+        <SidebarFoldingGroup name="Developer" lit={false}>
+          <SidebarMenuItem>Tokens</SidebarMenuItem>
+        </SidebarFoldingGroup>
+      </Sidebar>
+    </SidebarProvider>
+  )
+  const title = (name = 'Konto, usw.') => screen.getByRole('button', { name })
+  const entries = () => screen.getByText('Emails').parentElement!
+  const LIT = 'text-sidebar-active-foreground'
+
+  beforeEach(() => {
+    mobile.mockReturnValue(false)
+    document.cookie = 'sidebar_state=; max-age=0; path=/'
+  })
+
+  it('folds and unfolds on its title, on its own, and is remembered beside the sidebar', () => {
+    render(folding())
+    expect(title().getAttribute('aria-expanded')).toBe('true')
+    // A finger's width on a phone, and gone with the sidebar down to its icons.
+    expect(title().className.split(' ')).toEqual(
+      expect.arrayContaining(['min-h-11', 'md:min-h-7', 'group-data-[collapsible=icon]:hidden'])
+    )
+    expect(title().querySelector('svg')!.getAttribute('class')).toContain('size-3.5')
+    expect(entries().className).not.toContain('hidden')
+    expect(title().querySelector('svg')!.getAttribute('class')).not.toContain('-rotate-90')
+
+    fireEvent.click(title())
+    expect(title().getAttribute('aria-expanded')).toBe('false')
+    expect(title().querySelector('svg')!.getAttribute('class')).toContain('-rotate-90')
+    // Down to its icons the sidebar has no titles to unfold with, so there the entries show.
+    expect(entries().className.split(' ')).toEqual(
+      expect.arrayContaining(['hidden', 'group-data-[collapsible=icon]:flex'])
+    )
+    expect(title('Developer').getAttribute('aria-expanded')).toBe('true')
+    expect(document.cookie).toContain('sidebar_state=true%2CKonto%2C%20usw.')
+
+    fireEvent.click(title('Developer'))
+    fireEvent.click(title())
+    expect(title().getAttribute('aria-expanded')).toBe('true')
+    expect(document.cookie).toContain('sidebar_state=true%2CDeveloper')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Toggle' }))
+    expect(document.cookie).toContain('sidebar_state=false%2CDeveloper')
+    fireEvent.click(title())
+    expect(document.cookie).toContain('sidebar_state=false%2CDeveloper%2CKonto%2C%20usw.')
+  })
+
+  it('folds without remembering it where the visitor said not to', () => {
+    chooseToKeep('sidebar_state', false)
+    render(folding())
+
+    fireEvent.click(title())
+    expect(title().getAttribute('aria-expanded')).toBe('false')
+    expect(document.cookie).not.toContain('sidebar_state')
+    chooseToKeep('sidebar_state', true)
+  })
+
+  it.each([
+    [true, true, true],
+    [true, false, false],
+    [false, true, false],
+  ])('with the page in it %s and folded %s, its title is lit: %s', (lit, folded, expected) => {
+    render(folding(lit, folded ? ['Konto, usw.'] : []))
+
+    expect(title().className.includes(LIT)).toBe(expected)
   })
 })
 

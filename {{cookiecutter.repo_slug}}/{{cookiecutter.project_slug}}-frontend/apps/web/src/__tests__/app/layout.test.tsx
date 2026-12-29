@@ -115,6 +115,7 @@ describe('RootLayout', () => {
   it.each([
     ['/profile/details?tab=1', 'admin'],
     ['/webhooks', 'admin'],
+    ['/docs/storage', 'admin'],
     ['/', null],
     ['/profilex', null],
     // A request the proxy never saw carries no path: the app's look.

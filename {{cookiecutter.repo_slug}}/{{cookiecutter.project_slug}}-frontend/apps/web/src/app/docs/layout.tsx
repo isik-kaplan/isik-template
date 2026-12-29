@@ -8,10 +8,10 @@ export default async function DocsLayout({ children }: { children: React.ReactNo
   const { t } = await sUseTranslation(['legal'])
 
   return (
-    <main className="flex w-full flex-1 justify-center bg-canvas p-3 sm:p-6 sm:pt-12">
+    <main className="flex w-full flex-1 justify-center bg-canvas p-3 sm:p-6">
       <div className="flex w-full max-w-4xl flex-col gap-6">
         {children}
-        <Link href="/" className="text-primary self-center text-sm underline underline-offset-4">
+        <Link href="/" className="text-primary-ink self-center text-sm underline underline-offset-4">
           {t('legal:backHome')}
         </Link>
       </div>

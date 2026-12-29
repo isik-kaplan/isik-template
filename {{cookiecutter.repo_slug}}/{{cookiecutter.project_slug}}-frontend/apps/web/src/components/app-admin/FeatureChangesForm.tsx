@@ -95,7 +95,7 @@ export function FeatureChangesForm({ changes, mayChange }: { changes: Changes; m
           <input
             type="checkbox"
             id={`${id}-offered`}
-            className="mt-1"
+            className="mt-px"
             checked={Boolean(offered)}
             disabled={!mayChange}
             aria-describedby={`${id}-offered-hint`}

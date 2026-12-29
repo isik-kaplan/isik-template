@@ -46,7 +46,7 @@ import { legalDocumentsAreOn } from '@/lib/legalDocuments'
 {%- if cookiecutter.impersonation != "excluded" %}
 import { requestOrigin } from '@/lib/requestOrigin'
 {%- endif %}
-import { inTheShell } from '@/lib/shellSurface'
+import { wearsTheShellsLook } from '@/lib/shellSurface'
 import { PATH_HEADER } from '@/lib/tooManyRequests'
 
 import brand from '@{{ cookiecutter.repo_slug }}/brand/brand.json'
@@ -70,7 +70,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const requestHeaders = await headers()
   const admin = isAdminHost(requestHeaders.get('host'))
   // The profile's shell wears the admin's look too; the path is the proxy's, which every page request carries.
-  const shell = inTheShell((requestHeaders.get(PATH_HEADER) ?? '').split('?')[0])
+  const shell = wearsTheShellsLook((requestHeaders.get(PATH_HEADER) ?? '').split('?')[0])
 {%- if cookiecutter.impersonation != "excluded" %}
   const impersonating = await impersonation()
 {%- endif %}

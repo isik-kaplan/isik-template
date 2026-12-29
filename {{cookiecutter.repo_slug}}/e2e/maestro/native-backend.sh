@@ -28,6 +28,9 @@ fi
 
 # The stack's own broker settings, which RabbitMQ 4 needs for Celery.
 # In the background and polled: await_startup gives up at once on a node that hasn't registered yet.
+# No plugins: Homebrew turns on some that listen on ports macOS also hands out to any program.
+echo '[].' >"$state/rabbitmq_plugins"
+export RABBITMQ_ENABLED_PLUGINS_FILE="$state/rabbitmq_plugins"
 RABBITMQ_CONFIG_FILE="$PWD/broker/broker.conf" rabbitmq-server >"$state/rabbitmq.log" 2>&1 &
 for _ in $(seq 60); do
   rabbitmq-diagnostics -q ping >/dev/null 2>&1 && break

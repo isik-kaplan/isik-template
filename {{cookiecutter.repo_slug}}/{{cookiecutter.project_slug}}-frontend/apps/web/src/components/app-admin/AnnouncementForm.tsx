@@ -145,7 +145,6 @@ export function AnnouncementForm({
               type="checkbox"
               name="channels"
               value={channel}
-              className="size-4 accent-primary"
               checked={on.includes(channel)}
               onChange={(event) =>
                 setOn((held) => (event.target.checked ? [...held, channel] : held.filter((each) => each !== channel)))
@@ -163,7 +162,7 @@ export function AnnouncementForm({
               type="radio"
               name="reaching"
               value={value}
-              className="mt-0.5 size-4 accent-primary"
+              className="mt-px"
               checked={reaching === value}
               onChange={() => setReaching(value)}
             />

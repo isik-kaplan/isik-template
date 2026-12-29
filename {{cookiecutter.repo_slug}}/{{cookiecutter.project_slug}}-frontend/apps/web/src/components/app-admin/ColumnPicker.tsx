@@ -49,12 +49,7 @@ export function ColumnPicker({
       <PopoverContent align="start" aria-label={group.label} className="gap-2 text-sm">
         {fields.map((field) => (
           <label key={field.key} className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={chosen.columns.includes(field.key)}
-              onChange={() => toggle(field.key)}
-              className="size-4 accent-primary"
-            />
+            <input type="checkbox" checked={chosen.columns.includes(field.key)} onChange={() => toggle(field.key)} />
             {field.label}
           </label>
         ))}
@@ -68,7 +63,6 @@ export function ColumnPicker({
                   name={`${id}-${key}`}
                   checked={chosen.numbered.includes(key) === numbered}
                   onChange={() => lay(key, numbered)}
-                  className="accent-primary"
                 />
                 {numbered ? t('auth:peopleExportNumbered') : t('auth:peopleExportJoined')}
               </label>

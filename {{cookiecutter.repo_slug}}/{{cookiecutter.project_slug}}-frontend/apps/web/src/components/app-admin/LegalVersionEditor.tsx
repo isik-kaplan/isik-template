@@ -155,7 +155,7 @@ export function LegalVersionEditor({ mayManage, ...edited }: EditedVersion & { m
           <label className="flex items-start gap-2 text-sm">
             <input
               type="checkbox"
-              className="mt-1"
+              className="mt-px"
               checked={editor.reaccept}
               disabled={!mayManage}
               onChange={(event) => editor.setReaccept(event.target.checked)}

@@ -36,7 +36,6 @@ describe('BulkSelection', () => {
   it('reads as neither all nor some picked while none is, and as all once every row is', () => {
     render(<Listing ids={['a', 'b']} />)
     expect([box('All').checked, box('All').indeterminate]).toEqual([false, false])
-    expect(box('All').className).toBe('size-4 accent-primary')
 
     fireEvent.click(box('Pick a'))
     fireEvent.click(box('Pick b'))

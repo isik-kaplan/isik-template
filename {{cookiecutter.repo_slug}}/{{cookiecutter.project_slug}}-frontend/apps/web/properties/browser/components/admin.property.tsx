@@ -559,6 +559,67 @@ describe("a scheduled task run's flag", () => {
   )
 })
 
+describe('The groups of the menu', () => {
+  const GROUPS = ['Account', 'Konto, usw.', 'Développeur']
+  const APP = { href: 'http://test-project.test', label: 'app' }
+  const LABELS = { navigation: 'Admin', toggleSidebar: 'Toggle', account: 'Yours' }
+
+  test.prop(
+    [
+      fc.uniqueArray(fc.constantFrom(...GROUPS)),
+      fc.array(fc.constantFrom(...GROUPS), { maxLength: 6 }),
+      fc.boolean(),
+      fc.constantFrom('/people', '/in-0'),
+    ],
+    {
+      examples: [
+        [['Account'], ['Account', 'Développeur', 'Konto, usw.', 'Konto, usw.'], true, '/people'],
+        [[], ['Account'], false, '/in-0'],
+      ],
+    }
+  )('fold once per press, and the cookie says which, where one may be kept', (left, presses, kept, path) => {
+    freshDom()
+    window.localStorage.clear()
+    document.cookie = 'sidebar_state=; path=/; max-age=0'
+    if (!kept) window.localStorage.setItem('storage-off', '["sidebar_state"]')
+    navigation.pathname = path
+    render(
+      <DashboardShell
+        brandName="Brand"
+        segment="Admin"
+        navItems={[
+          { href: '/people', label: 'People', icon: null },
+          ...GROUPS.map((group, at) => ({ href: `/in-${at}`, label: `Entry ${at}`, icon: null, group })),
+        ]}
+        app={APP}
+        profileHref="/profile"
+        userName="jane"
+        labels={LABELS}
+        sidebarOpen
+        sidebarFolded={left}
+      >
+        <p>page</p>
+      </DashboardShell>
+    )
+
+    let folded = left
+    for (const name of presses) {
+      fireEvent.click(screen.getByRole('button', { name }))
+      folded = folded.includes(name) ? folded.filter((each) => each !== name) : [...folded, name]
+    }
+
+    expect(
+      GROUPS.filter((name) => screen.getByRole('button', { name }).getAttribute('aria-expanded') === 'false')
+    ).toEqual(GROUPS.filter((name) => folded.includes(name)))
+    // The title is lit in place of the entry it hides.
+    const lit = screen.getByRole('button', { name: 'Account' }).className.includes('text-sidebar-active-foreground')
+    expect(lit).toBe(path === '/in-0' && folded.includes('Account'))
+    const said = /sidebar_state=([^;]*)/.exec(document.cookie)?.[1]
+    expect(said && decodeURIComponent(said)).toBe(kept && presses.length > 0 ? ['true', ...folded].join() : undefined)
+    window.localStorage.clear()
+  })
+})
+
 describe('the admin shell', () => {
   const SECTIONS = ['/people', '/groups', '/documents']
   const PATHS = ['/people', '/people/u1', '/groups/new', '/documents', '/settings', '/', '/groupsish']

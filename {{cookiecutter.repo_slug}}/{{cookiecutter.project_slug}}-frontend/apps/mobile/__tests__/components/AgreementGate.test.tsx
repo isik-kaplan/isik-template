@@ -128,18 +128,18 @@ describe('AgreementGate', () => {
     await opened()
     const standing = () => [isTicked('terms-of-service'), isTicked('privacy-policy'), isOff()]
     expect(standing()).toEqual([false, false, true])
-    expect(screen.queryAllByText('✓')).toHaveLength(0)
+    expect(screen.queryAllByTestId(/^agreement-mark-/)).toHaveLength(0)
 
     await fireEvent.press(box('privacy-policy'))
     expect(standing()).toEqual([false, true, true])
-    expect(screen.queryAllByText('✓')).toHaveLength(1)
+    expect(screen.queryAllByTestId(/^agreement-mark-/)).toHaveLength(1)
     await fireEvent.press(box('terms-of-service'))
     expect(standing()).toEqual([true, true, false])
     await fireEvent.press(box('privacy-policy'))
     expect(standing()).toEqual([true, false, true])
   })
 
-  it('draws a box for each document, filled once it is ticked', async () => {
+  it('draws a box for each document, with a square inside once it is ticked', async () => {
     await opened()
     const { colors } = themeOf('light')
     const styleOf = (node: { props: { style?: StyleProp<ViewStyle> } } | null) => StyleSheet.flatten(node?.props.style)
@@ -160,15 +160,19 @@ describe('AgreementGate', () => {
       width: 24,
       height: 24,
       borderWidth: 2,
-      borderColor: colors.primary,
+      borderColor: colors.muted,
       alignItems: 'center',
       justifyContent: 'center',
     }
     const drawn = () => styleOf(screen.getByTestId('agreement-box-terms-of-service'))
     expect(drawn()).toEqual(square)
     await fireEvent.press(box('terms-of-service'))
-    expect(drawn()).toEqual({ ...square, backgroundColor: colors.primary })
-    expect(styleOf(screen.getByText('✓'))).toEqual({ fontSize: 14, fontWeight: 'bold', color: colors.onPrimary })
+    expect(drawn()).toEqual({ ...square, borderColor: colors.primary })
+    expect(styleOf(screen.getByTestId('agreement-mark-terms-of-service'))).toEqual({
+      width: 12,
+      height: 12,
+      backgroundColor: colors.primary,
+    })
   })
 
   it('starts a screen reader at its heading, once', async () => {

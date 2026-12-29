@@ -122,6 +122,7 @@ describe('AdminLayout', () => {
 {%- endif %}
       labels: { navigation: 'Admin', toggleSidebar: 'Toggle the sidebar', account: 'Your account' },
       sidebarOpen: true,
+      sidebarFolded: [],
     })
     expect(screen.getByText('content')).toBeTruthy()
   })

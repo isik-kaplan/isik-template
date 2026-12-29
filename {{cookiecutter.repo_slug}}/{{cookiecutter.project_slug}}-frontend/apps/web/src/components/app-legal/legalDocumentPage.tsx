@@ -64,7 +64,7 @@ export async function legalDocumentPage(doc: string, label: string | null) {
       }
     >
       {current ? (
-        <article lang={current.language} className={`flex min-w-0 flex-col gap-4 ${UNDER_THE_BAR}`}>
+        <article lang={current.language} className={`flex max-w-[46rem] min-w-0 flex-col gap-4 ${UNDER_THE_BAR}`}>
           {current.language !== language && <Note>{t('legal:fallbackNotice')}</Note>}
           {inForce !== label && (
             <Note>
