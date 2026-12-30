@@ -137,14 +137,14 @@ def providers(settings, monkeypatch):
         monkeypatch.setattr(adapter, "get_callback_url", lambda self, request, app: CALLBACK_URL)
 
 
-def back_from_a_provider(session, email):
+def back_from_a_provider(session, email, addresses=None):
     """`session` as allauth leaves it for somebody new: their signup waits to be finished. Needs `providers`."""
     request, adapter = RequestFactory().get("/"), get_adapter()
     login = SocialLogin(
         provider=adapter.get_provider(request, "github"),
         user=User(),
         account=SocialAccount(provider="github", uid="7", extra_data={"name": "New Comer"}),
-        email_addresses=[EmailAddress(email=email, verified=True, primary=True)],
+        email_addresses=addresses or [EmailAddress(email=email, verified=True, primary=True)],
     )
     adapter.populate_user(request, login, {"email": email})
     session["socialaccount_sociallogin"] = login.serialize()

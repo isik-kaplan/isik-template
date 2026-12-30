@@ -13,6 +13,9 @@ from apps.users.tests.conftest import PASSWORD, signup_names
 alice = users.alice
 signed_in = users.signed_in
 headless = users.headless
+{%- if cookiecutter.social_login != "excluded" %}
+providers = users.providers
+{%- endif %}
 
 
 @pytest.fixture

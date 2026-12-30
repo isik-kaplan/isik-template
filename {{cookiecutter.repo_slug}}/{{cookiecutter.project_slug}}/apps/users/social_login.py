@@ -5,6 +5,9 @@ import allauth.socialaccount.providers as providers_package
 from django.core.exceptions import ImproperlyConfigured
 
 
+# Adding a provider? Check whether to trust its word that an address is confirmed, and that of whoever it takes the word
+# of. allauth believes some (Yahoo, Zoom) that never say; from one we don't trust, SocialAccountAdapter must mark the
+# address unverified, so its person confirms it by mail.
 OIDC = "openid_connect"
 # What an issuer is called: its callback, its credentials' variables and its button's name.
 ISSUER = re.compile(r"[a-z][a-z0-9_-]*")

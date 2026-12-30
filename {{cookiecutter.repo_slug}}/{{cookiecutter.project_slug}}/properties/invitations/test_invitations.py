@@ -9,8 +9,15 @@ from types import SimpleNamespace
 
 import pgtrigger
 import pytest
+{%- if cookiecutter.social_login != "excluded" %}
+from allauth.account.models import EmailAddress
+from allauth.socialaccount.models import SocialAccount, SocialLogin
+{%- endif %}
 from django.contrib.auth.models import Permission as PermissionRow
 from django.contrib.contenttypes.models import ContentType
+{%- if cookiecutter.social_login != "excluded" %}
+from django.contrib.sessions.backends.db import SessionStore
+{%- endif %}
 from django.core import mail
 from django.core.cache import cache
 from django.db import transaction
@@ -24,6 +31,9 @@ from apps.invitations.lookup import {% if cookiecutter.social_login != "excluded
 from apps.invitations.models import DirectInvitation, PublicInvitation, PublicInvitationRedemption
 from apps.invitations.services import issue_direct_invitation
 from apps.invitations.tokens import mint
+{%- if cookiecutter.social_login != "excluded" %}
+from apps.users.adapters.social_account import SocialAccountAdapter
+{%- endif %}
 from apps.users.models.group import Group
 from apps.users.models.site_settings import SiteSettings
 from apps.users.models.user import User
@@ -359,8 +369,6 @@ def test_an_invitation_is_declined_by_its_holder_or_withdrawn_by_its_issuer_only
     carried=st.booleans(),
 )
 def test_a_provider_signs_up_only_whom_a_carried_invitation_names(settings, held, strict, open_, carried):
-    from apps.users.adapters.social_account import SocialAccountAdapter
-
     with transaction.atomic():
         # Not open, the invitation is the only way in.
         SiteSettings.objects.create(signup_policy=SignupPolicy.OPEN if open_ else SignupPolicy.INVITATIONS)
@@ -377,6 +385,35 @@ def test_a_provider_signs_up_only_whom_a_carried_invitation_names(settings, held
 
         named = "new@example.test" in {address.lower() for address in held}
         assert opens == ((not strict or named) if carried else open_)
+        transaction.set_rollback(True)
+
+
+@given(strict=st.booleans(), carried=st.booleans(), confirmed=st.booleans())
+@example(strict=True, carried=True, confirmed=False)
+def test_a_provider_signup_keeps_only_the_addresses_its_invitation_takes(strict, carried, confirmed):
+    with transaction.atomic():
+        boss = person("boss@example.test", is_superuser=True)
+        _, token = issue_direct_invitation(email="new@example.test", issued_by=boss, strict_to_email=strict)
+        request = RequestFactory().get("/")
+        request.session = SessionStore()
+        if carried:
+            request.session[SESSION_KEY] = token
+        sociallogin = SocialLogin(
+            user=User(),
+            account=SocialAccount(provider="github", uid="7"),
+            email_addresses=[
+                EmailAddress(email="own@example.test", verified=True, primary=True),
+                EmailAddress(email="new@example.test", verified=confirmed),
+            ],
+        )
+        adapter = SocialAccountAdapter()
+        adapter.populate_user(request, sociallogin, {"email": "new@example.test"})
+
+        user = adapter.save_user(request, sociallogin)
+
+        kept = dict(EmailAddress.objects.filter(user=user).values_list("email", "verified"))
+        others = {} if strict and carried else {"own@example.test": True}
+        assert kept == {"new@example.test": confirmed, **others}
         transaction.set_rollback(True)
 {%- endif %}
 

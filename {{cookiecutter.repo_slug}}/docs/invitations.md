@@ -52,6 +52,7 @@ It raises `InvitationError` for an address that already has an account. The mail
 
 - An invitation's token exists only in its mail, or in the link shown when no mail is sent: the database keeps a
   digest. If it is lost, withdraw the invitation and send another.
-- By default the person must sign up with the address invited. Unticking that lets whoever holds the link use it.
+- By default the person must sign up with the address invited. Unticking that lets whoever holds the link use it.{% if cookiecutter.social_login != "excluded" %}
+  Through a provider, only that address is kept, and it is confirmed by mail unless the provider has confirmed it.{% endif %}
 - **Nobody** in **Who may sign up** shuts out the invited too.
 - An answered invitation and a used join link are kept, so who let whom in stays known. Revoke a link to shut it.

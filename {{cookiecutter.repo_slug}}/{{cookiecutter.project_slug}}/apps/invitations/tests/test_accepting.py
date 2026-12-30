@@ -3,6 +3,12 @@
 from datetime import timedelta
 
 import pytest
+{%- if cookiecutter.social_login != "excluded" %}
+from allauth.account.models import EmailAddress
+{%- if cookiecutter.phone != "required" %}
+from django.core import mail
+{%- endif %}
+{%- endif %}
 from django.utils import timezone
 
 from apps.common.links import api_path
@@ -12,6 +18,9 @@ from apps.users.models.group import Group
 from apps.users.models.site_settings import SiteSettings
 from apps.users.models.user import User
 from apps.users.permissions import Permission
+{%- if cookiecutter.social_login != "excluded" %}
+from apps.users.tests.conftest import back_from_a_provider
+{%- endif %}
 
 
 pytestmark = pytest.mark.django_db
@@ -208,4 +217,43 @@ def test_a_provider_signs_up_only_the_address_a_strict_invitation_names(client, 
     sociallogin = SimpleNamespace(email_addresses=[SimpleNamespace(email=address)], user=SimpleNamespace(email=""))
 
     assert SocialAccountAdapter().is_open_for_signup(request, sociallogin) is opens
+
+
+@pytest.mark.parametrize("confirmed", [False, True])
+def test_only_the_invited_address_signs_somebody_in_through_a_provider(client, headless, boss, providers, confirmed):
+    """GitHub lists addresses nobody confirmed: one added there must not borrow the confirmation of another."""
+    _, token = invited(boss, is_staff=True)
+    claim(client, token)
+    back_from_a_provider(
+        client.session,
+        "new@example.test",
+        addresses=[
+            EmailAddress(email="own@example.test", verified=True, primary=True),
+            EmailAddress(email="new@example.test", verified=confirmed, primary=False),
+        ],
+    )
+
+    headless.call("POST", "socialaccount:provider_signup", signing_up("new@example.test"))
+
+    user = User.objects.get(email="new@example.test")
+    assert list(EmailAddress.objects.filter(user=user).values_list("email", "verified")) == [
+        ("new@example.test", confirmed)
+    ]
+{%- if cookiecutter.phone != "required" %}
+    assert ("_auth_user_id" in client.session) is confirmed
+    assert [message.to for message in mail.outbox] == ([] if confirmed else [["new@example.test"]])
+{%- else %}
+    # Their number is still to be confirmed too.
+    assert "_auth_user_id" not in client.session
+{%- endif %}
+
+
+def test_a_loose_invitation_keeps_every_address_the_provider_lists(client, headless, boss, providers):
+    _, token = invited(boss, strict_to_email=False)
+    claim(client, token)
+    back_from_a_provider(client.session, "own@example.test")
+
+    headless.call("POST", "socialaccount:provider_signup", signing_up("own@example.test"))
+
+    assert EmailAddress.objects.get(email="own@example.test").verified
 {%- endif %}

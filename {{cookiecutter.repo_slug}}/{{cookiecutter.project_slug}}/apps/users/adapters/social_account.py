@@ -56,10 +56,22 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
         # It gives a date's Now() a time too, which allauth reads back out of the session as nothing.
         user.last_used_on = timezone.localdate()
         return user
-{%- if cookiecutter.legal_documents != "excluded" %}
+{%- if cookiecutter.legal_documents != "excluded" or cookiecutter.invitations != "excluded" %}
 
     def save_user(self, request, sociallogin, form=None):
+{%- if cookiecutter.invitations != "excluded" %}
+        invitation = carried_by(request)
+        if invitation is not None:
+            # Any other address the provider confirmed would sign them in with the invited one still unconfirmed.
+            sociallogin.email_addresses = [
+                address for address in sociallogin.email_addresses if meant_for(invitation, [address.email])
+            ]
+{%- endif %}
+{%- if cookiecutter.legal_documents != "excluded" %}
         user = super().save_user(request, sociallogin, form=form)
         accept_once_saved(user)
         return user
+{%- else %}
+        return super().save_user(request, sociallogin, form=form)
+{%- endif %}
 {%- endif %}

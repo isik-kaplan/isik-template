@@ -10,6 +10,14 @@ lands.
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-12-30
+
+### Security
+
+- An invitation for one address could be used by whoever held its link and signed up through a provider that lists
+  addresses nobody confirmed, as GitHub does: another, confirmed address of theirs let them in with all it grants. Only
+  the invited address is kept now, and it is confirmed by mail unless the provider has confirmed it.
+
 ## [0.17.0] - 2026-12-30
 
 ### Added

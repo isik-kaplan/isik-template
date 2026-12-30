@@ -42,6 +42,8 @@ Google, Apple, GitHub, Microsoft, Facebook, Slack, X and LinkedIn have theirs, i
 
 - A provider whose address matches an existing account doesn't sign in to it. The person signs in their usual way and
   connects it, so nobody takes an account over by an address.
+- An address the provider hasn't confirmed is confirmed by mail before its person can sign in. Before offering a new
+  provider, check whether its word can be trusted: some never say, and allauth believes them all the same.
 - With `ONLY` on, a superuser still signs in to the admin with a password, so an outage at the provider locks nobody
   out for good.
 - A first sign-in lands on a page asking for the names this project wants{% if cookiecutter.legal_documents != "excluded" %} and showing the legal documents{% endif %}.
