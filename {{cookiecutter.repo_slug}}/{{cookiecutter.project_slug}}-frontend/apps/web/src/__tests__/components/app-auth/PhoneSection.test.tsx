@@ -1,6 +1,7 @@
 import { PhoneSection } from '@/components/app-auth/PhoneSection'
 
-import { render, screen } from '@testing-library/react'
+import { afterProving, returningFrom } from '../../support/proving'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -40,6 +41,77 @@ describe('PhoneSection', () => {
     expect(screen.getByText('+14155550123')).toBeTruthy()
     expect(screen.getByText('Verified')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Change number' })).toBeTruthy()
+  })
+
+  it('says where the code is when no text goes out', async () => {
+    globalThis.fetch = vi.fn(async () =>
+      jsonResponse(202, { status: 202, data: [{ phone: '+14155550199', verified: false }] })
+    )
+    render(<PhoneSection initialPhone={null} toLog />)
+    await userEvent.type(screen.getByLabelText('Phone number'), '+14155550199')
+    await userEvent.click(screen.getByRole('button', { name: 'Add number' }))
+
+    expect(
+      await screen.findByText(
+        "No text was sent: this server isn't set up to send any. The code is in the backend's log."
+      )
+    ).toBeTruthy()
+    expect(screen.queryByText(/We texted a code/)).toBeNull()
+  })
+
+  it('lists a number still waiting for its code, which another code can be sent to', async () => {
+    globalThis.fetch = vi.fn(async () => jsonResponse(200, { status: 200 }))
+    render(<PhoneSection initialPhone={NUMBER} initialPending="+14155550199" />)
+
+    const [current, waiting] = screen.getAllByRole('listitem')
+    expect(within(current).getByText('Verified')).toBeTruthy()
+    expect(within(waiting).getByText('+14155550199')).toBeTruthy()
+    expect(within(waiting).getByText('Unverified')).toBeTruthy()
+    await userEvent.click(within(waiting).getByRole('button', { name: 'Send a new code' }))
+
+    await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith('A new code is on its way.'))
+    const request = await lastRequest()
+    expect(`${request.method} ${new URL(request.url).pathname}`).toBe('POST /v0/browser/auth/phone/verify/resend')
+
+    globalThis.fetch = vi.fn(async () => jsonResponse(409, { status: 409 }))
+    await userEvent.click(within(waiting).getByRole('button', { name: 'Send a new code' }))
+    await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('Could not send a new code.'))
+  })
+
+  it('forgets a number waiting for its code, with what was typed of it', async () => {
+    globalThis.fetch = vi.fn(async () => jsonResponse(500, {}))
+    render(<PhoneSection initialPhone={null} initialPending="+14155550199" />)
+    expect(screen.queryByText('This account has no phone number.')).toBeNull()
+    await userEvent.type(screen.getByLabelText('Code'), 'HALF')
+    await userEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('Could not remove the number.'))
+    expect(screen.getByText('+14155550199')).toBeTruthy()
+
+    globalThis.fetch = vi.fn(async () => jsonResponse(200, { status: 200, data: [] }))
+    await userEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    expect(await screen.findByText('This account has no phone number.')).toBeTruthy()
+    const request = await lastRequest()
+    expect(`${request.method} ${new URL(request.url).pathname}`).toBe('DELETE /v0/browser/account/phone')
+
+    globalThis.fetch = vi.fn(async () =>
+      jsonResponse(202, { status: 202, data: [{ phone: '+14155550188', verified: false }] })
+    )
+    await userEvent.type(screen.getByLabelText('Phone number'), '+14155550188')
+    await userEvent.click(screen.getByRole('button', { name: 'Add number' }))
+    expect((await screen.findByLabelText<HTMLInputElement>('Code')).value).toBe('')
+  })
+
+  it('sends the number typed by itself on the way back from proving who is asking', async () => {
+    returningFrom('phone:change', { state: { phone: '+14155550199' }, version: null }, '/profile/phone')
+    await afterProving(
+      async (sent) => {
+        render(<PhoneSection initialPhone={NUMBER} />)
+        const request = await sent('POST', '/v0/browser/account/phone')
+        expect(await request.json()).toEqual({ phone: '+14155550199' })
+        expect(await screen.findByLabelText('Code')).toBeTruthy()
+      },
+      { status: 202, data: [{ phone: '+14155550199', verified: false }] }
+    )
   })
 
   it('says a number is unverified', () => {

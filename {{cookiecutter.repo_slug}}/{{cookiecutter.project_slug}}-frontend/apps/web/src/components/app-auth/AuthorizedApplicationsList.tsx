@@ -2,9 +2,9 @@
 
 import { useState } from 'react'
 
+import { ConfirmButton } from '@/components/app/ConfirmButton'
 import { EmptyState } from '@/components/app/EmptyState'
 import { SettingsPanel, SettingsRows } from '@/components/app/SettingsPanel'
-import { Button } from '@/components/base/button'
 
 import { useClientTranslation } from '@/i18n/client'
 import { scopeLabel } from '@/lib/oauthScopes'
@@ -49,7 +49,7 @@ export function AuthorizedApplicationsList({ initialApplications, described = {}
                   })}
                 </span>
               </div>
-              <RevokeAccess id={application.id} onRevoked={forget} />
+              <RevokeAccess id={application.id} name={application.name} onRevoked={forget} />
             </li>
           ))}
         </SettingsRows>
@@ -58,7 +58,7 @@ export function AuthorizedApplicationsList({ initialApplications, described = {}
   )
 }
 
-function RevokeAccess({ id, onRevoked }: { id: number; onRevoked: (id: number) => void }) {
+function RevokeAccess({ id, name, onRevoked }: { id: number; name: string; onRevoked: (id: number) => void }) {
   const { t } = useClientTranslation(['auth'])
   const { run, isRunning } = usePageAct(
     'authorized-applications:revoke',
@@ -75,8 +75,13 @@ function RevokeAccess({ id, onRevoked }: { id: number; onRevoked: (id: number) =
     }
   )
   return (
-    <Button variant="outline" size="sm" disabled={isRunning} onClick={() => run(id)}>
-      {t('auth:profileAuthorizedApplicationsRevokeAction')}
-    </Button>
+    <ConfirmButton
+      label={t('auth:profileAuthorizedApplicationsRevokeAction')}
+      title={t('auth:profileAuthorizedApplicationsRevokeTitle', { name })}
+      hint={t('auth:profileAuthorizedApplicationsRevokeHint')}
+      destructive
+      disabled={isRunning}
+      onConfirm={() => run(id)}
+    />
   )
 }

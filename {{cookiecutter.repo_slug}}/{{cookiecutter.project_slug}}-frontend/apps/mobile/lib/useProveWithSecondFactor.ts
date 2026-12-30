@@ -2,13 +2,13 @@ import { useEffect, useState } from 'react'
 
 import { useTranslation } from '@/lib/i18n'
 import { getPasskey, passkeysSupported } from '@/lib/passkeys'
+import { settleProving } from '@/lib/proving'
 import { getAuthApi } from '@/lib/session'
 import { tooManyRequestsMessage } from '@/lib/tooManyRequests'
 
 import { errorsOf } from '@{{ cookiecutter.repo_slug }}/auth-api/app'
 
 import { useIsMounted } from '@isikk/core/hooks'
-import { router } from 'expo-router'
 
 /** Proving who it is with a second factor. */
 export function useProveWithSecondFactor() {
@@ -39,7 +39,7 @@ export function useProveWithSecondFactor() {
     if (!isMounted()) return
     setSubmitting(false)
     if (data) {
-      router.back()
+      settleProving(true)
       return
     }
     setError(tooManyRequestsMessage(t, http) ?? errorsOf(response)?.[0]?.message ?? t('proveSecondFactorError'))
@@ -59,7 +59,7 @@ export function useProveWithSecondFactor() {
       const { data, error: response, response: http } = await api.reauthenticateWithWebauthn(credential)
       if (!isMounted()) return
       if (data) {
-        router.back()
+        settleProving(true)
         return
       }
       setError(tooManyRequestsMessage(t, http) ?? errorsOf(response)?.[0]?.message ?? t('provePasskeyError'))

@@ -1,5 +1,6 @@
 import { EmailDomainListForm } from '@/components/app-admin/EmailDomainListForm'
 
+import { confirming, pressing } from '@/__tests__/support/confirming'
 import { afterProving, returningFrom } from '@/__tests__/support/proving'
 
 import { render, screen } from '@testing-library/react'
@@ -139,7 +140,7 @@ describe('EmailDomainListForm', () => {
     const sent = answering(204, null)
     render(<EmailDomainListForm list={TYPED} etag={'"7"'} />)
 
-    await userEvent.click(button('Delete'))
+    await confirming(button('Delete'), "Delete “Ours”?Its rules stop applying at once. This can't be undone.")
 
     const request = sent()
     expect([request.method, new URL(request.url).pathname]).toEqual(['DELETE', '/v0/email-domain-lists/d1/'])
@@ -153,7 +154,7 @@ describe('EmailDomainListForm', () => {
     answering(412, { detail: 'Changed.', code: 'precondition_failed', current: TYPED })
     render(<EmailDomainListForm list={TYPED} etag={'"7"'} />)
 
-    await userEvent.click(button(act))
+    await pressing(button(act))
 
     expect(refresh).toHaveBeenCalled()
     expect(push).not.toHaveBeenCalled()
@@ -164,7 +165,7 @@ describe('EmailDomainListForm', () => {
     render(<EmailDomainListForm list={TYPED} etag={'"7"'} />)
 
     await userEvent.click(button('Save'))
-    await userEvent.click(button('Delete'))
+    await confirming(button('Delete'))
 
     expect(toast.error).toHaveBeenCalledWith('Could not save the list.')
     expect(toast.error).toHaveBeenCalledWith('Could not delete the list.')

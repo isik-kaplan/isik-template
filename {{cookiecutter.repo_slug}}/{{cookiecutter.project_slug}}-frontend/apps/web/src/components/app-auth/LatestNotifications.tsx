@@ -1,6 +1,7 @@
 'use client'
 
 import { NotificationRow } from '@/components/app-auth/NotificationRow'
+import { EmptyState } from '@/components/app/EmptyState'
 import { Button } from '@/components/base/button'
 import { PopoverTitle } from '@/components/base/popover'
 
@@ -14,6 +15,8 @@ import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
 function Latest({ items: initialItems, unread: initialUnread }: { items: ApiType<'InboxItem'>[]; unread: number }) {
   const { items, pending, markRead } = useInbox({ initialItems, initialUnread })
   const { moment } = useWhen()
+  const { t } = useClientTranslation(['auth'])
+  if (items.length === 0) return <EmptyState>{t('auth:profileNotificationsEmpty')}</EmptyState>
   return (
     <ul className="max-h-[min(28rem,60vh)] divide-y divide-border overflow-y-auto">
       {items.map((item) => (
@@ -46,13 +49,11 @@ export function LatestNotifications({ unread }: { unread: number }) {
           </Button>
         )}
       </div>
-      {items && items.length > 0 ? (
+      {items ? (
         <Latest items={items} unread={unread} />
       ) : (
         <p role="status" className="px-4 py-8 text-center text-muted-foreground">
-          {items === undefined && t('auth:notificationsLoading')}
-          {items === null && t('auth:notificationsNotLoaded')}
-          {items?.length === 0 && t('auth:profileNotificationsEmpty')}
+          {items === null ? t('auth:notificationsNotLoaded') : t('auth:notificationsLoading')}
         </p>
       )}
       {/* A plain link: on admin.<domain> Next would prefetch it across hosts, which CORS refuses. */}

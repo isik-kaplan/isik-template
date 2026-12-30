@@ -41,7 +41,9 @@ class PayoutViewSet(ProvesWhoTheyAre, BaseModelViewSet):
 ```
 
 On the web, wrap the call in `useResumableAct` (`lib/pendingAct.ts`): it finishes the act when the person comes back
-from proving who they are.
+from proving who they are. A form goes in `useResumableForm`, which carries what was typed. Sent from anywhere else, a
+request that may need a proof throws, so a forgotten one is found the first time it runs.{% if cookiecutter.include_mobile %} The app needs nothing: see
+[the app](mobile.md).{% endif %}
 
 ## Watch out for
 

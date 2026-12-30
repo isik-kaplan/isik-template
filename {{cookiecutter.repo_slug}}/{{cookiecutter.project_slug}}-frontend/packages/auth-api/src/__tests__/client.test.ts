@@ -109,4 +109,40 @@ describe('AuthApi', () => {
     expect(request.url).toBe(`https://auth.example.test${path}`)
     expect(body === undefined ? null : await request.json()).toEqual(body ?? null)
   })
+
+  it('tells its gate of each act a proof is asked for, and of nothing else, sending none it refuses', async () => {
+    const baseFetch = vi.fn<typeof fetch>(async () => new Response('{}', { status: 200 }))
+    const gate = vi.fn((operation: string): void => {
+      if (operation.startsWith('DELETE')) throw new Error(operation)
+    })
+    const api = new AuthApi('https://auth.example.test', { baseFetch, cookieHeader: 'csrftoken=t', gate })
+
+    await api.emails()
+    await api.addEmail('a@b.cd')
+    await api.resendEmailVerification('a@b.cd')
+    await api.makeEmailPrimary('a@b.cd')
+    await expect(api.endSessions([1])).rejects.toThrow('DELETE /v0/browser/auth/sessions')
+    await expect(api.removeEmail('a@b.cd')).rejects.toThrow('DELETE /v0/browser/account/email')
+{%- if cookiecutter.phone != "excluded" %}
+    await api.changePhone('+14155550123')
+    await api.forgetNewPhone()
+{%- endif %}
+{%- if cookiecutter.social_login != "excluded" %}
+    await expect(api.disconnectProvider('google', '1')).rejects.toThrow('DELETE /v0/browser/account/providers')
+{%- endif %}
+
+    expect(gate.mock.calls.map(([operation]) => operation)).toEqual([
+      'POST /v0/browser/account/email',
+      'PATCH /v0/browser/account/email',
+      'DELETE /v0/browser/auth/sessions',
+      'DELETE /v0/browser/account/email',
+{%- if cookiecutter.phone != "excluded" %}
+      'POST /v0/browser/account/phone',
+{%- endif %}
+{%- if cookiecutter.social_login != "excluded" %}
+      'DELETE /v0/browser/account/providers',
+{%- endif %}
+    ])
+    expect(baseFetch).toHaveBeenCalledTimes({% if cookiecutter.phone != "excluded" %}6{% else %}4{% endif %})
+  })
 })

@@ -90,7 +90,7 @@ describe('StoragePage', () => {
     age.minimum = null
 
     expect(shown()).toContain('too-young')
-    expect(screen.getByRole('row', { name: /^too-young/ }).textContent).toContain('is never sent to us.')
+    expect(screen.getByRole('row', { name: /too-young/ }).textContent).toContain('is never sent to us.')
   })
 
 {%- if cookiecutter.legal_documents != "excluded" %}

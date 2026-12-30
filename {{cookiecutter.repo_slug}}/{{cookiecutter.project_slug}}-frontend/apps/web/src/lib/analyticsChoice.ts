@@ -2,8 +2,8 @@ import { useSyncExternalStore } from 'react'
 
 const KEY = 'analytics-choice'
 const CHANGED = 'analytics-choice'
-// Raise it when the banner's wording, or what is sent, changes: everybody is asked again.
-export const CHOICE_VERSION = 1
+// Raise it when the card's wording, or what is sent, changes: everybody is asked again.
+export const CHOICE_VERSION = 2
 export const CHOICE_LIFETIME_MS = 180 * 24 * 60 * 60 * 1000
 
 type Choice = 'accepted' | 'rejected'

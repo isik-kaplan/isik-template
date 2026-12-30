@@ -545,12 +545,14 @@ def main() -> None:
         os.remove(f"{PROJECT_SLUG}-frontend/apps/web/properties/browser/components/webhooks.property.tsx")
     if PHONE == "excluded":
         os.remove(f"{PROJECT_SLUG}/apps/users/reauthentication/views/manage_phone.py")
+        os.remove(f"{PROJECT_SLUG}/apps/users/reauthentication/views/resend_phone_code.py")
         os.remove(f"{PROJECT_SLUG}/apps/users/phone_switch.py")
         os.remove(f"{PROJECT_SLUG}/apps/users/phone_check.py")
         os.remove(f"{PROJECT_SLUG}/apps/users/tests/test_phone_check.py")
         os.remove(f"{PROJECT_SLUG}/apps/users/tests/test_phone.py")
         os.remove(f"{PROJECT_SLUG}/apps/users/tests/test_phone_switch.py")
         os.remove(f"{PROJECT_SLUG}/properties/users/test_phone_adapter.py")
+        os.remove(f"{PROJECT_SLUG}/properties/users/test_new_phone_number.py")
         web = f"{PROJECT_SLUG}-frontend/apps/web/src"
         for screen in ("app/auth/verify-phone", "app/profile/(tabs)/phone"):
             shutil.rmtree(f"{web}/{screen}")
@@ -575,6 +577,8 @@ def main() -> None:
                 "app/(authenticated)/profile/phone.tsx",
                 "lib/usePhoneNumber.ts",
                 "lib/useVerifyPhone.ts",
+                "lib/useTextsToLog.ts",
+                "__tests__/lib/useTextsToLog.test.ts",
                 "__tests__/app/verify-phone.test.tsx",
                 "__tests__/app/(authenticated)/profile/phone.test.tsx",
                 "properties/app/auth/verify-phone.property.tsx",
@@ -609,8 +613,6 @@ def main() -> None:
                 "components/ScopeChoices.tsx",
                 "lib/applications.ts",
                 "__tests__/lib/applications.test.ts",
-                "lib/drafts.ts",
-                "__tests__/lib/drafts.test.ts",
                 "lib/useAuthorizedApplications.ts",
                 "lib/useDeviceAnswer.ts",
                 "lib/useRegisterApplication.ts",
@@ -708,7 +710,9 @@ def main() -> None:
         for module in ("useMakeToken", "usePersonalAccessTokens"):
             os.remove(f"{web}/src/lib/{module}.ts")
         os.remove(f"{web}/properties/browser/components/tokens.property.tsx")
-        os.remove("e2e/playwright/tests/profile/personal-access-tokens.spec.ts")
+        # The inbox and settings specs go through a token and its longest lifetime.
+        for spec in ("notifications", "personal-access-tokens", "settings"):
+            os.remove(f"e2e/playwright/tests/profile/{spec}.spec.ts")
         if INCLUDE_MOBILE:
             mobile = f"{PROJECT_SLUG}-frontend/apps/mobile"
             for module in (
@@ -720,9 +724,19 @@ def main() -> None:
                 "properties/app/signedIn/tokens.property.tsx",
             ):
                 os.remove(f"{mobile}/{module}")
+    if OAUTH_PROVIDER == "excluded" and PERSONAL_ACCESS_TOKENS == "excluded":
+        for module in ("issued_tokens", "tests/test_issued_tokens"):
+            os.remove(f"{PROJECT_SLUG}/apps/common/{module}.py")
+        os.remove(f"{PROJECT_SLUG}/properties/common/test_issued_tokens.py")
     if OAUTH_PROVIDER == "excluded" and PERSONAL_ACCESS_TOKENS == "excluded" and INCLUDE_MOBILE:
-        # Scopes are shown on the token and application screens alone.
-        for module in ("lib/scopes.ts", "__tests__/lib/scopes.test.ts"):
+        # Scopes and what is shown once are on the token and application screens alone.
+        for module in (
+            "lib/scopes.ts",
+            "__tests__/lib/scopes.test.ts",
+            "components/OneTimeSecret.tsx",
+            "__tests__/components/OneTimeSecret.test.tsx",
+            "properties/components/oneTimeSecret.property.tsx",
+        ):
             os.remove(f"{PROJECT_SLUG}-frontend/apps/mobile/{module}")
     if SOCIAL_LOGIN == "excluded":
         users = f"{PROJECT_SLUG}/apps/users"
@@ -874,7 +888,9 @@ def main() -> None:
             "src/__tests__/app/auth/invitation",
         ):
             shutil.rmtree(f"{web}/{tree}")
-        os.remove(f"{web}/src/lib/endOfDay.ts")
+        if PERSONAL_ACCESS_TOKENS == "excluded":
+            os.remove(f"{web}/src/lib/endOfDay.ts")
+            os.remove(f"{web}/src/__tests__/lib/endOfDay.test.ts")
         os.remove(f"{web}/properties/browser/components/invitations.property.tsx")
         os.remove("e2e/playwright/tests/auth/invitations.spec.ts")
         if INCLUDE_MOBILE:

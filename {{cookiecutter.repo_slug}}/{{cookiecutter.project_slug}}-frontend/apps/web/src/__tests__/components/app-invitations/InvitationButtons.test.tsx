@@ -3,6 +3,7 @@ import { JoinLinkActions } from '@/components/app-invitations/JoinLinkActions'
 import { JoinLinkUrl } from '@/components/app-invitations/JoinLinkUrl'
 import { WithdrawInvitationButton } from '@/components/app-invitations/WithdrawInvitationButton'
 
+import { confirming } from '@/__tests__/support/confirming'
 import { afterProving, returningFrom } from '@/__tests__/support/proving'
 
 import { fireEvent, render, screen } from '@testing-library/react'
@@ -36,7 +37,10 @@ describe('WithdrawInvitationButton', () => {
     answering(204)
     render(<WithdrawInvitationButton id="i1" />)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Withdraw' }))
+    await confirming(
+      screen.getByRole('button', { name: 'Withdraw' }),
+      'Withdraw this invitation?Its link stops working at once. You can invite them again.'
+    )
 
     expect(sent()).toEqual(['DELETE', '/v0/invitations/i1/', '*'])
     expect((fetchMock.mock.calls[0][0] as Request).headers.get('Idempotency-Key')).toBeTruthy()
@@ -48,7 +52,7 @@ describe('WithdrawInvitationButton', () => {
     answering(500)
     render(<WithdrawInvitationButton id="i1" />)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Withdraw' }))
+    await confirming(screen.getByRole('button', { name: 'Withdraw' }))
 
     expect(toast.error).toHaveBeenCalledWith("Couldn't withdraw the invitation.")
     expect(refresh).not.toHaveBeenCalled()
@@ -60,14 +64,17 @@ describe('JoinLinkActions', () => {
     answering(200)
     render(<JoinLinkActions id="l1" used={false} revoked={false} />)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Revoke' }))
+    await confirming(
+      screen.getByRole('button', { name: 'Revoke' }),
+      "Revoke this join link?Nobody can sign up through it any more. A revoked link can't be opened again."
+    )
     expect(sent()).toEqual(['POST', '/v0/join-links/l1/revoke/', '*'])
     expect(toast.success).toHaveBeenCalledWith('Join link revoked.')
 
     answering(204)
     const deletes = screen.getByRole('button', { name: 'Delete' })
     expect(deletes.className).toContain('bg-destructive')
-    await userEvent.click(deletes)
+    await confirming(deletes, "Delete this join link?Nobody can sign up through it any more. This can't be undone.")
     expect(sent()).toEqual(['DELETE', '/v0/join-links/l1/', '*'])
     expect(toast.success).toHaveBeenCalledWith('Join link deleted.')
     expect(refresh).toHaveBeenCalledTimes(2)
@@ -77,7 +84,7 @@ describe('JoinLinkActions', () => {
     answering(204)
     render(<JoinLinkActions id="l1" used={false} revoked gone="/join-links" />)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await confirming(screen.getByRole('button', { name: 'Delete' }))
 
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith('/join-links'))
     expect(refresh).not.toHaveBeenCalled()
@@ -93,8 +100,10 @@ describe('JoinLinkActions', () => {
     answering(500)
     render(<JoinLinkActions id="l1" used={false} revoked={false} />)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Revoke' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await confirming(screen.getByRole('button', { name: 'Revoke' }))
+    // It stays open on a failure, to be tried again.
+    await userEvent.click(await screen.findByRole('button', { name: 'Close' }))
+    await confirming(screen.getByRole('button', { name: 'Delete' }))
 
     expect(vi.mocked(toast.error).mock.calls).toEqual([
       ["Couldn't revoke the join link."],

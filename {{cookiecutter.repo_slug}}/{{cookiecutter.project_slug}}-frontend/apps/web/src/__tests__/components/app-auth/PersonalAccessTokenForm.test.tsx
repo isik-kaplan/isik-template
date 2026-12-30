@@ -1,7 +1,8 @@
 import { PersonalAccessTokenForm } from '@/components/app-auth/PersonalAccessTokenForm'
 
 import { afterProving, returningFrom } from '@/__tests__/support/proving'
-import { expiresAt } from '@/lib/useMakeToken'
+import { endOfDay } from '@/lib/endOfDay'
+import { expiresAt, expiriesWithin } from '@/lib/useMakeToken'
 
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -27,20 +28,37 @@ describe('expiresAt', () => {
     ['90', 90],
     ['365', 365],
   ] as const)('counts %s days from now', (choice, days) => {
-    expect(expiresAt(choice, 1_000)).toBe(new Date(1_000 + days * DAY).toISOString())
+    expect(expiresAt(choice, '', 1_000)).toBe(new Date(1_000 + days * DAY).toISOString())
   })
 
-  it('is nothing for a token that lasts the lifetime, which the backend fills in', () => {
-    expect(expiresAt('lifetime', 1_000)).toBeUndefined()
+  it('is nothing for a token that lasts as long as it may, which the backend fills in', () => {
+    expect(expiresAt('longest', '', 1_000)).toBeUndefined()
+  })
+
+  it('is the end of the day picked', () => {
+    expect(expiresAt('day', '2031-03-04', 1_000)).toBe(endOfDay('2031-03-04'))
   })
 
   it('counts from the moment it is asked, unless told otherwise', () => {
     vi.useFakeTimers({ now: 5_000 })
     try {
-      expect(expiresAt('7')).toBe(new Date(5_000 + 7 * DAY).toISOString())
+      expect(expiresAt('7', '')).toBe(new Date(5_000 + 7 * DAY).toISOString())
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+describe('expiriesWithin', () => {
+  it.each([
+    [null, ['7', '30', '90', '365', 'day', 'longest']],
+    [undefined, ['7', '30', '90', '365', 'day', 'longest']],
+    [365, ['7', '30', '90', 'day', 'longest']],
+    [31, ['7', '30', 'day', 'longest']],
+    [30, ['7', 'day', 'longest']],
+    [1, ['day', 'longest']],
+  ])('leaves out what a limit of %s days would refuse', (longest, offered) => {
+    expect(expiriesWithin(longest)).toEqual(offered)
   })
 })
 
@@ -58,7 +76,7 @@ describe('PersonalAccessTokenForm', () => {
   })
 
   it('offers each lifetime, thirty days by default, and the scopes it may be given', () => {
-    render(<PersonalAccessTokenForm scopes={SCOPES} onMade={onMade} onCancel={onCancel} />)
+    render(<PersonalAccessTokenForm scopes={SCOPES} longest={null} onMade={onMade} onCancel={onCancel} />)
 
     expect(expiry().value).toBe('30')
     expect([...expiry().options].map((option) => [option.value, option.textContent])).toEqual([
@@ -66,9 +84,50 @@ describe('PersonalAccessTokenForm', () => {
       ['30', 'In 30 days'],
       ['90', 'In 90 days'],
       ['365', 'In a year'],
-      ['lifetime', 'Never, or as long as my limit allows'],
+      ['day', 'On a day I pick'],
+      ['longest', 'Never'],
     ])
     expect(screen.getByRole('group', { name: 'What it may do' })).toBeTruthy()
+  })
+
+  it.each([
+    [undefined, 'As long as I may', '30'],
+    [45, 'In 45 days, the longest you may', '30'],
+    [7, 'In 7 days, the longest you may', 'longest'],
+    [1, 'In 1 day, the longest you may', 'longest'],
+  ])('names the most a limit of %s days allows, and starts on thirty where it may', (longest, words, chosen) => {
+    render(<PersonalAccessTokenForm scopes={SCOPES} longest={longest} onMade={onMade} onCancel={onCancel} />)
+
+    expect([...expiry().options].at(-1)?.textContent).toBe(words)
+    expect(expiry().value).toBe(chosen)
+  })
+
+  it('ends on a day they pick, which it asks for only then and won’t go without', async () => {
+    vi.useFakeTimers({ now: new Date('2031-03-04T12:00:00Z'), toFake: ['Date'] })
+    const fetchMock = vi.fn(async () => jsonResponse(201, { id: 't1' }))
+    globalThis.fetch = fetchMock
+    render(<PersonalAccessTokenForm scopes={SCOPES} longest={10} onMade={onMade} onCancel={onCancel} />)
+    expect(screen.queryByRole('button', { name: /Last day/ })).toBeNull()
+
+    await userEvent.type(name(), 'CI')
+    await userEvent.selectOptions(expiry(), 'day')
+    await userEvent.click(screen.getByRole('button', { name: 'Make token' }))
+    // Beside the field it is about.
+    expect(expiry().parentElement!.textContent).toContain("Pick the token's last day.")
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    await userEvent.click(screen.getByRole('button', { name: /Last day/ }))
+    const days = screen
+      .getAllByRole<HTMLButtonElement>('button')
+      .filter(({ textContent }) => /^\d+$/.test(textContent!))
+    const open = days.filter(({ disabled }) => !disabled).map(({ textContent }) => textContent)
+    expect(open).toEqual(['4', '5', '6', '7', '8', '9', '10', '11', '12', '13'])
+    await userEvent.click(days.find(({ textContent }) => textContent === '9')!)
+    await userEvent.click(screen.getByRole('button', { name: 'Make token' }))
+    vi.useRealTimers()
+
+    const [request] = fetchMock.mock.calls[0] as unknown as [Request]
+    expect(await request.json()).toEqual({ name: 'CI', scopes: [], expires_at: endOfDay('2031-03-09') })
   })
 
   it("says how long the backend lets a token last when it's asked for longer", async () => {
@@ -77,7 +136,7 @@ describe('PersonalAccessTokenForm', () => {
         expires_at: [{ message: 'A token of yours can work for at most 90 days.', code: 'invalid' }],
       })
     )
-    render(<PersonalAccessTokenForm scopes={SCOPES} onMade={onMade} onCancel={onCancel} />)
+    render(<PersonalAccessTokenForm scopes={SCOPES} longest={null} onMade={onMade} onCancel={onCancel} />)
 
     await userEvent.type(name(), 'CI')
     await userEvent.selectOptions(expiry(), '365')
@@ -89,7 +148,7 @@ describe('PersonalAccessTokenForm', () => {
   it('asks for a name before sending anything', async () => {
     const fetchMock = vi.fn()
     globalThis.fetch = fetchMock
-    render(<PersonalAccessTokenForm scopes={SCOPES} onMade={onMade} onCancel={onCancel} />)
+    render(<PersonalAccessTokenForm scopes={SCOPES} longest={null} onMade={onMade} onCancel={onCancel} />)
 
     await userEvent.type(name(), '   ')
     await userEvent.click(screen.getByRole('button', { name: 'Make token' }))
@@ -102,7 +161,7 @@ describe('PersonalAccessTokenForm', () => {
     const made = { id: 't1', name: 'CI', scopes: ['users:manage:user'], token: 'pat_x' }
     const fetchMock = vi.fn(async () => jsonResponse(201, made))
     globalThis.fetch = fetchMock
-    render(<PersonalAccessTokenForm scopes={SCOPES} onMade={onMade} onCancel={onCancel} />)
+    render(<PersonalAccessTokenForm scopes={SCOPES} longest={null} onMade={onMade} onCancel={onCancel} />)
 
     await userEvent.type(name(), ' CI ')
     await userEvent.click(screen.getByRole('checkbox', { name: /Manage people/ }))
@@ -122,13 +181,13 @@ describe('PersonalAccessTokenForm', () => {
     expect(onMade).toHaveBeenCalledWith(made)
   })
 
-  it('leaves the end out for a token that lasts the lifetime', async () => {
+  it('leaves the end out for a token that lasts as long as it may', async () => {
     const fetchMock = vi.fn(async () => jsonResponse(201, { id: 't1' }))
     globalThis.fetch = fetchMock
-    render(<PersonalAccessTokenForm scopes={SCOPES} onMade={onMade} onCancel={onCancel} />)
+    render(<PersonalAccessTokenForm scopes={SCOPES} longest={null} onMade={onMade} onCancel={onCancel} />)
 
     await userEvent.type(name(), 'CI')
-    await userEvent.selectOptions(expiry(), 'lifetime')
+    await userEvent.selectOptions(expiry(), 'longest')
     await userEvent.click(screen.getByRole('button', { name: 'Make token' }))
 
     const [request] = fetchMock.mock.calls[0] as unknown as [Request]
@@ -143,7 +202,7 @@ describe('PersonalAccessTokenForm', () => {
         ],
       })
     )
-    render(<PersonalAccessTokenForm scopes={SCOPES} onMade={onMade} onCancel={onCancel} />)
+    render(<PersonalAccessTokenForm scopes={SCOPES} longest={null} onMade={onMade} onCancel={onCancel} />)
 
     await userEvent.type(name(), 'CI')
     await userEvent.click(screen.getByRole('button', { name: 'Make token' }))
@@ -154,7 +213,7 @@ describe('PersonalAccessTokenForm', () => {
 
   it('says so in its own words when making it fails with nothing to show', async () => {
     globalThis.fetch = vi.fn(async () => new Response(null, { status: 500 }))
-    render(<PersonalAccessTokenForm scopes={SCOPES} onMade={onMade} onCancel={onCancel} />)
+    render(<PersonalAccessTokenForm scopes={SCOPES} longest={null} onMade={onMade} onCancel={onCancel} />)
 
     await userEvent.type(name(), 'CI')
     await userEvent.click(screen.getByRole('button', { name: 'Make token' }))
@@ -165,7 +224,7 @@ describe('PersonalAccessTokenForm', () => {
   it('is put away without sending anything', async () => {
     const fetchMock = vi.fn()
     globalThis.fetch = fetchMock
-    render(<PersonalAccessTokenForm scopes={SCOPES} onMade={onMade} onCancel={onCancel} />)
+    render(<PersonalAccessTokenForm scopes={SCOPES} longest={null} onMade={onMade} onCancel={onCancel} />)
 
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
@@ -181,10 +240,10 @@ describe('PersonalAccessTokenForm on the way back from proving who is making it'
         const onMade = vi.fn()
         returningFrom(
           'tokens:make',
-          { state: { name: 'CI', scopes: [], expiry: 'lifetime' }, version: null },
+          { state: { name: 'CI', scopes: [], expiry: 'longest', day: '' }, version: null },
           '/profile/tokens'
         )
-        render(<PersonalAccessTokenForm scopes={SCOPES} onMade={onMade} onCancel={vi.fn()} />)
+        render(<PersonalAccessTokenForm scopes={SCOPES} longest={null} onMade={onMade} onCancel={vi.fn()} />)
 
         expect(await (await sent('POST', '/v0/personal-access-tokens/')).json()).toMatchObject({ name: 'CI' })
         await vi.waitFor(() => expect(onMade).toHaveBeenCalled())

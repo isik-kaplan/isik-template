@@ -1,7 +1,8 @@
 import { SessionsList } from '@/components/app-auth/SessionsList'
 
+import { confirming } from '@/__tests__/support/confirming'
+
 import { render, screen, waitFor, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import Cookies from 'js-cookie'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -87,11 +88,13 @@ describe('SessionsList', () => {
 
   it('revokes only the clicked session, showing a pending state and refreshing the router on success', async () => {
     globalThis.fetch = vi.fn(async () => jsonResponse(200, { status: 200, data: [currentSession] }))
-    const user = userEvent.setup()
     render(<SessionsList initialSessions={[currentSession, otherSession]} />)
 
     const [, secondRow] = screen.getAllByRole('listitem')
-    await user.click(within(secondRow).getByRole('button', { name: 'Sign out' }))
+    await confirming(
+      within(secondRow).getByRole('button', { name: 'Sign out' }),
+      'Sign out of Unknown device?Whoever uses it has to sign in again.'
+    )
 
     expect(toast.success).toHaveBeenCalledWith('Signed out of that device.')
     expect(refresh).toHaveBeenCalled()
@@ -120,15 +123,24 @@ describe('SessionsList', () => {
     window.history.replaceState(null, '', '/')
   })
 
+  it('says so before signing out of the device they are on', async () => {
+    globalThis.fetch = vi.fn(async () => jsonResponse(200, { status: 200, data: [] }))
+    render(<SessionsList initialSessions={[currentSession]} />)
+
+    await confirming(
+      screen.getByRole('button', { name: 'Sign out' }),
+      'Sign out of Chrome on macOS?This is the device you are on: you have to sign in again.'
+    )
+  })
+
   it('shows a pending, disabled state on the row being revoked and disables the others-button too', async () => {
     Cookies.set('csrftoken', 'abc123')
     let resolveFetch: (response: Response) => void = () => {}
     globalThis.fetch = vi.fn(() => new Promise<Response>((resolve) => (resolveFetch = resolve)))
-    const user = userEvent.setup()
     render(<SessionsList initialSessions={[currentSession, otherSession]} />)
 
     const [, secondRow] = screen.getAllByRole('listitem')
-    await user.click(within(secondRow).getByRole('button', { name: 'Sign out' }))
+    await confirming(within(secondRow).getByRole('button', { name: 'Sign out' }))
 
     expect((within(secondRow).getByRole('button', { name: 'Signing out…' }) as HTMLButtonElement).disabled).toBe(true)
     expect((screen.getByRole('button', { name: 'Sign out 1 other device' }) as HTMLButtonElement).disabled).toBe(true)
@@ -140,10 +152,12 @@ describe('SessionsList', () => {
 
   it('revokes every other session at once', async () => {
     globalThis.fetch = vi.fn(async () => jsonResponse(200, { status: 200, data: [currentSession] }))
-    const user = userEvent.setup()
     render(<SessionsList initialSessions={[currentSession, otherSession]} />)
 
-    await user.click(screen.getByRole('button', { name: 'Sign out 1 other device' }))
+    await confirming(
+      screen.getByRole('button', { name: 'Sign out 1 other device' }),
+      'Sign out of every other device?Whoever uses one has to sign in again. This device stays signed in.'
+    )
 
     expect(toast.success).toHaveBeenCalledWith('Signed out of all other devices.')
     const [request] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls.at(-1) as [Request]
@@ -154,33 +168,30 @@ describe('SessionsList', () => {
     globalThis.fetch = vi.fn(async () =>
       jsonResponse(400, { status: 400, errors: [{ code: 'not_found', message: 'That session no longer exists.' }] })
     )
-    const user = userEvent.setup()
     render(<SessionsList initialSessions={[currentSession, otherSession]} />)
 
     const [, secondRow] = screen.getAllByRole('listitem')
-    await user.click(within(secondRow).getByRole('button', { name: 'Sign out' }))
+    await confirming(within(secondRow).getByRole('button', { name: 'Sign out' }))
 
     expect(toast.error).toHaveBeenCalledWith('That session no longer exists.')
   })
 
   it('falls back to a generic error message when revoking fails with an empty errors array', async () => {
     globalThis.fetch = vi.fn(async () => jsonResponse(400, { status: 400, errors: [] }))
-    const user = userEvent.setup()
     render(<SessionsList initialSessions={[currentSession, otherSession]} />)
 
     const [, secondRow] = screen.getAllByRole('listitem')
-    await user.click(within(secondRow).getByRole('button', { name: 'Sign out' }))
+    await confirming(within(secondRow).getByRole('button', { name: 'Sign out' }))
 
     expect(toast.error).toHaveBeenCalledWith('Unable to sign out of that device.')
   })
 
   it('falls back to a generic error message when revoking fails with no errors array', async () => {
     globalThis.fetch = vi.fn(async () => jsonResponse(400, { status: 400 }))
-    const user = userEvent.setup()
     render(<SessionsList initialSessions={[currentSession, otherSession]} />)
 
     const [, secondRow] = screen.getAllByRole('listitem')
-    await user.click(within(secondRow).getByRole('button', { name: 'Sign out' }))
+    await confirming(within(secondRow).getByRole('button', { name: 'Sign out' }))
 
     expect(toast.error).toHaveBeenCalledWith('Unable to sign out of that device.')
   })

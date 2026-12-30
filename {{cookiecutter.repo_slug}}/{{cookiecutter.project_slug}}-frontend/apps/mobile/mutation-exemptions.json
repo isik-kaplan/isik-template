@@ -34,11 +34,6 @@
       "reason": [
         "equivalent mutant. A constant list never changes between renders, so the effect runs once either way."
       ]
-    },
-    {
-      "mutator": "StringLiteral",
-      "fingerprint": "67d1b2a7881c",
-      "reason": ["equivalent mutant. The draft is kept and taken under the one name, and no other screen's is empty."]
     }
   ],
   "lib/useAuthorizedApplications.ts": [
@@ -76,13 +71,6 @@
     }
   ],
 {%- endif %}
-  "lib/useHistory.ts": [
-    {
-      "mutator": "ObjectLiteral",
-      "fingerprint": "60313b3448eb",
-      "reason": ["equivalent mutant. Destructuring data out of {} gives undefined, as out of { data: undefined }."]
-    }
-  ],
   "lib/useNotificationSettings.ts": [
     {
       "mutator": "ConditionalExpression",
@@ -194,14 +182,6 @@
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
   "lib/usePersonalAccessTokens.ts": [
     {
-      "mutator": "ConditionalExpression",
-      "fingerprint": "182ce2a205e7",
-      "reason": [
-        "equivalent mutant. Past this guard only state setters run, and React drops a state update on an",
-        "unmounted screen, so whether it runs after unmount can't be seen."
-      ]
-    },
-    {
       "mutator": "ArrayDeclaration",
       "fingerprint": "1cf406907db3",
       "reason": [
@@ -231,6 +211,14 @@
       "reason": [
         "equivalent mutant. A success takes the row off the list and nothing brings it back, so the same id is",
         "never sent again; another id already gets a key of its own."
+      ]
+    },
+    {
+      "mutator": "ConditionalExpression",
+      "fingerprint": "bb64640fd47f",
+      "reason": [
+        "equivalent mutant. Past this guard only state setters run, and React drops a state update on an unmounted",
+        "screen, so whether it runs after unmount can't be seen."
       ]
     }
   ],
@@ -286,11 +274,27 @@
       ]
     },
     {
+      "mutator": "OptionalChaining",
+      "fingerprint": "cccbbfcde48d",
+      "reason": [
+        "equivalent mutant. With nothing to look through this throws inside the promise, whose catch leaves",
+        "Apple unoffered: what finding nothing does."
+      ]
+    },
+    {
       "mutator": "ArrayDeclaration",
       "fingerprint": "fe46519c184b",
       "reason": [
         "equivalent mutant. A constant list never changes between renders, whatever is in it, so the effect",
         "runs once either way."
+      ]
+    },
+    {
+      "mutator": "OptionalChaining",
+      "fingerprint": "cbc758bcce9b",
+      "reason": [
+        "equivalent mutant. A refusal naming no error throws here instead, and the catch below shows the same",
+        "fallback message."
       ]
     },
     {
@@ -476,21 +480,6 @@
       "reason": [
         "equivalent mutant. The effect's dependency never changes (isMounted is one function for the screen's",
         "life, and a callback over it alone is too), so the effect runs once either way."
-      ]
-    }
-  ],
-  "lib/useInbox.ts": [
-    {
-      "mutator": "ObjectLiteral",
-      "fingerprint": "db01089677f7",
-      "reason": ["equivalent mutant. Nothing of it is shown until the first answer, which replaces all of it."]
-    },
-    {
-      "mutator": "ArrayDeclaration",
-      "fingerprint": "fe46519c184b",
-      "reason": [
-        "equivalent mutant. An empty dependency list never changes, and neither does a list holding one constant,",
-        "so it runs once either way."
       ]
     }
   ],
@@ -1177,14 +1166,6 @@
   ]{% endif %}{% if cookiecutter.phone != "excluded" %},
   "lib/usePhoneNumber.ts": [
     {
-      "mutator": "ConditionalExpression",
-      "fingerprint": "1d6e3418cbfc",
-      "reason": [
-        "Equivalent mutant either way, both the guard and the deps array - see lib/useAuthenticated.ts's own",
-        "copy of this same effect for why."
-      ]
-    },
-    {
       "mutator": "ArrayDeclaration",
       "fingerprint": "1cf406907db3",
       "reason": [
@@ -1192,5 +1173,101 @@
         "copy of this same effect for why."
       ]
     }
-  ]{% endif %}
+  ]{% endif %},
+  "components/Calendar.tsx": [
+    {
+      "mutator": "EqualityOperator",
+      "fingerprint": "bcff995c7020",
+      "reason": ["equivalent mutant. An end of the range is drawn in its own colour, over that of a day inside."]
+    },
+    {
+      "mutator": "EqualityOperator",
+      "fingerprint": "bcff995c7020",
+      "reason": ["equivalent mutant. An end of the range is drawn in its own colour, over that of a day inside."]
+    }
+  ],
+  "components/Feed.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "1e1974783bc0",
+      "reason": ["equivalent mutant. No row has that id, so it keeps none on top."]
+    }
+  ],
+  "components/ListFilters.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "bf7c698153d7",
+      "reason": ["equivalent mutant. The days only mark a calendar, which has none by that name."]
+    }
+  ],
+  "lib/proving.ts": [
+    {
+      "mutator": "ArrowFunction",
+      "fingerprint": "3eb27d4d749e",
+      "reason": [
+        "equivalent mutant. React drops what a screen that has gone hears, so whether it still listens can't be seen."
+      ]
+    }
+  ],
+  "lib/useHistory.ts": [
+    {
+      "mutator": "ObjectLiteral",
+      "fingerprint": "91249dee6fd8",
+      "reason": ["equivalent mutant. Destructuring data out of {} gives undefined, as out of { data: undefined }."]
+    },
+    {
+      "mutator": "ObjectLiteral",
+      "fingerprint": "acd800145ef8",
+      "reason": ["equivalent mutant. Destructuring data out of {} gives undefined, as out of { data: undefined }."]
+    },
+    {
+      "mutator": "ObjectLiteral",
+      "fingerprint": "2aeccb35122c",
+      "reason": ["equivalent mutant. Destructuring data out of {} gives undefined, as out of { data: undefined }."]
+    },
+    {
+      "mutator": "OptionalChaining",
+      "fingerprint": "7ce4e6e70c8c",
+      "reason": ["equivalent mutant. The filters take an answer that fails for no days, as they take an empty one."]
+    },
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "7ce4e6e70c8c",
+      "reason": ["equivalent mutant. The days only mark a calendar, which has none by that name."]
+    }
+  ],
+  "lib/useInbox.ts": [
+    {
+      "mutator": "ObjectLiteral",
+      "fingerprint": "0ab6c8fe98f2",
+      "reason": ["equivalent mutant. Nothing of it is shown until the first answer, which replaces all of it."]
+    },
+    {
+      "mutator": "OptionalChaining",
+      "fingerprint": "5160f39ea44f",
+      "reason": ["equivalent mutant. The filters take an answer that fails for no days, as they take an empty one."]
+    },
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "5160f39ea44f",
+      "reason": ["equivalent mutant. The days only mark a calendar, which has none by that name."]
+    }
+  ],
+  "lib/useTextsToLog.ts": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "fe46519c184b",
+      "reason": [
+        "equivalent mutant. An empty dependency list never changes, and neither does a list holding one constant, so",
+        "it runs once either way."
+      ]
+    }
+  ],
+  "theme/nativeColor.ts": [
+    {
+      "mutator": "EqualityOperator",
+      "fingerprint": "f07497b8d986",
+      "reason": ["equivalent mutant. At that very amount both sides come to the same byte."]
+    }
+  ]
 }

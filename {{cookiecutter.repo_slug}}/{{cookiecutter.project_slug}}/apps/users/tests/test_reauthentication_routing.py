@@ -10,7 +10,7 @@ from django.urls import include, path
 
 from apps.users import headless_urls
 from apps.users.reauthentication.gate import ProvesWhoTheyAre
-from apps.users.reauthentication.routing import GATED_VIEWS, gated_headless_urlpatterns, walk
+from apps.users.reauthentication.routing import GATED_VIEWS, OWN_VIEWS, gated_headless_urlpatterns, walk
 
 
 SIGNS_IN = "signs somebody in or finishes signing them in, so there is no session yet to prove anything to"
@@ -49,8 +49,8 @@ NOT_AN_ACT = {
 }
 
 
-def replaced():
-    return {next(base for base in view.__bases__ if base is not ProvesWhoTheyAre) for view in GATED_VIEWS}
+def replaced(views=OWN_VIEWS):
+    return {next(base for base in view.__bases__ if base is not ProvesWhoTheyAre) for view in views}
 
 
 def test_every_allauth_route_is_gated_or_says_why_it_is_no_act():
@@ -60,13 +60,13 @@ def test_every_allauth_route_is_gated_or_says_why_it_is_no_act():
 
 
 def test_no_view_is_both_gated_and_excused():
-    assert replaced() & set(NOT_AN_ACT) == set()
+    assert replaced(GATED_VIEWS) & set(NOT_AN_ACT) == set()
 
 
 def test_every_gated_view_replaces_a_route_allauth_serves():
     swapped = {callback.view_class for _, callback in walk(gated_headless_urlpatterns())}
 
-    assert swapped == set(GATED_VIEWS)
+    assert swapped == set(OWN_VIEWS)
 
 
 def test_a_nested_route_is_walked_with_every_prefix_above_it():

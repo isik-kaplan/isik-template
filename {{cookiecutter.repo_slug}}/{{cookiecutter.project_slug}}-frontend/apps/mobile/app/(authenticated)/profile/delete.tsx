@@ -3,7 +3,7 @@ import { Button, ErrorText, Heading, Screen, Text } from '@/components'
 import { useTranslation } from '@/lib/i18n'
 import { useAccountDeletion } from '@/lib/useAccountDeletion'
 
-/** Asking for the account to be deleted; the backend first sends them off to prove it is them. */
+/** Asking for the account to be deleted; the backend first asks them to prove it is them. */
 export default function DeleteAccount() {
   const { t } = useTranslation()
   const { deletion, confirming, asking, failed, start, keep, confirm } = useAccountDeletion()

@@ -1,8 +1,9 @@
 """The activity log: an account's own history, with that of what hangs off it."""
 
 import json
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
+import pgtrigger
 import pytest
 from allauth.account.models import EmailAddress
 from allauth.mfa.models import Authenticator
@@ -149,6 +150,31 @@ def test_a_day_is_asked_for_whole_both_ends_included(client, ada):
 
     assert log(client, ada, happened_from=today, happened_until=today)
     assert log(client, ada, happened_from=tomorrow) == log(client, ada, happened_until=yesterday) == []
+
+
+def test_each_part_is_counted_in_the_days_asked_for_and_the_days_with_something_are_named(client, ada, bob):
+    late = datetime(2031, 3, 3, 20, tzinfo=UTC)
+    EmailAddress.objects.create(user=ada, email="second@example.test")
+    Authenticator.objects.create(user=ada, type="totp", data={})
+    EmailAddress.objects.create(user=bob, email="third@example.test")
+    with pgtrigger.ignore():
+        RecordedEmail.pgh_event_model.objects.update(pgh_created_at=late)
+    client.force_login(ada)
+
+    def asked(what, zone, **query):
+        return client.get(f"/v0/users/{ada.pk}/history/{what}/", query, headers={"X-Time-Zone": zone})
+
+    whole = asked("counts", "UTC").json()
+    assert whole["counts"]["email"] == whole["counts"]["second_factor"] == 1
+    assert whole["total"] == sum(whole["counts"].values())
+    fourth = {"happened_from": "2031-03-04", "happened_until": "2031-03-04"}
+    assert asked("counts", "UTC", **fourth).json() == {"total": 0, "counts": dict.fromkeys(whole["counts"], 0)}
+    assert asked("counts", "Asia/Tokyo", **fourth).json()["counts"]["email"] == 1
+    assert asked("days", "UTC", month="2031-03-01").json() == {"days": ["2031-03-03"]}
+    assert asked("days", "Asia/Tokyo", month="2031-03-01").json() == {"days": ["2031-03-04"]}
+    assert asked("days", "UTC").status_code == asked("counts", "UTC", happened_from="soon").status_code == 400
+    for what in ("counts", "days"):
+        assert client.get(f"/v0/users/{bob.pk}/history/{what}/", {"month": "2031-03-01"}).status_code == 404
 
 
 def test_a_part_there_is_not_is_refused(client, ada):

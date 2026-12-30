@@ -35,7 +35,7 @@ def test_the_inbox_holds_only_its_owners_notifications(client, signed_in):
 
     items = client.get(INBOX).json()["results"]
 
-    assert [item["kind"] for item in items] == ["account_changed"]
+    assert [(item["kind"], item["topic"]) for item in items] == [("account_changed", "security")]
 
 
 @pytest.mark.django_db

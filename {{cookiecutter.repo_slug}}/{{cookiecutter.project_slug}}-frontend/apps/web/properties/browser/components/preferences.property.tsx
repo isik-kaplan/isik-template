@@ -1,3 +1,4 @@
+import { InboxHeader } from '@/components/app-auth/InboxHeader'
 import { NotificationBell } from '@/components/app-auth/NotificationBell'
 import { messageOf } from '@/components/app-auth/NotificationRow'
 import { NotificationSettings } from '@/components/app-auth/NotificationSettings'
@@ -228,7 +229,7 @@ describe("this person's settings", () => {
   )
 })
 
-// One that may be None: a number shown as its null_label until given a value, or a select offering None.
+// One that may be None: a number field reading its null_label until given a value, or a select offering None.
 const nullLabel = fc.constantFrom('No limit', 'Ask me')
 const nullable = fc.oneof(
   fc.record({
@@ -283,12 +284,12 @@ describe('a setting that may be None', () => {
         expect(control?.selectedIndex).toBe(options.findIndex((o) => o.value === each.value))
         expect(control?.disabled).toBe(!each.may_change)
       } else if (each.value === null) {
-        expect(control).toBeNull()
-        expect(screen.getByText(each.null_label)).toBeTruthy()
-        expect(screen.queryByRole('button', { name: 'Set a value' }) !== null).toBe(each.may_change)
+        const field = control as unknown as HTMLInputElement
+        expect([field.value, field.placeholder, field.disabled]).toEqual(['', each.null_label, !each.may_change])
+        expect(screen.queryByRole('button')).toBeNull()
       } else {
         expect((control as unknown as HTMLInputElement).value).toBe(String(each.value))
-        expect(screen.queryByRole('button', { name: each.null_label }) !== null).toBe(each.may_change)
+        expect(screen.queryByRole('button', { name: `Back to ${each.null_label}` }) !== null).toBe(each.may_change)
       }
     })
 
@@ -310,18 +311,25 @@ describe('a setting that may be None', () => {
           })
         } else if (each.value === null) {
           expected = 7
-          // Opened, backed out of, and opened again: backing out sends nothing.
-          fireEvent.click(screen.getByRole('button', { name: 'Set a value' }))
-          fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+          const type = (value: string) =>
+            fireEvent.change(document.getElementById(`setting_${each.name}`) as HTMLInputElement, { target: { value } })
+          // Typed, backed out of, and typed again: backing out sends nothing.
+          type('5')
+          fireEvent.click(screen.getByRole('button', { name: `Back to ${each.null_label}` }))
           expect(sent).not.toHaveBeenCalled()
-          fireEvent.click(screen.getByRole('button', { name: 'Set a value' }))
-          fireEvent.change(document.getElementById(`setting_${each.name}`) as HTMLInputElement, {
-            target: { value: '7' },
-          })
+          type('7')
           fireEvent.click(screen.getByRole('button', { name: 'Save' }))
         } else {
           expected = null
-          fireEvent.click(screen.getByRole('button', { name: each.null_label }))
+          // Either way back: the cross, or the field emptied.
+          if (Number(each.value) % 2)
+            fireEvent.click(screen.getByRole('button', { name: `Back to ${each.null_label}` }))
+          else {
+            fireEvent.change(document.getElementById(`setting_${each.name}`) as HTMLInputElement, {
+              target: { value: '' },
+            })
+            fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+          }
         }
         await vi.waitFor(() => expect(sent).toHaveBeenCalled())
         const [patch] = sent.mock.calls[0] as unknown as [Request]
@@ -384,30 +392,27 @@ describe("this person's notifications", () => {
     expect(messageOf(each as never, t)).toBe(each.message ?? 'auth:notificationSomethingChanged')
   })
 
-  test.prop([items, kinds, fc.nat({ max: 2 }), fc.boolean(), fc.boolean()], {
-    examples: [
-      [[], [], 0, true, true],
-      [[], [], 0, false, false],
-    ],
-  })(
+  test.prop([item, fc.constantFrom('signed_out_by_policy', 'deletion_cancelled')])(
+    'lead on to where something can be done about it',
+    (each, about) => {
+      freshDom()
+      render(<NotificationsList initialItems={[{ ...each, kind: about }] as never} />)
+      expect(screen.getByRole('link').getAttribute('href')).toBe('/profile/sessions')
+    }
+  )
+
+  test.prop([items, kinds, fc.nat({ max: 2 })])(
     'offer marking what is unread, and only the kinds a person decides or staff decided',
-    (list, offered, elsewhere, filtered, paged) => {
+    (list, offered, elsewhere) => {
       freshDom()
       const unread = list.filter((each) => !each.read_at).length
       render(
         <>
-          <NotificationsList
-            initialItems={list as never}
-            initialUnread={elsewhere + unread}
-            filtered={filtered}
-            paginator={paged && <p>its pages</p>}
-          />
+          <InboxHeader unread={elsewhere + unread} counts={undefined} topics={[]} />
+          <NotificationsList initialItems={list as never} />
           <NotificationSettings initialKinds={offered as never} />
         </>
       )
-      expect(screen.queryByText('its pages') !== null).toBe(paged)
-      if (list.length === 0)
-        expect(screen.getByText(filtered ? 'Nothing here.' : 'Nothing to tell you yet.')).toBeTruthy()
       expect(screen.queryAllByRole('button', { name: 'Mark read' })).toHaveLength(unread)
       expect(screen.queryByRole('button', { name: 'Mark all read' }) !== null).toBe(elsewhere + unread > 0)
       expect(screen.queryAllByRole('checkbox')).toHaveLength(
@@ -440,10 +445,13 @@ describe("this person's notifications", () => {
           'fetch',
           vi.fn(async () => (ok ? json(200, stamped ? { read_at: new Date().toISOString() } : {}) : json(500, {})))
         )
-        render(
-          <NotificationsList initialItems={list as never} initialUnread={list.filter((each) => !each.read_at).length} />
-        )
         const unread = list.filter((each) => !each.read_at).length
+        render(
+          <>
+            <InboxHeader unread={unread} counts={undefined} topics={[]} />
+            <NotificationsList initialItems={list as never} />
+          </>
+        )
         fireEvent.click(
           all
             ? screen.getByRole('button', { name: 'Mark all read' })
@@ -551,9 +559,10 @@ describe('the panel under the bell', () => {
         expect((await screen.findByRole('link', { name: 'See all' })).getAttribute('href')).toBe(
           '/profile/notifications'
         )
-        const said = held.length === 0 ? 'Nothing to tell you yet.' : null
-        const status = how === 'answered' ? said : "Couldn't load them. Try again."
+        const status = how === 'answered' ? null : "Couldn't load them. Try again."
         await vi.waitFor(() => expect(screen.queryByRole('status')?.textContent ?? null).toBe(status))
+        const empty = how === 'answered' && held.length === 0
+        expect(Boolean(screen.queryByText('Nothing to tell you yet.'))).toBe(empty)
         const before = unread()
         const marks = () => screen.queryAllByRole('button', { name: 'Mark read' })
         expect(marks()).toHaveLength(how === 'answered' ? before : 0)

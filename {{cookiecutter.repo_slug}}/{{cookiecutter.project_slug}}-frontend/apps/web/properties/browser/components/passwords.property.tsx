@@ -145,7 +145,7 @@ describe('changing a password', () => {
           expect((screen.getByLabelText('New password') as HTMLInputElement).value).toBe(next)
         } else {
           await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith('Password changed.'))
-          expect((screen.getByLabelText('New password') as HTMLInputElement).value).toBe('')
+          await vi.waitFor(() => expect((screen.getByLabelText('New password') as HTMLInputElement).value).toBe(''))
         }
       }
     )

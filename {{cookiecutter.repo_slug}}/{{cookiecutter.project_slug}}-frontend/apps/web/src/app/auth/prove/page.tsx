@@ -7,7 +7,7 @@ import { ProveContent } from '@/components/app-auth/ProveContent'
 import { sUseTranslation } from '@/i18n'
 import { requireSession } from '@/lib/getSession'
 import { siblingOrigin } from '@/lib/hosts'
-import { provePath, safeNext } from '@/lib/reauthentication'
+import { provePath, safeNext, withoutResuming } from '@/lib/reauthentication'
 import { fetchOrigin } from '@/lib/requestOrigin'
 import { visitorFetch } from '@/lib/visitor'
 
@@ -31,7 +31,7 @@ export default async function ProvePage({ searchParams }: { searchParams: Promis
       title={t('auth:proveTitle')}
       description={t('auth:proveDescription')}
       footer={
-        <AuthCardFooterLink href={next} className="block text-center">
+        <AuthCardFooterLink href={withoutResuming(next)} className="block text-center">
           {t('auth:proveCancelLink')}
         </AuthCardFooterLink>
       }
@@ -50,7 +50,7 @@ import { ProveContent } from '@/components/app-auth/ProveContent'
 import { sUseTranslation } from '@/i18n'
 import { requireSession } from '@/lib/getSession'
 import { siblingOrigin } from '@/lib/hosts'
-import { provePath, safeNext } from '@/lib/reauthentication'
+import { provePath, safeNext, withoutResuming } from '@/lib/reauthentication'
 import { fetchOrigin, requestOrigin } from '@/lib/requestOrigin'
 import { visitorFetch } from '@/lib/visitor'
 
@@ -82,7 +82,7 @@ export default async function ProvePage({
       title={t('auth:proveTitle')}
       description={t('auth:proveDescription')}
       footer={
-        <AuthCardFooterLink href={next} className="block text-center">
+        <AuthCardFooterLink href={withoutResuming(next)} className="block text-center">
           {t('auth:proveCancelLink')}
         </AuthCardFooterLink>
       }

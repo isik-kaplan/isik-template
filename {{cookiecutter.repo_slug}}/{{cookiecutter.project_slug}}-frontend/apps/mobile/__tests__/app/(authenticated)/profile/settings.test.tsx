@@ -140,14 +140,40 @@ describe('Settings', () => {
     expect(screen.getByTestId('setting-motto').props.keyboardType).toBe('default')
   })
 
-  it('shows None by its label, and opens an empty draft to set a value, or puts it back', async () => {
+  it('reads None in the field itself, and drops what was typed over it', async () => {
     await opened([setting('cap', { type: 'int_or_null', value: null, null_label: 'No limit' })])
 
-    expect(screen.getByTestId('setting-cap-none').props.children).toBe('No limit')
-    await fireEvent.press(screen.getByTestId('setting-cap-set'))
-    expect(screen.getByTestId('setting-cap').props.value).toBe('')
-    await fireEvent.press(screen.getByTestId('setting-cap-cancel'))
-    expect(screen.getByTestId('setting-cap-none')).toBeTruthy()
+    const field = () => screen.getByTestId('setting-cap').props
+    expect([field().value, field().placeholder]).toEqual(['', 'No limit'])
+    expect(screen.queryByTestId('setting-cap-clear')).toBeNull()
+    await fireEvent.changeText(screen.getByTestId('setting-cap'), '3')
+    await fireEvent.press(screen.getByTestId('setting-cap-clear'))
+    expect(field().value).toBe('')
+    expect(screen.queryByTestId('setting-cap-save')).toBeNull()
+    expect(mockChange).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [{ type: 'int_or_null', value: 3, null_label: 'No limit' }, '7', { type: 'int_or_null', value: 7 }],
+    [{ type: 'str', value: 'hi' }, '', { type: 'str', value: '' }],
+  ])('takes what is typed for what it is: %j, %j', async (more, typed, sent) => {
+    await opened([setting('cap', more)])
+    mockChange.mockResolvedValue(saved(setting('cap', more)))
+
+    await fireEvent.changeText(screen.getByTestId('setting-cap'), typed)
+    await fireEvent.press(screen.getByTestId('setting-cap-save'))
+
+    expect(mockChange.mock.calls[0][1]).toEqual(sent)
+  })
+
+  it('takes an emptied field for None where there may be none', async () => {
+    await opened([setting('cap', { type: 'int_or_null', value: 3, null_label: 'No limit' })])
+    mockChange.mockResolvedValue(saved(setting('cap', { type: 'int_or_null', value: null, null_label: 'No limit' })))
+
+    await fireEvent.changeText(screen.getByTestId('setting-cap'), ' ')
+    await fireEvent.press(screen.getByTestId('setting-cap-save'))
+
+    expect(mockChange.mock.calls[0][1]).toEqual({ type: 'int_or_null', value: null })
   })
 
   it('sets a value that may be None back to None', async () => {
@@ -157,7 +183,7 @@ describe('Settings', () => {
     await fireEvent.press(screen.getByTestId('setting-cap-clear'))
 
     expect(mockChange.mock.calls[0][1]).toEqual({ type: 'int_or_null', value: null })
-    expect(screen.getByTestId('setting-cap-none')).toBeTruthy()
+    expect(screen.getByTestId('setting-cap').props.value).toBe('')
   })
 
   it('offers no change of a setting the person may not change', async () => {
@@ -167,7 +193,7 @@ describe('Settings', () => {
       setting('dark', { type: 'bool', value: true, may_change: false }),
     ])
 
-    expect(screen.queryByTestId('setting-cap-set')).toBeNull()
+    expect(screen.getByTestId('setting-cap').props.editable).toBe(false)
     expect(screen.queryByTestId('setting-quota-clear')).toBeNull()
     expect(screen.getByTestId('setting-quota').props.editable).toBe(false)
     expect(screen.getByTestId('setting-dark').props.disabled).toBe(true)
@@ -299,19 +325,14 @@ describe('Settings', () => {
   it('labels the actions of a typed setting', async () => {
     await opened([setting('cap', { type: 'int_or_null', value: null, null_label: 'No limit' })])
 
-    expect(within(screen.getByTestId('setting-cap-set')).getByText('Set a value')).toBeTruthy()
-    await fireEvent.press(screen.getByTestId('setting-cap-set'))
     await fireEvent.changeText(screen.getByTestId('setting-cap'), '3')
     expect(within(screen.getByTestId('setting-cap-save')).getByText('Save')).toBeTruthy()
-    expect(within(screen.getByTestId('setting-cap-cancel')).getByText('Cancel')).toBeTruthy()
-    // Already None while the draft is open, so there is nothing to clear.
-    expect(screen.queryByTestId('setting-cap-clear')).toBeNull()
+    expect(within(screen.getByTestId('setting-cap-clear')).getByText('No limit')).toBeTruthy()
   })
 
-  it('offers neither putting back nor clearing a value that may not be None', async () => {
+  it('offers no clearing of a value that may not be None', async () => {
     await opened([setting('quota')])
 
-    expect(screen.queryByTestId('setting-quota-cancel')).toBeNull()
     expect(screen.queryByTestId('setting-quota-clear')).toBeNull()
   })
 

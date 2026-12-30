@@ -3,8 +3,8 @@ import i18n, { SUPPORTED_LANGUAGES } from '@/lib/i18n'
 import { getAuthApi, markSecondFactorSetup, signedInFetch } from '@/lib/session'
 import { useAuthenticated } from '@/lib/useAuthenticated'
 
-import { forgetNavigation, navigation } from '../../support/navigation'
-import { type Drawn, held, json, serve } from '../../support/signedIn/server'
+import { forgetNavigation, navigation, proving } from '../../support/navigation'
+import { type Call, type Drawn, held, json, serve } from '../../support/signedIn/server'
 import { kept } from '../../support/store'
 import { renderHook, waitFor } from '@testing-library/react-native'
 import fc from 'fast-check'
@@ -112,7 +112,7 @@ describe('the session', () => {
           if (via === 'own API') answered = (await getApi().notifications()).response
           if (via === 'plain fetch') answered = await signedInFetch('http://api.test-project.test/v0/users/me/')
           expect(answered?.status).toBe(status)
-          expect(navigation.push.mock.calls).toEqual(asks ? [['/prove']] : [])
+          expect(proving.asked).toHaveBeenCalledTimes(asks ? 1 : 0)
           expect(calls[0].headers.get('X-Session-Token')).toBe(stored ?? null)
         }
       )
@@ -148,5 +148,32 @@ describe('the session', () => {
     } finally {
       markSecondFactorSetup(false)
     }
+  })
+})
+
+describe('a request refused for a proof', () => {
+  it('is sent once more as it was when they gave one, and stays refused when they did not', async () => {
+    await fc.assert(
+      fc.asyncProperty(fc.emailAddress(), fc.boolean(), fc.boolean(), async (email, proved, refusedAgain) => {
+        forgetNavigation()
+        proving.asked.mockResolvedValueOnce(proved)
+        const calls: Call[] = serve(() =>
+          calls.length === 1 || refusedAgain
+            ? json(401, { status: 401 }, { 'X-Reauthentication-Required': '1' })
+            : json(200, { status: 200, data: [] })
+        )
+        const { response } = await getAuthApi().addEmail(email)
+        expect(calls.map(({ body }) => body)).toEqual(Array(proved ? 2 : 1).fill({ email }))
+        expect(proving.asked).toHaveBeenCalledTimes(1)
+        expect(response.status).toBe(proved && !refusedAgain ? 200 : 401)
+      }),
+      {
+        examples: [
+          ['a@b.cd', true, false],
+          ['a@b.cd', true, true],
+          ['a@b.cd', false, false],
+        ],
+      }
+    )
   })
 })

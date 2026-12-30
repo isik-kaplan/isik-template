@@ -61,7 +61,7 @@ import { freshDom } from '../../support/dom'
 import { navigation, requestCookies, requestHeaders, toast } from '../../support/requests'
 import { resolveServerTree } from '../../support/serverTree'
 import { test } from '@fast-check/vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import fc from 'fast-check'
 import { describe, expect, vi } from 'vitest'
 
@@ -728,7 +728,7 @@ describe("this person's activity log", () => {
   // The log read answering and failing, each in every run.
   for (const [failing, label] of [
     [null, 'read'],
-    [/\/history\/$/, 'unread'],
+    [/\/history\/(counts\/)?$/, 'unread'],
   ] as const)
     test.prop([answered])(`lists everything that happened, a day at a time: ${label}`, async (w) => {
       const served = without(backend(w, 'member', 'everything') as unknown as typeof fetch, failing)
@@ -756,14 +756,16 @@ describe("this person's notifications", () => {
     async (w, unread, answering) => {
       const served = without(
         backend(w, 'member', 'everything') as unknown as typeof fetch,
-        answering ? null : /\/notifications\/(inbox|kinds)\/$/
+        answering ? null : /\/notifications\/(inbox|kinds)\/(counts\/)?$/
       )
       const asked = unread ? { unread: 'true' } : {}
       expect(await open(NotificationsPage, { searchParams: Promise.resolve(asked) }, served)).toBe('shown')
       expect(screen.queryAllByRole('listitem').filter((row) => row.querySelector('time'))).toHaveLength(
         answering ? w.inbox.length : 0
       )
-      expect(screen.queryByLabelText('Show') !== null).toBe(unread || (answering && w.inbox.length > 0))
+      const chips = within(screen.getByRole('group', { name: 'Show' })).getAllByRole('button')
+      // All, the unread, and the one thing they are about here.
+      expect(chips).toHaveLength(2 + Number(answering && w.inbox.length > 0))
       expect(await open(NotificationSettingsPage, {}, served)).toBe('shown')
       expect(screen.getByText('Nothing to choose: every notice here always reaches you.')).toBeTruthy()
     }

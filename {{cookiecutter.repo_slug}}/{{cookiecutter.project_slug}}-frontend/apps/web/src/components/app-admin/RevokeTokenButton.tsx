@@ -7,8 +7,10 @@ import { act } from '@/components/app/act'
 export const RevokeTokenButton = act({
   name: 'staff-tokens:revoke',
   call: (api, { id }: { id: string; gone?: string }, { key }) => api.revokeStaffPersonalAccessToken(id, key),
+  destructive: true,
   words: (t) => ({
     label: t('auth:staffTokensRevoke'),
+    ask: { title: t('auth:staffTokenRevokeTitle'), hint: t('auth:staffTokenRevokeHint') },
     done: t('auth:staffTokensRevoked'),
     failed: t('auth:staffTokensRevokeError'),
   }),

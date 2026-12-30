@@ -1,10 +1,10 @@
 # Personal access tokens
 
-The profile's Tokens tab makes a token for somebody's own scripts - `Authorization: Bearer pat_...`
+The profile's Tokens tab makes a token for somebody's own scripts - `Authorization: Bearer {{ cookiecutter.project_slug.replace('_', '') }}_pat_v1_...`
 calls the API as them, with no app and no browser involved. It acts the same way an app's token does:
 only on `token_actions`, only with the scopes it was given (the delegatable permissions its owner
-holds), and never with more than its owner holds when it is used. It lasts 7, 30, 90 or 365 days, or
-until it is deleted. Making one asks the person to prove it is them, the token is shown once, and only
+holds), and never with more than its owner holds when it is used. It lasts 7, 30, 90 or 365 days, to a day
+they pick, or as long as their limit allows: the form says how long that is. Making or deleting one asks the person to prove it is them, the token is shown once, and only
 its SHA-256 is stored (`apps/users/personal_access_tokens.py`); a token of somebody deactivated or
 shut out by the sign-in ladder is refused.
 
@@ -15,7 +15,7 @@ stay, so switching is a restart.
 ## Using one
 
 ```
-curl -H "Authorization: Bearer pat_..." https://api.{{ cookiecutter.domain }}/v0/users/
+curl -H "Authorization: Bearer {{ cookiecutter.project_slug.replace('_', '') }}_pat_v1_..." https://api.{{ cookiecutter.domain }}/v0/users/
 ```
 
 An endpoint takes no token until it says so. Name the actions that do on the viewset:
@@ -26,6 +26,13 @@ class ReportViewSet(BaseModelViewSet):
     endpoint = "reports"
     token_actions = frozenset({"list", "retrieve"})
 ```
+
+## What a token looks like
+
+`{{ cookiecutter.project_slug.replace('_', '') }}_pat_v1_...` says whose it is, what sort it is and which version of it, so a leaked one can be recognised, by
+a secret scanner too. `{{ cookiecutter.config_prefix }}__TOKENS__PREFIX` sets the first part, in lowercase letters and digits. `v1` is `VERSION` in
+`apps/common/issued_tokens.py`: raise it when what follows it changes. Tokens made under another prefix, or before there
+was one (`pat_...`), keep working.
 
 ## Staff
 

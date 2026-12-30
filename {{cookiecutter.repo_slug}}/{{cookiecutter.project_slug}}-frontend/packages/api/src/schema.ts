@@ -1527,6 +1527,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v0/notifications/inbox/counts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description How many notifications there are about each topic, all told and unread, in the days asked for. */
+        get: operations["notifications_inbox_counts_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/notifications/inbox/days/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The days of a month that have notifications. */
+        get: operations["notifications_inbox_days_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v0/notifications/inbox/read-all/": {
         parameters: {
             query?: never;
@@ -2962,6 +2996,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v0/users/{id}/history/counts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description How many things happened to each part of the account in the days asked for. */
+        get: operations["users_history_counts_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v0/users/{id}/history/days/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The days of a month on which something happened to the account. */
+        get: operations["users_history_days_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 {%- if cookiecutter.profile_photo != "excluded" %}
     "/v0/users/{id}/photo/": {
         parameters: {
@@ -3792,6 +3860,14 @@ export interface components {
             readonly description: string;
         };
 {%- endif %}
+        Counts: {
+            /** @description How many there are. */
+            total: number;
+            /** @description How many of each sort; 0 for one there is only outside the days asked for. */
+            counts: {
+                [key: string]: number;
+            };
+        };
 {%- if not (cookiecutter.__attachments == "excluded" or (cookiecutter.legal_documents == "excluded" and cookiecutter.__attachments != "excluded")) %}
         /** @description The version of a document in force, in the language asked for or the nearest one it has. */
         CurrentDocument: {
@@ -3847,6 +3923,10 @@ export interface components {
         /** @enum {string} */
         DataExportStatus: "queued" | "building" | "ready" | "failed" | "expired";
 {%- endif %}
+        Days: {
+            /** @description The days of the month that have any, in your own time zone. */
+            days: string[];
+        };
         /** @description A setting holding a decimal value, or None. */
         DecimalOrNullSetting: {
             /** @description The setting's name - the key it's changed by. */
@@ -4846,6 +4926,16 @@ export interface components {
             label: string;
         };
 {%- endif %}
+        InboxCounts: {
+            /** @description How many there are. */
+            total: number;
+            /** @description How many of each sort; 0 for one there is only outside the days asked for. */
+            counts: {
+                [key: string]: number;
+            };
+            /** @description How many of them are unread. */
+            unread: number;
+        };
         /** @description Who acted, as one of ACTORS - never their id or name, which a staff member's would give away. */
         InboxItem: {
             /**
@@ -4877,6 +4967,8 @@ export interface components {
              */
             readonly created_at: string;
             readonly actor: components["schemas"]["Actor"] | null;
+            /** @description What it is about, broadly. */
+            readonly topic: components["schemas"]["Topic"];
 {%- if cookiecutter.offline != "excluded" %}
             /**
              * Format: uuid
@@ -7883,6 +7975,8 @@ export interface components {
             /** @description Your own choice, or none yet. */
             chosen: string | null;
         };
+        /** @enum {string} */
+        Topic: "security"{% if cookiecutter.oauth_provider != "excluded" %} | "applications"{% endif %}{% if cookiecutter.data_export != "excluded" or cookiecutter.people_export != "excluded" %} | "downloads"{% endif %}{% if cookiecutter.billing != "excluded" %} | "billing"{% endif %} | "announcements" | "other";
         /** @description The signed-in person, as they see and edit themselves; nobody changes their own rank or permissions. */
         User: {
             /**
@@ -12349,6 +12443,10 @@ export interface operations {
     notifications_inbox_list: {
         parameters: {
             query?: {
+                /** @description From this day on, in your own time zone. */
+                happened_from?: string;
+                /** @description Up to and including this day, in your own time zone. */
+                happened_until?: string;
                 /** @description Only these kinds of notification, by key. */
                 kind?: string[];
                 /** @description Which field to use when ordering the results. */
@@ -12359,6 +12457,8 @@ export interface operations {
                 page_size?: number;
                 /** @description A search term. */
                 search?: string;
+                /** @description Only the notifications about these. */
+                topic?: ("announcements"{% if cookiecutter.oauth_provider != "excluded" %} | "applications"{% endif %}{% if cookiecutter.billing != "excluded" %} | "billing"{% endif %}{% if cookiecutter.data_export != "excluded" or cookiecutter.people_export != "excluded" %} | "downloads"{% endif %} | "other" | "security")[];
                 /** @description Only the unread notifications. */
                 unread?: boolean;
             };
@@ -12484,6 +12584,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InboxItem"];
+                };
+            };
+        };
+    };
+    notifications_inbox_counts_retrieve: {
+        parameters: {
+            query?: {
+                /** @description From this day on, in your own time zone. */
+                happened_from?: string;
+                /** @description Up to and including this day, in your own time zone. */
+                happened_until?: string;
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+                /** @description Only the notifications about these. */
+                topic?: ("announcements"{% if cookiecutter.oauth_provider != "excluded" %} | "applications"{% endif %}{% if cookiecutter.billing != "excluded" %} | "billing"{% endif %}{% if cookiecutter.data_export != "excluded" or cookiecutter.people_export != "excluded" %} | "downloads"{% endif %} | "other" | "security")[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxCounts"];
+                };
+            };
+        };
+    };
+    notifications_inbox_days_retrieve: {
+        parameters: {
+            query: {
+                /** @description Any day of the month. */
+                month: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Days"];
                 };
             };
         };
@@ -16178,6 +16330,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaginatedUserHistoryList"];
+                };
+            };
+        };
+    };
+    users_history_counts_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description From this day on, in your own time zone. */
+                happened_from?: string;
+                /** @description Up to and including this day, in your own time zone. */
+                happened_until?: string;
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Counts"];
+                };
+            };
+        };
+    };
+    users_history_days_retrieve: {
+        parameters: {
+            query: {
+                /** @description Drop these fields from the response - applied last, wins over only=/include=. */
+                exclude?: string[];
+                /** @description Any day of the month. */
+                month: string;
+                /** @description Narrow the response to just these fields (dotted paths reach into nested serializers). */
+                only?: string[];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Days"];
                 };
             };
         };

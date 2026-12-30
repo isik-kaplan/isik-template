@@ -79,6 +79,17 @@ Two sources, so renaming or rebranding is a change in two places:
   the name, and `icon.png` (square, 512px or larger) is the one image every icon is drawn from. The web app
   renders its tab, install and home-screen icons from it (`src/app/icon.tsx`, `src/app/apple-icon.tsx`), and
   Expo makes the app's own sizes from it. No size is committed, so replacing that one file changes them all.
+- **Colours** are neutral until `packages/brand/theme.json` names some. It takes the `cssVars` of a shadcn theme, so one
+  made in a theme editor can be pasted in, and holds for the website, the profile, the admin{% if cookiecutter.include_mobile %} and the app{% endif %}:
+
+  ```json
+  {
+    "cssVars": {
+      "light": { "primary": "#1d4ed8", "primary-foreground": "#ffffff" },
+      "dark": { "primary": "#93c5fd", "primary-foreground": "#0b1220" }
+    }
+  }
+  ```
 
 The domain is `{{ cookiecutter.config_prefix }}__DOMAIN`. The mobile bundle ID was derived from it at bake time
 and stays as it is: a published app's ID can't change.

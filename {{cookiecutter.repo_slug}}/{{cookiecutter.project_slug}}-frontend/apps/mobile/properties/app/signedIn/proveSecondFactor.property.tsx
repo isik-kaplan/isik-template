@@ -1,8 +1,8 @@
-import { ProveWithSecondFactor } from '@/components'
+import { ProveWithSecondFactor } from '@/components/ProveWithSecondFactor'
 
 import i18n from '@/lib/i18n'
 
-import { forgetNavigation, navigation } from '../../support/navigation'
+import { forgetNavigation, proving } from '../../support/navigation'
 import {
   REFUSED,
   type RefusalDetails,
@@ -78,14 +78,14 @@ describe('proving it is them with a second factor', () => {
             await waitFor(() => expect(calls).toHaveLength(2))
             expect(calls[1]).toMatchObject({ method: 'POST', path: '/v0/app/auth/2fa/reauthenticate', body: { code } })
             if (outcome === 'proved') {
-              await waitFor(() => expect(navigation.back).toHaveBeenCalledTimes(1))
+              await waitFor(() => expect(proving.settled).toHaveBeenCalledTimes(1))
             } else {
               await waitFor(() =>
                 expect(screen.getByTestId('prove-second-factor-error').props.children).toBe(
                   said(outcome, details, 'proveSecondFactorError')
                 )
               )
-              expect(navigation.back).not.toHaveBeenCalled()
+              expect(proving.settled).not.toHaveBeenCalled()
             }
           }
           await view.unmount()
@@ -141,11 +141,11 @@ describe('proving it is them with a second factor', () => {
           } else {
             expect(posts).toEqual([expect.objectContaining({ path: WEBAUTHN, body: { credential } })])
             if (outcome === 'proved') {
-              expect(navigation.back).toHaveBeenCalledTimes(1)
+              expect(proving.settled).toHaveBeenCalledTimes(1)
               expect(error).toBeUndefined()
             } else {
               expect(error).toBe(said(outcome, details, 'provePasskeyError'))
-              expect(navigation.back).not.toHaveBeenCalled()
+              expect(proving.settled).not.toHaveBeenCalled()
             }
           }
           await view.unmount()
@@ -209,7 +209,7 @@ describe('proving it is them with a second factor', () => {
           answer.release((answers[late] ?? (() => ok({})))())
           picking.release(late === 'sheet')
           await new Promise((settle) => setTimeout(settle, 10))
-          expect(navigation.back).not.toHaveBeenCalled()
+          expect(proving.settled).not.toHaveBeenCalled()
           // Gone before the challenge or the sheet answered, it opens nothing and sends nothing further.
           if (late === 'challenge') expect(sheet).not.toHaveBeenCalled()
           if (late === 'sheet' || late === 'failed sheet')

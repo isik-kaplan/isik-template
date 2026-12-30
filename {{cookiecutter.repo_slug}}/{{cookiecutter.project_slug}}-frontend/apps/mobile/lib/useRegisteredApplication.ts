@@ -11,27 +11,22 @@ import {
   redirectUrisFrom,
   refusalMessage,
 } from '@/lib/applications'
-import { keepDraft, takeDraft } from '@/lib/drafts'
 import { useTranslation } from '@/lib/i18n'
-import { REAUTHENTICATION_REQUIRED_HEADER } from '@/lib/session'
 
 import { anyVersion, etagOf, ifMatch, isPreconditionFailed } from '@isikk/core'
 import { useIdempotencyKey, useIsMounted } from '@isikk/core/hooks'
 import { router } from 'expo-router'
 
-type Draft = { typed: Partial<ApplicationForm>; revokeTokens: boolean; etag: string | null }
 type Answer<T> = { data?: T; error?: unknown; response: Response }
 
 /** One application its owner registered: changing it, its secret, and switching it off, on or deleting it. */
 export function useRegisteredApplication(id: number) {
   const { t } = useTranslation()
-  const screen = `application-${id}`
-  const [draft] = useState(() => takeDraft<Draft>(screen))
   const [read, setRead] = useState<{ application: Application; etag: string | null } | undefined>()
   const [scopes, setScopes] = useState<Scope[]>([])
   // Only what was changed, so only that is sent: the backend asks for a proof for some fields and not others.
-  const [typed, setTyped] = useState<Partial<ApplicationForm>>(draft?.typed ?? {})
-  const [revokeTokens, setRevokeTokens] = useState(draft?.revokeTokens ?? false)
+  const [typed, setTyped] = useState<Partial<ApplicationForm>>({})
+  const [revokeTokens, setRevokeTokens] = useState(false)
   const [secret, setSecret] = useState<string | undefined>()
   const [error, setError] = useState<string | undefined>()
   const [saved, setSaved] = useState(false)
@@ -44,22 +39,18 @@ export function useRegisteredApplication(id: number) {
   const deleting = useIdempotencyKey()
   const isMounted = useIsMounted()
 
-  /** With `asked`, an act still names the version it was first asked against, not one nobody has looked at. */
-  const look = useCallback(
-    async (asked?: string | null) => {
-      const { data, error: refusal, response } = await getApi().oauthApplication(id)
-      if (data) setRead({ application: data, etag: asked ?? etagOf(response) })
-      else setError(refusalMessage(refusal, t('applicationLoadError')))
-    },
-    [id, t]
-  )
+  const look = useCallback(async () => {
+    const { data, error: refusal, response } = await getApi().oauthApplication(id)
+    if (data) setRead({ application: data, etag: etagOf(response) })
+    else setError(refusalMessage(refusal, t('applicationLoadError')))
+  }, [id, t])
 
   useEffect(() => {
-    void look(draft?.etag)
+    void look()
     void getApi()
       .delegatableScopes()
       .then(({ data }) => setScopes(data ?? []))
-  }, [look, draft])
+  }, [look])
 
   const etag = read?.etag ?? null
   const version = () => (etag ? ifMatch(etag) : anyVersion())
@@ -73,10 +64,7 @@ export function useRegisteredApplication(id: number) {
     else if (isPreconditionFailed(response)) {
       await look()
       setError(t('applicationChangedElsewhere'))
-    } else {
-      if (response.headers.has(REAUTHENTICATION_REQUIRED_HEADER)) keepDraft(screen, { typed, revokeTokens, etag })
-      setError(refusalMessage(refusal, failure))
-    }
+    } else setError(refusalMessage(refusal, failure))
     setBusy(false)
   }
 

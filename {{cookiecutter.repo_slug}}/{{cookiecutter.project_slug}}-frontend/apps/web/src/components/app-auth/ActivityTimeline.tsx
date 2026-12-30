@@ -22,11 +22,18 @@ import {
   User,
 } from 'lucide-react'
 
-import { IconTile } from '@/components/app/IconTile'
+import { DayCards, EventRow } from '@/components/app/DayCards'
 
 import { useClientTranslation } from '@/i18n/client'
-import { type Activity, type ActivityPart, activityDetail, activityTitle } from '@/lib/activity'
-import { useDays } from '@/lib/useDays'
+import {
+  type Activity,
+  type ActivityPart,
+  activityChanges,
+  activityDetail,
+  activityTitle,
+  isAboutSecurity,
+} from '@/lib/activity'
+import { useWhen } from '@/lib/useDays'
 
 const ICONS: Record<ActivityPart, LucideIcon> = {
   user: User,
@@ -47,44 +54,55 @@ const ICONS: Record<ActivityPart, LucideIcon> = {
 {%- endif %}
 }
 
-/** A page of the activity log down a line, by day. */
+/** A page of the activity log, by day. */
 export function ActivityTimeline({ events }: { events: Activity[] }) {
   const { t } = useClientTranslation(['auth'])
-  const { days, time } = useDays(events, (event) => event.event_created_at)
+  const { moment } = useWhen()
 
-  return days.map(({ day, heading, rows }) => (
-    <section key={day} aria-label={heading} className="flex flex-col gap-3">
-      <h2 className="font-heading text-sm font-semibold">{heading}</h2>
-      <ol className="flex flex-col">
-        {rows.map((event) => {
-          const detail = activityDetail(event, t)
-          return (
+  return (
+    <DayCards rows={events} at={(event) => event.event_created_at}>
+      {(event, time) => {
+        const changes = activityChanges(event, t, moment)
+        const detail = activityDetail(event, t)
+        return (
+          <EventRow
             // Two parts may each have a row numbered the same.
-            <li key={`${event.part}-${event.event_id}`} className="group flex gap-3">
-              <div aria-hidden="true" className="flex flex-col items-center">
-                <IconTile icon={ICONS[event.part as ActivityPart] ?? Circle} />
-                <span className="w-px grow bg-border group-last:hidden" />
-              </div>
-              <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-4 pt-1.5 pb-5">
-                <div className="flex min-w-0 flex-1 basis-40 flex-col gap-0.5">
-                  <span className="text-sm font-medium">{activityTitle(event, t)}</span>
-                  {detail && <span className="text-sm break-words text-muted-foreground">{detail}</span>}
+            key={`${event.part}-${event.event_id}`}
+            icon={ICONS[event.part as ActivityPart] ?? Circle}
+            lit={isAboutSecurity(event)}
+            title={activityTitle(event, t)}
+            at={event.event_created_at}
+            when={time}
+          >
+            {changes.length === 0 && detail && <span className="text-muted-foreground">{detail}</span>}
+            {changes.map(({ field, label, old, new: now }) => (
+              <span key={field} className="text-muted-foreground">
+                {label}
+                {old && (
+                  <>
+                    {' '}
+                    <del>{old}</del>
+                  </>
+                )}
+                {old && now && ` ${t('auth:activityChangedTo')}`}
+                {now && (
+                  <>
+                    {' '}
+                    <ins className="text-foreground no-underline">{now}</ins>
+                  </>
+                )}
+              </span>
+            ))}
 {%- if cookiecutter.impersonation != "excluded" %}
-                  {event.support_by && (
-                    <span className="text-sm text-muted-foreground">
-                      {t('auth:profileHistoryBySupport', { name: event.support_by })}
-                    </span>
-                  )}
+            {event.support_by && (
+              <span className="text-muted-foreground">
+                {t('auth:profileHistoryBySupport', { name: event.support_by })}
+              </span>
+            )}
 {%- endif %}
-                </div>
-                <time dateTime={event.event_created_at} className="text-sm text-muted-foreground tabular-nums">
-                  {time(event.event_created_at)}
-                </time>
-              </div>
-            </li>
-          )
-        })}
-      </ol>
-    </section>
-  ))
+          </EventRow>
+        )
+      }}
+    </DayCards>
+  )
 }

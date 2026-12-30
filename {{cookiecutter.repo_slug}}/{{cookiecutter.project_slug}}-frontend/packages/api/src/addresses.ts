@@ -4,7 +4,7 @@ export const API_WORDS: readonly string[] = [
   '2fa', 'account', 'add-library', 'age', 'age-asking', 'answer', 'app', 'apple', 'approve', 'attachment-libraries',
   'attachments', 'auth', 'authenticate', 'authenticators', 'authorize', 'authorized-applications', 'browser',
   'cancel', 'carried', 'change', 'channel', 'claim', 'code', 'columns', 'config', 'confirm', 'consent-applications',
-  'current', 'data-export', 'declared', 'decline', 'delegatable-scopes', 'delete', 'delete-accounts', 'deletion',
+  'counts', 'current', 'data-export', 'days', 'declared', 'decline', 'delegatable-scopes', 'delete', 'delete-accounts', 'deletion',
   'deliveries', 'deny', 'device-authorizations', 'devices', 'disable', 'document-agreements', 'document-texts',
   'document-versions', 'documents', 'download', 'email', 'email-domain-lists', 'endpoints', 'feature-changes',
   'feature-effects', 'feature-grants', 'feature-settings', 'feature-summaries', 'features', 'file', 'finish-rotation',

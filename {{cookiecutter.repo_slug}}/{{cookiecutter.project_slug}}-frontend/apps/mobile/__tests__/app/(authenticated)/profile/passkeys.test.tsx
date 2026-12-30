@@ -1,4 +1,5 @@
 import ProfilePasskeys from '@/app/(authenticated)/profile/passkeys'
+import { asked, sayingYes } from '@/jest/sayingYes'
 
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 
@@ -31,6 +32,7 @@ const STALE = { data: undefined, error: { status: 401, data: { flows: [{ id: 're
 
 describe('ProfilePasskeys', () => {
   beforeEach(() => {
+    sayingYes()
     jest.clearAllMocks()
     mockAuthenticators.mockResolvedValue(LISTED)
     mockCreationOptions.mockResolvedValue(OPTIONS)
@@ -185,6 +187,7 @@ describe('ProfilePasskeys', () => {
     await waitFor(() => expect(screen.getByTestId('passkey-7-remove')).toBeTruthy())
     mockAuthenticators.mockResolvedValue({ data: { data: [] } })
     await fireEvent.press(screen.getByTestId('passkey-7-remove'))
+    expect(asked()).toEqual(['Remove “iPhone”?', "You can't sign in with it any more.", 'Remove'])
     expect(mockRemoveWebauthn).toHaveBeenCalledWith([7])
     await waitFor(() => expect(screen.getByTestId('profile-passkeys-none')).toBeTruthy())
   })

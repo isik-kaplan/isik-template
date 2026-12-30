@@ -3,6 +3,7 @@ import { useState } from 'react'
 import {
   PENDING_ACT_LIFETIME_MS,
   hasPendingAct,
+  proveFor,
   proveHere,
   requireArmedAct,
   takePendingAct,
@@ -202,6 +203,17 @@ const pendingFor = (name: string, args: unknown, path = '/profile/sessions') => 
   sessionStorage.setItem('pending-act', JSON.stringify({ token: 't', name, args, path, at: Date.now() }))
   window.history.replaceState(null, '', `${path}?resume=t`)
 }
+
+describe('proveFor', () => {
+  it('carries an act refused elsewhere, back to this page without what its address said of the refusal', () => {
+    window.history.replaceState(null, '', '/profile/connections?error=reauthentication_required')
+    proveUrl = proveFor('connections:connect', 'google')
+    const back = new URL(decodeURIComponent(proveUrl.split('next=')[1]), 'http://x')
+    expect([...back.searchParams.keys()]).toEqual(['resume'])
+    window.history.replaceState(null, '', `${back.pathname}${back.search}`)
+    expect(takePendingAct('connections:connect')).toEqual({ args: 'google' })
+  })
+})
 
 describe('requireArmedAct', () => {
   it('refuses outside a resumable act and passes inside one', async () => {

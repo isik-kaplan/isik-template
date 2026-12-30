@@ -1,5 +1,6 @@
 import { GroupForm } from '@/components/app-admin/GroupForm'
 
+import { confirming } from '@/__tests__/support/confirming'
 import { afterProving, returningFrom } from '@/__tests__/support/proving'
 
 import { render, screen } from '@testing-library/react'
@@ -96,7 +97,10 @@ describe('GroupForm', () => {
     globalThis.fetch = fetchMock
     render(<GroupForm group={OPS} etag={ETAG} permissions={PERMISSIONS} />)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await confirming(
+      screen.getByRole('button', { name: 'Delete' }),
+      "Delete “ops”?Its members lose what the group gave them, unless something else gives it. This can't be undone."
+    )
 
     const [request] = fetchMock.mock.calls[0] as unknown as [Request]
     expect(request.method).toBe('DELETE')
@@ -111,7 +115,7 @@ describe('GroupForm', () => {
     answering(412, { detail: 'Changed.', code: 'precondition_failed', current: OPS })
     render(<GroupForm group={OPS} etag={ETAG} permissions={PERMISSIONS} />)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await confirming(screen.getByRole('button', { name: 'Delete' }))
 
     expect(refresh).toHaveBeenCalled()
     expect(push).not.toHaveBeenCalled()
@@ -131,7 +135,7 @@ describe('GroupForm', () => {
     render(<GroupForm group={OPS} etag={ETAG} permissions={PERMISSIONS} />)
 
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await confirming(screen.getByRole('button', { name: 'Delete' }))
 
     expect(toast.error).toHaveBeenCalledWith('Could not save the group.')
     expect(toast.error).toHaveBeenCalledWith('Could not delete the group.')

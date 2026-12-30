@@ -49,6 +49,8 @@ export function EmailDomainListForm({
       changes={changes}
       saveLabel={list ? t('auth:emailDomainsSave') : t('auth:emailDomainsCreate')}
       deleteLabel={t('auth:emailDomainsDelete')}
+      deleteTitle={t('auth:recordDeleteTitle', { name: list?.name })}
+      deleteHint={t('auth:emailDomainsDeleteHint')}
     >
       <TextField
         id="domains_name"

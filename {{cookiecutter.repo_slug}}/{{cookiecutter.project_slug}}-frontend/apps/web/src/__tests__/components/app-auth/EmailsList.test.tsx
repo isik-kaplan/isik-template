@@ -2,6 +2,9 @@ import type { ReactNode } from 'react'
 
 import { EmailsList } from '@/components/app-auth/EmailsList'
 
+import { confirming } from '@/__tests__/support/confirming'
+
+import { afterProving, returningFrom } from '../../support/proving'
 import { fc, test } from '@fast-check/vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -166,10 +169,12 @@ describe('EmailsList', () => {
 
   it('removes a non-primary email and updates the list from the response', async () => {
     globalThis.fetch = vi.fn(async () => jsonResponse(200, { status: 200, data: [] }))
-    const user = userEvent.setup()
     render(<EmailsList initialEmails={[secondaryUnverified]} />)
 
-    await user.click(within(screen.getByRole('listitem')).getByRole('button', { name: 'Remove' }))
+    await confirming(
+      within(screen.getByRole('listitem')).getByRole('button', { name: 'Remove' }),
+      "Remove other@example.com?You can't sign in with it or be reached at it any more."
+    )
 
     await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith('Email removed.'))
     expect(screen.queryByText('other@example.com')).toBeNull()
@@ -177,10 +182,9 @@ describe('EmailsList', () => {
 
   it('shows a toast error when removing an email fails', async () => {
     globalThis.fetch = vi.fn(async () => jsonResponse(400, { status: 400, errors: [{ message: 'Nope.' }] }))
-    const user = userEvent.setup()
     render(<EmailsList initialEmails={[secondaryUnverified]} />)
 
-    await user.click(within(screen.getByRole('listitem')).getByRole('button', { name: 'Remove' }))
+    await confirming(within(screen.getByRole('listitem')).getByRole('button', { name: 'Remove' }))
 
     await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('Nope.'))
   })
@@ -324,4 +328,17 @@ describe('EmailsList', () => {
       window.history.replaceState(null, '', '/')
     }
   )
+
+  it('adds the address typed, on the way back from proving it is them', async () => {
+    returningFrom('emails:add', { state: { email: 'second@example.test' }, version: null }, '/profile/emails')
+    await afterProving(
+      async (sent) => {
+        render(<EmailsList initialEmails={[primaryVerified]} />)
+        const request = await sent('POST', '/v0/browser/account/email')
+        expect(await request.json()).toEqual({ email: 'second@example.test' })
+        await vi.waitFor(() => expect(toast.success).toHaveBeenCalled())
+      },
+      { status: 200, data: [primaryVerified] }
+    )
+  })
 })

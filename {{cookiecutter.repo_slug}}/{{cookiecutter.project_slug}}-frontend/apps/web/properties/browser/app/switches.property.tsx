@@ -26,7 +26,7 @@ import { legalDocumentsAreOn } from '@/lib/legalDocuments'
 import { PENDING_ACT_LIFETIME_MS, proveHere, takePendingAct, useResumableAct } from '@/lib/pendingAct'
 
 {% if pages or banner -%}
-import { {% if pages %}type Answers, {% endif %}{% if banner %}FULL_WORLD, {% endif %}{% if pages %}type World, {% endif %}backend, world } from '../../support/backend'
+import { {% if pages %}type Answers, {% endif %}{% if banner or cookiecutter.personal_access_tokens != "excluded" %}FULL_WORLD, {% endif %}{% if pages %}type World, {% endif %}backend, {% if cookiecutter.personal_access_tokens != "excluded" %}placeOf, {% endif %}world } from '../../support/backend'
 {% endif -%}
 import { freshDom } from '../../support/dom'
 import { navigation{% if banner %}, requestCookies{% endif %}{% if pages or banner or legal %}, requestHeaders{% endif %}{% if banner %}, toast{% endif %} } from '../../support/requests'
@@ -105,6 +105,26 @@ describe('the switches', () => {
     delete overrides.ACCOUNTS
   })
 
+  test.prop([world, fc.uniqueArray(fc.boolean())], {
+    examples: [
+      [fc.sample(world, 1)[0], []],
+      [fc.sample(world, 1)[0], [false]],
+      [fc.sample(world, 1)[0], [true, false]],
+    ],
+  })('show the number held, and the one waiting for its code', async (w, held) => {
+    const { default: PhonePage } = await import('@/app/profile/(tabs)/phone/page')
+    const numberOf = (pending: boolean) => (pending ? '+14155550101' : '+14155550100')
+    const data = held.map((pending) => ({ phone: numberOf(pending), verified: !pending, pending }))
+    const served = (async (input: RequestInfo | URL, init?: RequestInit) =>
+      (input instanceof Request ? input.url : String(input)).endsWith('/account/phone')
+        ? Response.json({ status: 200, data })
+        : staff({ ...w, down: [] })(input, init)) as typeof fetch
+    expect(await open(PhonePage, {}, served)).toBe('shown')
+    for (const pending of [true, false])
+      expect(screen.queryByText(numberOf(pending)) !== null).toBe(held.includes(pending))
+    cleanup()
+  })
+
   test.prop([world], { numRuns: 20 })('show staff numbers only while numbers are on', async (w) => {
     const { default: PeoplePage } = await import('@/app/admin/people/page')
     const { default: PersonPage } = await import('@/app/admin/people/[id]/page')
@@ -173,6 +193,16 @@ describe('the switches', () => {
     expect(await open(TokensPage, {}, staff(w))).toBe('not found')
     cleanup()
     delete overrides.PERSONAL_ACCESS_TOKENS
+    // On, whether or not the settings say how long one may last.
+    const longest = [{ ...FULL_WORLD.settings[0], name: 'token_lifetime_days', type: 'int', value: 30 }]
+    for (const [settings, down] of [
+      [longest, []],
+      [[], []],
+      [[], [placeOf('/v0/settings/')]],
+    ]) {
+      expect(await open(TokensPage, {}, staff({ ...w, settings, down } as unknown as World))).toBe('shown')
+      cleanup()
+    }
   })
 {%- endif %}
 })

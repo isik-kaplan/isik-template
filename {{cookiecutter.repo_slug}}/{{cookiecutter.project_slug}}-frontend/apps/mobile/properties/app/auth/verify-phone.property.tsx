@@ -17,10 +17,34 @@ import { kept } from '../../support/store'
 import { fireEvent, render, waitFor } from '@testing-library/react-native'
 import fc from 'fast-check'
 
+// Whether this server's texts go only to its log.
+let mockToLog = false
+jest.mock('@/lib/authConfig', () => ({
+  authConfig: async () => ({ data: { data: { account: { texts_go_to_log: mockToLog } } } }),
+}))
+
 const spaces = fc.stringMatching(/^[ \t]{0,3}$/)
 const code = fc.stringMatching(/^[A-Z0-9]{6}$/)
 
 describe('the verify-phone screen', () => {
+  it('says a text was sent only where one goes out', async () => {
+    await fc.assert(
+      fc.asyncProperty(fc.boolean(), async (toLog) => {
+        mockToLog = toLog
+        const view = await render(<VerifyPhone />)
+        await waitFor(() =>
+          expect(view.getByTestId('verify-phone-heading').props.children).toBe(
+            t(toLog ? 'verifyPhoneHeadingToLog' : 'verifyPhoneHeading')
+          )
+        )
+        expect(view.queryByTestId('verify-phone-to-log') !== null).toBe(toLog)
+        await view.unmount()
+        mockToLog = false
+      }),
+      { examples: [[true], [false]] }
+    )
+  })
+
   it('will not send a blank code, and sends a typed one without the spaces around it', async () => {
     await fc.assert(
       fc.asyncProperty(spaces, code, spaces, said, async (before, typed, after, s) => {

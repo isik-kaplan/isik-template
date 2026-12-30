@@ -1,4 +1,5 @@
 import AuthorizedApplications from '@/app/(authenticated)/profile/applications'
+import { asked, sayingYes } from '@/jest/sayingYes'
 import { look, themeOf } from '@/theme'
 
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
@@ -35,7 +36,10 @@ async function opened(applications: unknown[] | undefined = [], scopes: unknown[
 }
 
 describe('AuthorizedApplications', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => {
+    jest.clearAllMocks()
+    sayingYes()
+  })
 
   it('says no app is let in, once it knows, and not before', async () => {
     mockAuthorized.mockReturnValue(new Promise(() => {}))
@@ -65,6 +69,11 @@ describe('AuthorizedApplications', () => {
     mockRevoke.mockResolvedValue({ response: new Response(null, { status: 204 }) })
 
     await fireEvent.press(screen.getByTestId('application-1-revoke'))
+    expect(asked()).toEqual([
+      'Remove the access of “App 1”?',
+      'It stops working with your account at once, until you let it in again.',
+      'Remove access',
+    ])
 
     expect(mockRevoke).toHaveBeenCalledWith(1, expect.any(String))
     expect(screen.queryByTestId('application-1')).toBeNull()

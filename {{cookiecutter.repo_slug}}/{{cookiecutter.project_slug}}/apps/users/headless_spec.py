@@ -105,12 +105,28 @@ OWN_PATHS = {
 }
 {%- endif %}
 
+{%- if cookiecutter.phone != "excluded" %}
+
+# This project's own too: reauthentication/views/manage_phone.py.
+FORGETS_THE_NEW_PHONE = {
+    "tags": ["Account: Phone"],
+    "summary": "Forget the number waiting for its code",
+    "responses": {
+        "200": {"$ref": "#/components/responses/PhoneNumbers"},
+        "401": {"$ref": "#/components/responses/Authentication"},
+    },
+}
+{%- endif %}
+
 rooted_by_allauth = schema.chroot
 
 
 def chroot(spec):
 {%- if cookiecutter.social_login != "excluded" %}
     spec["paths"] |= OWN_PATHS
+{%- endif %}
+{%- if cookiecutter.phone != "excluded" %}
+    spec["paths"]["/_allauth/{client}/v1/account/phone"]["delete"] = FORGETS_THE_NEW_PHONE
 {%- endif %}
     rooted_by_allauth(spec)
     spec["paths"] = {VERSIONED.sub(r"/\1/", path): item for path, item in spec["paths"].items()}

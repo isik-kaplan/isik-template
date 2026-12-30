@@ -1,5 +1,5 @@
 import { BrowserPushPanel } from '@/components/app-auth/BrowserPushPanel'
-import { StorageAllowed } from '@/components/app-legal/StorageAllowed'
+import { StorageChoices } from '@/components/app-legal/StorageChoices'
 
 import {
   browserPushState,
@@ -181,12 +181,14 @@ describe('browser push', () => {
       freshDom()
       const browser = install(w)
       const on = w.supported && stateOf(w.permission, w.held) === 'on'
-      render(<StorageAllowed item={PUSH} />)
-      const box = screen.getByRole<HTMLInputElement>('checkbox')
+      render(<StorageChoices items={[PUSH]} />)
+      const box = screen.getByRole<HTMLInputElement>('checkbox', { name: `Allow ${PUSH.name}` })
       await vi.waitFor(() => expect([box.checked, box.disabled]).toEqual([on, !on]))
       if (on) {
         fireEvent.click(box)
-        await vi.waitFor(() => expect(box.checked).toBe(false))
+        fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+        await vi.waitFor(() => expect(screen.getByRole('status').textContent).toBe('Saved'))
+        expect([box.checked, box.disabled]).toEqual([false, true])
         expect(browser.unsubscribed).toEqual([w.held!.endpoint])
         expect(browser.unregister).toHaveBeenCalledOnce()
       } else await expect(removeBrowserPush()).resolves.toBeUndefined()

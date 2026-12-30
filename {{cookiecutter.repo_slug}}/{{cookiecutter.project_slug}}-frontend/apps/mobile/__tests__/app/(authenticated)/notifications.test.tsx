@@ -1,197 +1,255 @@
 import Notifications from '@/app/(authenticated)/notifications'
-import { look, themeOf } from '@/theme'
+import { deviceTimeZone } from '@/lib/age'
 
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 
 const mockList = jest.fn()
 const mockRead = jest.fn()
 const mockReadAll = jest.fn()
-const mockKinds = jest.fn()
+const mockCounts = jest.fn()
+const mockDays = jest.fn()
 jest.mock('@/lib/api', () => ({
   getApi: () => ({
     notifications: async (query: unknown) => ({ response: { status: 200 }, ...(await mockList(query)) }),
-    notificationKinds: () => mockKinds(),
+    notificationCounts: (query: unknown) => mockCounts(query),
+    notificationDays: (...asked: unknown[]) => mockDays(...asked),
     markNotificationRead: async (id: string) => ({ response: { status: 200 }, ...(await mockRead(id)) }),
     markAllNotificationsRead: async () => ({ response: { status: 200 }, ...(await mockReadAll()) }),
   }),
 }))
+jest.mock('expo-router', () => {
+  const { Text } = jest.requireActual('react-native')
+  return { router: { back: jest.fn() }, Link: Text }
+})
 
 const item = (id: string, read_at: string | null, message: string | null = `Message ${id}`) => ({
   id,
   kind: 'token_created',
+  variant: null,
+  topic: 'security',
   title: null as string | null,
   message,
   read_at,
+  created_at: '2026-10-30T12:00:00Z',
 })
+const READ = '2026-10-30T13:00:00Z'
+const pageOf = (total_pages: number, ...results: object[]) => ({
+  data: { total_pages, count: results.length, results },
+})
+const said = (testID: string) => screen.queryByTestId(testID)?.props.children
+const has = (testID: string) => screen.queryByTestId(testID) !== null
+const press = async (testID: string) => fireEvent.press(await screen.findByTestId(testID))
+const listed = () => screen.queryAllByTestId(/^notification-title-/).map((row) => row.props.testID.slice(19))
+const isUnread = (id: string) => screen.getByTestId(`notification-title-${id}`).props.style.fontWeight === '600'
+const narrowTo = async (topic: string) => {
+  await press('notifications-filters-types')
+  await press(`notifications-filters-${topic}`)
+}
 
 describe('Notifications', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    mockKinds.mockResolvedValue({ data: undefined })
+    for (const mock of [mockList, mockRead, mockReadAll, mockCounts, mockDays]) mock.mockReset()
+    mockCounts.mockResolvedValue({ data: undefined })
+    mockDays.mockResolvedValue({ data: { days: ['2026-10-30'] } })
   })
 
-  it('lists each notification, newest first as the API gives them, marking the unread', async () => {
-    mockList.mockResolvedValue({ data: { results: [item('n2', null), item('n1', '2026-10-30T00:00:00Z')] } })
+  it('has the unread on top, and those read under their day', async () => {
+    mockList.mockResolvedValue(pageOf(1, item('n3', READ), item('n2', null), item('n1', READ)))
     await render(<Notifications />)
-    await waitFor(() => expect(screen.getByTestId('notification-message-n2').props.children).toBe('Message n2'))
-    expect(screen.getByTestId('notification-message-n1').props.children).toBe('Message n1')
-    expect(screen.getByTestId('notification-unread-n2').props.children).toBe('New')
-    expect(screen.queryByTestId('notification-unread-n1')).toBeNull()
-    expect(screen.getByTestId('notification-n2')).toBeTruthy()
-    expect(screen.queryByTestId('notifications-empty')).toBeNull()
-    expect(screen.getByTestId('notifications-heading').props.children).toBe('Notifications')
+    await waitFor(() => expect(listed()).toEqual(['n2', 'n3', 'n1']))
+    expect(said('notifications-heading')).toBe('Notifications')
+    expect(said('notification-title-n2')).toBe('Message n2')
+    expect([said('notification-label-new'), said('notification-count-new')]).toEqual(['New', 1])
+    expect(['n3', 'n2', 'n1'].map(isUnread)).toEqual([false, true, false])
+    expect(has('notifications-empty')).toBe(false)
+    expect(has('notifications-narrowed')).toBe(false)
+    expect(mockList).toHaveBeenLastCalledWith({ page: 1, topic: [] })
+    expect(mockCounts.mock.calls).toEqual([[{}]])
   })
 
-  it("names a notification's kind where it has no message", async () => {
-    mockList.mockResolvedValue({ data: { results: [item('n1', null, null)] } })
+  it("names a notification's kind where it has no message, and heads one that has a title with it", async () => {
+    mockList.mockResolvedValue(pageOf(1, item('n2', null, null), { ...item('n1', null), title: 'Down on Sunday' }))
     await render(<Notifications />)
-    await waitFor(() => expect(screen.getByTestId('notification-message-n1').props.children).toBe('token_created'))
+    await waitFor(() => expect(said('notification-title-n2')).toBe('token_created'))
+    expect(has('notification-message-n2')).toBe(false)
+    expect([said('notification-title-n1'), said('notification-message-n1')]).toEqual(['Down on Sunday', 'Message n1'])
   })
 
-  it('heads one that has a title with it', async () => {
-    mockList.mockResolvedValue({ data: { results: [{ ...item('n1', null), title: 'Down on Sunday' }] } })
+  it('leads on from one that has such a place, which reads it', async () => {
+    const reset = { ...item('n2', null), kind: 'second_factor_reset' }
+    mockList.mockResolvedValue(pageOf(1, reset, { ...item('n1', null), kind: 'one_off' }))
+    mockRead.mockResolvedValue({ data: { ...reset, read_at: READ } })
     await render(<Notifications />)
-    await waitFor(() => expect(screen.getByTestId('notification-title-n1').props.children).toBe('Down on Sunday'))
-    expect(screen.getByTestId('notification-message-n1').props.style).toEqual(look.muted(themeOf('light')))
+    await waitFor(() => expect(said('notification-step-n2')).toBe('See two-factor'))
+    expect(screen.getByTestId('notification-step-n2').props.href).toBe('/profile/two-factor')
+    expect(has('notification-step-n1')).toBe(false)
+    await press('notification-step-n2')
+    expect(mockRead).toHaveBeenCalledWith('n2')
   })
 
-  it('narrows to the types chosen, of those that reach an inbox, until none is', async () => {
-    const kind = (name: string, label: string | null, channels: object) => ({ kind: name, label, channels })
-    mockKinds.mockResolvedValue({
-      data: [
-        kind('token_created', 'New tokens', { inbox: { policy: 'mandatory' } }),
-        kind('yours', null, { inbox: { policy: 'default_on' } }),
-        kind('mailed', 'Mailed', { inbox: { policy: 'never' } }),
-        kind('posted', 'Posted', { email: { policy: 'mandatory' } }),
-      ],
+  it('offers the topics there are any of, with how many, and narrows to those chosen', async () => {
+    mockCounts.mockResolvedValue({ data: { total: 4, unread: 0, counts: { security: 4, other: 0 } } })
+    mockList.mockResolvedValue(pageOf(1))
+    await render(<Notifications />)
+    await waitFor(() => expect(said('notifications-empty')).toBe('Nothing yet.'))
+    await press('notifications-filters-types')
+    expect(
+      within(screen.getByTestId('notifications-filters-options'))
+        .getAllByRole('checkbox')
+        .map(({ props }) => props.testID)
+    ).toEqual(['notifications-filters-security', 'notifications-filters-other'])
+    expect(within(screen.getByTestId('notifications-filters-security')).getByText('4')).toBeTruthy()
+
+    await press('notifications-filters-security')
+    await waitFor(() => expect(mockList).toHaveBeenLastCalledWith({ page: 1, topic: ['security'] }))
+    await waitFor(() => expect(said('notifications-empty')).toBe('Nothing here.'))
+    expect(said('notifications-narrowed-found')).toBe('0 found')
+    expect(mockCounts).toHaveBeenCalledTimes(1)
+
+    await press('notifications-narrowed-all')
+    await waitFor(() => expect(mockList).toHaveBeenLastCalledWith({ page: 1, topic: [] }))
+    expect(has('notifications-narrowed')).toBe(false)
+  })
+
+  it('narrows to a day, keeping the topics chosen, and goes on offering one of them there is nothing of', async () => {
+    jest.useFakeTimers({
+      now: new Date('2026-10-31T12:00:00Z'),
+      doNotFake: ['setTimeout', 'setInterval', 'setImmediate'],
     })
-    mockList.mockResolvedValue({ data: { results: [] } })
+    mockCounts.mockImplementation(async (query) => ({ data: { counts: query.happened_from ? {} : { security: 4 } } }))
+    mockList.mockResolvedValue(pageOf(1, item('n1', null)))
     await render(<Notifications />)
-    await fireEvent.press(await screen.findByTestId('notifications-types-open'))
-    expect(screen.getAllByTestId(/^notifications-types-/).map((each) => each.props.testID)).toEqual([
-      'notifications-types-open',
-      'notifications-types-token_created',
-      'notifications-types-yours',
-    ])
-    expect(within(screen.getByTestId('notifications-types-yours')).getByText('yours')).toBeTruthy()
-    expect(mockList).toHaveBeenLastCalledWith({ page: 1, kind: [] })
-
-    await fireEvent.press(screen.getByTestId('notifications-types-yours'))
-    await waitFor(() => expect(mockList).toHaveBeenLastCalledWith({ page: 1, kind: ['yours'] }))
-    expect(screen.getByTestId('notifications-empty').props.children).toBe('Nothing of these types.')
-
-    await fireEvent.press(screen.getByTestId('notifications-types-yours'))
-    await waitFor(() => expect(mockList).toHaveBeenLastCalledWith({ page: 1, kind: [] }))
-    expect(screen.getByTestId('notifications-empty').props.children).toBe('Nothing yet.')
+    await narrowTo('security')
+    await press('notifications-filters-first')
+    expect(mockDays).toHaveBeenCalledWith('2026-10', deviceTimeZone())
+    await waitFor(() => expect(has('notifications-filters-calendar-2026-10-30-has')).toBe(true))
+    await press('notifications-filters-calendar-2026-10-30')
+    const days = { happened_from: '2026-10-30', happened_until: '2026-10-30' }
+    await waitFor(() => expect(mockList).toHaveBeenLastCalledWith({ page: 1, topic: ['security'], ...days }))
+    expect(mockCounts).toHaveBeenLastCalledWith(days)
+    await waitFor(() => expect(said('notifications-narrowed-found')).toBe('1 found'))
+    expect(has('notification-label-new')).toBe(false)
+    await press('notifications-filters-types')
+    expect(has('notifications-filters-security')).toBe(true)
+    expect(has('notifications-filters-other')).toBe(false)
+    jest.useRealTimers()
   })
 
-  it('offers no types while they cannot be read', async () => {
-    mockList.mockResolvedValue({ data: { results: [] } })
+  it('is narrowed by a first day alone', async () => {
+    mockList.mockResolvedValue(pageOf(1))
     await render(<Notifications />)
-    await waitFor(() => expect(screen.getByTestId('notifications-empty')).toBeTruthy())
-    expect(screen.queryByTestId('notifications-types')).toBeNull()
+    await press('notifications-filters-range')
+    await press('notifications-filters-calendar-previous')
+    await fireEvent.press(screen.getAllByTestId(/^notifications-filters-calendar-\d{4}-\d\d-01$/)[0])
+    await waitFor(() => expect(has('notifications-narrowed')).toBe(true))
   })
 
-  it('drops an answer to what was asked before other types were chosen', async () => {
-    mockKinds.mockResolvedValue({ data: [{ kind: 'a', label: 'A', channels: { inbox: { policy: 'mandatory' } } }] })
+  it('marks no days where they cannot be read', async () => {
+    mockDays.mockResolvedValue({ data: undefined })
+    mockList.mockResolvedValue(pageOf(1))
+    await render(<Notifications />)
+    await press('notifications-filters-first')
+    expect(screen.queryAllByTestId(/-has$/)).toEqual([])
+  })
+
+  it('drops an answer to what was asked before something else was chosen', async () => {
     let late: (value: unknown) => void = () => undefined
     mockList
       .mockReturnValueOnce(new Promise((settle) => (late = settle)))
-      .mockResolvedValueOnce({ data: { results: [item('n2', null)] } })
+      .mockResolvedValue(pageOf(1, item('n2', null)))
     await render(<Notifications />)
-    await fireEvent.press(await screen.findByTestId('notifications-types-open'))
-    await fireEvent.press(screen.getByTestId('notifications-types-a'))
-    await waitFor(() => expect(screen.getByTestId('notification-n2')).toBeTruthy())
-    await act(async () => late({ data: { results: [item('n1', null)] } }))
-    expect(screen.queryByTestId('notification-n1')).toBeNull()
+    await narrowTo('other')
+    await waitFor(() => expect(listed()).toEqual(['n2']))
+    await act(async () => late(pageOf(1, item('n1', null))))
+    expect(listed()).toEqual(['n2'])
+  })
+
+  it('drops the numbers of days chosen before', async () => {
+    let late: (value: unknown) => void = () => undefined
+    mockCounts
+      .mockReturnValueOnce(new Promise((settle) => (late = settle)))
+      .mockResolvedValue({ data: { counts: { other: 1 } } })
+    mockList.mockResolvedValue(pageOf(1))
+    await render(<Notifications />)
+    await press('notifications-filters-first')
+    await press('notifications-filters-calendar-previous')
+    await fireEvent.press(screen.getAllByTestId(/^notifications-filters-calendar-\d{4}-\d\d-01$/)[0])
+    await waitFor(() => expect(mockCounts).toHaveBeenCalledTimes(2))
+    await act(async () => late({ data: { counts: { security: 9 } } }))
+    await press('notifications-filters-types')
+    expect([has('notifications-filters-other'), has('notifications-filters-security')]).toEqual([true, false])
   })
 
   it('says so when there is nothing yet, and offers nothing to mark', async () => {
-    mockList.mockResolvedValue({ data: { results: [] } })
+    mockList.mockResolvedValue(pageOf(1))
     await render(<Notifications />)
-    await waitFor(() => expect(screen.getByTestId('notifications-empty').props.children).toBe('Nothing yet.'))
-    expect(screen.queryByTestId('notifications-read-all')).toBeNull()
+    await waitFor(() => expect(said('notifications-empty')).toBe('Nothing yet.'))
+    expect(has('notifications-read-all')).toBe(false)
   })
 
-  it('shows nothing, not "nothing yet", while it loads or when the list fails', async () => {
+  it('shows nothing, not "nothing yet", while it loads', async () => {
     mockList.mockResolvedValue({ data: undefined })
-    await render(<Notifications />)
-    await waitFor(() => expect(screen.getByTestId('notifications-empty')).toBeTruthy())
+    const failed = await render(<Notifications />)
+    await waitFor(() => expect(has('notifications-empty')).toBe(true))
+    await failed.unmount()
     mockList.mockReturnValue(new Promise(() => undefined))
     await render(<Notifications />)
-    expect(screen.queryByTestId('notifications-empty')).toBeNull()
-    expect(screen.queryAllByTestId(/^notification-/)).toEqual([])
-    expect(screen.queryByTestId('notifications-older')).toBeNull()
+    expect([has('notifications-empty'), has('notification'), has('notifications-older')]).toEqual([false, false, false])
   })
 
-  it('marks one read when it is pressed, and only that one', async () => {
-    mockList.mockResolvedValue({ data: { results: [item('n2', null), item('n1', null)] } })
-    mockRead.mockResolvedValue({ data: item('n2', '2026-10-30T00:00:00Z') })
+  it('marks one read when it is pressed, and only that one, which stays where it was', async () => {
+    mockList.mockResolvedValue(pageOf(1, item('n2', null), item('n1', null)))
+    mockRead.mockResolvedValue({ data: item('n2', READ) })
     await render(<Notifications />)
-    await waitFor(() => expect(screen.getByTestId('notification-read-n2')).toBeTruthy())
-    await fireEvent.press(screen.getByTestId('notification-read-n2'))
-    await waitFor(() => expect(screen.queryByTestId('notification-unread-n2')).toBeNull())
-    expect(mockRead).toHaveBeenCalledWith('n2')
-    expect(screen.getByTestId('notification-unread-n1')).toBeTruthy()
+    await press('notification-press-n2')
+    await waitFor(() => expect(isUnread('n2')).toBe(false))
+    expect(isUnread('n1')).toBe(true)
+    expect(said('notification-count-new')).toBe(2)
+    await press('notification-press-n2')
+    expect(mockRead.mock.calls).toEqual([['n2']])
   })
 
   it('keeps it unread when marking it failed', async () => {
-    mockList.mockResolvedValue({ data: { results: [item('n1', null)] } })
+    mockList.mockResolvedValue(pageOf(1, item('n1', null)))
     mockRead.mockResolvedValue({ data: undefined })
     await render(<Notifications />)
-    await waitFor(() => expect(screen.getByTestId('notification-read-n1')).toBeTruthy())
-    await fireEvent.press(screen.getByTestId('notification-read-n1'))
+    await press('notification-press-n1')
     await waitFor(() => expect(mockRead).toHaveBeenCalled())
-    expect(screen.getByTestId('notification-unread-n1')).toBeTruthy()
-  })
-
-  it('does not mark again one already read', async () => {
-    mockList.mockResolvedValue({ data: { results: [item('n1', '2026-10-30T00:00:00Z')] } })
-    await render(<Notifications />)
-    await waitFor(() => expect(screen.getByTestId('notification-read-n1')).toBeTruthy())
-    expect(screen.getByTestId('notification-read-n1').props.accessibilityState).toEqual({ disabled: true })
+    expect(isUnread('n1')).toBe(true)
   })
 
   it('marks them all read, then shows them as the API has them', async () => {
     mockList
-      .mockResolvedValueOnce({ data: { results: [item('n2', null), item('n1', null)] } })
-      .mockResolvedValueOnce({ data: { results: [item('n2', 'x'), item('n1', 'x')] } })
+      .mockResolvedValueOnce(pageOf(1, item('n2', null), item('n1', null)))
+      .mockResolvedValueOnce(pageOf(1, item('n2', READ), item('n1', READ)))
     mockReadAll.mockResolvedValue({ data: { marked: 2 } })
     await render(<Notifications />)
-    await waitFor(() => expect(screen.getByTestId('notifications-read-all')).toBeTruthy())
-    expect(screen.getByTestId('notifications-read-all-label').props.children).toBe('Mark all as read')
-    await fireEvent.press(screen.getByTestId('notifications-read-all'))
-    await waitFor(() => expect(screen.queryByTestId('notifications-read-all')).toBeNull())
+    await waitFor(() => expect(said('notifications-read-all-label')).toBe('Mark all as read'))
+    await press('notifications-read-all')
+    await waitFor(() => expect(has('notifications-read-all')).toBe(false))
     expect(mockReadAll).toHaveBeenCalled()
-    expect(screen.queryByTestId('notification-unread-n1')).toBeNull()
+    expect(['n2', 'n1'].map(isUnread)).toEqual([false, false])
   })
 
-  it('lists the types chosen again once all are read', async () => {
-    mockKinds.mockResolvedValue({ data: [{ kind: 'a', label: 'A', channels: { inbox: { policy: 'mandatory' } } }] })
-    mockList.mockResolvedValue({ data: { results: [item('n1', null)] } })
+  it('lists what it is narrowed to again once all are read', async () => {
+    mockList.mockResolvedValue(pageOf(1, item('n1', null)))
     mockReadAll.mockResolvedValue({ data: { marked: 1 } })
     await render(<Notifications />)
-    await fireEvent.press(await screen.findByTestId('notifications-types-open'))
-    await fireEvent.press(screen.getByTestId('notifications-types-a'))
+    await narrowTo('security')
     await waitFor(() => expect(mockList).toHaveBeenCalledTimes(2))
-    await fireEvent.press(await screen.findByTestId('notifications-read-all'))
+    await press('notifications-read-all')
     await waitFor(() => expect(mockList).toHaveBeenCalledTimes(3))
-    expect(mockList).toHaveBeenLastCalledWith({ page: 1, kind: ['a'] })
+    expect(mockList).toHaveBeenLastCalledWith({ page: 1, topic: ['security'] })
   })
 
   it('keeps what it showed when the list fails after marking them all', async () => {
-    mockList.mockResolvedValueOnce({ data: { results: [item('n1', null)] } }).mockResolvedValueOnce({ data: undefined })
+    mockList.mockResolvedValueOnce(pageOf(1, item('n1', null))).mockResolvedValueOnce({ data: undefined })
     mockReadAll.mockResolvedValue({ data: { marked: 1 } })
     await render(<Notifications />)
-    await waitFor(() => expect(screen.getByTestId('notifications-read-all')).toBeTruthy())
-    await fireEvent.press(screen.getByTestId('notifications-read-all'))
+    await press('notifications-read-all')
     await waitFor(() => expect(mockList).toHaveBeenCalledTimes(2))
-    expect(screen.getByTestId('notification-unread-n1')).toBeTruthy()
+    expect(isUnread('n1')).toBe(true)
   })
-
-  const pageOf = (total_pages: number, ...results: object[]) => ({ data: { total_pages, results } })
-  const listed = () => screen.queryAllByTestId(/^notification-message-/).map((row) => row.props.testID.slice(21))
-  const older = () => screen.queryByTestId('notifications-older')
 
   it('shows older ones a page at a time until there are none, and none of them twice', async () => {
     mockList
@@ -200,13 +258,13 @@ describe('Notifications', () => {
       .mockResolvedValueOnce(pageOf(3, item('n2', null)))
     await render(<Notifications />)
     expect(within(await screen.findByTestId('notifications-older')).getByText('Show older')).toBeTruthy()
-    await fireEvent.press(older()!)
+    await press('notifications-older')
     await waitFor(() => expect(listed()).toEqual(['n5', 'n4', 'n3']))
-    expect(mockList).toHaveBeenLastCalledWith({ page: 2, kind: [] })
-    await fireEvent.press(older()!)
+    expect(mockList).toHaveBeenLastCalledWith({ page: 2, topic: [] })
+    await press('notifications-older')
     await waitFor(() => expect(listed()).toEqual(['n5', 'n4', 'n3', 'n2']))
-    expect(mockList).toHaveBeenLastCalledWith({ page: 3, kind: [] })
-    expect(older()).toBeNull()
+    expect(mockList).toHaveBeenLastCalledWith({ page: 3, topic: [] })
+    expect(has('notifications-older')).toBe(false)
   })
 
   it('keeps what it showed when older ones cannot be read, and asks for the same page again', async () => {
@@ -215,41 +273,38 @@ describe('Notifications', () => {
       .mockResolvedValueOnce({ data: undefined })
       .mockResolvedValueOnce(pageOf(2, item('n1', null)))
     await render(<Notifications />)
-    await fireEvent.press(await screen.findByTestId('notifications-older'))
+    await press('notifications-older')
     await waitFor(() => expect(mockList).toHaveBeenCalledTimes(2))
     expect(listed()).toEqual(['n2'])
-    await fireEvent.press(older()!)
+    await press('notifications-older')
     await waitFor(() => expect(listed()).toEqual(['n2', 'n1']))
-    expect(mockList).toHaveBeenLastCalledWith({ page: 2, kind: [] })
+    expect(mockList).toHaveBeenLastCalledWith({ page: 2, topic: [] })
   })
 
-  it('starts from the newest again once other types are chosen, or all are read', async () => {
-    mockKinds.mockResolvedValue({ data: [{ kind: 'a', label: 'A', channels: { inbox: { policy: 'mandatory' } } }] })
+  it('starts from the newest again once something else is chosen, or all are read', async () => {
     mockReadAll.mockResolvedValue({ data: { marked: 1 } })
     mockList.mockImplementation(async ({ page }) => pageOf(2, item(`n${page}`, null)))
     await render(<Notifications />)
-    await fireEvent.press(await screen.findByTestId('notifications-older'))
+    await press('notifications-older')
     await waitFor(() => expect(listed()).toEqual(['n1', 'n2']))
-    await fireEvent.press(screen.getByTestId('notifications-read-all'))
+    await press('notifications-read-all')
     await waitFor(() => expect(listed()).toEqual(['n1']))
-    expect(mockList).toHaveBeenLastCalledWith({ page: 1, kind: [] })
+    expect(mockList).toHaveBeenLastCalledWith({ page: 1, topic: [] })
 
-    await fireEvent.press(older()!)
+    await press('notifications-older')
     await waitFor(() => expect(listed()).toEqual(['n1', 'n2']))
-    await fireEvent.press(screen.getByTestId('notifications-types-open'))
-    await fireEvent.press(screen.getByTestId('notifications-types-a'))
+    await narrowTo('security')
     await waitFor(() => expect(listed()).toEqual(['n1']))
-    expect(mockList).toHaveBeenLastCalledWith({ page: 1, kind: ['a'] })
+    expect(mockList).toHaveBeenLastCalledWith({ page: 1, topic: ['security'] })
   })
 
-  it('shows nothing of the types chosen when they cannot be read', async () => {
-    mockKinds.mockResolvedValue({ data: [{ kind: 'a', label: 'A', channels: { inbox: { policy: 'mandatory' } } }] })
+  it('shows nothing of what was chosen when it cannot be read, and not how much there is', async () => {
     mockList.mockResolvedValueOnce(pageOf(2, item('n1', null))).mockResolvedValueOnce({ data: undefined })
     await render(<Notifications />)
-    await fireEvent.press(await screen.findByTestId('notifications-types-open'))
-    await fireEvent.press(screen.getByTestId('notifications-types-a'))
+    await narrowTo('security')
     await waitFor(() => expect(listed()).toEqual([]))
-    expect(older()).toBeNull()
+    expect(has('notifications-older')).toBe(false)
+    expect(said('notifications-narrowed-found')).toBe('')
   })
 
   it('does not update state after unmount', async () => {
@@ -258,7 +313,7 @@ describe('Notifications', () => {
     mockList.mockReturnValue(new Promise((r) => (resolve = r)))
     const { unmount } = await render(<Notifications />)
     await unmount()
-    resolve({ data: { results: [item('n1', null)] } })
+    resolve(pageOf(1, item('n1', null)))
     await new Promise((r) => setTimeout(r, 0))
     expect(consoleError).not.toHaveBeenCalled()
     consoleError.mockRestore()

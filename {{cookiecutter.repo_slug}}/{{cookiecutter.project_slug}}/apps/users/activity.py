@@ -1,9 +1,9 @@
 """What an account's activity log is made of: its own history, and that of the rows hanging off it."""
 
-from django_filters import DateFilter
 from isik.django.drf.viewsets.history import HistoryStream
 from rest_framework import serializers
 
+from apps.common.api.days import day_filters
 {% if cookiecutter.impersonation != "excluded" %}from apps.impersonation.models import SupportSession
 {% endif %}{% if cookiecutter.oauth_provider != "excluded" %}from apps.oauth_provider.models import Application
 {% endif %}{% if cookiecutter.personal_access_tokens != "excluded" %}from apps.tokens.models import PersonalAccessToken
@@ -103,8 +103,5 @@ def about_columns(view):
     return {labels[part]: column for part, column in ABOUT.items()}
 
 
-FILTERS = {
-    # Whole days, the last one included, as a person picks them; created_after and created_before are moments.
-    "happened_from": DateFilter(field_name="pgh_created_at", lookup_expr="date__gte"),
-    "happened_until": DateFilter(field_name="pgh_created_at", lookup_expr="date__lte"),
-}
+HAPPENED_AT = "pgh_created_at"
+FILTERS = day_filters(HAPPENED_AT)

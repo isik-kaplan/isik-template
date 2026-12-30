@@ -1,8 +1,9 @@
-import { Button, ErrorText, Heading, ListRow, Screen, Text, TextButton, TextField } from '@/components'
+import { Button, ErrorText, Heading, ListRow, OneTimeSecret, Screen, Text, TextButton, TextField } from '@/components'
 
+import { askFirst } from '@/lib/askFirst'
 import { useTranslation } from '@/lib/i18n'
 import { scopeLabel } from '@/lib/scopes'
-import { EXPIRIES, usePersonalAccessTokens } from '@/lib/usePersonalAccessTokens'
+import { usePersonalAccessTokens } from '@/lib/usePersonalAccessTokens'
 
 import { StyleSheet, View } from 'react-native'
 
@@ -10,7 +11,7 @@ import { StyleSheet, View } from 'react-native'
 export default function Tokens() {
   const { t } = useTranslation()
   const {
-    labels,
+    expiries,
     described,
     day,
     make,
@@ -27,11 +28,21 @@ export default function Tokens() {
     setChosen,
     expiry,
     setExpiry,
+    days,
+    setDays,
     issued,
     setIssued,
     pending,
     error,
   } = usePersonalAccessTokens()
+  const askToRemove = ({ id, name: called }: (typeof tokens)[number]) =>
+    askFirst(t, {
+      title: t('tokensDeleteTitle', { name: called }),
+      hint: t('tokensDeleteHint'),
+      yes: t('tokensDelete'),
+      act: () => remove(id),
+    })
+
   return (
     <Screen testID="tokens" back>
       <Heading testID="tokens-heading">{t('tokensHeading')}</Heading>
@@ -40,10 +51,9 @@ export default function Tokens() {
         <View testID="token-issued" style={styles.group}>
           <Text>{t('tokensIssuedTitle')}</Text>
           <Text>{t('tokensIssuedHint')}</Text>
-          <Text testID="token-issued-value" selectable>
-            {issued}
-          </Text>
-          <TextButton testID="token-issued-done" label={t('tokensIssuedDone')} onPress={() => setIssued(null)} />
+          <OneTimeSecret testID="token-issued-value" value={issued}>
+            <TextButton testID="token-issued-done" label={t('tokensIssuedDone')} onPress={() => setIssued(null)} />
+          </OneTimeSecret>
         </View>
       )}
       {error && <ErrorText testID="tokens-error">{error}</ErrorText>}
@@ -76,16 +86,26 @@ export default function Tokens() {
           </View>
           <Text>{t('tokensExpiryLabel')}</Text>
           <View testID="token-expiries" style={styles.choices}>
-            {EXPIRIES.map((each) => (
+            {expiries.map(({ value, label }) => (
               <TextButton
-                key={each}
-                testID={`token-expiry-${each}`}
-                label={labels[each]}
-                selected={expiry === each}
-                onPress={() => setExpiry(each)}
+                key={value}
+                testID={`token-expiry-${value}`}
+                label={label}
+                selected={expiry === value}
+                onPress={() => setExpiry(value)}
               />
             ))}
           </View>
+          {expiry === 'days' && (
+            <TextField
+              testID="token-days"
+              placeholder={t('tokensDaysLabel')}
+              accessibilityLabel={t('tokensDaysLabel')}
+              inputMode="numeric"
+              value={days}
+              onChangeText={setDays}
+            />
+          )}
           <Button
             testID="token-submit"
             labelTestID="token-submit-label"
@@ -119,7 +139,7 @@ export default function Tokens() {
             testID={`token-${token.id}-delete`}
             label={t('tokensDelete')}
             disabled={pending === token.id}
-            onPress={() => remove(token.id)}
+            onPress={() => askToRemove(token)}
           />
         </ListRow>
       ))}

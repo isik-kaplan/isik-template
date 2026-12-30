@@ -1,9 +1,9 @@
 import { RevokeTokenButton } from '@/components/app-admin/RevokeTokenButton'
 
+import { confirming } from '@/__tests__/support/confirming'
 import { afterProving, returningFrom } from '@/__tests__/support/proving'
 
 import { render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -24,7 +24,10 @@ describe('RevokeTokenButton', () => {
     globalThis.fetch = fetchMock
     render(<RevokeTokenButton id="t1" />)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Revoke' }))
+    await confirming(
+      screen.getByRole('button', { name: 'Revoke' }),
+      "Revoke this token?Anything using it stops working at once. This can't be undone."
+    )
 
     const request = fetchMock.mock.calls[0][0] as Request
     expect([request.method, new URL(request.url).pathname]).toEqual(['DELETE', '/v0/staff-personal-access-tokens/t1/'])
@@ -37,7 +40,7 @@ describe('RevokeTokenButton', () => {
     globalThis.fetch = vi.fn(async () => new Response(null, { status: 204 }))
     render(<RevokeTokenButton id="t1" gone="/tokens" />)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Revoke' }))
+    await confirming(screen.getByRole('button', { name: 'Revoke' }))
 
     expect(push).toHaveBeenCalledWith('/tokens')
     expect(refresh).not.toHaveBeenCalled()
@@ -47,7 +50,7 @@ describe('RevokeTokenButton', () => {
     globalThis.fetch = vi.fn(async () => new Response('{}', { status: 500 }))
     render(<RevokeTokenButton id="t1" />)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Revoke' }))
+    await confirming(screen.getByRole('button', { name: 'Revoke' }))
 
     expect(toast.error).toHaveBeenCalledWith("Couldn't revoke it - try again.")
   })

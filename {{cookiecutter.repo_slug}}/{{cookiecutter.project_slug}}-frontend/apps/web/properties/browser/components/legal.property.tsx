@@ -9,7 +9,7 @@ import { languages } from '@/i18n/config'
 import { languageName } from '@/lib/languageName'
 {%- endif %}
 
-import { freshDom } from '../../support/dom'
+import { confirming, freshDom } from '../../support/dom'
 {%- if cookiecutter.legal_documents != "excluded" %}
 import { NOT_FOUND, calls, navigation, toast } from '../../support/requests'
 {%- endif %}
@@ -208,7 +208,7 @@ describe("a legal document's version", () => {
           const isChanged = typed !== (note ?? '') || date !== '' || !reaccept
           expect(screen.queryByText(/^Save your changes first/) !== null).toBe(isChanged)
         }
-        if (act === 'delete') fireEvent.click(screen.getByRole('button', { name: 'Delete draft' }))
+        if (act === 'delete') await confirming(screen.getByRole('button', { name: 'Delete draft' }))
         await vi.waitFor(() => expect(sent).toHaveBeenCalled())
 
         const request = calls(sent)[0][0] as Request
@@ -293,7 +293,9 @@ describe("a legal document's new text, saved twice before the page is read again
       )
 
       for (const turn of [1, 2]) {
-        fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
+        const save = screen.getAllByRole('button', { name: 'Save' })[0] as HTMLButtonElement
+        await vi.waitFor(() => expect(save.disabled).toBe(false))
+        fireEvent.click(save)
         await vi.waitFor(() => expect(sent).toHaveBeenCalledTimes(turn))
       }
       const [first, second] = calls(sent).map(([request]) => request as Request)

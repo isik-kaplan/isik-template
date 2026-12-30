@@ -54,6 +54,7 @@ export const SHARDS = {
     'src/lib/afterSignIn.ts',
     'src/lib/SessionContext.tsx',
     'src/lib/apiClients.ts',
+    'src/lib/postForm.ts',
     'src/lib/missingPermissions.ts',
     'src/lib/apiOrigin.ts',
     'src/lib/authOrigin.ts',
@@ -228,6 +229,10 @@ export const SHARDS = {
     'src/components/app-auth/NotificationBell.tsx',
     'src/components/app-auth/LatestNotifications.tsx',
     'src/components/app-auth/NotificationRow.tsx',
+    'src/components/app-auth/ActivityHeader.tsx',
+    'src/components/app-auth/InboxHeader.tsx',
+    'src/lib/inboxTopics.ts',
+    'src/lib/noticeStep.ts',
     'src/components/app-auth/Inbox.tsx',
     'src/components/app-auth/NotificationSettings.tsx',
     'src/components/app-auth/NotificationsList.tsx',
@@ -482,6 +487,8 @@ export const SHARDS = {
 {%- if cookiecutter.invitations != "excluded" %}
     'src/app/admin/invitations/resource.ts',
     'src/app/admin/join-links/resource.tsx',
+{%- endif %}
+{%- if cookiecutter.invitations != "excluded" or cookiecutter.personal_access_tokens != "excluded" %}
     'src/lib/endOfDay.ts',
 {%- endif %}
 {%- if cookiecutter.billing != "excluded" %}
@@ -527,12 +534,16 @@ export const SHARDS = {
     'src/app/docs/legal/[doc]/[version]/page.tsx',
     'src/lib/markdownHeadings.ts',
 {%- endif %}
-    'src/components/app-legal/AnalyticsChoice.tsx',
+    'src/components/app-legal/CookieCard.tsx',
     'src/components/app-legal/SiteAnalytics.tsx',
     'src/components/app-legal/SiteFooter.tsx',
     'src/components/app/SurfaceSync.tsx',
     'src/components/app-legal/LegalPaper.tsx',
-    'src/components/app-legal/StorageAllowed.tsx',
+    'src/components/app-legal/StorageChoices.tsx',
+    'src/components/app-legal/StorageTickBox.tsx',
+    'src/config/cookieCard.ts',
+    'src/lib/cookieCard.ts',
+    'src/lib/useStorageDraft.ts',
     'src/components/app-legal/StorageDisclosure.tsx',
 {%- if cookiecutter.legal_documents != "excluded" %}
     'src/components/app-admin/LegalVersionEditor.tsx',
@@ -601,6 +612,15 @@ export const SHARDS = {
     'src/components/app/RichTextEditor.tsx',
     'src/lib/richTextExtensions.ts',
 {%- endif %}
+    'src/components/app/Calendar.tsx',
+    'src/components/app/ConfirmButton.tsx',
+    'src/components/app/DayCards.tsx',
+    'src/components/app/DayField.tsx',
+    'src/components/app/DayPicker.tsx',
+    'src/components/app/OneTimeSecret.tsx',
+    'src/components/app/Filters/DayRangeFilter.tsx',
+    'src/components/app/Filters/QuickFilters.tsx',
+    'src/lib/brandTheme.ts',
     'src/components/app/Filters/FilterBar.tsx',
     'src/components/app/Filters/FilterControl.tsx',
     'src/components/app/Filters/MoreFilters.tsx',

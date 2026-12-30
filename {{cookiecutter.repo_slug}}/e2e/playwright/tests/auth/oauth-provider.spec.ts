@@ -2,7 +2,16 @@ import { type Page, expect, test } from '@playwright/test'
 
 import { createHash, randomBytes } from 'node:crypto'
 
-import { LOGIN_LABEL, SUPERUSER, SUPERUSER_PASSWORD, act, asTheSuperuser, login, signUpAndVerify } from '../helpers'
+import {
+  LOGIN_LABEL,
+  SUPERUSER,
+  SUPERUSER_PASSWORD,
+  act,
+  asTheSuperuser,
+  confirming,
+  login,
+  signUpAndVerify,
+} from '../helpers'
 
 // Never served by anything: the spec reads the code off the browser's request to it.
 const REDIRECT_URI = 'https://client.testproject.test/callback'
@@ -23,10 +32,12 @@ async function registerApplication(page: Page, name: string): Promise<{ clientId
     },
     issued.getByText('Copy the client secret now')
   )
-  const values = await issued.locator('dd').allTextContents()
+  await issued.getByRole('button', { name: 'Show' }).click()
+  const clientId = (await issued.locator('dd').first().textContent()) ?? ''
+  const clientSecret = (await issued.locator('code').textContent()) ?? ''
   await page.getByRole('link', { name: 'I have copied it, go to the app' }).click()
   await expect(page.getByText('Waiting for approval')).toBeVisible()
-  return { clientId: values[0], clientSecret: values[1] }
+  return { clientId, clientSecret }
 }
 
 test('an application is approved, signs somebody in, acts for them, and is shut out again', async ({
@@ -127,7 +138,12 @@ test('an application is approved, signs somebody in, acts for them, and is shut 
   await act(
     page,
     PASSWORD,
-    () => page.getByRole('listitem').filter({ hasText: 'Since' }).getByRole('button', { name: 'Remove access' }).click(),
+    () =>
+      confirming(
+        page,
+        page.getByRole('listitem').filter({ hasText: 'Since' }).getByRole('button', { name: 'Remove access' }),
+        'Remove access'
+      ),
     page.getByText('No app can see your account.')
   )
 

@@ -2,6 +2,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from django.conf import settings
+from oauth2_provider.generators import generate_client_secret
 
 from apps.oauth_provider.tests.conftest import (
     REDIRECT_URI,
@@ -107,6 +108,11 @@ def test_declining_tells_the_application_it_was_refused(client, provider, applic
 @pytest.mark.django_db
 def test_the_code_buys_tokens_and_the_tokens_say_who_consented(client, provider, application, signed_in):
     tokens = tokens_for(client, application)
+
+    # Each says whose it is and what it opens (apps.common.issued_tokens).
+    handed_out = tokens["access_token"], tokens["refresh_token"], generate_client_secret()
+    for token, sort in zip(handed_out, ("oat", "ort", "ocs"), strict=True):
+        assert token.startswith(f"{settings.TOKEN_PREFIX}_{sort}_v1_")
 
     userinfo = client.get(o("user-info"), HTTP_HOST=auth_host(), HTTP_AUTHORIZATION=f"Bearer {tokens['access_token']}")
     assert userinfo.json()["sub"] == str(signed_in.pk)

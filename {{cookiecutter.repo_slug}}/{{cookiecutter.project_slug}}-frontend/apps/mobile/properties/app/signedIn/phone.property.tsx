@@ -16,6 +16,12 @@ import {
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import fc from 'fast-check'
 
+// Whether this server's texts go only to its log.
+let mockToLog = false
+jest.mock('@/lib/authConfig', () => ({
+  authConfig: async () => ({ data: { data: { account: { texts_go_to_log: mockToLog } } } }),
+}))
+
 const PATH = '/v0/app/account/phone'
 const onFile = fc.option(fc.record({ phone: phoneNumber, verified: fc.boolean() }), { nil: null })
 type OnFile = Drawn<typeof onFile>
@@ -72,7 +78,9 @@ describe('the phone number screen', () => {
         phoneNumber,
         fc.constantFrom<'texted' | Refused>('texted', ...REFUSED),
         refusalDetails,
-        async (phone, number, outcome, details) => {
+        fc.boolean(),
+        async (phone, number, outcome, details, toLog) => {
+          mockToLog = toLog
           const calls = serve(({ method }) => {
             if (method === 'GET') return ok(phone ? [phone] : [])
             return outcome === 'texted' ? ok([{ phone: number, verified: false }]) : refusal(outcome, details)
@@ -85,7 +93,9 @@ describe('the phone number screen', () => {
           if (outcome === 'texted') {
             await waitFor(() =>
               expect(screen.getByTestId('profile-phone-code-sent').props.children).toBe(
-                `We texted a code to ${number}.`
+                toLog
+                  ? "No text was sent: this server isn't set up to send any. The code is in the backend's log."
+                  : `We texted a code to ${number}.`
               )
             )
             expect(screen.getByTestId('profile-phone-verify').props.accessibilityState.disabled).toBe(true)
@@ -99,8 +109,62 @@ describe('the phone number screen', () => {
           }
           expect(screen.getByTestId('profile-phone-current').props.children).toBe(current(phone))
           await view.unmount()
+          mockToLog = false
         }
-      )
+      ),
+      {
+        examples: [
+          [null, '+14155550199', 'texted', { message: 'No.', code: 'no' }, true],
+          [null, '+14155550199', 'texted', { message: 'No.', code: 'no' }, false],
+        ],
+      }
+    )
+  })
+
+  it('keeps the number a code went to before until it is forgotten, and sends it another', async () => {
+    const OUTCOMES = ['worked', ...REFUSED] as const
+    await fc.assert(
+      fc.asyncProperty(
+        onFile,
+        phoneNumber,
+        fc.constantFrom(...OUTCOMES),
+        fc.constantFrom('resend', 'forget'),
+        async (phone, number, outcome, act) => {
+          const calls = serve(({ method }) => {
+            if (method === 'GET')
+              return ok([...(phone ? [phone] : []), { phone: number, verified: false, pending: true }])
+            return outcome === 'worked' ? ok([]) : refusal(outcome, { message: 'No.', code: 'no' })
+          })
+          const view = await render(<ProfilePhone />)
+          await waitFor(() =>
+            expect(screen.getByTestId('profile-phone-pending').props.children).toBe(`${number} (unverified)`)
+          )
+          expect(screen.getByTestId('profile-phone-current').props.children).toBe(current(phone))
+          await fireEvent.press(screen.getByTestId(`profile-phone-${act}`))
+          await waitFor(() => expect(calls).toHaveLength(2))
+          expect(`${calls[1].method} ${calls[1].path}`).toBe(
+            act === 'resend' ? 'POST /v0/app/auth/phone/verify/resend' : `DELETE ${PATH}`
+          )
+          const shown = act === 'resend' && outcome === 'worked' ? 'notice' : 'error'
+          await waitFor(() =>
+            expect(Boolean(screen.queryByTestId(`profile-phone-${shown}`))).toBe(
+              act === 'resend' || outcome !== 'worked'
+            )
+          )
+          expect(Boolean(screen.queryByTestId('profile-phone-pending'))).toBe(act === 'resend' || outcome !== 'worked')
+          await view.unmount()
+        }
+      ),
+      {
+        examples: OUTCOMES.flatMap((outcome) =>
+          ['resend', 'forget'].map((act): [null, string, (typeof OUTCOMES)[number], string] => [
+            null,
+            '+14155550199',
+            outcome,
+            act,
+          ])
+        ),
+      }
     )
   })
 
@@ -137,12 +201,12 @@ describe('the phone number screen', () => {
               body: { code: digits },
             })
             if (outcome === 'verified') {
-              await waitFor(() => expect(screen.getByTestId('profile-phone-saved')).toBeTruthy())
+              await waitFor(() => expect(screen.getByTestId('profile-phone-notice')).toBeTruthy())
               expect(screen.getByTestId('profile-phone-current').props.children).toBe(number)
               expect(screen.getByTestId('profile-phone-number-input').props.value).toBe('')
               // Sending another number takes the saved notice away.
               await sendTo(number)
-              await waitFor(() => expect(screen.queryByTestId('profile-phone-saved')).toBeNull())
+              await waitFor(() => expect(screen.queryByTestId('profile-phone-notice')).toBeNull())
             } else {
               await waitFor(() =>
                 expect(screen.getByTestId('profile-phone-error').props.children).toBe(

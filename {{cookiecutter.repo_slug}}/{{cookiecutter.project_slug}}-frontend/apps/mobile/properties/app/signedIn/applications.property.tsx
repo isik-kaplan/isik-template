@@ -1,4 +1,5 @@
 import AuthorizedApplications from '@/app/(authenticated)/profile/applications'
+import { sayingYes } from '@/jest/sayingYes'
 
 import { held, json, serve } from '../../support/signedIn/server'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
@@ -22,6 +23,8 @@ const applications = fc
     { maxLength: 3 }
   )
   .map((drawn) => drawn.map((each, at) => ({ ...each, id: at + 1 })))
+
+beforeEach(sayingYes)
 
 describe('the connected apps screen', () => {
   it("lists every app let in with what it may do, and takes exactly the chosen one's access away", async () => {

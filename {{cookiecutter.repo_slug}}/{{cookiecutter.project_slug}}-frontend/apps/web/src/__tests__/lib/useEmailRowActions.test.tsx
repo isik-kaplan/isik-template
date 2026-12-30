@@ -5,6 +5,11 @@ import { act, renderHook } from '@testing-library/react'
 import { toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+// They run inside the resumable acts of useEmails; here on their own.
+vi.mock('@/lib/pendingAct', async (original) => ({
+  ...(await original<typeof import('@/lib/pendingAct')>()),
+  requireArmedAct: () => undefined,
+}))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 function jsonResponse(status: number, body: unknown) {

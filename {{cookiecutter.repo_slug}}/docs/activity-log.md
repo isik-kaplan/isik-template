@@ -6,7 +6,9 @@ has everything recorded, whether anybody was told or not.
 
 It is the account's history (`/v0/users/{id}/history/`) with that of the rows hanging off it. Each row says its `part`,
 and `about` says which one it was. `?part=` narrows it, repeated for several, and `happened_from` and `happened_until`
-take days.
+take days, in the reader's own time zone (`X-Time-Zone`). `history/counts/` says how many there are of each part, and
+`history/days/?month=2031-03-01` which days of a month have any, which the day picker marks, on the website
+and in the app.
 
 Database triggers write it, in the same transaction as the change, so nothing in the code has to remember to. It starts
 the day a table is first tracked, and an account's erasure takes it along.

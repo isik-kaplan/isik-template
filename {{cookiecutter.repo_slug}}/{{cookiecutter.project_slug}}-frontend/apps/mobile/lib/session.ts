@@ -5,6 +5,7 @@ import { authOrigin } from './config'
 {%- if cookiecutter.invitations != "excluded" %}
 import { INVITATION_HEADER, carriedInvitation } from './invitation'
 {%- endif %}
+import { askToProve } from './proving'
 import { router } from 'expo-router'
 import * as SecureStore from 'expo-secure-store'
 
@@ -12,7 +13,6 @@ const TOKEN_KEY = 'session_token'
 
 // The backend's "prove it is you, then retry" refusal.
 export const REAUTHENTICATION_REQUIRED_HEADER = 'X-Reauthentication-Required'
-export const PROVE_ROUTE = '/prove'
 
 // A person who must have a second factor and has none: every gated call answers with this until they enroll.
 export const SECOND_FACTOR_REQUIRED_HEADER = 'X-Second-Factor-Required'
@@ -55,8 +55,12 @@ async function reauthenticatingFetch(input: RequestInfo | URL, init?: RequestIni
     init = { ...init, headers }
   }
 {%- endif %}
-  const response = await answered(() => fetch(input, init))
-  if (response.headers.has(REAUTHENTICATION_REQUIRED_HEADER)) router.push(PROVE_ROUTE)
+  // A request is read once sent: the copy is for sending it again.
+  const again = input instanceof Request ? input.clone() : input
+  let response = await answered(() => fetch(input, init))
+  // Once: an act refused again after a proof says so where it was asked for.
+  if (response.headers.has(REAUTHENTICATION_REQUIRED_HEADER) && (await askToProve()))
+    response = await answered(() => fetch(again, init))
   if (response.headers.has(AGE_REQUIRED_HEADER)) router.replace('/age')
   if (response.headers.has(SECOND_FACTOR_REQUIRED_HEADER) && !atSecondFactorSetup) router.replace(SECOND_FACTOR_ROUTE)
   return response

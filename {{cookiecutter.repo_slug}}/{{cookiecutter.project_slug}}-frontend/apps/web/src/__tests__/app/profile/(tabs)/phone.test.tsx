@@ -16,6 +16,8 @@ vi.mock('next/headers', () => ({
     return new Headers(init)
   },
 }))
+const textsGoToLog = vi.fn(async () => false)
+vi.mock('@/lib/signupOpen', () => ({ textsGoToLog: () => textsGoToLog() }))
 vi.mock('@/config/public', () => ({ CONFIG: { DOMAIN: 'test-project.test' } }))
 
 describe('ProfilePhonePage', () => {
@@ -25,6 +27,27 @@ describe('ProfilePhonePage', () => {
     render(await ProfilePhonePage())
 
     expect(screen.getByText('+14155550123')).toBeTruthy()
+  })
+
+  it('shows the number still waiting for its code under it, and says where that is when no text goes out', async () => {
+    phone.mockResolvedValue({
+      data: {
+        data: [
+          { phone: '+14155550123', verified: true },
+          { phone: '+14155550199', verified: false, pending: true },
+        ],
+      },
+    })
+    textsGoToLog.mockResolvedValueOnce(true)
+
+    render(await ProfilePhonePage())
+
+    expect(screen.getAllByRole('listitem').map((row) => row.querySelector('span')?.textContent)).toEqual([
+      '+14155550123',
+      '+14155550199',
+    ])
+    expect(screen.getByLabelText('Code')).toBeTruthy()
+    expect(screen.getByText(/The code is in the backend's log\.$/)).toBeTruthy()
   })
 
   it('shows no number when the account has none', async () => {

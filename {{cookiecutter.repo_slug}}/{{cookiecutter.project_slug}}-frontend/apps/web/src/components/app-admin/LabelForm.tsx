@@ -50,6 +50,8 @@ export function LabelForm({ label, etag = null }: { label?: ApiType<'Label'>; et
       changes={changes}
       saveLabel={label ? t('auth:labelSave') : t('auth:labelCreate')}
       deleteLabel={t('auth:labelDelete')}
+      deleteTitle={t('auth:recordDeleteTitle', { name: label?.name })}
+      deleteHint={t('auth:labelDeleteHint')}
     >
       <TextField
         id="label_name"

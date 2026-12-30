@@ -1,5 +1,7 @@
 'use client'
 
+import { ConfirmButton } from '@/components/app/ConfirmButton'
+import { EmptyState } from '@/components/app/EmptyState'
 import { SettingsPanel, SettingsPanelBody, SettingsRows } from '@/components/app/SettingsPanel'
 import { Badge } from '@/components/base/badge'
 import { Button } from '@/components/base/button'
@@ -61,24 +63,20 @@ export function PasskeyList({ passkeys, signsIn = false }: PasskeyListProps) {
                   {t('auth:passkeyAddedOn', { date: date(toDate(passkey.createdAt, 'seconds')) })}
                 </span>
               </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => remove(passkey.id)}
+              <ConfirmButton
+                label={t('auth:passkeyRemoveAction')}
+                name={t('auth:passkeyRemoveLabel', { name: passkey.name })}
+                title={t('auth:passkeyRemoveTitle', { name: passkey.name })}
+                hint={t('auth:passkeyRemoveHint')}
+                destructive
                 disabled={removingId !== null}
-                aria-label={t('auth:passkeyRemoveLabel', { name: passkey.name })}
-              >
-                {t('auth:passkeyRemoveAction')}
-              </Button>
+                onConfirm={() => remove(passkey.id)}
+              />
             </li>
           ))}
         </SettingsRows>
       )}
-      {passkeys.length === 0 && usable && (
-        <SettingsPanelBody>
-          <p className="text-sm text-muted-foreground">{t('auth:passkeyNone')}</p>
-        </SettingsPanelBody>
-      )}
+      {passkeys.length === 0 && usable && <EmptyState>{t('auth:passkeyNone')}</EmptyState>}
       {!usable && (
         <SettingsPanelBody className={passkeys.length > 0 ? 'border-t border-border' : undefined}>
           <p className="text-sm text-muted-foreground">

@@ -7,7 +7,7 @@ import { TokensBulkActions } from '@/components/app-admin/TokensBulkActions'
 import { BulkSelection, RowBox } from '@/components/app/BulkSelection'
 {%- endif %}
 
-import { freshDom } from '../../support/dom'
+import { {% if cookiecutter.personal_access_tokens != "excluded" %}confirming, {% endif %}freshDom } from '../../support/dom'
 import { calls, navigation, toast } from '../../support/requests'
 import { test } from '@fast-check/vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
@@ -192,7 +192,7 @@ describe("revoking somebody's token", () => {
     freshDom()
     const sent = answering(ok)
     render(<RevokeTokenButton id="t1" gone={gone} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Revoke' }))
+    await confirming(screen.getByRole('button', { name: 'Revoke' }))
     await vi.waitFor(() => expect(sent).toHaveBeenCalled())
     expect(new URL((calls(sent)[0][0] as Request).url).pathname).toBe('/v0/staff-personal-access-tokens/t1/')
     await vi.waitFor(() => expect(ok ? toast.success : toast.error).toHaveBeenCalled())

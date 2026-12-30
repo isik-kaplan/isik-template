@@ -1,10 +1,13 @@
 import { ConnectionsList } from '@/components/app-auth/ConnectionsList'
 
+import { confirming } from '@/__tests__/support/confirming'
+
+import { afterProving, returningFrom } from '../../support/proving'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import Cookies from 'js-cookie'
 import { toast } from 'sonner'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 const providers = vi.hoisted(() => [
   { id: 'google', name: 'Google', icon: '' },
@@ -32,6 +35,7 @@ describe('ConnectionsList', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
+    sessionStorage.clear()
   })
 
   afterEach(() => {
@@ -91,7 +95,6 @@ describe('ConnectionsList', () => {
 
   it('disconnects a connected provider and updates the list from the response', async () => {
     globalThis.fetch = vi.fn(async () => jsonResponse(200, { status: 200, data: [] }))
-    const user = userEvent.setup()
     render(
       <ConnectionsList
         initialProviders={[googleConnection]}
@@ -101,9 +104,14 @@ describe('ConnectionsList', () => {
     )
 
     const [googleRow] = screen.getAllByRole('listitem')
-    await user.click(within(googleRow).getByRole('button', { name: 'Disconnect' }))
+    await confirming(
+      within(googleRow).getByRole('button', { name: 'Disconnect' }),
+      "Disconnect Google?You can't sign in with it until you connect it again."
+    )
 
     expect(toast.success).toHaveBeenCalledWith('Account disconnected.')
+    const [request] = vi.mocked(globalThis.fetch).mock.calls.at(-1) as unknown as [Request]
+    expect(await request.json()).toEqual({ provider: 'google', account: 'uid-1' })
     expect(within(googleRow).getByText('Not connected')).toBeTruthy()
   })
 
@@ -114,7 +122,6 @@ describe('ConnectionsList', () => {
         errors: [{ code: 'cannot', message: 'Cannot disconnect your only login method.' }],
       })
     )
-    const user = userEvent.setup()
     render(
       <ConnectionsList
         initialProviders={[googleConnection]}
@@ -124,14 +131,13 @@ describe('ConnectionsList', () => {
     )
 
     const [googleRow] = screen.getAllByRole('listitem')
-    await user.click(within(googleRow).getByRole('button', { name: 'Disconnect' }))
+    await confirming(within(googleRow).getByRole('button', { name: 'Disconnect' }))
 
     expect(toast.error).toHaveBeenCalledWith('Cannot disconnect your only login method.')
   })
 
   it('falls back to a generic error message when disconnecting fails with no errors array', async () => {
     globalThis.fetch = vi.fn(async () => jsonResponse(400, { status: 400 }))
-    const user = userEvent.setup()
     render(
       <ConnectionsList
         initialProviders={[googleConnection]}
@@ -141,14 +147,13 @@ describe('ConnectionsList', () => {
     )
 
     const [googleRow] = screen.getAllByRole('listitem')
-    await user.click(within(googleRow).getByRole('button', { name: 'Disconnect' }))
+    await confirming(within(googleRow).getByRole('button', { name: 'Disconnect' }))
 
     expect(toast.error).toHaveBeenCalledWith('Could not disconnect account.')
   })
 
   it('falls back to a generic error message when the errors array is empty', async () => {
     globalThis.fetch = vi.fn(async () => jsonResponse(400, { status: 400, errors: [] }))
-    const user = userEvent.setup()
     render(
       <ConnectionsList
         initialProviders={[googleConnection]}
@@ -158,7 +163,7 @@ describe('ConnectionsList', () => {
     )
 
     const [googleRow] = screen.getAllByRole('listitem')
-    await user.click(within(googleRow).getByRole('button', { name: 'Disconnect' }))
+    await confirming(within(googleRow).getByRole('button', { name: 'Disconnect' }))
 
     expect(toast.error).toHaveBeenCalledWith('Could not disconnect account.')
   })
@@ -167,6 +172,7 @@ describe('ConnectionsList', () => {
 describe('ConnectionsList connect-flow errors', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    sessionStorage.clear()
   })
 
   it.each([
@@ -199,8 +205,84 @@ describe('ConnectionsList connect-flow errors', () => {
       />
     )
 
+    // Which provider isn't known here, as in a tab that keeps nothing.
     expect(replace).toHaveBeenCalledExactlyOnceWith('/auth/prove?next=%2Fprofile%2Fconnections')
     expect(screen.queryByText(/./, { selector: 'p.text-destructive' })).toBeNull()
+  })
+
+  it('connects, and asks for a proof, in a browser that stores nothing', async () => {
+    Cookies.set('csrftoken', 'abc123')
+    const denied = vi.spyOn(window, 'sessionStorage', 'get')
+    onTestFinished(() => denied.mockRestore())
+    HTMLFormElement.prototype.submit = vi.fn()
+    denied.mockImplementation(() => {
+      throw new Error('denied')
+    })
+    render(
+      <ConnectionsList
+        initialProviders={[]}
+        connectAction="https://auth.example.test/v0/browser/auth/provider/redirect"
+        callbackUrl="https://example.test/profile/connections"
+        connectError="reauthentication_required"
+      />
+    )
+    expect(replace).toHaveBeenCalledExactlyOnceWith('/auth/prove?next=%2Fprofile%2Fconnections')
+
+    await userEvent.click(within(screen.getAllByRole('listitem')[0]).getByRole('button', { name: 'Connect' }))
+    expect(HTMLFormElement.prototype.submit).toHaveBeenCalledOnce()
+    document.querySelectorAll('form').forEach((form) => form.remove())
+    Cookies.remove('csrftoken')
+  })
+
+  it('goes on to the provider asked for, on the way back from proving it is them', async () => {
+    HTMLFormElement.prototype.submit = vi.fn()
+    Cookies.set('csrftoken', 'abc123')
+    const list = (connectError?: string) => (
+      <ConnectionsList
+        initialProviders={[]}
+        connectAction="https://auth.example.test/v0/browser/auth/provider/redirect"
+        callbackUrl="https://example.test/profile/connections"
+        connectError={connectError}
+      />
+    )
+    window.history.replaceState(null, '', '/profile/connections?error=reauthentication_required')
+    const { unmount } = render(list())
+    await userEvent.click(within(screen.getAllByRole('listitem')[1]).getByRole('button', { name: 'Connect' }))
+    expect(sessionStorage.getItem('connecting-provider')).toBe('github')
+    unmount()
+    document.querySelectorAll('form').forEach((form) => form.remove())
+
+    render(list('reauthentication_required')).unmount()
+    const next = new URL(replace.mock.calls[0][0], 'http://x').searchParams.get('next')!
+    expect(next).toMatch(/^\/profile\/connections\?resume=/)
+
+    window.history.replaceState(null, '', next)
+    render(list())
+    await vi.waitFor(() => expect(document.querySelector('form')).toBeTruthy())
+    const { elements } = document.querySelector('form') as HTMLFormElement
+    expect((elements.namedItem('provider') as HTMLInputElement).value).toBe('github')
+    expect((elements.namedItem('process') as HTMLInputElement).value).toBe('connect')
+    Cookies.remove('csrftoken')
+    sessionStorage.clear()
+    window.history.replaceState(null, '', '/')
+  })
+
+  it('disconnects by itself, on the way back from proving it is them', async () => {
+    returningFrom('connections:disconnect', { provider: 'google', account: 'uid-1' }, '/profile/connections')
+    await afterProving(
+      async (sent) => {
+        render(
+          <ConnectionsList
+            initialProviders={[googleConnection]}
+            connectAction="https://auth.example.test/v0/browser/auth/provider/redirect"
+            callbackUrl="https://example.test/profile/connections"
+          />
+        )
+        const request = await sent('DELETE', '/v0/browser/account/providers')
+        expect(await request.json()).toEqual({ provider: 'google', account: 'uid-1' })
+      },
+      { status: 200, data: [] }
+    )
   })
 
   it('keeps showing the error message even after the URL is cleared', () => {

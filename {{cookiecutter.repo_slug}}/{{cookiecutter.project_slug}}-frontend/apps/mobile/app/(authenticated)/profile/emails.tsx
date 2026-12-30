@@ -1,5 +1,6 @@
 import { Button, ErrorText, Heading, ListRow, Screen, Text, TextButton, TextField } from '@/components'
 
+import { askFirst } from '@/lib/askFirst'
 import { useTranslation } from '@/lib/i18n'
 import { useEmails } from '@/lib/useEmails'
 import { spacing } from '@/theme'
@@ -39,7 +40,14 @@ export default function ProfileEmails() {
               <TextButton
                 testID={`remove-email-${emailAddress.email}`}
                 label={t('profileEmailsRemove')}
-                onPress={() => remove(emailAddress.email)}
+                onPress={() =>
+                  askFirst(t, {
+                    title: t('profileEmailsRemoveTitle', { email: emailAddress.email }),
+                    hint: t('profileEmailsRemoveHint'),
+                    yes: t('profileEmailsRemove'),
+                    act: () => remove(emailAddress.email),
+                  })
+                }
               />
             )}
           </View>

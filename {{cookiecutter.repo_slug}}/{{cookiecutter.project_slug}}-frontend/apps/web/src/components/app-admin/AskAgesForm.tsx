@@ -3,6 +3,7 @@
 import type React from 'react'
 import { useState } from 'react'
 
+import { EmptyState } from '@/components/app/EmptyState'
 import { TextField } from '@/components/app/fields'
 import { Button } from '@/components/base/button'
 
@@ -29,7 +30,7 @@ export function AskAgesForm({ asking, mayChange }: { asking: ApiType<'AgeAsking'
     void run(day)
   }
 
-  if (asking.people === 0) return <p className="p-4 text-sm">{t('auth:askAgesNone')}</p>
+  if (asking.people === 0) return <EmptyState>{t('auth:askAgesNone')}</EmptyState>
   return (
     <form method="post" onSubmit={handleSubmit} className="flex flex-col items-start gap-4 p-4 text-sm">
       <p>{t('auth:askAgesPeople', { count: asking.people })}</p>

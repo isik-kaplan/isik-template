@@ -23,6 +23,7 @@
             "read_at": "datetime",
             "created_at": "datetime",
             "actor": "string",
+            "topic": "string",
             "user": "uuid"
           },
           "indexed": [
@@ -30,7 +31,7 @@
               "created_at"
             ]
           ],
-          "hash": "ced5463cc2401f01d05da57d23c631e8864c5386f631485d9ba837206219b9b5"
+          "hash": "313d93760d10e8720a842893b4c1ba38746f12294f3076e2905085c452ed3c79"
         }
       },
       "Profile": {

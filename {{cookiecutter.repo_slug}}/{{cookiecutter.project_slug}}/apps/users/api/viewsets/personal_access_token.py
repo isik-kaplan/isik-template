@@ -23,7 +23,7 @@ class PersonalAccessTokenViewSet(ProvesWhoTheyAre, BaseModelViewSet):
     serializer_class = PersonalAccessTokenSerializer
     permission_classes = [IsAuthenticated]
     http_method_names = ["get", "post", "delete", "head", "options"]
-    reauthentication_acts = {"create": None}
+    reauthentication_acts = {"create": None, "destroy": None}
     # Every use stamps last_used_at, so a version-checked delete would fail on a token in use.
     precondition_exempt_actions = {
         "destroy": NoPrecondition(reason="deleting a token only takes access away, however it was used since"),

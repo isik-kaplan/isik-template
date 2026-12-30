@@ -1,5 +1,6 @@
 import { LabelForm } from '@/components/app-admin/LabelForm'
 
+import { confirming, pressing } from '@/__tests__/support/confirming'
 import { afterProving, returningFrom } from '@/__tests__/support/proving'
 
 import { render, screen } from '@testing-library/react'
@@ -110,7 +111,7 @@ describe('LabelForm', () => {
     const sent = answering(204, null)
     render(<LabelForm label={PRESS} etag={'"7"'} />)
 
-    await userEvent.click(button('Delete'))
+    await confirming(button('Delete'), "Delete “Press”?It is taken off everything that has it. This can't be undone.")
 
     const request = sent()
     expect([request.method, new URL(request.url).pathname]).toEqual(['DELETE', '/v0/labels/l1/'])
@@ -124,7 +125,7 @@ describe('LabelForm', () => {
     answering(412, { detail: 'Changed.', code: 'precondition_failed', current: PRESS })
     render(<LabelForm label={PRESS} etag={'"7"'} />)
 
-    await userEvent.click(button(act))
+    await pressing(button(act))
 
     expect(refresh).toHaveBeenCalled()
     expect(push).not.toHaveBeenCalled()
@@ -135,7 +136,7 @@ describe('LabelForm', () => {
     render(<LabelForm label={PRESS} etag={'"7"'} />)
 
     await userEvent.click(button('Save'))
-    await userEvent.click(button('Delete'))
+    await confirming(button('Delete'))
 
     expect(toast.error).toHaveBeenCalledWith('Could not save the label.')
     expect(toast.error).toHaveBeenCalledWith('Could not delete the label.')

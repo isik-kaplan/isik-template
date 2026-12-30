@@ -177,12 +177,13 @@ describe('the legal documents somebody has to agree to', () => {
     navigation.pathname = '/profile/emails'
     rerender(gate())
     await settled()
-    expect(read).toHaveBeenCalledTimes(2)
+    await waitFor(() => expect(read).toHaveBeenCalledTimes(2))
+    await settled()
     now.mockReturnValue(1_800_000_000_000 + later)
     navigation.pathname = '/profile/sessions'
     rerender(gate())
     await settled()
-    expect(screen.queryByText('the page') === null).toBe(later >= ASK_AGAIN_AFTER_MS)
+    await waitFor(() => expect(screen.queryByText('the page') === null).toBe(later >= ASK_AGAIN_AFTER_MS))
     now.mockRestore()
   })
 
@@ -230,10 +231,14 @@ describe('the legal documents somebody has to agree to', () => {
       render(gate())
       await screen.findByRole('button', { name: 'Log out' })
       await settled()
-      expect(screen.queryByRole('link', { name: 'Delete your account' }) !== null).toBe(ways === 'all')
+      await waitFor(() =>
+        expect(screen.queryByRole('link', { name: 'Delete your account' }) !== null).toBe(ways === 'all')
+      )
 {%- if cookiecutter.data_export != "excluded" %}
-      expect(screen.queryByRole('link', { name: 'Download your data' }) !== null).toBe(
-        ways === 'all' || ways === 'prepared by staff'
+      await waitFor(() =>
+        expect(screen.queryByRole('link', { name: 'Download your data' }) !== null).toBe(
+          ways === 'all' || ways === 'prepared by staff'
+        )
       )
 {%- endif %}
     }

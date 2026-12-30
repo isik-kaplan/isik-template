@@ -12,8 +12,15 @@ and push, once it has credentials.
 People choose what they get on the Notification settings page, except the notices that are mandatory. Staff see every kind and
 its rules in the admin's **Notifications**.
 
-The inbox can be narrowed to the unread and to some kinds (`?kind=`, repeated). A kind the website should show with an
-icon of its own gets one in `NotificationRow.tsx`; any other shows a bell.
+The inbox can be narrowed to the unread, to topics (`?topic=`, repeated), to some kinds (`?kind=`, repeated) and to days
+(`happened_from`, `happened_until`), which are days in the reader's own time zone. The website shows a button for each
+topic there is something of, with how many{% if cookiecutter.include_mobile %}; the app has them in the box beside the days{% endif %}. A kind
+of yours is under "Other" until `KINDS` in `apps/notifications/topics.py` names it; a topic of yours needs its words in
+`apps/web/src/lib/inboxTopics.ts`{% if cookiecutter.include_mobile %} and `apps/mobile/lib/inboxTopics.ts`{% endif %}.
+
+A kind the website should show with an icon of its own gets one in `NotificationRow.tsx`; any other shows a bell. One
+that leads somewhere, like a new token to the list of tokens, gets its link in `apps/web/src/lib/noticeStep.ts`{% if cookiecutter.include_mobile %},
+and in the app's `lib/noticeStep.ts` to the screen there{% endif %}.
 
 A notification is something worth telling somebody. Everything that happened to their account, told or not, is in the
 [activity log](activity-log.md).

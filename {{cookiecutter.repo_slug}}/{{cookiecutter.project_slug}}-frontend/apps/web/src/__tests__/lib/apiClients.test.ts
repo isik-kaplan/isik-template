@@ -231,6 +231,15 @@ describe('a request the backend may ask a proof for', () => {
     expect(baseFetch).not.toHaveBeenCalled()
   })
 
+  it("is refused so by the auth API's client too", async () => {
+    const baseFetch = ok()
+
+    await expect(
+      createAuthApi('http://auth.test', { baseFetch, cookieHeader: 'a=b' }).addEmail('a@b.cd')
+    ).rejects.toThrow('POST /v0/browser/account/email may need a fresh proof')
+    expect(baseFetch).not.toHaveBeenCalled()
+  })
+
   it('is sent from inside one, as is anything ungated from anywhere', async () => {
     const baseFetch = ok()
     const { result } = renderHook(() =>

@@ -2,7 +2,6 @@
 
 import uuid
 from io import StringIO
-from types import SimpleNamespace
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
@@ -13,19 +12,13 @@ from django.core.management import CommandError, call_command
 from drf_spectacular.drainage import GENERATOR_STATS, warn
 from hypothesis import given
 from hypothesis import strategies as st
-from rest_framework.request import Request
-from rest_framework.test import APIRequestFactory
 
-from apps.common.api.request_policies import RecentlyProvedWhoTheyAre
 from apps.common.fields import EncryptedField
 from apps.common.files import serve_file
 from apps.common.logging.events import declare
 from apps.common.sql import refuse_plaintext
 from apps.core.management.commands import openapi_document
 from apps.users.models.user import User
-
-
-NAME = st.from_regex(r"[a-z]{1,8}", fullmatch=True)
 
 
 @pytest.mark.parametrize("field_name", ["username", "email", "first_name"])
@@ -57,15 +50,6 @@ def test_without_a_key_a_secret_is_refused_unless_empty_and_an_unenciphered_row_
 def test_an_event_name_off_the_dotted_shape_is_never_declared(name):
     with pytest.raises(ValueError, match="dotted lowercase"):
         declare(name, 20)
-
-
-@pytest.mark.parametrize("method", ["post", "put", "patch", "delete"])
-@given(action=NAME)
-def test_a_write_to_a_view_declaring_no_acts_is_always_one(method, action):
-    request = Request(getattr(APIRequestFactory(), method)("/", {}, format="json"))
-    view = SimpleNamespace(action=action)
-
-    assert RecentlyProvedWhoTheyAre.names_a_serious_field(request, view) is True
 
 
 @given(message=st.text(st.characters(codec="ascii", categories=["L"]), min_size=1, max_size=20))

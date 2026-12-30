@@ -1,5 +1,6 @@
 import { ApprovalPanel } from '@/components/app-applications/ApprovalPanel'
 
+import { confirming } from '@/__tests__/support/confirming'
 import { afterProving, returningFrom } from '@/__tests__/support/proving'
 
 import { render, screen } from '@testing-library/react'
@@ -21,6 +22,7 @@ const SCOPES = [
 function application(approval: 'pending' | 'approved' | 'withdrawn' | 'disabled', approved: string[] = []) {
   return {
     id: 7,
+    name: 'Acme Notes',
     approval,
     requested_scopes: ['users:grant:rights', 'users:manage:user'],
     approved_scopes: approved,
@@ -155,7 +157,10 @@ describe('ApprovalPanel', () => {
     render(<ApprovalPanel application={application('approved')} etag={'"5"'} scopes={SCOPES} />)
 
     expect(screen.getByText(/Withdrawing it signs everybody out of it/)).toBeTruthy()
-    await userEvent.click(screen.getByRole('button', { name: 'Withdraw' }))
+    await confirming(
+      screen.getByRole('button', { name: 'Withdraw' }),
+      'Withdraw the approval of “Acme Notes”?Everybody is signed out of it at once.'
+    )
 
     const [request] = fetchMock.mock.calls[0] as unknown as [Request]
     expect(request.method).toBe('POST')
@@ -171,7 +176,7 @@ describe('ApprovalPanel', () => {
     render(<ApprovalPanel application={application('approved')} etag={'"5"'} scopes={SCOPES} />)
 
     for (let attempt = 0; attempt < 3; attempt++) {
-      await userEvent.click(screen.getByRole('button', { name: 'Withdraw' }))
+      await confirming(screen.getByRole('button', { name: 'Withdraw' }))
     }
 
     const [first, retry, again] = keysSent(fetchMock)
@@ -183,7 +188,7 @@ describe('ApprovalPanel', () => {
     globalThis.fetch = vi.fn(async () => new Response(null, { status: 500 }))
     render(<ApprovalPanel application={application('approved')} etag={'"5"'} scopes={SCOPES} />)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Withdraw' }))
+    await confirming(screen.getByRole('button', { name: 'Withdraw' }))
 
     expect(toast.error).toHaveBeenCalledWith('Could not withdraw the app.')
   })
@@ -217,7 +222,10 @@ describe('ApprovalPanel', () => {
     globalThis.fetch = fetchMock
     render(<ApprovalPanel application={application('withdrawn')} etag={'"5"'} scopes={SCOPES} />)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await confirming(
+      screen.getByRole('button', { name: 'Delete' }),
+      "Delete “Acme Notes”?It is gone for good, with every token it held. This can't be undone."
+    )
 
     const [request] = fetchMock.mock.calls[0] as unknown as [Request]
     expect(request.method).toBe('DELETE')
@@ -239,7 +247,7 @@ describe('ApprovalPanel', () => {
     )
     render(<ApprovalPanel application={application('withdrawn')} etag={'"5"'} scopes={SCOPES} />)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await confirming(screen.getByRole('button', { name: 'Delete' }))
 
     expect(refresh).toHaveBeenCalled()
     expect(push).not.toHaveBeenCalled()
@@ -249,7 +257,7 @@ describe('ApprovalPanel', () => {
     globalThis.fetch = vi.fn(async () => new Response(null, { status: 500 }))
     render(<ApprovalPanel application={application('disabled')} etag={'"5"'} scopes={SCOPES} />)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await confirming(screen.getByRole('button', { name: 'Delete' }))
 
     expect(toast.error).toHaveBeenCalledWith('Could not delete the app.')
   })

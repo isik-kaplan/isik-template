@@ -1,5 +1,6 @@
 import { AnnouncementForm } from '@/components/app-admin/AnnouncementForm'
 
+import { confirming, pressing } from '@/__tests__/support/confirming'
 import { afterProving, returningFrom } from '@/__tests__/support/proving'
 
 import { render, screen } from '@testing-library/react'
@@ -197,7 +198,7 @@ describe('AnnouncementForm', () => {
     const sent = answering(204, null)
     showDraft()
 
-    await userEvent.click(button('Delete draft'))
+    await confirming(button('Delete draft'), "Delete this draft?What was written is gone. This can't be undone.")
 
     const request = sent()
     expect([request.method, new URL(request.url).pathname]).toEqual(['DELETE', '/v0/one-off-notices/n1/'])
@@ -208,7 +209,7 @@ describe('AnnouncementForm', () => {
   })
 
   const act = async (name: string) => {
-    await userEvent.click(button(name))
+    await pressing(button(name))
     if (name === 'Send') {
       await screen.findByRole('dialog')
       await userEvent.click(button('Send'))

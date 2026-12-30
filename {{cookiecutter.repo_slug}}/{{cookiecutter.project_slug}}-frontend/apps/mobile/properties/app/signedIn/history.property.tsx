@@ -24,6 +24,15 @@ const event = fc.record({
     .map((at) => at.toISOString()),
 })
 
+/** Opens every folded day. */
+async function unfolded() {
+  for (;;) {
+    const [folded] = screen.queryAllByTestId(/^history-unfold-/)
+    if (!folded) return
+    await fireEvent.press(folded)
+  }
+}
+
 describe('the activity log screen', () => {
   it('lists every page in order, a page each time older events are asked for, and asks no further', async () => {
     await fc.assert(
@@ -33,22 +42,25 @@ describe('the activity log screen', () => {
         // Pages are asked for one at a time, in order, so the nth history read is page n.
         let read = 0
         const calls = serve((call) =>
-          call.path === '/v0/users/me/'
-            ? json(200, { id: 'u1' })
-            : json(200, { results: numbered[read++], total_pages: pages.length })
+          call.path.endsWith('/history/')
+            ? json(200, { results: numbered[read++], total_pages: pages.length })
+            : json(200, { id: 'u1' })
         )
         const view = await render(<ProfileHistory />)
         for (let shown = 1; shown < pages.length; shown++) {
           await fireEvent.press(await screen.findByTestId('profile-history-more'))
         }
-        await waitFor(() => expect(calls.filter((call) => call.path.includes('history')).length).toBe(pages.length))
+        await waitFor(() => expect(calls.filter((call) => call.path.endsWith('/history/')).length).toBe(pages.length))
 
         const all = numbered.flat()
-        await waitFor(() =>
-          expect(
-            screen.queryAllByTestId(/^history-(?!(details|title|about|when|support)-)/).map((row) => row.props.testID)
-          ).toEqual(all.map((each) => `history-${each.part}-${each.event_id}`))
-        )
+        await waitFor(async () => {
+          await unfolded()
+          // A day's own are together, in the order they came in.
+          const order = screen
+            .queryAllByTestId(/^history-title-/)
+            .map((row) => Number(row.props.testID.split('-').at(-1)))
+          expect([...order].sort((a, b) => a - b)).toEqual(all.map((each) => each.event_id))
+        })
         expect(screen.queryByTestId('profile-history-more')).toBeNull()
         expect(Boolean(screen.queryByTestId('profile-history-empty'))).toBe(all.length === 0)
         await view.unmount()
@@ -118,17 +130,55 @@ describe('the activity log screen', () => {
           call.path === '/v0/users/me/' ? json(200, { id: 'u1' }) : json(200, { results: [], total_pages: 1 })
         )
         const view = await render(<ProfileHistory />)
-        await fireEvent.press(await screen.findByTestId('profile-history-types-open'))
+        await fireEvent.press(await screen.findByTestId('profile-history-filters-types'))
+        const asked = () => calls.filter((call) => call.path.endsWith('/history/')).at(-1)?.search
         for (const [search, said] of [
-          [`?page=1&part=${part}`, 'Nothing of these types.'],
+          [`?page=1&part=${part}`, 'Nothing here.'],
           ['?page=1', 'Nothing to show yet.'],
         ]) {
-          await fireEvent.press(screen.getByTestId(`profile-history-types-${part}`))
-          await waitFor(() => expect(calls.at(-1)?.search).toBe(search))
+          await fireEvent.press(screen.getByTestId(`profile-history-filters-${part}`))
+          await waitFor(() => expect(asked()).toBe(search))
           await waitFor(() => expect(screen.getByTestId('profile-history-empty').props.children).toBe(said))
         }
         await view.unmount()
       })
+    )
+  })
+
+  it('asks for the day chosen, marks those that have some, and goes back to all', async () => {
+    await fc.assert(
+      fc.asyncProperty(fc.boolean(), fc.boolean(), async (known, counted) => {
+        const calls = serve((call) => {
+          if (call.path === '/v0/users/me/') return known ? json(200, { id: 'u1' }) : json(403, {})
+          if (call.path.endsWith('/days/'))
+            return json(200, { days: [`${new URLSearchParams(call.search).get('month')}`] })
+          if (call.path.endsWith('/counts/')) return counted ? json(200, { counts: { email: 1 } }) : json(503, {})
+          return json(200, { results: [], total_pages: 1, count: 0 })
+        })
+        const view = await render(<ProfileHistory />)
+        await waitFor(() => expect(screen.getByTestId('profile-history-empty')).toBeTruthy())
+        await fireEvent.press(screen.getByTestId('profile-history-filters-first'))
+        await fireEvent.press(screen.getByTestId('profile-history-filters-calendar-previous'))
+        await waitFor(() => expect(screen.queryAllByTestId(/-01-has$/)).toHaveLength(known ? 1 : 0))
+        const [first] = screen.getAllByTestId(/^profile-history-filters-calendar-\d{4}-\d\d-01$/)
+        const day = first.props.testID.slice(-10)
+        await fireEvent.press(first)
+        const asked = () => calls.filter((call) => call.path.endsWith('/history/')).at(-1)?.search
+        const wanted = known ? `?page=1&happened_from=${day}&happened_until=${day}` : undefined
+        await waitFor(() => expect(asked()).toBe(wanted))
+        await fireEvent.press(screen.getByTestId('profile-history-filters-types'))
+        await waitFor(() => expect(screen.getAllByRole('checkbox')).toHaveLength(known && counted ? 1 : PARTS.length))
+        await fireEvent.press(screen.getByTestId('profile-history-narrowed-all'))
+        await waitFor(() => expect(asked()).toBe(known ? '?page=1' : undefined))
+        await view.unmount()
+      }),
+      {
+        examples: [
+          [true, true],
+          [true, false],
+          [false, true],
+        ],
+      }
     )
   })
 
@@ -154,7 +204,10 @@ describe('the activity log screen', () => {
     await fc.assert(
       fc.asyncProperty(fc.array(event, { minLength: 1, maxLength: 3 }), async (events) => {
         const answer = held<Response>()
-        serve((call) => (call.path === '/v0/users/me/' ? json(200, { id: 'u1' }) : answer.promise))
+        serve(({ path }) => {
+          if (path.endsWith('/history/')) return answer.promise
+          return path.endsWith('/counts/') ? answer.promise.then(() => json(200, {})) : json(200, { id: 'u1' })
+        })
         const view = await render(<ProfileHistory />)
         await view.unmount()
         answer.release(

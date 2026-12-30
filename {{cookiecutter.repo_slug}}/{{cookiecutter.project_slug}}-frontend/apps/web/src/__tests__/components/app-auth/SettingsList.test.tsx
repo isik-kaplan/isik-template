@@ -8,6 +8,8 @@ import {
   whyOf,
 } from '@/components/app-auth/SettingsList'
 
+import { afterProving, returningFrom } from '@/__tests__/support/proving'
+
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
@@ -325,6 +327,24 @@ describe('SettingsList', () => {
     await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith(words))
   })
 
+  it('goes on with a change that asked for a proof, against the version it was asked of', async () => {
+    returningFrom('settings:change', { setting: TWO_FACTOR, value: true, version: '"v1"' })
+    await afterProving(
+      async (sent) => {
+        render(<SettingsList initialSettings={[TWO_FACTOR]} initialEtag='"v1"' features={[]} />)
+
+        const request = await sent('PATCH', '/v0/settings/two_factor_required/')
+        expect(request.headers.get('If-Match')).toBe('"v1"')
+        expect(await request.json()).toEqual({ type: 'bool', value: true })
+        await vi.waitFor(() =>
+          expect((screen.getByLabelText('Keep two-factor sign-in') as HTMLInputElement).checked).toBe(true)
+        )
+        expect(toast.success).toHaveBeenCalledWith('Saved.')
+      },
+      { ...TWO_FACTOR, value: true }
+    )
+  })
+
   it('sends nothing without a version to name', async () => {
     const fetchMock = vi.fn()
     globalThis.fetch = fetchMock as never
@@ -382,67 +402,79 @@ describe('SettingsList', () => {
     await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'Save' })).toBeNull())
   })
 
-  it('shows None by its label, and offers a value in its place', async () => {
+  it('reads None in the field itself, until a value is typed over it and saved', async () => {
     const fetchMock = vi.fn(async () => jsonResponse(200, { ...NO_LIMIT, value: 3, origin: 'own' }, { ETag: '"v2"' }))
     globalThis.fetch = fetchMock as never
     render(<SettingsList initialSettings={[NO_LIMIT]} initialEtag='"v1"' features={[]} />)
 
-    expect(screen.getByText('No limit')).toBeTruthy()
-    expect(screen.queryByLabelText('Most items')).toBeNull()
-    await userEvent.click(screen.getByRole('button', { name: 'Set a value' }))
-    expect((screen.getByLabelText('Most items') as HTMLInputElement).value).toBe('')
-    expect(screen.queryByRole('button', { name: 'No limit' })).toBeNull()
-    await userEvent.type(screen.getByLabelText('Most items'), '3')
+    const field = screen.getByLabelText('Most items') as HTMLInputElement
+    expect([field.value, field.placeholder]).toEqual(['', 'No limit'])
+    expect(screen.queryByRole('button')).toBeNull()
+    await userEvent.type(field, '3')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     const [request] = fetchMock.mock.calls[0] as unknown as [Request]
     expect(await request.json()).toEqual({ type: 'int_or_null', value: 3 })
-    expect((screen.getByLabelText('Most items') as HTMLInputElement).value).toBe('3')
+    expect(field.value).toBe('3')
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
   })
 
-  it('backs out of setting a value, sending nothing and showing None again', async () => {
+  it('backs out of a value typed over None, sending nothing', async () => {
     const fetchMock = vi.fn()
     globalThis.fetch = fetchMock as never
     render(<SettingsList initialSettings={[NO_LIMIT]} initialEtag='"v1"' features={[]} />)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Set a value' }))
     await userEvent.type(screen.getByLabelText('Most items'), '3')
-    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    const back = screen.getByRole('button', { name: 'Back to No limit' })
+    expect([back.title, back.ariaLabel]).toEqual(['Back to No limit', 'Back to No limit'])
+    await userEvent.click(back)
 
-    expect(screen.getByText('No limit')).toBeTruthy()
-    expect(screen.queryByLabelText('Most items')).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull()
-    // Opened again, it starts empty rather than from what was typed before.
-    await userEvent.click(screen.getByRole('button', { name: 'Set a value' }))
     expect((screen.getByLabelText('Most items') as HTMLInputElement).value).toBe('')
+    expect(screen.queryByRole('button')).toBeNull()
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('sets a value back to None with the button named for it', async () => {
+  it.each([
+    ['with the cross', async () => userEvent.click(screen.getByRole('button', { name: 'Back to No limit' }))],
+    [
+      'by emptying the field',
+      async () => {
+        await userEvent.clear(screen.getByLabelText('Most items'))
+        await userEvent.type(screen.getByLabelText('Most items'), ' ')
+        await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+      },
+    ],
+  ])('sets a value back to None %s', async (_how, act) => {
     const three = { ...NO_LIMIT, value: 3, origin: 'own' }
     const fetchMock = vi.fn(async () => jsonResponse(200, NO_LIMIT, { ETag: '"v2"' }))
     globalThis.fetch = fetchMock as never
     render(<SettingsList initialSettings={[three as Setting]} initialEtag='"v1"' features={[]} />)
-    // A value to go back to None from, not an editor to back out of.
-    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull()
 
-    await userEvent.click(screen.getByRole('button', { name: 'No limit' }))
+    await act()
 
     const [request] = fetchMock.mock.calls[0] as unknown as [Request]
     expect(await request.json()).toEqual({ type: 'int_or_null', value: null })
-    expect(screen.getByRole('button', { name: 'Set a value' })).toBeTruthy()
+    expect((screen.getByLabelText('Most items') as HTMLInputElement).value).toBe('')
   })
 
-  it('holds the button back to None down while its own save is on its way', async () => {
+  it('holds the cross down while its own save is on its way', async () => {
     let answer: (response: Response) => void = () => {}
     globalThis.fetch = vi.fn(() => new Promise<Response>((resolve) => (answer = resolve))) as never
     render(<SettingsList initialSettings={[{ ...NO_LIMIT, value: 3 } as Setting]} initialEtag='"v1"' features={[]} />)
 
-    await userEvent.click(screen.getByRole('button', { name: 'No limit' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Back to No limit' }))
 
-    expect((screen.getByRole('button', { name: 'No limit' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: 'Back to No limit' }) as HTMLButtonElement).disabled).toBe(true)
     answer(jsonResponse(200, NO_LIMIT, { ETag: '"v2"' }))
-    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Set a value' })).toBeTruthy())
+    await vi.waitFor(() => expect(screen.queryByRole('button')).toBeNull())
+  })
+
+  it('makes room for the cross only where there is one to show', () => {
+    render(<SettingsList initialSettings={[NO_LIMIT, setting({})]} initialEtag='"v1"' features={[]} />)
+
+    expect(screen.getByLabelText('Most items').className).toContain('pr-9')
+    expect(screen.getByLabelText('Token lifetime').className).not.toContain('pr-9')
+    expect(screen.queryByRole('button', { name: /^Back to/ })).toBeNull()
   })
 
   it('offers neither while staff hold it', () => {
@@ -455,8 +487,8 @@ describe('SettingsList', () => {
       />
     )
 
-    expect(screen.queryByRole('button', { name: 'Set a value' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'No limit' })).toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
+    expect((screen.getByLabelText('Most items') as HTMLInputElement).disabled).toBe(true)
   })
 
   it('picks None for a switch that may be None', async () => {

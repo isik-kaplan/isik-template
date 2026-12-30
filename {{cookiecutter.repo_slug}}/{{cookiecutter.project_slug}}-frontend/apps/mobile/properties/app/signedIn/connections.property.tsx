@@ -1,8 +1,9 @@
 import ProfileConnections from '@/app/(authenticated)/profile/connections'
+import { sayingYes } from '@/jest/sayingYes'
 import i18n from '@/lib/i18n'
 
 import { text } from '../../support/backend'
-import { forgetNavigation, navigation } from '../../support/navigation'
+import { forgetNavigation, proving } from '../../support/navigation'
 import {
   type Drawn,
   REFUSED,
@@ -61,6 +62,8 @@ function shown(rows: Connection[]) {
   expect(screen.queryAllByTestId(/^connection-row-/)).toHaveLength(rows.length)
   expect(!!screen.queryByTestId('profile-connections-empty')).toBe(rows.length === 0)
 }
+
+beforeEach(sayingYes)
 
 describe('the connected accounts screen', () => {
   it('lists every connected account, or says there are none', async () => {
@@ -183,7 +186,7 @@ describe('the connected accounts screen', () => {
             if (answer === 'connected') await waitFor(() => shown(after))
             else shown([])
             // Once: the screen leaves the sending to the fetch underneath.
-            expect(navigation.push.mock.calls).toEqual(answer === 'stale' ? [['/prove']] : [])
+            expect(proving.asked).toHaveBeenCalledTimes(answer === 'stale' ? 1 : 0)
             if (answer === 'connected' || answer === 'stale') expect(error()).toBeUndefined()
             else expect(error()).toBe(said(answer, details, 'profileConnectionsConnectError'))
           }

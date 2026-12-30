@@ -1,4 +1,5 @@
 import ProfileEmails from '@/app/(authenticated)/profile/emails'
+import { sayingYes } from '@/jest/sayingYes'
 
 import {
   type Drawn,
@@ -34,6 +35,8 @@ function shown(rows: Address[]) {
   }
   expect(screen.queryAllByTestId(/^email-row-/)).toHaveLength(rows.length)
 }
+
+beforeEach(sayingYes)
 
 describe('the email addresses screen', () => {
   it('lists exactly what the server holds, offering each address only the actions its state allows', async () => {

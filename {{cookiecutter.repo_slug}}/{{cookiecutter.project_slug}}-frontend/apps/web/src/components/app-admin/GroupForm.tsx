@@ -50,6 +50,8 @@ export function GroupForm({
       changes={changes}
       saveLabel={group ? t('auth:groupSave') : t('auth:groupCreate')}
       deleteLabel={t('auth:groupDelete')}
+      deleteTitle={t('auth:recordDeleteTitle', { name: group?.name })}
+      deleteHint={t('auth:groupDeleteHint')}
     >
       <TextField id="group_name" name="name" label={t('auth:groupNameLabel')} value={name} onValue={setName} />
       <ScopeChecklist

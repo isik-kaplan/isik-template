@@ -38,9 +38,10 @@ test('somebody with no password proves it at their provider, and can set a passw
 
   // A social sign-in is not a proof: the provider may well have signed them in without asking.
   await page.goto('/profile/emails')
-  await page.getByPlaceholder('Email').fill(`oidc-reauth-${Date.now()}@example.test`)
+  const added = `oidc-reauth-${Date.now()}@example.test`
+  await page.getByPlaceholder('Email').fill(added)
   await page.getByRole('button', { name: 'Add email' }).click()
-  await expect(page).toHaveURL('/auth/prove?next=%2Fprofile%2Femails')
+  await expect(page).toHaveURL(/\/auth\/prove\?next=%2Fprofile%2Femails%3Fresume%3D/)
   await expect(page.getByRole('button', { name: 'Confirm with Authentik' })).toBeVisible()
   // A retry meets the password its first attempt set below, so there is nothing left to show.
   if (await page.getByLabel('Password', { exact: true }).isVisible()) {
@@ -54,10 +55,7 @@ test('somebody with no password proves it at their provider, and can set a passw
   await signInAtAuthentik(page, IDENTITY)
   // Two server round trips: the provider's callback and the prove page.
   await expect(page).toHaveURL('/profile/emails', { timeout: 30_000 })
-
-  const added = `oidc-reauth-added-${Date.now()}@example.test`
-  await page.getByPlaceholder('Email').fill(added)
-  await page.getByRole('button', { name: 'Add email' }).click()
+  // Added by itself, with nothing typed again.
   await expect(page.getByRole('listitem').filter({ hasText: added })).toBeVisible()
 
   // Spent: the next act asks again - and this time takes the way back by email.
@@ -84,7 +82,5 @@ test('somebody with no password proves it at their provider, and can set a passw
   await page.getByRole('button', { name: 'Add email' }).click()
   await proveWithPassword(page, 'a-password-set-by-email')
   await expect(page).toHaveURL('/profile/emails')
-  await page.getByPlaceholder('Email').fill(afterwards)
-  await page.getByRole('button', { name: 'Add email' }).click()
   await expect(page.getByRole('listitem').filter({ hasText: afterwards })).toBeVisible()
 })

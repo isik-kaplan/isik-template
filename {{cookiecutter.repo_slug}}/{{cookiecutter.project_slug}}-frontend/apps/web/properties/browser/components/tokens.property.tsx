@@ -46,10 +46,10 @@ const tokens = fc.uniqueArray(
 
 describe('when a token stops working', () => {
   test.prop([fc.constantFrom(...(['7', '30', '90', '365'] as const)), fc.integer({ min: 0, max: 4_000_000_000_000 })])(
-    'is the chosen number of days from now, and never for the lifetime',
+    'is the chosen number of days from now, and never for the longest',
     (days, now) => {
-      expect(new Date(expiresAt(days, now) as string).getTime()).toBe(now + Number(days) * DAY)
-      expect(expiresAt('lifetime', now)).toBeUndefined()
+      expect(new Date(expiresAt(days, '', now) as string).getTime()).toBe(now + Number(days) * DAY)
+      expect(expiresAt('longest', '', now)).toBeUndefined()
     }
   )
 
@@ -66,7 +66,7 @@ describe("this person's tokens", () => {
     'are each listed with what they may do, how long they last, and when they were last used',
     (held) => {
       freshDom()
-      render(<PersonalAccessTokensList initialTokens={held} scopes={[{ name: 'a:b', label: 'Read' }]} />)
+      render(<PersonalAccessTokensList initialTokens={held} scopes={[{ name: 'a:b', label: 'Read' }]} longest={null} />)
       if (held.length === 0) expect(screen.getByText('You have no tokens.')).toBeTruthy()
       for (const token of held) {
         const row = screen.getByText(token.name).closest('li') as HTMLElement
@@ -87,9 +87,12 @@ describe("this person's tokens", () => {
       const target = held[pick % held.length]
       const sent = vi.fn(async () => json(status, saysWhy ? { detail: 'Not deleted.' } : {}))
       vi.stubGlobal('fetch', sent)
-      render(<PersonalAccessTokensList initialTokens={held} scopes={[]} />)
+      render(<PersonalAccessTokensList initialTokens={held} scopes={[]} longest={null} />)
       const row = () => screen.getByText(target.name).closest('li') as HTMLElement
       fireEvent.click(within(row()).getByRole('button', { name: 'Delete' }))
+      const sure = within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' })
+      expect(sent).not.toHaveBeenCalled()
+      fireEvent.click(sure)
       await vi.waitFor(() => expect(sent).toHaveBeenCalledTimes(1))
       await new Promise((resolve) => setTimeout(resolve, 0))
       if (status === 204) {
@@ -100,7 +103,7 @@ describe("this person's tokens", () => {
       await vi.waitFor(() =>
         expect(toast.error).toHaveBeenCalledWith(saysWhy ? 'Not deleted.' : 'Could not delete the token.')
       )
-      fireEvent.click(within(row()).getByRole('button', { name: 'Delete' }))
+      fireEvent.click(sure)
       await vi.waitFor(() => expect(sent).toHaveBeenCalledTimes(2))
       const keys = calls(sent).map(([input]) => (input as Request).headers.get('Idempotency-Key'))
       expect(keys[0]).toBeTruthy()
@@ -114,7 +117,7 @@ describe("this person's tokens", () => {
     test.prop([
       scopes,
       fc.stringMatching(/^[A-Za-z][a-z]{2,8}$/),
-      fc.constantFrom('7', '30', '90', '365', 'lifetime'),
+      fc.constantFrom('7', '30', '90', '365', 'day', 'longest'),
       fc.stringMatching(/^[a-z0-9]{20,30}$/),
     ])(`makes one with what was chosen, showing its secret once: ${outcome}`, async (offered, name, expiry, secret) => {
       freshDom()
@@ -134,7 +137,7 @@ describe("this person's tokens", () => {
             })
       })
       vi.stubGlobal('fetch', sent)
-      render(<PersonalAccessTokensList initialTokens={[]} scopes={offered} />)
+      render(<PersonalAccessTokensList initialTokens={[]} scopes={offered} longest={null} />)
       fireEvent.click(screen.getByRole('button', { name: 'New token' }))
 
       fireEvent.click(screen.getByRole('button', { name: 'Make token' }))
@@ -146,12 +149,17 @@ describe("this person's tokens", () => {
       for (const scope of chosen)
         fireEvent.click(screen.getByRole('checkbox', { name: new RegExp(`^${scope.label} `) }))
       fireEvent.change(screen.getByLabelText('Expires'), { target: { value: expiry } })
+      if (expiry === 'day') {
+        fireEvent.click(screen.getByRole('button', { name: /Last day/ }))
+        fireEvent.click(screen.getByRole('button', { name: 'Next month' }))
+        fireEvent.click(screen.getAllByRole('button').find(({ textContent }) => textContent === '15')!)
+      }
       fireEvent.click(screen.getByRole('button', { name: 'Make token' }))
       await vi.waitFor(() => expect(sent).toHaveBeenCalled())
       const body = await (calls(sent)[0][0] as Request).json()
       expect(body.name).toBe(name)
       expect(body.scopes).toEqual(chosen.map((scope) => scope.name).sort())
-      expect('expires_at' in body).toBe(expiry !== 'lifetime')
+      expect('expires_at' in body).toBe(expiry !== 'longest')
 
       if (refused) {
         expect(await screen.findByText('Taken.')).toBeTruthy()
@@ -163,6 +171,8 @@ describe("this person's tokens", () => {
         return
       }
       const issued = await screen.findByRole('status')
+      expect(issued.textContent).not.toContain(secret)
+      fireEvent.click(within(issued).getByRole('button', { name: 'Show' }))
       expect(issued.textContent).toContain(secret)
       fireEvent.click(within(issued).getByRole('button', { name: 'Done' }))
       expect(screen.queryByRole('status')).toBeNull()
@@ -170,9 +180,30 @@ describe("this person's tokens", () => {
       expect(screen.getByText(name)).toBeTruthy()
     })
 
+  test.prop([fc.option(fc.integer({ min: 1, max: 400 }), { nil: undefined })], { examples: [[undefined], [7], [400]] })(
+    'end when they say, within what they are allowed, and on a day only once it is picked',
+    async (longest) => {
+      freshDom()
+      const sent = vi.fn()
+      vi.stubGlobal('fetch', sent)
+      render(<PersonalAccessTokensList initialTokens={[]} scopes={[]} longest={longest} />)
+      fireEvent.click(screen.getByRole('button', { name: 'New token' }))
+      const expiry = screen.getByLabelText<HTMLSelectElement>('Expires')
+      const days = [...expiry.options].map(({ value }) => Number(value)).filter((value) => !Number.isNaN(value))
+      expect(days).toEqual([7, 30, 90, 365].filter((each) => longest === undefined || each < longest))
+      expect(expiry.value).toBe(days.includes(30) ? '30' : 'longest')
+
+      fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'CI' } })
+      fireEvent.change(expiry, { target: { value: 'day' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Make token' }))
+      expect(await screen.findByText("Pick the token's last day.")).toBeTruthy()
+      expect(sent).not.toHaveBeenCalled()
+    }
+  )
+
   test('cancels making one', () => {
     freshDom()
-    render(<PersonalAccessTokensList initialTokens={[]} scopes={[]} />)
+    render(<PersonalAccessTokensList initialTokens={[]} scopes={[]} longest={null} />)
     fireEvent.click(screen.getByRole('button', { name: 'New token' }))
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.getByRole('button', { name: 'New token' })).toBeTruthy()
@@ -189,10 +220,10 @@ describe('making a token after proving who is making it', () => {
       const pending = { token: 'proved', name: 'tokens:make', path: '/profile/tokens', at: Date.now() }
       sessionStorage.setItem(
         'pending-act',
-        JSON.stringify({ ...pending, args: { state: { name, scopes: [], expiry: 'lifetime' }, version: null } })
+        JSON.stringify({ ...pending, args: { state: { name, scopes: [], expiry: 'longest', day: '' }, version: null } })
       )
       window.history.replaceState(null, '', '/profile/tokens?resume=proved')
-      render(<PersonalAccessTokensList initialTokens={[]} scopes={[]} />)
+      render(<PersonalAccessTokensList initialTokens={[]} scopes={[]} longest={null} />)
 
       await vi.waitFor(() => expect(sent).toHaveBeenCalled())
       expect(await (calls(sent)[0][0] as Request).json()).toMatchObject({ name: name.trim() })

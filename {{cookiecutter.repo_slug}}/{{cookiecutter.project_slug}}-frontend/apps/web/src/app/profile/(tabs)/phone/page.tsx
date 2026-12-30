@@ -4,6 +4,7 @@ import { PhoneSection } from '@/components/app-auth/PhoneSection'
 
 import { siblingOrigin } from '@/lib/hosts'
 import { fetchOrigin } from '@/lib/requestOrigin'
+import { textsGoToLog } from '@/lib/signupOpen'
 import { visitorFetch } from '@/lib/visitor'
 
 import { AuthApi } from '@{{ cookiecutter.repo_slug }}/auth-api'
@@ -18,5 +19,13 @@ export default async function ProfilePhonePage() {
   })
   const { data } = await authApi.phone()
 
-  return <PhoneSection initialPhone={data?.data[0] ?? null} />
+  const numbers = data?.data ?? []
+
+  return (
+    <PhoneSection
+      initialPhone={numbers.find(({ pending }) => !pending) ?? null}
+      initialPending={numbers.find(({ pending }) => pending)?.phone ?? null}
+      toLog={await textsGoToLog()}
+    />
+  )
 }

@@ -61,5 +61,5 @@ export function createApi(baseUrl: string, options: ApiOptions = {}): Api {
 }
 
 export function createAuthApi(baseUrl: string, options: AuthApiOptions = {}): AuthApi {
-  return new AuthApi(baseUrl, { ...options, baseFetch: autoLogoutFetch(options.baseFetch) })
+  return new AuthApi(baseUrl, { gate: requireArmedAct, ...options, baseFetch: autoLogoutFetch(options.baseFetch) })
 }

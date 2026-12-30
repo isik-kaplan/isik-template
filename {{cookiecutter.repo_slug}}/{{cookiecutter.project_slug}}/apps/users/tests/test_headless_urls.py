@@ -209,6 +209,9 @@ def test_the_served_specification_describes_the_routes_that_answer(client):
     assert "/v0/browser/auth/provider/redirect" not in paths
 {%- endif %}
     assert [path for path in paths if ALLAUTH_VERSION in path] == []
+{%- if cookiecutter.phone != "excluded" %}
+    assert set(paths["/v0/{client}/account/phone"]) >= {"get", "post", "delete"}
+{%- endif %}
 
 
 @pytest.mark.parametrize(

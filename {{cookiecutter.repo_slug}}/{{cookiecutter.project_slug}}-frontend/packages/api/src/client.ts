@@ -277,6 +277,18 @@ export function dataExportPath(id: string): string {
     return this.client.GET('/v0/users/{id}/history/', { params: { path: { id }, query } })
   }
 
+  async userHistoryCounts(id: string, query?: ApiQuery<'/v0/users/{id}/history/counts/'>) {
+    return this.client.GET('/v0/users/{id}/history/counts/', { params: { path: { id }, query } })
+  }
+
+  /** The days of `month` (2026-12) on which something happened to the account, in `timeZone`. */
+  async userHistoryDays(id: string, month: string, timeZone: string) {
+    return this.client.GET('/v0/users/{id}/history/days/', {
+      params: { path: { id }, query: { month: `${month}-01` } },
+      headers: { 'X-Time-Zone': timeZone },
+    })
+  }
+
   async groups(query?: ApiQuery<'/v0/groups/'>) {
     return this.client.GET('/v0/groups/', { params: { query } })
   }
@@ -1101,6 +1113,18 @@ export function dataExportPath(id: string): string {
 
   async notifications(query: ApiQuery<'/v0/notifications/inbox/'> = {}) {
     return this.client.GET('/v0/notifications/inbox/', { params: { query } })
+  }
+
+  async notificationCounts(query?: ApiQuery<'/v0/notifications/inbox/counts/'>) {
+    return this.client.GET('/v0/notifications/inbox/counts/', { params: { query } })
+  }
+
+  /** The days of `month` (2026-12) that have any, in `timeZone`. */
+  async notificationDays(month: string, timeZone: string) {
+    return this.client.GET('/v0/notifications/inbox/days/', {
+      params: { query: { month: `${month}-01` } },
+      headers: { 'X-Time-Zone': timeZone },
+    })
   }
 
   async markNotificationRead(id: string) {

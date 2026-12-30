@@ -1,3 +1,5 @@
+from collections import Counter
+
 from django.contrib.auth import get_user_model
 from django.db.models import Exists, OuterRef, UUIDField
 from django.db.models.functions import Cast
@@ -10,12 +12,15 @@ from isik.django.apps.notifications import drf
 from isik.django.drf.viewsets import NoPrecondition
 {%- endif %}
 from isik.django.drf.viewsets.schema_generation import none_during_schema_generation
-{%- if cookiecutter.offline != "excluded" %}
+from rest_framework.decorators import action
 from rest_framework.response import Response
-{%- endif %}
 
+from apps.common.api.days import DaysSerializer, MonthSerializer, counted_by, days_of_month
+from apps.notifications.api.filters import InboxFilters
+from apps.notifications.api.serializers.inbox_counts import InboxCountsSerializer
 from apps.notifications.api.serializers.inbox_item import InboxItemSerializer{% if cookiecutter.offline != "excluded" %}
 from apps.notifications.api.serializers.inbox_read import InboxReadSerializer{% endif %}
+from apps.notifications.topics import topic_of
 
 
 UNREAD = OpenApiParameter("unread", bool, description="Only the unread notifications.")
@@ -28,6 +33,7 @@ class InboxViewSet(drf.InboxViewSet):
     read one at a time or all at once."""
 
     endpoint = "inbox"
+    filterset_class = InboxFilters
 {%- if cookiecutter.offline != "excluded" %}
     precondition_exempt_actions = {
         **drf.InboxViewSet.precondition_exempt_actions,
@@ -45,6 +51,25 @@ class InboxViewSet(drf.InboxViewSet):
 
     def get_serializer_class(self):
         return InboxItemSerializer
+
+    @extend_schema(responses=InboxCountsSerializer, filters=True)
+    @action(detail=False, methods=["get"], pagination_class=None)
+    def counts(self, request):
+        """How many notifications there are about each topic, all told and unread, in the days asked for."""
+        items = self.filter_queryset(self.get_queryset())
+        counts = Counter()
+        for kind in counted_by(self.get_queryset(), "kind__name"):
+            counts[topic_of(kind)] = 0
+        for kind, count in counted_by(items, "kind__name").items():
+            counts[topic_of(kind)] += count
+        unread = items.filter(read_at__isnull=True).count()
+        return Response({"total": counts.total(), "unread": unread, "counts": counts})
+
+    @extend_schema(parameters=[MonthSerializer], responses=DaysSerializer, filters=False)
+    @action(detail=False, methods=["get"], pagination_class=None)
+    def days(self, request):
+        """The days of a month that have notifications."""
+        return Response(DaysSerializer(days_of_month(self.get_queryset(), "created_at", request.query_params)).data)
 {%- if cookiecutter.offline != "excluded" %}
 
     @extend_schema(request=InboxReadSerializer, responses=InboxItemSerializer)

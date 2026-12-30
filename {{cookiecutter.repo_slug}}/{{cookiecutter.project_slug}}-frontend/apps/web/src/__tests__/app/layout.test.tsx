@@ -26,6 +26,15 @@ vi.mock('@/components/app-legal/SiteAnalytics', () => ({
     <p data-testid="analytics">{analytics ? `${analytics.tool} for ${analytics.site}` : 'nothing'}</p>
   ),
 }))
+vi.mock('@/components/app-legal/CookieCard', () => ({
+  CookieCard: ({ items, asks }: { items: { name: string }[]; asks: boolean }) => (
+    <p data-testid="cookie-card" data-asks={asks}>
+      {items.map(({ name }) => name).join()}
+    </p>
+  ),
+}))
+const theme = vi.hoisted(() => ({ cssVars: { light: {} as Record<string, string>, dark: {} } }))
+vi.mock('@{{ cookiecutter.repo_slug }}/brand/theme.json', () => ({ default: theme }))
 vi.mock('@/components/app-auth/SecondFactorBanner', () => ({
   SecondFactorBanner: () => <p data-testid="second-factor-banner" />,
 }))
@@ -77,6 +86,46 @@ describe('RootLayout', () => {
     // React 19 hoists <head> content to the real document.head.
     expect(document.head.querySelector('[data-testid="monkeypatches"]')).toBeTruthy()
     expect(screen.getByTestId('public-config-script')).toBeTruthy()
+  })
+
+  it.each([
+    ['none', 'example.test', 'false', 'sidebar_state,time_zone,theme,push-sw.js'],
+    ['plausible', 'example.test', 'false', 'sidebar_state,time_zone,theme,push-sw.js'],
+    ['google', 'example.test', 'true', 'sidebar_state,time_zone,theme,push-sw.js,_ga,_ga_1'],
+    ['google', 'admin.example.test', undefined, undefined],
+  ])('offers what there is to choose with %s on %s, asking only where Google counts', async (TOOL, at, asks, names) => {
+    getSession.mockResolvedValue(null)
+    host.mockReturnValueOnce(at)
+    Object.assign(CONFIG.ANALYTICS, { TOOL, SITE: 'G-1' })
+
+    render(await RootLayout({ children: <p>content</p> }))
+
+    Object.assign(CONFIG.ANALYTICS, { TOOL: 'none', SITE: '' })
+    const card = screen.queryByTestId('cookie-card')
+    expect([card?.dataset.asks, card?.textContent]).toEqual([asks, names])
+  })
+{%- if cookiecutter.offline != "excluded" %}
+
+  it('offers the copy on the device only to whoever may have one', async () => {
+    getSession.mockResolvedValue({ user: { id: '1', email: 'j@test.test', offline_days: 30 } })
+
+    render(await RootLayout({ children: <p>content</p> }))
+
+    expect(screen.getByTestId('cookie-card').textContent).toContain('offline-copy')
+  })
+{%- endif %}
+
+  it("wears the project's own colours only once it has some", async () => {
+    getSession.mockResolvedValue(null)
+    const styles = async () =>
+      /<style>([^<]*)<\/style>/.exec(renderToStaticMarkup(await RootLayout({ children: <p>content</p> })))?.[1]
+    expect(await styles()).toBeUndefined()
+
+    vi.resetModules()
+    theme.cssVars.light = { primary: '#036307' }
+    const { default: Themed } = await import('@/app/layout')
+    expect(renderToStaticMarkup(await Themed({ children: <p>content</p> }))).toContain('--primary:#036307')
+    theme.cssVars.light = {}
   })
 
   it('ends every page with the footer, below the page itself', async () => {

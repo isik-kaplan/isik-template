@@ -26,8 +26,9 @@ test('a personal access token calls the API as its owner until it is deleted', a
     },
     issued.getByText('Copy your token now')
   )
+  await issued.getByRole('button', { name: 'Show' }).click()
   const token = (await issued.locator('code').textContent()) ?? ''
-  expect(token).toMatch(/^pat_/)
+  expect(token).toMatch(/_pat_v1_/)
   await issued.getByRole('button', { name: 'Done' }).click()
   await expect(page.getByRole('listitem').filter({ hasText: 'Deploys' })).toContainText('Never used')
 
@@ -44,8 +45,15 @@ test('a personal access token calls the API as its owner until it is deleted', a
   await page.reload()
   const row = page.getByRole('listitem').filter({ hasText: 'Deploys' })
   await expect(row).toContainText('Last used')
-  await row.getByRole('button', { name: 'Delete' }).click()
-  await expect(page.getByText('You have no tokens.')).toBeVisible()
+  await act(
+    page,
+    PASSWORD,
+    async () => {
+      await row.getByRole('button', { name: 'Delete' }).click()
+      await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
+    },
+    page.getByText('You have no tokens.')
+  )
 
   expect((await people()).status()).toBe(403)
 })

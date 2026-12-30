@@ -1,4 +1,3 @@
-import { AnalyticsChoice } from '@/components/app-legal/AnalyticsChoice'
 import { SiteAnalytics } from '@/components/app-legal/SiteAnalytics'
 import { StorageDisclosure } from '@/components/app-legal/StorageDisclosure'
 
@@ -11,9 +10,8 @@ import { freshDom } from '../../support/dom'
 import { navigation, requestHeaders } from '../../support/requests'
 import { resolveServerTree } from '../../support/serverTree'
 import { test } from '@fast-check/vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import fc from 'fast-check'
-import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, vi } from 'vitest'
 
 const configured = vi.hoisted(() => ({ TOOL: 'none', SITE: '', HOST: '' }))
@@ -138,24 +136,18 @@ describe('the choice', () => {
       freshDom()
       chooseAnalytics('accepted')
       signal(name, value)
-      render(<AnalyticsChoice />)
       expect(analyticsChoice()).toBe('refused')
-      expect(screen.queryAllByRole('button')).toEqual([])
       signal(name, undefined)
     }
   )
 
-  test.prop([fc.array(fc.boolean(), { minLength: 1, maxLength: 5 })])('is the last one made', (accepts) => {
-    freshDom()
-    window.localStorage.clear()
-    expect(renderToString(<AnalyticsChoice />)).toBe('')
-    render(<AnalyticsChoice />)
-    for (const accept of accepts) {
-      fireEvent.click(screen.getByRole('button', { name: accept ? 'Accept' : 'Reject' }))
-      expect(analyticsChoice()).toBe(accept ? 'accepted' : 'rejected')
-      expect(screen.getByRole('button', { pressed: true }).textContent).toBe(accept ? 'Accept' : 'Reject')
+  test.prop([fc.array(fc.constantFrom('accepted' as const, 'rejected' as const), { minLength: 1, maxLength: 5 })])(
+    'is the last one made',
+    (choices) => {
+      for (const choice of choices) chooseAnalytics(choice)
+      expect(analyticsChoice()).toBe(choices.at(-1))
     }
-  })
+  )
 })
 
 describe('counting', () => {
@@ -188,8 +180,7 @@ describe('counting', () => {
     const { rerender } = render(<SiteAnalytics analytics={GOOGLE} />)
     expect(document.head.querySelector('script')).toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Accept' }))
-    expect(screen.queryByRole('region')).toBeNull()
+    act(() => chooseAnalytics('accepted'))
     // Blocked once: the next page tries again.
     document.head.querySelector('script')?.onerror?.(new Event('error'))
     expect(document.head.querySelector('script')).toBeNull()
@@ -209,18 +200,6 @@ describe('counting', () => {
     navigation.pathname = '/'
     rerender(<SiteAnalytics analytics={GOOGLE} />)
     expect(googleLoads()).toHaveLength(6)
-  })
-
-  test('takes a no from the banner, and asks nothing on the storage page', () => {
-    freshDom()
-    navigation.pathname = '/docs/storage'
-    const { rerender } = render(<SiteAnalytics analytics={GOOGLE} />)
-    expect(screen.queryByRole('region')).toBeNull()
-    navigation.pathname = '/'
-    rerender(<SiteAnalytics analytics={GOOGLE} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Reject' }))
-    expect(analyticsChoice()).toBe('rejected')
-    expect(document.head.querySelector('script')).toBeNull()
   })
 {%- if cookiecutter.impersonation != "excluded" %}
 
@@ -283,7 +262,7 @@ describe('what is on', () => {
     const { default: RootLayout } = await import('@/app/layout')
     render(<>{(await resolveServerTree(await RootLayout({ children: <p>page</p> }))) as React.ReactNode}</>)
     const asks = TOOL === 'google' && !admin
-    expect(screen.queryByRole('region', { name: 'Analytics cookies' }) !== null).toBe(asks)
+    expect(screen.queryByRole('region', { name: 'Cookies on this site' }) !== null).toBe(asks)
     expect(screen.queryByRole('contentinfo')?.textContent?.includes('only if you agree') ?? false).toBe(asks)
     cleanup()
   })
@@ -297,9 +276,11 @@ describe('the storage disclosure', () => {
     (disclosed: Disclosed) => {
       freshDom()
       render(<StorageDisclosure disclosed={disclosed} />)
-      const rows = screen.getAllByRole('row').slice(1)
-      expect(rows.map((row) => row.querySelector('th')?.textContent)).toEqual(
-        storageItems(disclosed).map(({ name }) => name)
+      const rows = screen.getAllByRole('rowheader').map((header) => header.closest('tr')!)
+      expect(rows.map((row) => row.querySelector('th')!.textContent).sort()).toEqual(
+        storageItems(disclosed)
+          .map(({ name }) => name)
+          .sort()
       )
       for (const row of rows) {
         const [allowed, ...cells] = [...row.querySelectorAll('td')].map((cell) => cell.textContent ?? '')

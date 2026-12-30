@@ -9,7 +9,7 @@ from apps.common.links import api_path
 from apps.tokens.models import PersonalAccessToken
 from apps.users.api.serializers.personal_access_token import TOKENS_PER_USER
 from apps.users.models.user import User
-from apps.users.personal_access_tokens import PREFIX, checksum, make_token
+from apps.users.personal_access_tokens import checksum, make_token
 
 
 LIST = api_path("users:personal-access-tokens-list")
@@ -53,7 +53,7 @@ def test_the_token_is_answered_once_and_only_its_checksum_kept(client, manager):
     body = _make(client, scopes=[MANAGE]).json()
 
     token = PersonalAccessToken.objects.get()
-    assert body["token"].startswith(PREFIX)
+    assert body["token"].startswith("{{ cookiecutter.project_slug.replace('_', '') }}_pat_v1_")
     assert token.token_checksum == checksum(body["token"])
     assert body["token"] not in token.token_checksum
     assert body["scopes"] == [MANAGE]
@@ -68,7 +68,7 @@ def test_no_two_tokens_are_the_same(manager):
     second = make_token(user=manager, scopes=[], name="two").issued_token
 
     assert first != second
-    assert len(first) > len(PREFIX) + 40
+    assert len(first.partition("_v1_")[2]) >= 40
 
 
 @pytest.mark.django_db
@@ -178,7 +178,7 @@ def test_somebody_sees_only_their_own_tokens_newest_first(client, signed_in):
 
 
 @pytest.mark.django_db
-def test_somebody_elses_token_is_not_found(client, signed_in):
+def test_somebody_elses_token_is_not_found(client, proven):
     theirs = make_token(
         user=User.objects.create_user(email="bob@example.test", username="bob"), scopes=[], name="bob's"
     )
@@ -188,8 +188,19 @@ def test_somebody_elses_token_is_not_found(client, signed_in):
 
 
 @pytest.mark.django_db
-def test_deleting_one_needs_no_proof_and_ends_it(client, signed_in):
+def test_deleting_one_needs_a_proof(client, signed_in):
     token = make_token(user=signed_in, scopes=[], name="CI")
+
+    refused = client.delete(_detail(token))
+
+    assert refused.status_code == 403
+    assert refused["X-Reauthentication-Required"] == "1"
+    assert PersonalAccessToken.objects.exists()
+
+
+@pytest.mark.django_db
+def test_deleting_one_ends_it(client, proven):
+    token = make_token(user=proven, scopes=[], name="CI")
 
     assert client.delete(_detail(token)).status_code == 204
     assert not PersonalAccessToken.objects.exists()

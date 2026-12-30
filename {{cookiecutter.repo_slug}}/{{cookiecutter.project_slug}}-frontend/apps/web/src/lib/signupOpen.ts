@@ -43,3 +43,10 @@ export async function minimumAge(): Promise<number | null> {
 export async function passkeySignIn(): Promise<boolean> {
   return (await authConfig())?.data.mfa?.passkey_login_enabled ?? false
 }
+{%- if cookiecutter.phone != "excluded" %}
+
+/** Whether a texted code reaches no phone, only the backend's log: in development, without a provider. */
+export async function textsGoToLog(): Promise<boolean> {
+  return (await authConfig())?.data.account.texts_go_to_log ?? false
+}
+{%- endif %}

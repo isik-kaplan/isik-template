@@ -13,10 +13,10 @@ import type { Translate } from '@/i18n/config'
 import { mayDeletePerson } from '@/lib/access'
 import { runDuration, runFlag, scheduleLabel } from '@/lib/scheduledTasks'
 
-import { freshDom } from '../../support/dom'
+import { confirming, freshDom } from '../../support/dom'
 import { calls, navigation, toast } from '../../support/requests'
 import { test } from '@fast-check/vitest'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import fc from 'fast-check'
 import { afterAll, describe, expect, vi } from 'vitest'
 
@@ -98,7 +98,7 @@ describe('a group', () => {
       vi.stubGlobal('fetch', sent)
       const group = { id: 'g1', name: named, permissions: [], created_at: '', updated_at: '' }
       render(<GroupForm group={group as never} etag='"4"' permissions={PERMISSIONS} />)
-      fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+      await confirming(screen.getByRole('button', { name: 'Delete' }))
       await vi.waitFor(() => expect(sent).toHaveBeenCalled())
 
       const request = calls(sent)[0][0] as Request
@@ -198,11 +198,8 @@ describe('an announcement', () => {
         )
         expect(document.querySelector('input[value=forced]')).toBeNull()
         press(act)
-        if (act === 'Send') {
-          expect(sent).not.toHaveBeenCalled()
-          await screen.findByRole('dialog')
-          press(act)
-        }
+        expect(sent).not.toHaveBeenCalled()
+        fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: act }))
         await vi.waitFor(() => expect(sent).toHaveBeenCalled())
 
         const request = calls(sent)[0][0] as Request
@@ -261,7 +258,7 @@ describe('a label', () => {
       )
       vi.stubGlobal('fetch', sent)
       render(<LabelForm label={LABEL as never} etag='"4"' />)
-      fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+      await confirming(screen.getByRole('button', { name: 'Delete' }))
       await vi.waitFor(() => expect(sent).toHaveBeenCalled())
 
       const request = calls(sent)[0][0] as Request
@@ -333,7 +330,7 @@ describe('a list of email domains', () => {
     )
     vi.stubGlobal('fetch', sent)
     render(<EmailDomainListForm list={TYPED as never} etag='"4"' />)
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await confirming(screen.getByRole('button', { name: 'Delete' }))
     await vi.waitFor(() => expect(sent).toHaveBeenCalled())
 
     expect((calls(sent)[0][0] as Request).method).toBe('DELETE')

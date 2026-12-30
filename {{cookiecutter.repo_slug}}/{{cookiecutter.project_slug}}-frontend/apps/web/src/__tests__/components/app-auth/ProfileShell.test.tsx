@@ -154,6 +154,14 @@ describe('ProfileShell', () => {
     expect(items.every(({ icon }) => isValidElement(icon))).toBe(true)
   })
 
+  it.each(['/profile/notifications', '/profile/activity'])('leaves the heading of %s to the page', async (href) => {
+    pathname = href
+
+    render(await ProfileShell({ children: null }))
+
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
+  })
+
   it.each([
     ['/profile/details', 'Who you are here, and what has changed on your account.'],
     ['/profile/emails', 'The addresses you sign in with and get mail at.'],
@@ -166,8 +174,6 @@ describe('ProfileShell', () => {
 {%- if cookiecutter.social_login != "excluded" %}
     ['/profile/connections', 'Accounts elsewhere that you can sign in with.'],
 {%- endif %}
-    ['/profile/notifications', "What you've been told."],
-    ['/profile/activity', 'What happened to your account, newest first.'],
     ['/profile/notification-settings', "What you're told, and where."],
     ['/profile/settings', 'Your own settings, and what you have access to.'],
 {%- if cookiecutter.personal_access_tokens != "excluded" %}

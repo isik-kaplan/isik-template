@@ -2,6 +2,8 @@ import disclosure from '@/legal/storage.json'
 import type { Analytics } from '@/lib/analytics'
 import {
   STORAGE_ITEMS,
+  storageGroupHints,
+  storageGroupLabels,
   storageItems,
   storageKindLabels,
   storageLastsLabels,
@@ -47,6 +49,16 @@ describe('STORAGE_ITEMS', () => {
     expect(used('purpose')).toEqual(Object.keys(storagePurposeLabels(echoKeys)).sort())
     expect(used('setBy')).toEqual(Object.keys(storageSetByLabels(echoKeys)).sort())
     expect(used('lasts')).toEqual(Object.keys(storageLastsLabels(echoKeys)).sort())
+  })
+})
+
+describe('the groups', () => {
+  it('have each a name and what it is for, of their own', () => {
+    const names = storageGroupLabels(echoKeys)
+    const hints = storageGroupHints(echoKeys)
+    expect(Object.keys(hints)).toEqual(Object.keys(names))
+    expect(new Set([...Object.values(names), ...Object.values(hints)]).size).toBe(6)
+    expect([...Object.values(names), ...Object.values(hints)].filter((words) => words === '')).toEqual([])
   })
 })
 

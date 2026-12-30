@@ -4,6 +4,7 @@ import type React from 'react'
 import { useId } from 'react'
 
 import { FIELD_CLASS } from '@/components/app-applications/fieldClass'
+import { ConfirmButton } from '@/components/app/ConfirmButton'
 import { Button } from '@/components/base/button'
 import { Input } from '@/components/base/input'
 import { Label } from '@/components/base/label'
@@ -106,6 +107,8 @@ export function RecordForm({
   changes,
   saveLabel,
   deleteLabel,
+  deleteTitle,
+  deleteHint,
   children,
 }: {
   record: { isBusy: boolean; save: (changes: never) => Promise<unknown>; remove?: () => Promise<unknown> }
@@ -113,6 +116,9 @@ export function RecordForm({
   changes: object
   saveLabel: string
   deleteLabel: string
+  /** Asked before deleting it. */
+  deleteTitle: string
+  deleteHint: string
   children: React.ReactNode
 }) {
   return (
@@ -130,9 +136,16 @@ export function RecordForm({
           {saveLabel}
         </Button>
         {remove && (
-          <Button type="button" variant="destructive" disabled={isBusy} onClick={remove}>
-            {deleteLabel}
-          </Button>
+          <ConfirmButton
+            label={deleteLabel}
+            title={deleteTitle}
+            hint={deleteHint}
+            variant="destructive"
+            size="default"
+            destructive
+            disabled={isBusy}
+            onConfirm={remove}
+          />
         )}
       </div>
     </form>

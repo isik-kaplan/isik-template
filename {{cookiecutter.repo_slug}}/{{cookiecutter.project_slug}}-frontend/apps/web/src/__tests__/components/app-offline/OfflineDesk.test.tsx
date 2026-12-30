@@ -55,7 +55,8 @@ describe('OfflineDesk', () => {
     expect(screen.getByRole('status').textContent).toBe('Opening your copy…')
     offline.current = { copy: null, ready: true }
     rerender(<OfflineDesk />)
-    expect(screen.getByRole('status').textContent).toMatch(/^No copy of your data is kept in this browser\./)
+    expect(screen.getByText(/^No copy of your data is kept in this browser\./)).toBeTruthy()
+    expect(document.querySelector('svg')).toBeTruthy()
   })
 })
 

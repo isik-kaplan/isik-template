@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 
+import { deviceTimeZone } from '@/lib/age'
 import { getApi } from '@/lib/api'
+import { ANY_DAY, type Days, daysAsked{% if cookiecutter.offline != "excluded" %}, onThese{% endif %} } from '@/lib/days'
+import type { Topic } from '@/lib/inboxTopics'
 {%- if cookiecutter.offline != "excluded" %}
 import { hadNoAnswer } from '@/lib/offline'
 import { useOnDevice } from '@/lib/useOnDevice'
@@ -17,18 +20,19 @@ const newest = (pages: number) => ({ index: ['created_at'], reverse: true, limit
 const readNow = () => ({ read_at: new Date().toISOString() })
 {%- endif %}
 
-const FIRST = { page: 1, types: [] as string[], again: false }
+const FIRST = { page: 1, types: [] as Topic[], days: ANY_DAY, again: false }
 // The page it reaches to, and whether the server has older ones.
-const NOTHING = { items: [] as Item[], page: 0, older: false }
+const NOTHING = { items: [] as Item[], page: 0, older: false, found: undefined as number | undefined }
 
-/** This person's notifications, newest first, a page at a time, of the types chosen or of all of them, and marking
- *  them read. */
+/** This person's notifications, newest first, a page at a time, of the topics and days chosen or of all of them, and
+ *  marking them read. */
 export function useInbox() {
   const [listed, setListed] = useState(NOTHING)
   const [loaded, setLoaded] = useState(false)
-  const [kinds, setKinds] = useState<ApiType<'NoticeKind'>[]>([])
+  const [counts, setCounts] = useState<Record<string, number>>()
   const [asked, setAsked] = useState(FIRST)
-  const { types } = asked
+  const { types, days } = asked
+  const narrowed = types.length > 0 || (days.from || days.until) !== ''
 {%- if cookiecutter.offline != "excluded" %}
   const [copyPages, setCopyPages] = useState(1)
   const { leads, lead, data, waiting, change } = useOnDevice(
@@ -39,17 +43,23 @@ export function useInbox() {
 {%- endif %}
 
   useEffect(() => {
+    let stale = false
     getApi()
-      .notificationKinds()
-      .then(({ data }) => setKinds(data ?? []))
-  }, [])
+      .notificationCounts(daysAsked(days))
+      .then(({ data }) => {
+        if (!stale) setCounts(data?.counts)
+      })
+    return () => {
+      stale = true
+    }
+  }, [days])
 
   useEffect(() => {
-    // Of the screen gone, or of what was asked before other types were chosen.
+    // Of the screen gone, or of what was asked before something else was chosen.
     let stale = false
-    const { page, types, again } = asked
+    const { page, types, days, again } = asked
     getApi()
-      .notifications({ page, kind: types })
+      .notifications({ page, topic: types, ...daysAsked(days) })
       .then(({ data{% if cookiecutter.offline != "excluded" %}, response{% endif %} }) => {
         if (stale) return
 {%- if cookiecutter.offline != "excluded" %}
@@ -61,7 +71,7 @@ export function useInbox() {
             const kept = page === 1 ? [] : had.items
             // One that arrived since moved the rest down, so a page may begin with what the last one ended with.
             const found = (data?.results ?? []).filter(({ id }) => !kept.some((item) => item.id === id))
-            return { items: [...kept, ...found], page, older: !!data && page < data.total_pages }
+            return { items: [...kept, ...found], page, older: !!data && page < data.total_pages, found: data?.count }
           })
         }
         setLoaded(true)
@@ -98,19 +108,22 @@ export function useInbox() {
 {%- else %}
     await getApi().markAllNotificationsRead()
 {%- endif %}
-    setAsked({ page: 1, types, again: true })
+    setAsked({ ...asked, page: 1, again: true })
   }
 
   // Undefined while the first answer{% if cookiecutter.offline != "excluded" %}, or the first read of the copy,{% endif %} is awaited.
   const answered = loaded ? listed.items : undefined
 {%- if cookiecutter.offline != "excluded" %}
-  // The copy holds every type.
-  const copied = types.length > 0 ? data?.filter(({ kind }) => types.includes(kind)) : data
+  // The copy holds all of them.
+  const copied = data?.filter(
+    ({ topic, created_at }) => (types.length === 0 || types.includes(topic)) && onThese(days, created_at)
+  )
   const shown = leads ? copied : answered
   const older = leads ? data?.length === PAGE * copyPages : listed.older
+  const found = leads ? copied?.length : listed.found
 {%- else %}
   const shown = answered
-  const { older } = listed
+  const { older, found } = listed
 {%- endif %}
   const unread = (shown ?? []).filter((item) => !item.read_at)
 
@@ -129,11 +142,14 @@ export function useInbox() {
 {%- endif %}
       setAsked({ ...asked, page: listed.page + 1 })
     },
-    /** Those that reach an inbox. */
-    offered: kinds
-      .filter(({ channels }) => channels.inbox && channels.inbox.policy !== 'never')
-      .map(({ kind, label }) => ({ value: kind, label: label ?? kind })),
+    /** How many there are of each topic on the days chosen, once known. */
+    counts,
+    narrowed,
+    found,
+    days,
     types,
-    choose: (types: string[]) => setAsked({ ...FIRST, types }),
+    choose: (chosen: { days?: Days; types?: Topic[] }) => setAsked({ ...FIRST, days, types, ...chosen }),
+    showAll: () => setAsked(FIRST),
+    daysWithSome: async (month: string) => (await getApi().notificationDays(month, deviceTimeZone())).data?.days ?? [],
   }
 }

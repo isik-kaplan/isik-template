@@ -1,6 +1,7 @@
 import { RegisterApplication } from '@/components/app-applications/RegisterApplication'
 
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const push = vi.fn()
@@ -37,6 +38,7 @@ describe('RegisterApplication', () => {
 
     screen.getByRole('button').click()
 
+    await userEvent.click(await screen.findByRole('button', { name: 'Show' }))
     expect(await screen.findByText('the-secret')).toBeTruthy()
     expect(screen.getByText('the-client')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'I have copied it, go to the app' }).getAttribute('href')).toBe(

@@ -1,7 +1,7 @@
 import type { Browser } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 
-import { ADMIN, SUPERUSER_PASSWORD, act, signInToAdmin } from '../helpers'
+import { ADMIN, SUPERUSER_PASSWORD, act, confirming, signInToAdmin } from '../helpers'
 
 const NAME = 'Browser test domains'
 
@@ -13,7 +13,8 @@ async function removeList(browser: Browser) {
   if (await list.isVisible()) {
     await list.click()
     const gone = page.getByText('List deleted.', { exact: true })
-    await act(page, SUPERUSER_PASSWORD, () => page.getByRole('button', { name: 'Delete' }).click(), gone)
+    const remove = page.getByRole('button', { name: 'Delete' })
+    await act(page, SUPERUSER_PASSWORD, () => confirming(page, remove, 'Delete'), gone)
   }
   await page.context().close()
 }

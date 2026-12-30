@@ -38,7 +38,7 @@ export function usePasskeys({
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>()
   const { submit } = useFactorSubmit()
 
-  async function enroll() {
+  const enroll = useResumableAct('passkeys:add', async () => {
     setIsEnrolling(true)
     const authApi = new AuthApi(authOrigin())
     // Fetched at the moment of enrollment: the options carry a one-shot challenge.
@@ -59,7 +59,7 @@ export function usePasskeys({
     }
     if (added) router.refresh()
     setIsEnrolling(false)
-  }
+  })
 
   const remove = useResumableAct('passkeys:remove', async (id: number) => {
     setRemovingId(id)
@@ -71,5 +71,5 @@ export function usePasskeys({
     setRemovingId(null)
   })
 
-  return { usable, remove, enroll, isEnrolling, removingId, recoveryCodes }
+  return { usable, remove, enroll: () => enroll(undefined), isEnrolling, removingId, recoveryCodes }
 }

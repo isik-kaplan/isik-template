@@ -1,4 +1,4 @@
-import { PROVE_PATH, provePath, safeNext } from '@/lib/reauthentication'
+import { PROVE_PATH, provePath, safeNext, withoutResuming } from '@/lib/reauthentication'
 
 import { test } from '@fast-check/vitest'
 import fc from 'fast-check'
@@ -35,5 +35,16 @@ describe('provePath', () => {
 
   it('never carries a way off the site', () => {
     expect(provePath('https://elsewhere.example')).toBe(`${PROVE_PATH}?next=%2F`)
+  })
+})
+
+describe('withoutResuming', () => {
+  it.each([
+    ['/profile/phone?resume=t', '/profile/phone'],
+    ['/admin/people?page=2&resume=t&q=ada#row', '/admin/people?page=2&q=ada#row'],
+    ['/profile/phone?tab=1', '/profile/phone?tab=1'],
+    ['/', '/'],
+  ])('leaves %s as the page alone, running nothing again', (next, page) => {
+    expect(withoutResuming(next)).toBe(page)
   })
 })

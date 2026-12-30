@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { act, login, signUpAndVerify } from '../helpers'
+import { act, confirming, login, signUpAndVerify } from '../helpers'
 import { extractLinkFromEmail } from '../mailpit'
 
 test('adding, verifying, promoting, and removing a secondary email all work end to end', async ({ page }) => {
@@ -61,7 +61,7 @@ test('adding, verifying, promoting, and removing a secondary email all work end 
     'correct-horse-battery-staple',
     async () => {
       await primaryRow.getByRole('button', { name: 'Email actions' }).click()
-      await page.getByText('Remove').click()
+      await confirming(page, page.getByRole('button', { name: 'Remove' }), 'Remove')
     },
     page.getByText('Email removed.')
   )

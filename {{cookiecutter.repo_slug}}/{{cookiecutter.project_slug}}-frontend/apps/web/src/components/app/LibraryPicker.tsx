@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 
 import { Images } from 'lucide-react'
 
+import { EmptyState } from '@/components/app/EmptyState'
 import { Button } from '@/components/base/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/base/dialog'
 import { Input } from '@/components/base/input'
@@ -63,9 +64,7 @@ export function LibraryPicker({ find, onPick }: { find: FindLibraryImages; onPic
             setPage(1)
           }}
         />
-        {found && found.images.length === 0 && (
-          <p className="text-sm text-muted-foreground">{t('auth:libraryPickerEmpty')}</p>
-        )}
+        {found && found.images.length === 0 && <EmptyState>{t('auth:libraryPickerEmpty')}</EmptyState>}
         <ul className="grid max-h-80 grid-cols-3 gap-2 overflow-y-auto">
           {found?.images.map((image) => (
             <li key={image.id}>

@@ -5,7 +5,7 @@ import { RegisterApplication } from '@/components/app-applications/RegisterAppli
 import { RotateSecretPanel } from '@/components/app-applications/RotateSecretPanel'
 
 import { drfRefusal, words } from '../../support/arbitraries'
-import { freshDom } from '../../support/dom'
+import { confirming, freshDom } from '../../support/dom'
 import { calls, navigation, toast } from '../../support/requests'
 import { test } from '@fast-check/vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
@@ -92,7 +92,9 @@ describe("an application's lifecycle", () => {
         render(<ApplicationLifecycle application={app as never} etag='"1"' />)
         const offOrDelete = deleting ? 'Delete it' : 'Switch it back on'
         const act = app.approval === 'approved' ? 'Switch it off' : offOrDelete
-        fireEvent.click(screen.getByRole('button', { name: act }))
+        const button = screen.getByRole('button', { name: act })
+        if (act === 'Delete it') await confirming(button)
+        else fireEvent.click(button)
         await vi.waitFor(() => expect(sent).toHaveBeenCalled())
         const request = last(sent)
         expect(request.headers.get('Idempotency-Key')).toBeTruthy()
@@ -144,7 +146,7 @@ describe("a superuser's review", () => {
       const sent = serving(ok ? 200 : 400, ok ? { ...app, approval: 'withdrawn' } : { detail: 'No.' })
       const owned = { ...app, owner: 'o' } as never
       render(<ApprovalPanel application={owned} etag='"1"' scopes={[]} />)
-      fireEvent.click(screen.getByRole('button', { name: 'Withdraw' }))
+      await confirming(screen.getByRole('button', { name: 'Withdraw' }))
       await vi.waitFor(() => expect(sent).toHaveBeenCalled())
       expect(last(sent).headers.get('Idempotency-Key')).toBeTruthy()
       if (ok) await vi.waitFor(() => expect(navigation.refresh).toHaveBeenCalled())
@@ -169,7 +171,7 @@ describe("a superuser's review", () => {
         render(<ApprovalPanel application={owned} etag='"1"' scopes={[]} />)
         expect(screen.queryByRole('button', { name: 'Delete' }) !== null).toBe(off)
         if (!off) return
-        fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+        await confirming(screen.getByRole('button', { name: 'Delete' }))
         await vi.waitFor(() => expect(sent).toHaveBeenCalled())
         const request = calls(sent).at(-1)?.[0] as Request
         expect([request.method, request.headers.get('If-Match')]).toEqual(['DELETE', '"1"'])
@@ -192,6 +194,7 @@ describe("an application's secret", () => {
     render(<RotateSecretPanel applicationId={id} clientId={clientId} />)
     if (revoke) fireEvent.click(screen.getByRole('checkbox'))
     fireEvent.click(screen.getByRole('button', { name: 'Make a new secret' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Show' }))
     expect(await screen.findByText(secret)).toBeTruthy()
     expect(screen.getByText(clientId)).toBeTruthy()
     expect(await last(sent).json()).toEqual({ revoke_tokens: revoke })
@@ -260,6 +263,7 @@ describe('registering an application', () => {
         expect(body.redirect_uris).toEqual(device ? [] : uris)
         if (refused) expect(await screen.findByText('Not that name.')).toBeTruthy()
         else if (issued && body.client_type === 'confidential') {
+          fireEvent.click(await screen.findByRole('button', { name: 'Show' }))
           expect(await screen.findByText(secret)).toBeTruthy()
           expect(screen.getByRole('link').getAttribute('href')).toBe('/applications/7')
         } else await vi.waitFor(() => expect(navigation.push).toHaveBeenCalledWith('/applications/7'))

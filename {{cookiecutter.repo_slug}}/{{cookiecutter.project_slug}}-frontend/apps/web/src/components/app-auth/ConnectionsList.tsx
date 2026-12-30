@@ -2,6 +2,7 @@
 
 import type React from 'react'
 
+import { ConfirmButton } from '@/components/app/ConfirmButton'
 import { EmptyState } from '@/components/app/EmptyState'
 import { SettingsPanel, SettingsRows } from '@/components/app/SettingsPanel'
 import { Badge } from '@/components/base/badge'
@@ -11,12 +12,11 @@ import { FieldError } from '@/components/base/field-error'
 import { useClientTranslation } from '@/i18n/client'
 import { type ProviderAccount, useConnections } from '@/lib/useConnections'
 
-import { AutoFormButton } from './AutoFormButton'
 import { ProviderIcon } from './ProviderIcon'
 
 export type ConnectionsListProps = {
   initialProviders: ProviderAccount[]
-  // Absolute URLs, computed server-side by the page (see AutoFormButton).
+  // Absolute URLs, computed server-side by the page (see postForm).
   connectAction: string
   callbackUrl: string
   // A failed connect arrives as a query param: shown inline, not as a toast nobody was watching
@@ -26,7 +26,12 @@ export type ConnectionsListProps = {
 
 export function ConnectionsList({ initialProviders, connectAction, callbackUrl, connectError }: ConnectionsListProps) {
   const { t } = useClientTranslation(['auth'])
-  const { errorMessage, providers, handleDisconnect, connected } = useConnections({ initialProviders, connectError })
+  const { errorMessage, providers, connect, disconnect, connected } = useConnections({
+    initialProviders,
+    connectError,
+    connectAction,
+    callbackUrl,
+  })
   const panel = (children: React.ReactNode) => (
     <SettingsPanel title={t('auth:profileConnectionsPanelTitle')} description={t('auth:profileConnectionsPanelHint')}>
       {children}
@@ -42,7 +47,6 @@ export function ConnectionsList({ initialProviders, connectAction, callbackUrl, 
       <SettingsRows>
         {providers.map((provider) => {
           const account = connected.find((connectedAccount) => connectedAccount.provider.id === provider.id)
-          const connectPayload = { provider: provider.id, callback_url: callbackUrl, process: 'connect' }
 
           return (
             <li key={provider.id} className="flex items-center justify-between gap-2 px-5 py-4">
@@ -54,13 +58,17 @@ export function ConnectionsList({ initialProviders, connectAction, callbackUrl, 
                 </Badge>
               </div>
               {account ? (
-                <Button variant="outline" size="sm" onClick={() => handleDisconnect(provider.id, account.uid)}>
-                  {t('auth:profileConnectionsDisconnectAction')}
-                </Button>
+                <ConfirmButton
+                  label={t('auth:profileConnectionsDisconnectAction')}
+                  title={t('auth:profileConnectionsDisconnectTitle', { name: provider.name })}
+                  hint={t('auth:profileConnectionsDisconnectHint')}
+                  destructive
+                  onConfirm={() => disconnect({ provider: provider.id, account: account.uid })}
+                />
               ) : (
-                <AutoFormButton variant="outline" size="sm" action={connectAction} payload={connectPayload}>
+                <Button variant="outline" size="sm" onClick={() => connect(provider.id)}>
                   {t('auth:profileConnectionsConnectAction')}
-                </AutoFormButton>
+                </Button>
               )}
             </li>
           )

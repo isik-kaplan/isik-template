@@ -221,20 +221,23 @@ async function act(each: Drawn_Setting, blank: boolean): Promise<{ sent: unknown
   }
   if (each.value === null) {
     if (!each.may_change) return null
-    await fireEvent.press(screen.getByTestId(`${id}-set`))
-    await fireEvent.press(screen.getByTestId(`${id}-cancel`))
-    await fireEvent.press(screen.getByTestId(`${id}-set`))
+    // Typed and taken back, which sends nothing.
+    await fireEvent.changeText(screen.getByTestId(id), '5')
+    await fireEvent.press(screen.getByTestId(`${id}-clear`))
   }
   if ('null_label' in each && each.value !== null && each.may_change) {
     await fireEvent.press(screen.getByTestId(`${id}-clear`))
     return { sent: null }
   }
   if (!each.may_change) return null
-  // A blank number is sent as typed, for the backend to refuse.
-  const typed = (blank && ' ') || (each.type === 'str' ? 'new' : '7')
+  // Another than it has, or there would be nothing to save.
+  const other = each.value === 7 ? 8 : 7
+  const typed = (blank && ' ') || (each.type === 'str' ? 'new' : String(other))
   await fireEvent.changeText(screen.getByTestId(id), typed)
   await fireEvent.press(screen.getByTestId(`${id}-save`))
-  return { sent: blank || each.type === 'str' ? typed : 7 }
+  // Nothing typed is None where there may be none; elsewhere it is sent as typed, for the backend to refuse.
+  if (blank && 'null_label' in each) return { sent: null }
+  return { sent: blank || each.type === 'str' ? typed : other }
 }
 
 describe('the settings screen', () => {

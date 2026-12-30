@@ -2,7 +2,10 @@
 
 import type React from 'react'
 
-import { SettingsPanel, SettingsPanelBody, SettingsRows } from '@/components/app/SettingsPanel'
+import { X } from 'lucide-react'
+
+import { EmptyState } from '@/components/app/EmptyState'
+import { SettingsPanel, SettingsRows } from '@/components/app/SettingsPanel'
 import { Button } from '@/components/base/button'
 import { Input } from '@/components/base/input'
 
@@ -89,7 +92,7 @@ export function SettingsList({
       return (
         <select
           id={`setting_${setting.name}`}
-          className="rounded-md border border-border bg-background px-2 py-1 text-sm"
+          className="border border-border bg-background px-2 py-1 text-sm"
           value={String(options.findIndex((option) => option.value === setting.value))}
           disabled={disabled}
           onChange={(event) => change(setting, options[Number(event.target.value)].value)}
@@ -113,69 +116,49 @@ export function SettingsList({
         />
       )
     }
-    // Only a setting with a null_label can be None.
-    if (setting.value === null && drafts[setting.name] === undefined) {
-      return (
-        <div className="flex items-center gap-2">
-          <span className="text-sm">{nullLabel}</span>
-          {setting.may_change && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => setDrafts((current) => ({ ...current, [setting.name]: '' }))}
-            >
-              {t('auth:profileSettingsSetValue')}
-            </Button>
-          )}
-        </div>
-      )
+    const mayBeNone = nullLabel !== null
+    const held = setting.value === null ? '' : String(setting.value)
+    const draft = drafts[setting.name] ?? held
+    const waits = pending === setting.name
+    function drop() {
+      setDrafts((current) => {
+        const { [setting.name]: _dropped, ...rest } = current
+        return rest
+      })
     }
-    const draft = drafts[setting.name] ?? String(setting.value)
     function save(event: React.FormEvent) {
       event.preventDefault()
-      change(setting, parsed(setting, draft))
+      change(setting, mayBeNone && draft.trim() === '' ? null : parsed(setting, draft))
     }
     return (
       <form method="post" onSubmit={save} className="flex items-center gap-2">
-        <Input
-          id={`setting_${setting.name}`}
-          className="w-32"
-          inputMode={baseType(setting) === 'int' || baseType(setting) === 'float' ? 'numeric' : undefined}
-          value={draft}
-          disabled={disabled}
-          onChange={(event) => setDrafts((current) => ({ ...current, [setting.name]: event.target.value }))}
-        />
-        {setting.may_change && drafts[setting.name] !== undefined && (
-          <Button type="submit" size="sm" disabled={pending === setting.name}>
+        <div className="relative w-36">
+          <Input
+            id={`setting_${setting.name}`}
+            className={mayBeNone ? 'pr-9' : undefined}
+            inputMode={baseType(setting) === 'int' || baseType(setting) === 'float' ? 'numeric' : undefined}
+            // None reads in the field's own place, until something is typed over it.
+            placeholder={nullLabel ?? undefined}
+            value={draft}
+            disabled={disabled}
+            onChange={(event) => setDrafts((current) => ({ ...current, [setting.name]: event.target.value }))}
+          />
+          {mayBeNone && setting.may_change && draft !== '' && (
+            <button
+              type="button"
+              aria-label={t('auth:profileSettingsBackTo', { value: nullLabel })}
+              title={t('auth:profileSettingsBackTo', { value: nullLabel })}
+              disabled={waits}
+              onClick={() => (setting.value === null ? drop() : change(setting, null))}
+              className="absolute inset-y-0 right-0 flex w-9 cursor-pointer items-center justify-center text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+            >
+              <X aria-hidden="true" className="size-4" />
+            </button>
+          )}
+        </div>
+        {setting.may_change && draft !== held && (
+          <Button type="submit" size="sm" disabled={waits}>
             {t('auth:profileSettingsSave')}
-          </Button>
-        )}
-        {setting.value === null && (
-          // Back to no value at all: with none, only opening the editor got here.
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() =>
-              setDrafts((current) => {
-                const { [setting.name]: _dropped, ...rest } = current
-                return rest
-              })
-            }
-          >
-            {t('auth:profileSettingsCancel')}
-          </Button>
-        )}
-        {setting.may_change && nullLabel !== null && setting.value !== null && (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={pending === setting.name}
-            onClick={() => change(setting, null)}
-          >
-            {nullLabel}
           </Button>
         )}
       </form>
@@ -207,9 +190,7 @@ export function SettingsList({
       </SettingsPanel>
       <SettingsPanel title={t('auth:profileFeaturesTitle')} description={t('auth:profileFeaturesPanelHint')}>
         {held.length === 0 ? (
-          <SettingsPanelBody>
-            <p className="text-sm text-muted-foreground">{t('auth:profileFeaturesNone')}</p>
-          </SettingsPanelBody>
+          <EmptyState>{t('auth:profileFeaturesNone')}</EmptyState>
         ) : (
           <SettingsRows>
             {held.map((feature) => {

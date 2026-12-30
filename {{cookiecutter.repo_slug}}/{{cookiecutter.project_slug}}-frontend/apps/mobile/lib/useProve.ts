@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 
 import { useTranslation } from '@/lib/i18n'
+import { settleProving } from '@/lib/proving'
 import { getAuthApi } from '@/lib/session'
 import { tooManyRequestsMessage } from '@/lib/tooManyRequests'
 
 import { errorsOf } from '@{{ cookiecutter.repo_slug }}/auth-api/app'
 
 import { useIsMounted } from '@isikk/core/hooks'
-import { router } from 'expo-router'
 
 type Account = { email: string; hasPassword: boolean }
 
@@ -44,7 +44,7 @@ export function useProve() {
       return
     }
     if (data) {
-      router.back()
+      settleProving(true)
       return
     }
     setError(errorsOf(response)?.[0]?.message ?? t('proveError'))
@@ -76,7 +76,7 @@ export function useProve() {
     const { data, error: response, response: http } = await getAuthApi().confirmReauthenticationCode(code.trim())
     setSubmitting(false)
     if (data) {
-      router.back()
+      settleProving(true)
       return
     }
     setError(tooManyRequestsMessage(t, http) ?? errorsOf(response)?.[0]?.message ?? t('proveCodeError'))

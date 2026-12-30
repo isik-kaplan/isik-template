@@ -26,6 +26,16 @@ describe('Screen', () => {
     ])
   })
 
+  it('starts at the top where it holds a list', async () => {
+    await render(
+      <Screen testID="test-screen" top>
+        {null}
+      </Screen>
+    )
+    const { justifyContent } = screen.getByTestId('test-screen').props.contentContainerStyle
+    expect([justifyContent, look.screen().justifyContent]).toEqual(['flex-start', 'center'])
+  })
+
   it("starts below the phone's clock and camera, where nothing can be tapped", async () => {
     await render(<Screen testID="test-screen">{null}</Screen>)
     expect(screen.getByTestId('test-screen').props.style).toEqual({ marginTop: 59 })

@@ -14,8 +14,8 @@ export type DocumentToAgree = ApiType<'DocumentToAgree'>
 // The app stays open for days, and a version may come into force meanwhile.
 export const ASK_AGAIN_AFTER_MS = 5 * 60 * 1000
 
-// What opens without agreeing: deleting the account{% if cookiecutter.data_export != "excluded" %}, a copy of their data{% endif %}, and proving who they are for it.
-const OPEN = ['/profile/delete', {% if cookiecutter.data_export != "excluded" %}'/profile/data-export', {% endif %}'/prove']
+// What opens without agreeing: deleting the account{% if cookiecutter.data_export != "excluded" %}, and a copy of their data{% endif %}.
+const OPEN = ['/profile/delete'{% if cookiecutter.data_export != "excluded" %}, '/profile/data-export'{% endif %}]
 
 /** The legal documents the signed-in person has to agree to before going on, and agreeing to them. Never in the way:
  *  no screen waits on it, and an ask that fails lets them go on. */

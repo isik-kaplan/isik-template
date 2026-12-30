@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { OIDC_CONFIGURED, login, proveWithPassword, signUpAndVerify } from '../helpers'
+import { OIDC_CONFIGURED, confirming, login, proveWithPassword, signUpAndVerify } from '../helpers'
 
 test.skip(!OIDC_CONFIGURED, 'SOCIAL_LOGIN__PROVIDERS does not name openid_connect:authentik, so there is no button to press')
 
@@ -20,11 +20,9 @@ test('connecting the OIDC test IdP either links it and can be undone, or is sile
   await expect(oidcRow.getByText('Not connected')).toBeVisible()
 
   // exact: "Connected" is a substring of "Not connected", and "Connect" of "Disconnect".
-  // Signing in is not a proof, so connecting asks for one first and comes back to finish.
+  // Signing in is not a proof, so connecting asks for one first and goes on to the provider after.
   await oidcRow.getByRole('button', { name: 'Connect', exact: true }).click()
   await proveWithPassword(page, 'correct-horse-battery-staple')
-  await expect(page).toHaveURL('/profile/connections')
-  await oidcRow.getByRole('button', { name: 'Connect', exact: true }).click()
 
   await expect(page).toHaveURL(/authentik\./)
   await page.getByLabel(/email or username/i).fill('oidc-e2e-user-2')
@@ -47,9 +45,8 @@ test('connecting the OIDC test IdP either links it and can be undone, or is sile
   }
 
   // Connecting spent its proof, so disconnecting asks again.
-  await oidcRow.getByRole('button', { name: 'Disconnect' }).click()
+  await confirming(page, oidcRow.getByRole('button', { name: 'Disconnect' }), 'Disconnect')
   await proveWithPassword(page, 'correct-horse-battery-staple')
-  await oidcRow.getByRole('button', { name: 'Disconnect' }).click()
   await expect(page.getByText('Account disconnected.')).toBeVisible()
   await expect(oidcRow.getByText('Not connected')).toBeVisible()
 })

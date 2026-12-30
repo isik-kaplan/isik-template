@@ -3,6 +3,7 @@
 import type React from 'react'
 import { useId, useState } from 'react'
 
+import { EmptyState } from '@/components/app/EmptyState'
 import { Button } from '@/components/base/button'
 import { Input } from '@/components/base/input'
 
@@ -110,7 +111,7 @@ export function FeatureChangesForm({ changes, mayChange }: { changes: Changes; m
         </div>
       )}
       {changes.effects.length === 0 && (
-        <p className="border-t border-border p-4 text-sm text-muted-foreground">{t('auth:featureChangesNone')}</p>
+        <EmptyState className="border-t border-border">{t('auth:featureChangesNone')}</EmptyState>
       )}
       {changes.effects.map((effect) => (
         <fieldset key={effect.key} className="border-t border-border p-4">

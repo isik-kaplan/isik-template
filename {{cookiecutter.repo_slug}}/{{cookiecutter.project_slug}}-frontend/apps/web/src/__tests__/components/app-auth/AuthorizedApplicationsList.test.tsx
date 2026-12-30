@@ -1,9 +1,9 @@
 import { AuthorizedApplicationsList } from '@/components/app-auth/AuthorizedApplicationsList'
 
+import { confirming } from '@/__tests__/support/confirming'
 import { afterProving, returningFrom } from '@/__tests__/support/proving'
 
 import { render, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -69,7 +69,10 @@ describe('AuthorizedApplicationsList', () => {
     globalThis.fetch = fetchMock
     render(<AuthorizedApplicationsList initialApplications={[ACME, BETA]} />)
 
-    await userEvent.click(within(rowOf('Acme Notes')).getByRole('button', { name: 'Remove access' }))
+    await confirming(
+      within(rowOf('Acme Notes')).getByRole('button', { name: 'Remove access' }),
+      'Remove the access of “Acme Notes”?It stops working with your account at once, until you let it in again.'
+    )
 
     const [request] = fetchMock.mock.calls[0] as unknown as [Request]
     expect(request.method).toBe('DELETE')
@@ -87,9 +90,9 @@ describe('AuthorizedApplicationsList', () => {
     globalThis.fetch = fetchMock
     render(<AuthorizedApplicationsList initialApplications={[ACME, BETA]} />)
 
-    await userEvent.click(within(rowOf('Acme Notes')).getByRole('button', { name: 'Remove access' }))
-    await userEvent.click(within(rowOf('Acme Notes')).getByRole('button', { name: 'Remove access' }))
-    await userEvent.click(within(rowOf('Beta Sync')).getByRole('button', { name: 'Remove access' }))
+    await confirming(within(rowOf('Acme Notes')).getByRole('button', { name: 'Remove access' }))
+    await confirming(within(rowOf('Acme Notes')).getByRole('button', { name: 'Remove access' }))
+    await confirming(within(rowOf('Beta Sync')).getByRole('button', { name: 'Remove access' }))
 
     const [first, again, other] = fetchMock.mock.calls.map((call) =>
       (call as unknown as [Request])[0].headers.get('Idempotency-Key')
@@ -108,7 +111,7 @@ describe('AuthorizedApplicationsList', () => {
     )
     render(<AuthorizedApplicationsList initialApplications={[ACME]} />)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Remove access' }))
+    await confirming(screen.getByRole('button', { name: 'Remove access' }))
 
     expect(toast.error).toHaveBeenCalledWith('Not now.')
     expect(screen.getByText('Acme Notes')).toBeTruthy()
@@ -119,7 +122,7 @@ describe('AuthorizedApplicationsList', () => {
     globalThis.fetch = vi.fn(async () => new Response(null, { status: 500 }))
     render(<AuthorizedApplicationsList initialApplications={[ACME]} />)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Remove access' }))
+    await confirming(screen.getByRole('button', { name: 'Remove access' }))
 
     expect(toast.error).toHaveBeenCalledWith('Could not remove its access.')
   })
@@ -129,7 +132,7 @@ describe('AuthorizedApplicationsList', () => {
     globalThis.fetch = vi.fn(() => new Promise<Response>((resolve) => (finish = resolve)))
     render(<AuthorizedApplicationsList initialApplications={[ACME, BETA]} />)
 
-    await userEvent.click(within(rowOf('Acme Notes')).getByRole('button', { name: 'Remove access' }))
+    await confirming(within(rowOf('Acme Notes')).getByRole('button', { name: 'Remove access' }))
 
     expect((within(rowOf('Acme Notes')).getByRole('button') as HTMLButtonElement).disabled).toBe(true)
     expect((within(rowOf('Beta Sync')).getByRole('button') as HTMLButtonElement).disabled).toBe(false)

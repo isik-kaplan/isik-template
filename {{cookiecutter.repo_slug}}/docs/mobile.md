@@ -140,11 +140,10 @@ export default function Languages() {
 ```
 
 Add its words to `{{ cookiecutter.project_slug }}-frontend/apps/mobile/lib/locales/en.json`.
-{% if cookiecutter.oauth_provider != "excluded" %}
-The proof screen takes the place of the one that asked for it, which is drawn afresh on the way back. A form that would
-lose what was typed keeps it with `keepDraft` and starts from `takeDraft` (`lib/drafts.ts`); the person presses the
-button again.
-{% endif %}
+
+A request the backend asks a fresh proof for needs nothing of its own: the proof screen lies over the one that is open, and
+the same request is sent again once they proved it (`lib/proving.ts`). Cancelled, the screen gets the refusal.
+
 {% if cookiecutter.offline != "excluded" -%}
 ## Without internet
 

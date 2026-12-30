@@ -1,4 +1,5 @@
 import ProfileConnections from '@/app/(authenticated)/profile/connections'
+import { asked, sayingYes } from '@/jest/sayingYes'
 import { look, themeOf } from '@/theme'
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
@@ -36,6 +37,7 @@ const oneAccount = [{ id: 1, provider: { id: 'google', name: 'Google' }, uid: 'u
 
 describe('ProfileConnections', () => {
   beforeEach(() => {
+    sayingYes()
     jest.clearAllMocks()
     mockGoogleOn.mockReturnValue(true)
     mockAppleOn.mockReturnValue(true)
@@ -80,6 +82,11 @@ describe('ProfileConnections', () => {
     await waitFor(() => expect(screen.getByTestId('disconnect-1')).toBeTruthy())
     expect(screen.getByText('Disconnect')).toBeTruthy()
     await fireEvent.press(screen.getByTestId('disconnect-1'))
+    expect(asked()).toEqual([
+      'Disconnect Google?',
+      "You can't sign in with it until you connect it again.",
+      'Disconnect',
+    ])
     expect(mockDisconnectProvider).toHaveBeenCalledWith('google', 'uid-1')
     await waitFor(() => expect(screen.getByTestId('profile-connections-empty')).toBeTruthy())
   })

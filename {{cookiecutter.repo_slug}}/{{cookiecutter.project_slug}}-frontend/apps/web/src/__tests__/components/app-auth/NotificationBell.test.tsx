@@ -231,7 +231,8 @@ describe('the panel under the bell', () => {
 
     await act(async () => answer(jsonResponse(200, { count: 0, results: [] })))
 
-    expect(panel.getByRole('status').textContent).toBe('Nothing to tell you yet.')
+    expect(panel.getByText('Nothing to tell you yet.')).toBeTruthy()
+    expect(panel.queryByText('Loading…')).toBeNull()
   })
 
   it.each([

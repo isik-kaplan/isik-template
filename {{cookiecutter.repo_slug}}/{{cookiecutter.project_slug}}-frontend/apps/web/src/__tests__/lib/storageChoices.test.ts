@@ -1,6 +1,6 @@
 import { createElement } from 'react'
 
-import { chooseToKeep, mayKeep, useMayKeep } from '@/lib/storageChoices'
+import { chooseToKeep, mayKeep, useRefusedNames } from '@/lib/storageChoices'
 
 import { act, renderHook } from '@testing-library/react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -67,30 +67,31 @@ describe('storageChoices', () => {
 
     expect(() => chooseToKeep('theme', false)).not.toThrow()
     expect(mayKeep('theme')).toBe(true)
+    expect(renderHook(() => useRefusedNames()).result.current).toEqual([])
   })
 })
 
-describe('useMayKeep', () => {
+describe('useRefusedNames', () => {
   it('follows a choice made here and one made in another tab, until it is let go', () => {
     const removed = vi.spyOn(window, 'removeEventListener')
-    const { result, unmount } = renderHook(() => useMayKeep('theme'))
-    expect(result.current).toBe(true)
+    const { result, unmount } = renderHook(() => useRefusedNames())
+    expect(result.current).toEqual([])
 
     act(() => chooseToKeep('theme', false))
-    expect(result.current).toBe(false)
+    expect(result.current).toEqual(['theme'])
 
     window.localStorage.clear()
     act(() => void window.dispatchEvent(new Event('storage')))
-    expect(result.current).toBe(true)
+    expect(result.current).toEqual([])
 
     unmount()
     expect(removed.mock.calls.map(([name]) => name)).toEqual(expect.arrayContaining(['storage', 'storage-off']))
   })
 
-  it('is allowed on the server, which cannot read it', () => {
+  it('refuses nothing on the server, which cannot read it', () => {
     chooseToKeep('theme', false)
-    const Said = () => createElement('p', null, String(useMayKeep('theme')))
+    const Said = () => createElement('p', null, JSON.stringify(useRefusedNames()))
 
-    expect(renderToStaticMarkup(createElement(Said))).toBe('<p>true</p>')
+    expect(renderToStaticMarkup(createElement(Said))).toBe('<p>[]</p>')
   })
 })

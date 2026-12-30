@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 import { networkInterfaces } from 'node:os'
 
-import { act, login, signUpAndVerify } from '../helpers'
+import { act, confirming, login, signUpAndVerify } from '../helpers'
 
 // What nginx sees as the caller, so the address a session must be recorded under.
 function ownAddress(): string {
@@ -42,7 +42,7 @@ test('revoking a single session and revoking the rest both end those sessions fo
   await act(
     page,
     password,
-    () => others.first().getByRole('button', { name: 'Sign out' }).click(),
+    () => confirming(page, others.first().getByRole('button', { name: 'Sign out' }), 'Sign out'),
     page.getByText('Signed out of that device.')
   )
   await expect(rows).toHaveCount(2)
@@ -51,7 +51,7 @@ test('revoking a single session and revoking the rest both end those sessions fo
   await act(
     page,
     password,
-    () => page.getByRole('button', { name: 'Sign out 1 other device' }).click(),
+    () => confirming(page, page.getByRole('button', { name: 'Sign out 1 other device' }), 'Sign out 1 other device'),
     page.getByText('Signed out of all other devices.')
   )
   await expect(rows).toHaveCount(1)

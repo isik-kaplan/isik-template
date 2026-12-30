@@ -67,6 +67,22 @@ export function storageLastsLabels(t: Translate) {
   }
 }
 
+export function storageGroupLabels(t: Translate) {
+  return {
+    needed: t('legal:storageGroupNeeded'),
+    preferences: t('legal:storageGroupPreferences'),
+    counting: t('legal:storageGroupCounting'),
+  }
+}
+
+export function storageGroupHints(t: Translate) {
+  return {
+    needed: t('legal:storageGroupNeededHint'),
+    preferences: t('legal:storageGroupPreferencesHint'),
+    counting: t('legal:storageGroupCountingHint'),
+  }
+}
+
 export type StorageItem = {
   name: string
   kind: keyof ReturnType<typeof storageKindLabels>

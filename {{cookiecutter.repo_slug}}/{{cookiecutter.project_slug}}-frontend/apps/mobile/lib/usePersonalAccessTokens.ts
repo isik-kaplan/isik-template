@@ -12,13 +12,20 @@ type Token = ApiType<'PersonalAccessToken'>
 type Scope = { name: string; label: string }
 
 const DAY = 24 * 60 * 60 * 1000
-// Days from now, or never: as long as their longest lifetime allows, which the backend fills in when left out.
-export const EXPIRIES = ['7', '30', '90', '365', 'lifetime'] as const
-type Expiry = (typeof EXPIRIES)[number]
+// Days from now, a number of their own, or as long as they may: which the backend fills in when left out.
+const EXPIRIES = ['7', '30', '90', '365', 'days', 'longest'] as const
+export type Expiry = (typeof EXPIRIES)[number]
 
-/** When a token chosen to last `expiry` stops working, counted from `now`; none for the lifetime. */
-function expiresAt(expiry: Expiry, now: number): string | undefined {
-  return expiry === 'lifetime' ? undefined : new Date(now + Number(expiry) * DAY).toISOString()
+/** Those somebody whose tokens may last `longest` days has to choose from; null for no limit, undefined where it
+ *  isn't known. */
+export function expiriesWithin(longest: number | null | undefined): Expiry[] {
+  return EXPIRIES.filter((expiry) => Number.isNaN(Number(expiry)) || !longest || Number(expiry) < longest)
+}
+
+/** The whole days `typed` says, if that is from one up to `longest`. */
+export function daysWithin(typed: string, longest: number | null | undefined): number | null {
+  const days = /^\d{1,5}$/.test(typed.trim()) ? Number(typed) : 0
+  return days > 0 && (!longest || days <= longest) ? days : null
 }
 
 /** Somebody's tokens: making one, shown once, and deleting one. */
@@ -30,7 +37,12 @@ export function usePersonalAccessTokens() {
   const [making, setMaking] = useState(false)
   const [name, setName] = useState('')
   const [chosen, setChosen] = useState<string[]>([])
-  const [expiry, setExpiry] = useState<Expiry>('30')
+  const [longest, setLongest] = useState<number | null | undefined>()
+  const expiries = expiriesWithin(longest)
+  const usual: Expiry = expiries.includes('30') ? '30' : 'longest'
+  const [picked, setExpiry] = useState<Expiry | null>(null)
+  const expiry = picked ?? usual
+  const [days, setDays] = useState('')
   const [issued, setIssued] = useState<string | null>(null)
   const [pending, setPending] = useState<string | null>(null)
   const [error, setError] = useState<string | undefined>()
@@ -41,12 +53,16 @@ export function usePersonalAccessTokens() {
 
   useEffect(() => {
     const api = getApi()
-    void Promise.all([api.personalAccessTokens(), api.personalAccessTokenScopes()]).then(([listed, offered]) => {
-      if (!isMounted()) return
-      setTokens(listed.data?.results ?? [])
-      setLoaded(true)
-      setScopes(offered.data ?? [])
-    })
+    void Promise.all([api.personalAccessTokens(), api.personalAccessTokenScopes(), api.settings()]).then(
+      ([listed, offered, settings]) => {
+        if (!isMounted()) return
+        setTokens(listed.data?.results ?? [])
+        setLoaded(true)
+        setScopes(offered.data ?? [])
+        const limit = settings.data?.find(({ name }) => name === 'token_lifetime_days')
+        setLongest(limit?.value as number | null | undefined)
+      }
+    )
   }, [isMounted])
 
   const labels: Record<Expiry, string> = {
@@ -54,19 +70,31 @@ export function usePersonalAccessTokens() {
     '30': t('tokensExpiryMonth'),
     '90': t('tokensExpiryQuarter'),
     '365': t('tokensExpiryYear'),
-    lifetime: t('tokensExpiryLifetime'),
+    days: t('tokensExpiryDays'),
+    longest: t('tokensExpiryAllowed'),
   }
+  if (longest === null) labels.longest = t('tokensExpiryNever')
+  else if (longest !== undefined) labels.longest = t('tokensExpiryLongest', { count: longest })
 
   async function make() {
     if (!name.trim()) {
       setError(t('tokensNameRequired'))
       return
     }
+    const lasts = expiry === 'longest' ? undefined : daysWithin(expiry === 'days' ? days : expiry, longest)
+    if (lasts === null) {
+      setError(longest ? t('tokensDaysUpTo', { count: longest }) : t('tokensDaysRequired'))
+      return
+    }
     setError(undefined)
     setPending('new')
-    const token = { name: name.trim(), scopes: chosen, expires_at: expiresAt(expiry, Date.now()) }
+    const token = {
+      name: name.trim(),
+      scopes: chosen,
+      expires_at: lasts === undefined ? undefined : new Date(Date.now() + lasts * DAY).toISOString(),
+    }
     // The key covers what was chosen, not when it was sent: the expiry moves on with the clock.
-    const key = makingKey.keyFor({ name: token.name, scopes: chosen, expiry })
+    const key = makingKey.keyFor({ name: token.name, scopes: chosen, lasts })
     const { data, error: refusal } = await getApi().makePersonalAccessToken(token, key)
     if (!isMounted()) return
     setPending(null)
@@ -80,7 +108,8 @@ export function usePersonalAccessTokens() {
     setMaking(false)
     setName('')
     setChosen([])
-    setExpiry('30')
+    setExpiry(null)
+    setDays('')
   }
 
   async function remove(id: string) {
@@ -108,7 +137,7 @@ export function usePersonalAccessTokens() {
   }
 
   return {
-    labels,
+    expiries: expiries.map((value) => ({ value, label: labels[value] })),
     described,
     day,
     make,
@@ -125,6 +154,8 @@ export function usePersonalAccessTokens() {
     setChosen,
     expiry,
     setExpiry,
+    days,
+    setDays,
     issued,
     setIssued,
     pending,

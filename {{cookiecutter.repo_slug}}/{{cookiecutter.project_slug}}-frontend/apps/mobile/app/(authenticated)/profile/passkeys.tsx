@@ -1,5 +1,6 @@
 import { Button, ErrorText, Heading, ListRow, Screen, Text, TextButton } from '@/components'
 
+import { askFirst } from '@/lib/askFirst'
 import { useTranslation } from '@/lib/i18n'
 import { usePasskeys } from '@/lib/usePasskeys'
 
@@ -25,7 +26,14 @@ export default function ProfilePasskeys() {
             testID={`passkey-${passkey.id}-remove`}
             label={t('profilePasskeysRemove')}
             disabled={busy}
-            onPress={() => remove(passkey.id)}
+            onPress={() =>
+              askFirst(t, {
+                title: t('profilePasskeysRemoveTitle', { name: passkey.name }),
+                hint: t('profilePasskeysRemoveHint'),
+                yes: t('profilePasskeysRemove'),
+                act: () => remove(passkey.id),
+              })
+            }
           />
         </ListRow>
       ))}

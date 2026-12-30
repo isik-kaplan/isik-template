@@ -14,7 +14,7 @@ import { router } from 'expo-router'
 
 type Deletion = components['schemas']['AccountDeletion']
 
-/** Asking for the account to be deleted, in two presses; the backend first sends them off to prove it is them. */
+/** Asking for the account to be deleted, in two presses; the backend first asks them to prove it is them. */
 export function useAccountDeletion() {
   const [deletion, setDeletion] = useState<Deletion | undefined>()
   const [confirming, setConfirming] = useState(false)

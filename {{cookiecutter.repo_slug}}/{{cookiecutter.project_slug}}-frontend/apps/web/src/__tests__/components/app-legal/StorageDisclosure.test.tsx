@@ -21,17 +21,19 @@ describe('StorageDisclosure', () => {
     expect(screen.getByText(/None of it is used for analytics or advertising/)).toBeTruthy()
   })
 
-  it('lists every disclosed item with all that is said of it, in a table with real headers', () => {
+  it('lists every disclosed item with all that is said of it, in tables with real headers', () => {
     render(<StorageDisclosure disclosed={NOTHING} />)
 
-    const headers = screen.getAllByRole('columnheader').map((header) => header.textContent)
-    expect(headers).toEqual(['Name', 'Allowed', 'Purpose', 'Kept for'])
-    const rows = screen.getAllByRole('row').slice(1)
-    expect(rows.map((row) => within(row).getByRole('rowheader').textContent)).toEqual(
-      storageItems(NOTHING).map(({ name }) => name)
-    )
+    const [needed, preferences] = screen.getAllByRole('table').map((table) => within(table))
+    for (const table of [needed, preferences]) {
+      const headers = table.getAllByRole('columnheader').map((header) => header.textContent)
+      expect(headers).toEqual(['Allowed', 'What for', 'Name', 'Kept for'])
+    }
+    expect(screen.getAllByRole('rowheader')).toHaveLength(storageItems(NOTHING).length)
+    const [, first] = needed.getAllByRole('row')
+    expect(within(first).getByRole('rowheader').textContent).toBe('sessionid')
     expect(
-      within(rows[0])
+      within(first)
         .getAllByRole('cell')
         .map((cell) => cell.textContent)
     ).toEqual([
@@ -47,9 +49,8 @@ describe('StorageDisclosure', () => {
 
     expect(screen.queryByText(/None of it is used for analytics/)).toBeNull()
     expect(screen.getByText(/those count visits, and are set only if you accept them/)).toBeTruthy()
-    expect(headings()).toEqual(['Your choice about Google Analytics', 'Services this site uses'])
-    expect(screen.getByRole('region', { name: 'Your choice about Google Analytics' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Accept' })).toBeTruthy()
+    expect(headings()).toEqual(['Services this site uses'])
+    expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Allow Counting visits' }).checked).toBe(false)
     expect(screen.getByRole('rowheader', { name: '_ga_AB12' })).toBeTruthy()
   })
 
@@ -72,6 +73,6 @@ describe('StorageDisclosure', () => {
         .getAllByRole('definition')
         .every((sent) => sent.textContent?.includes('It stores nothing in your browser'))
     ).toBe(true)
-    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.queryByRole('checkbox', { name: 'Allow Counting visits' })).toBeNull()
   })
 })

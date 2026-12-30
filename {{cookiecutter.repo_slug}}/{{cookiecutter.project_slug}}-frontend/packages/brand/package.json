@@ -4,6 +4,7 @@
   "private": true,
   "exports": {
     "./brand.json": "./brand.json",
+    "./theme.json": "./theme.json",
     "./icon.png": "./icon.png"
   }
 }

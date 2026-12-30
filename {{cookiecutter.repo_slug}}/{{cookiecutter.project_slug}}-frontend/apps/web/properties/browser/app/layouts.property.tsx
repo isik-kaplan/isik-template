@@ -75,6 +75,24 @@ describe('every layout', () => {
     )
   })
 
+  test.prop([fc.constantFrom('#036307', '#7a1fa2')])(
+    "wears the project's own colours once it has some",
+    async (primary) => {
+      freshDom()
+      requestHeaders.value = new Headers({ host: HOSTS[0].host })
+      vi.stubGlobal('fetch', backend(FULL_WORLD, 'anonymous', 'everything') as unknown as typeof fetch)
+      vi.resetModules()
+      const theme = { cssVars: { light: { primary }, dark: {} } }
+      vi.doMock('@{{ cookiecutter.repo_slug }}/brand/theme.json', () => ({ default: theme }))
+      const { default: Themed } = await import('@/app/layout')
+      render(
+        <>{(await resolveServerTree((await Themed({ children: MARKER })) as React.ReactNode)) as React.ReactNode}</>
+      )
+      expect(document.head.innerHTML).toContain(`--primary:${primary}`)
+      vi.doUnmock('@{{ cookiecutter.repo_slug }}/brand/theme.json')
+    }
+  )
+
   test.prop([world, fc.constantFrom<Answers>('everything', 'no collections', 'nothing at all')])(
     'never shows a gated page to somebody signed out',
     async (w, answering) => {

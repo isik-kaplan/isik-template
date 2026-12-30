@@ -1,4 +1,5 @@
 import RegisteredApplication from '@/app/(authenticated)/profile/registered/[id]'
+import { asked, sayingYes } from '@/jest/sayingYes'
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 
@@ -36,7 +37,6 @@ const DEVICE = {
   authorization_grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
   redirect_uris: [],
 }
-const PROVE = { 'X-Reauthentication-Required': '1' }
 
 const stands = (more: Record<string, unknown> = {}, etag = '"v1"') =>
   mockApi.oauthApplication.mockResolvedValue({
@@ -63,6 +63,7 @@ async function opened(more: Record<string, unknown> = {}, etag?: string) {
 
 describe('RegisteredApplication', () => {
   beforeEach(() => {
+    sayingYes()
     Object.values(mockApi).forEach((each) => each.mockReset())
     mockBack.mockReset()
     mockId = '7'
@@ -231,35 +232,6 @@ describe('RegisteredApplication', () => {
     expect(keys[0]).not.toBe(keys[1])
   })
 
-  it('has what was typed again after proving who it is, still against the version it was asked on', async () => {
-    let view = await opened()
-    await type('application-redirect-uris', 'https://b.test')
-    await press('application-rotate-revoke')
-    mockApi.updateOAuthApplication.mockResolvedValue(answer(403, { error: { detail: 'Prove it.' } }, PROVE))
-    await press('application-save')
-    await view.unmount()
-
-    // Another one shows none of it.
-    mockId = '8'
-    view = await opened()
-    expect(screen.getByTestId('application-redirect-uris').props.value).toBe('https://a.test/back')
-    await view.unmount()
-
-    mockId = '7'
-    view = await opened({}, '"v2"')
-    expect(screen.getByTestId('application-redirect-uris').props.value).toBe('https://b.test')
-    expect(screen.getByTestId('application-rotate-revoke').props.accessibilityState.selected).toBe(true)
-    mockApi.updateOAuthApplication.mockResolvedValue(answer(403, { error: { detail: 'No.' } }))
-    await press('application-save')
-    expect(mockApi.updateOAuthApplication.mock.calls[1][2]).toEqual(headers('"v1"'))
-    expect(said('registered-application-error')).toBe('No.')
-    await view.unmount()
-
-    await opened()
-    expect(screen.getByTestId('application-redirect-uris').props.value).toBe('https://a.test/back')
-    expect(screen.getByTestId('application-rotate-revoke').props.accessibilityState.selected).toBe(false)
-  })
-
   it('makes a new secret, shown once, signing everybody out only when asked to', async () => {
     await opened()
     expect(screen.queryByTestId('issued-secret-value')).toBeNull()
@@ -268,6 +240,7 @@ describe('RegisteredApplication', () => {
     expect(said('registered-application-error')).toBe('Could not make a new secret.')
     mockApi.rotateOAuthApplicationSecret.mockResolvedValue(answer(200, { data: { client_secret: 'hush' } }))
     await press('application-rotate')
+    await press('issued-secret-value-show')
     expect(said('issued-secret-value')).toBe('hush')
     expect(said('issued-secret-client-id')).toBe('the-client')
     expect(said('registered-application-error')).toBeUndefined()
@@ -344,6 +317,11 @@ describe('RegisteredApplication', () => {
     await opened({ approval: 'disabled' })
     mockApi.deleteOAuthApplication.mockResolvedValueOnce(answer(400, { error: { detail: 'Switch it off first.' } }))
     await press('application-delete')
+    expect(asked()).toEqual([
+      'Delete “Reader”?',
+      "It is gone for good, with every token it held. This can't be undone.",
+      'Delete it',
+    ])
     expect(said('registered-application-error')).toBe('Switch it off first.')
     mockApi.deleteOAuthApplication.mockResolvedValueOnce(answer(503))
     await press('application-delete')

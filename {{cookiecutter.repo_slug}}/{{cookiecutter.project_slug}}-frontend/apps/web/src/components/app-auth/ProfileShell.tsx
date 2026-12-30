@@ -55,6 +55,9 @@ const ICONS: Record<ProfileSection['href'], React.ReactNode> = {
   '/webhooks': <Webhook />,
 }
 
+// Their headings have something to do at their end.
+const TITLED_THEMSELVES = new Set<string>(['/profile/notifications', '/profile/activity'])
+
 /** The profile and what hangs off it - its tokens, apps and webhooks - under the admin's top bar, laid out as
  *  settings: the sections by group beside the page, each page under its own heading. Signed out, it sends the visitor to sign in before asking anything else. */
 export async function ProfileShell({ children }: { children: React.ReactNode }) {
@@ -94,8 +97,6 @@ export async function ProfileShell({ children }: { children: React.ReactNode }) 
 {%- if cookiecutter.social_login != "excluded" %}
     '/profile/connections': t('auth:profileConnectionsSectionHint'),
 {%- endif %}
-    '/profile/notifications': t('auth:profileNotificationsSectionHint'),
-    '/profile/activity': t('auth:profileActivitySectionHint'),
     '/profile/notification-settings': t('auth:profileNotificationSettingsSectionHint'),
     '/profile/settings': t('auth:profileSettingsSectionHint'),
     '/profile/tokens': t('auth:profileTokensSectionHint'),
@@ -138,7 +139,11 @@ export async function ProfileShell({ children }: { children: React.ReactNode }) 
     >
       {/* Centred in the space beside the sidebar, however wide the window. */}
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-        <ProfileHeading sections={items.map(({ href, label }) => ({ href, label, description: descriptions[href] }))} />
+        <ProfileHeading
+          sections={items
+            .filter(({ href }) => !TITLED_THEMSELVES.has(href))
+            .map(({ href, label }) => ({ href, label, description: descriptions[href] }))}
+        />
         {children}
       </div>
     </DashboardShell>

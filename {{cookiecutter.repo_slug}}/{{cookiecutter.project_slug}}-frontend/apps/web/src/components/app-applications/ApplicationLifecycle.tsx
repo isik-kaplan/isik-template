@@ -1,5 +1,6 @@
 'use client'
 
+import { ConfirmButton } from '@/components/app/ConfirmButton'
 import { Button } from '@/components/base/button'
 
 import { useClientTranslation } from '@/i18n/client'
@@ -60,14 +61,18 @@ export function ApplicationLifecycle({
           <Button variant="outline" disabled={isRunning} onClick={() => restoring.run()}>
             {t('auth:applicationRestore')}
           </Button>
-          <Button
+          <ConfirmButton
+            label={t('auth:applicationDelete')}
+            title={t('auth:applicationDeleteTitle', { name: application.name })}
+            hint={t('auth:applicationDeleteHint')}
+            confirm={t('auth:applicationReviewDelete')}
             variant="destructive"
+            size="default"
+            destructive
             disabled={isRunning}
             // Against the version shown, so a change made since is not deleted unseen.
-            onClick={() => deleting.run(etag)}
-          >
-            {t('auth:applicationDelete')}
-          </Button>
+            onConfirm={() => deleting.run(etag)}
+          />
         </div>
       </div>
     )

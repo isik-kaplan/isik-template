@@ -32,8 +32,9 @@
   --ring: oklch(0.708 0 0);
   /* A shade off white behind the panels, so a white card reads as one: the admin does the same. */
   --canvas: oklch(0.975 0 0);
-  --primary-ink: var(--primary);
-  /* A ticked checkbox or radio button. */
+  /* What is worn in the primary colour without being filled with it, kept readable whatever a project picks for it in
+     packages/brand/theme.json: its text, and a ticked checkbox or radio button. */
+  --primary-ink: oklch(from var(--primary) min(l, 0.42) min(c, 0.12) h);
   --tick: var(--primary);
   --sidebar: var(--background);
   --sidebar-foreground: var(--foreground);
@@ -55,6 +56,8 @@
     --popover: oklch(0.205 0 0);
     --popover-foreground: oklch(0.985 0 0);
     --primary: oklch(0.922 0 0);
+    --primary-ink: oklch(from var(--primary) max(l, 0.85) min(c, 0.08) h);
+    --tick: oklch(from var(--primary) max(l, 0.5) c h);
     --primary-foreground: oklch(0.205 0 0);
     --secondary: oklch(0.269 0 0);
     --secondary-foreground: oklch(0.985 0 0);
@@ -78,6 +81,8 @@
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
   --primary: oklch(0.922 0 0);
+  --primary-ink: oklch(from var(--primary) max(l, 0.85) min(c, 0.08) h);
+  --tick: oklch(from var(--primary) max(l, 0.5) c h);
   --primary-foreground: oklch(0.205 0 0);
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
@@ -92,7 +97,7 @@
 }
 
 /* admin.<domain>, and the profile's shell on the app ([data-surface] on <html>), wear the dashboard look: warm paper on a
-   recessed canvas, square corners, green for the current page.
+   recessed canvas, square corners, and no colour of its own: the current page takes the primary's.
    After the generic dark blocks, which tie on specificity, so this wins over them; the admin's own dark blocks
    below are more specific still. */
 :root[data-surface="admin"],
@@ -105,8 +110,8 @@
   --card-foreground: oklch(21% 0.01 95);
   --popover: oklch(99% 0.004 95);
   --popover-foreground: oklch(21% 0.01 95);
-  --primary: #036307;
-  --primary-ink: oklch(from #036307 min(l, 0.42) min(c, 0.12) h);
+  --primary: oklch(21% 0.01 95);
+  --primary-ink: oklch(from var(--primary) min(l, 0.42) min(c, 0.12) h);
   --primary-foreground: oklch(97% 0.006 95);
   --tick: var(--primary);
   --secondary: oklch(95% 0.008 95);
@@ -118,14 +123,14 @@
   --destructive: #fa003f;
   --border: oklch(89% 0.008 95);
   --input: oklch(89% 0.008 95);
-  /* Blue, not green: a green ring nearly vanishes against a green button. */
+  /* Its own colour, not the primary's: a ring of a button's own colour nearly vanishes against it. */
   --ring: #0173ba;
   --sidebar: oklch(99% 0.004 95);
   --sidebar-foreground: oklch(21% 0.01 95);
   --sidebar-accent: oklch(96.5% 0.006 95);
   --sidebar-accent-foreground: oklch(21% 0.01 95);
-  --sidebar-active: oklch(94% 0.035 142.9);
-  --sidebar-active-foreground: oklch(38% 0.144 142.9);
+  --sidebar-active: color-mix(in oklab, var(--primary) 9%, var(--sidebar));
+  --sidebar-active-foreground: var(--primary-ink);
   --sidebar-border: oklch(89% 0.008 95);
   --sidebar-ring: #0173ba;
   font-family: var(--font-geist, ui-sans-serif), ui-sans-serif, system-ui, sans-serif;
@@ -141,8 +146,10 @@
     --card-foreground: oklch(94% 0.008 95);
     --popover: oklch(19% 0.014 95);
     --popover-foreground: oklch(94% 0.008 95);
-    --primary-ink: oklch(from #036307 85% 0.08 h);
-    --tick: oklch(from #036307 50% 0.15 h);
+    --primary: oklch(94% 0.008 95);
+    --primary-ink: oklch(from var(--primary) max(l, 0.85) min(c, 0.08) h);
+    --primary-foreground: oklch(21% 0.01 95);
+    --tick: oklch(from var(--primary) max(l, 0.5) c h);
     --secondary: oklch(24% 0.014 95);
     --secondary-foreground: oklch(94% 0.008 95);
     --muted: oklch(28% 0.014 95);
@@ -155,8 +162,8 @@
     --sidebar-foreground: oklch(94% 0.008 95);
     --sidebar-accent: oklch(24% 0.014 95);
     --sidebar-accent-foreground: oklch(94% 0.008 95);
-    --sidebar-active: oklch(30% 0.1 142.9);
-    --sidebar-active-foreground: oklch(85% 0.08 142.9);
+    --sidebar-active: color-mix(in oklab, var(--primary) 14%, var(--sidebar));
+    --sidebar-active-foreground: var(--primary-ink);
     --sidebar-border: oklch(94% 0.008 95 / 10%);
   }
 }
@@ -170,8 +177,10 @@
   --card-foreground: oklch(94% 0.008 95);
   --popover: oklch(19% 0.014 95);
   --popover-foreground: oklch(94% 0.008 95);
-  --primary-ink: oklch(from #036307 85% 0.08 h);
-  --tick: oklch(from #036307 50% 0.15 h);
+  --primary: oklch(94% 0.008 95);
+  --primary-ink: oklch(from var(--primary) max(l, 0.85) min(c, 0.08) h);
+  --primary-foreground: oklch(21% 0.01 95);
+  --tick: oklch(from var(--primary) max(l, 0.5) c h);
   --secondary: oklch(24% 0.014 95);
   --secondary-foreground: oklch(94% 0.008 95);
   --muted: oklch(28% 0.014 95);
@@ -184,8 +193,8 @@
   --sidebar-foreground: oklch(94% 0.008 95);
   --sidebar-accent: oklch(24% 0.014 95);
   --sidebar-accent-foreground: oklch(94% 0.008 95);
-  --sidebar-active: oklch(30% 0.1 142.9);
-  --sidebar-active-foreground: oklch(85% 0.08 142.9);
+  --sidebar-active: color-mix(in oklab, var(--primary) 14%, var(--sidebar));
+  --sidebar-active-foreground: var(--primary-ink);
   --sidebar-border: oklch(94% 0.008 95 / 10%);
 }
 

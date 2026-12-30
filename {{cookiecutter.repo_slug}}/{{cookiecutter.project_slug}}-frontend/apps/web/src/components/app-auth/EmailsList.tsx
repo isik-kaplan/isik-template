@@ -2,6 +2,7 @@
 
 import { MoreHorizontalIcon } from 'lucide-react'
 
+import { ConfirmButton } from '@/components/app/ConfirmButton'
 import { Overlay, OverlayContent, OverlayTrigger } from '@/components/app/Overlay'
 import { SettingsPanel, SettingsRow, SettingsRows } from '@/components/app/SettingsPanel'
 import { Badge } from '@/components/base/badge'
@@ -97,13 +98,16 @@ export function EmailsList({ initialEmails }: EmailsListProps) {
                       </Button>
                     )}
                     {!emailAddress.primary && (
-                      <Button
+                      <ConfirmButton
+                        label={t('auth:profileEmailRemoveAction')}
+                        title={t('auth:profileEmailRemoveTitle', { email: emailAddress.email })}
+                        hint={t('auth:profileEmailRemoveHint')}
                         variant="ghost"
+                        size="default"
                         className="justify-start text-destructive"
-                        onClick={() => remove(emailAddress.email)}
-                      >
-                        {t('auth:profileEmailRemoveAction')}
-                      </Button>
+                        destructive
+                        onConfirm={() => remove(emailAddress.email)}
+                      />
                     )}
                   </OverlayContent>
                 </Overlay>

@@ -39,6 +39,12 @@ function rowOf(name: string) {
   return screen.getByText(name).closest('li') as HTMLElement
 }
 
+/** Presses one's delete, and yes to what it asks. */
+async function deleteOne(name: string) {
+  await userEvent.click(within(rowOf(name)).getByRole('button', { name: 'Delete' }))
+  await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }))
+}
+
 function jsonResponse(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 }
@@ -68,7 +74,7 @@ describe('PersonalAccessTokensList', () => {
   })
 
   it('says what a token is for, and when there are none', () => {
-    render(<PersonalAccessTokensList initialTokens={[]} scopes={SCOPES} />)
+    render(<PersonalAccessTokensList initialTokens={[]} scopes={SCOPES} longest={null} />)
 
     expect(screen.getByText('Personal access tokens')).toBeTruthy()
     expect(
@@ -88,6 +94,7 @@ describe('PersonalAccessTokensList', () => {
           token({ id: 'c', name: 'Old', expires_at: EARLIER }),
         ]}
         scopes={SCOPES}
+        longest={null}
       />
     )
 
@@ -101,9 +108,26 @@ describe('PersonalAccessTokensList', () => {
   })
 
   it('reads a token whose scopes were not answered as one given none', () => {
-    render(<PersonalAccessTokensList initialTokens={[token({ name: 'Bare', scopes: undefined })]} scopes={SCOPES} />)
+    render(
+      <PersonalAccessTokensList
+        initialTokens={[token({ name: 'Bare', scopes: undefined })]}
+        scopes={SCOPES}
+        longest={null}
+      />
+    )
 
     expect(within(rowOf('Bare')).getByText('Only what needs no permission')).toBeTruthy()
+  })
+
+  it('asks before deleting one, saying which and what it ends, and deletes nothing yet', async () => {
+    globalThis.fetch = vi.fn()
+    render(<PersonalAccessTokensList initialTokens={[token({ name: 'Deploys' })]} scopes={SCOPES} longest={null} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+
+    const dialog = screen.getByRole('dialog', { name: 'Delete \u201cDeploys\u201d?' })
+    expect(within(dialog).getByText("Anything using it stops working at once. This can't be undone.")).toBeTruthy()
+    expect(within(dialog).getByRole('button', { name: 'Delete' }).className).toContain('destructive')
+    expect(globalThis.fetch).not.toHaveBeenCalled()
   })
 
   it('deletes one, leaving the others', async () => {
@@ -113,10 +137,11 @@ describe('PersonalAccessTokensList', () => {
       <PersonalAccessTokensList
         initialTokens={[token({ id: 'a', name: 'Deploys' }), token({ id: 'b', name: 'Cron' })]}
         scopes={SCOPES}
+        longest={null}
       />
     )
 
-    await userEvent.click(within(rowOf('Deploys')).getByRole('button', { name: 'Delete' }))
+    await deleteOne('Deploys')
 
     const [request] = fetchMock.mock.calls[0] as unknown as [Request]
     expect(request.method).toBe('DELETE')
@@ -140,6 +165,7 @@ describe('PersonalAccessTokensList', () => {
       <PersonalAccessTokensList
         initialTokens={[token({ id: 'a', name: 'Deploys' }), token({ id: 'b', name: 'Cron' })]}
         scopes={SCOPES}
+        longest={null}
       />
     )
 
@@ -157,12 +183,16 @@ describe('PersonalAccessTokensList', () => {
       <PersonalAccessTokensList
         initialTokens={[token({ id: 'a', name: 'Deploys' }), token({ id: 'b', name: 'Cron' })]}
         scopes={SCOPES}
+        longest={null}
       />
     )
 
-    await userEvent.click(within(rowOf('Deploys')).getByRole('button', { name: 'Delete' }))
-    await userEvent.click(within(rowOf('Deploys')).getByRole('button', { name: 'Delete' }))
-    await userEvent.click(within(rowOf('Cron')).getByRole('button', { name: 'Delete' }))
+    await deleteOne('Deploys')
+    // It still asks, so that they can try again.
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
+    await userEvent.keyboard('{Escape}')
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await deleteOne('Cron')
 
     const [first, again, other] = fetchMock.mock.calls.map((call) =>
       (call as unknown as [Request])[0].headers.get('Idempotency-Key')
@@ -173,45 +203,35 @@ describe('PersonalAccessTokensList', () => {
 
   it("keeps a token it could not delete, with the backend's word or its own", async () => {
     globalThis.fetch = vi.fn(async () => jsonResponse(404, { detail: 'Not found.' }))
-    render(<PersonalAccessTokensList initialTokens={[token({ name: 'Deploys' })]} scopes={SCOPES} />)
+    render(<PersonalAccessTokensList initialTokens={[token({ name: 'Deploys' })]} scopes={SCOPES} longest={null} />)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await deleteOne('Deploys')
 
     expect(screen.getByText('Deploys')).toBeTruthy()
     expect(toast.error).toHaveBeenCalledWith('Not found.')
 
     globalThis.fetch = vi.fn(async () => new Response(null, { status: 500 }))
-    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
 
     expect(toast.error).toHaveBeenLastCalledWith('Could not delete the token.')
   })
 
-  it('holds the delete button down only while that token is going', async () => {
+  it('holds the button down while the token is going, and lets go when it stays', async () => {
     let answer: (response: Response) => void = () => {}
     globalThis.fetch = vi.fn(() => new Promise<Response>((resolve) => (answer = resolve)))
-    render(
-      <PersonalAccessTokensList
-        initialTokens={[token({ id: 'a', name: 'Deploys' }), token({ id: 'b', name: 'Cron' })]}
-        scopes={SCOPES}
-      />
-    )
+    render(<PersonalAccessTokensList initialTokens={[token({ name: 'Deploys' })]} scopes={SCOPES} longest={null} />)
+    await deleteOne('Deploys')
 
-    await userEvent.click(within(rowOf('Deploys')).getByRole('button', { name: 'Delete' }))
-
-    expect((within(rowOf('Deploys')).getByRole('button', { name: 'Delete' }) as HTMLButtonElement).disabled).toBe(true)
-    expect((within(rowOf('Cron')).getByRole('button', { name: 'Delete' }) as HTMLButtonElement).disabled).toBe(false)
+    const button = within(screen.getByRole('dialog')).getByRole<HTMLButtonElement>('button', { name: 'Delete' })
+    expect(button.disabled).toBe(true)
     answer(new Response(null, { status: 500 }))
-    await vi.waitFor(() =>
-      expect((within(rowOf('Deploys')).getByRole('button', { name: 'Delete' }) as HTMLButtonElement).disabled).toBe(
-        false
-      )
-    )
+    await vi.waitFor(() => expect(button.disabled).toBe(false))
   })
 
   it('makes one, shows its token once and lists it first', async () => {
     const made = token({ id: 'n', name: 'New one', token: 'pat_the-token' })
     globalThis.fetch = vi.fn(async () => jsonResponse(201, made))
-    render(<PersonalAccessTokensList initialTokens={[token({ name: 'Cron' })]} scopes={SCOPES} />)
+    render(<PersonalAccessTokensList initialTokens={[token({ name: 'Cron' })]} scopes={SCOPES} longest={null} />)
 
     await userEvent.click(screen.getByRole('button', { name: 'New token' }))
     await userEvent.type(screen.getByLabelText('Name'), 'New one')
@@ -222,6 +242,8 @@ describe('PersonalAccessTokensList', () => {
     expect(
       within(issued).getByText('It is shown this once: only its checksum is kept. If you lose it, make another.')
     ).toBeTruthy()
+    expect(within(issued).queryByText('pat_the-token')).toBeNull()
+    await userEvent.click(within(issued).getByRole('button', { name: 'Show' }))
     expect(within(issued).getByText('pat_the-token')).toBeTruthy()
     expect(screen.getAllByRole('listitem').map((row) => row.querySelector('.font-medium')?.textContent)).toEqual([
       'New one',
@@ -236,7 +258,7 @@ describe('PersonalAccessTokensList', () => {
 
   it('shows no token when the answer carried none', async () => {
     globalThis.fetch = vi.fn(async () => jsonResponse(201, token({ id: 'n', name: 'New one' })))
-    render(<PersonalAccessTokensList initialTokens={[]} scopes={SCOPES} />)
+    render(<PersonalAccessTokensList initialTokens={[]} scopes={SCOPES} longest={null} />)
 
     await userEvent.click(screen.getByRole('button', { name: 'New token' }))
     await userEvent.type(screen.getByLabelText('Name'), 'New one')
@@ -247,7 +269,7 @@ describe('PersonalAccessTokensList', () => {
   })
 
   it('puts the form away again without making anything', async () => {
-    render(<PersonalAccessTokensList initialTokens={[]} scopes={SCOPES} />)
+    render(<PersonalAccessTokensList initialTokens={[]} scopes={SCOPES} longest={null} />)
 
     await userEvent.click(screen.getByRole('button', { name: 'New token' }))
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
@@ -263,10 +285,10 @@ describe('PersonalAccessTokensList on the way back from proving who is making on
       async (sent) => {
         returningFrom(
           'tokens:make',
-          { state: { name: 'CI', scopes: [], expiry: 'lifetime' }, version: null },
+          { state: { name: 'CI', scopes: [], expiry: 'longest', day: '' }, version: null },
           '/profile/tokens'
         )
-        render(<PersonalAccessTokensList initialTokens={[]} scopes={SCOPES} />)
+        render(<PersonalAccessTokensList initialTokens={[]} scopes={SCOPES} longest={null} />)
 
         expect(await (await sent('POST', '/v0/personal-access-tokens/')).json()).toMatchObject({ name: 'CI' })
       },
@@ -278,11 +300,13 @@ describe('PersonalAccessTokensList rendered on the server', () => {
   it('shows no form, whatever this browser kept: only the browser knows what came back', () => {
     returningFrom(
       'tokens:make',
-      { state: { name: 'CI', scopes: [], expiry: 'lifetime' }, version: null },
+      { state: { name: 'CI', scopes: [], expiry: 'longest', day: '' }, version: null },
       '/profile/tokens'
     )
 
-    expect(renderToString(<PersonalAccessTokensList initialTokens={[]} scopes={SCOPES} />)).not.toContain('<form')
+    expect(
+      renderToString(<PersonalAccessTokensList initialTokens={[]} scopes={SCOPES} longest={null} />)
+    ).not.toContain('<form')
     sessionStorage.clear()
     window.history.replaceState(null, '', '/')
   })

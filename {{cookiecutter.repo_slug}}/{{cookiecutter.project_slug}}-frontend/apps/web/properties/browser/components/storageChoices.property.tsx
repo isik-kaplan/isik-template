@@ -1,4 +1,6 @@
+import { CookieCard } from '@/components/app-legal/CookieCard'
 import { LegalPaper } from '@/components/app-legal/LegalPaper'
+import { SiteFooter } from '@/components/app-legal/SiteFooter'
 import { StorageDisclosure } from '@/components/app-legal/StorageDisclosure'
 import { ForgottenTheme } from '@/components/app/ForgottenTheme'
 import { ThemeToggle } from '@/components/app/ThemeToggle'
@@ -6,12 +8,13 @@ import { SidebarProvider, useSidebar } from '@/components/base/sidebar'
 
 import { TimeZoneProvider } from '@/lib/TimeZoneContext'
 import type { Analytics } from '@/lib/analytics'
+import { analyticsChoice } from '@/lib/analyticsChoice'
 import { chooseToKeep, mayKeep } from '@/lib/storageChoices'
-import { STORAGE_ITEMS } from '@/lib/storageDisclosure'
+import { STORAGE_ITEMS, storageItems } from '@/lib/storageDisclosure'
 
 import { freshDom } from '../../support/dom'
 import { test } from '@fast-check/vitest'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import fc from 'fast-check'
 import { ThemeProvider } from 'next-themes'
 import { renderToString } from 'react-dom/server'
@@ -92,16 +95,19 @@ describe('what a visitor lets the site keep', () => {
   )
 
   test.prop([fc.boolean(), fc.array(fc.nat(), { maxLength: 5 })], { examples: [[true, [0, 1, 2, 3, 4]]] })(
-    'shows on the page: what is needed never changes, and the rest does as it is pressed',
-    (refusing, presses) => {
+    'shows on the page: what is needed never changes, and the rest only once it is saved',
+    async (refusing, presses) => {
       freshDom()
       window.localStorage.clear()
       signal(refusing ? '1' : null)
       render(<StorageDisclosure disclosed={DISCLOSED} />)
-      const boxes = screen.getAllByRole<HTMLInputElement>('checkbox')
+      // Less each group's own, which follows those in it.
+      const boxes = screen.getAllByRole<HTMLInputElement>('checkbox').filter((box) => box.closest('table'))
       const fixed = boxes.filter((box) => box.disabled)
       const open = boxes.filter((box) => !box.disabled)
       expect(open).toHaveLength(KEPT.length + (refusing ? 0 : 2))
+      const stored = () => JSON.stringify(window.localStorage)
+      const untouched = stored()
       const before = fixed.map((box) => box.checked)
       for (const press of presses) {
         const box = open[press % open.length]
@@ -110,6 +116,101 @@ describe('what a visitor lets the site keep', () => {
         expect(box.checked).toBe(!was)
       }
       expect(fixed.map((box) => box.checked)).toEqual(before)
+      expect(stored()).toBe(untouched)
+      const ticked = new Map(open.map((box) => [box.getAttribute('aria-label')!.replace('Allow ', ''), box.checked]))
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+      await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Saved'))
+      for (const name of KEPT) expect(mayKeep(name)).toBe(ticked.get(name))
+      const chosen = ticked.get('_ga') ? 'accepted' : 'rejected'
+      expect(analyticsChoice()).toBe(refusing ? 'refused' : chosen)
+    }
+  )
+
+  const GROUPS = ['Your preferences', 'Counting visits'] as const
+  test.prop(
+    [
+      fc.array(fc.constantFrom(...GROUPS), { maxLength: 4 }),
+      fc.constantFrom('Reject all', 'Accept all', 'Save my choices', 'Close'),
+      fc.boolean(),
+    ],
+    {
+      examples: [
+        [['Counting visits'], 'Save my choices', false],
+        [['Your preferences'], 'Reject all', true],
+        [[], 'Accept all', true],
+        [['Your preferences'], 'Close', true],
+      ],
+    }
+  )('is taken from the card, whatever was pressed on it before', async (presses, answer, byHand) => {
+    freshDom()
+    window.localStorage.clear()
+    render(
+      <>
+        <CookieCard items={storageItems(DISCLOSED).filter(({ choice }) => choice)} asks />
+        <SiteFooter{% if cookiecutter.legal_documents != "excluded" %} documents={[]}{% endif %} />
+      </>
+    )
+    if (byHand || answer === 'Close') fireEvent.click(screen.getByRole('button', { name: 'Cookie choices' }))
+    const group = (name: string) => screen.getByRole<HTMLInputElement>('checkbox', { name: `Allow ${name}` })
+    for (const name of presses) fireEvent.click(group(name))
+    const ticked = GROUPS.map((name) => group(name).checked)
+    fireEvent.click(screen.getByRole('button', { name: answer }))
+    if (answer === 'Close') {
+      expect([analyticsChoice(), mayKeep('theme')]).toEqual(['unasked', true])
+      return
+    }
+    await waitFor(() => expect(screen.queryByRole('region')).toBeNull())
+    const [keeps, counts] = answer === 'Save my choices' ? ticked : [answer === 'Accept all', answer === 'Accept all']
+    expect(analyticsChoice()).toBe(counts ? 'accepted' : 'rejected')
+    for (const name of KEPT) expect(mayKeep(name)).toBe(keeps)
+  })
+
+  test.prop([fc.array(fc.constantFrom('Allow all', 'Disallow all', 'Reset'), { minLength: 1, maxLength: 4 })])(
+    "is the last of the page's own buttons once saved",
+    async (presses) => {
+      freshDom()
+      window.localStorage.clear()
+      render(<StorageDisclosure disclosed={DISCLOSED} />)
+      for (const name of presses) fireEvent.click(screen.getByRole('button', { name }))
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+      await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Saved'))
+      const last = presses.at(-1)
+      expect(analyticsChoice()).toBe(last === 'Allow all' ? 'accepted' : 'rejected')
+      for (const name of KEPT) expect(mayKeep(name)).toBe(last !== 'Disallow all')
+    }
+  )
+
+  test.prop([fc.array(fc.constantFrom(...GROUPS), { minLength: 1, maxLength: 4 })], {
+    examples: [[['Your preferences']], [[...GROUPS]]],
+  })('is all of a group at once by its own box on the page', async (presses) => {
+    freshDom()
+    window.localStorage.clear()
+    render(<StorageDisclosure disclosed={DISCLOSED} />)
+    const group = (name: string) => screen.getByRole<HTMLInputElement>('checkbox', { name: `Allow ${name}` })
+    for (const name of presses) fireEvent.click(group(name))
+    const [keeps, counts] = GROUPS.map((name) => group(name).checked)
+    expect(keeps).toBe(presses.filter((name) => name === GROUPS[0]).length % 2 === 0)
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Saved'))
+    expect(analyticsChoice()).toBe(counts ? 'accepted' : 'rejected')
+    for (const name of KEPT) expect(mayKeep(name)).toBe(keeps)
+  })
+
+  test.prop([fc.constantFrom('Escape', 'Enter', 'a')], { examples: [['Escape'], ['a']] })(
+    'is left as it was where the card goes with Escape, which no other key does',
+    (key) => {
+      freshDom()
+      window.localStorage.clear()
+      render(
+        <>
+          <CookieCard items={storageItems(DISCLOSED).filter(({ choice }) => choice)} asks={false} />
+          <SiteFooter{% if cookiecutter.legal_documents != "excluded" %} documents={[]}{% endif %} />
+        </>
+      )
+      fireEvent.click(screen.getByRole('button', { name: 'Cookie choices' }))
+      fireEvent.keyDown(screen.getByRole('region'), { key })
+      expect(screen.queryByRole('region') === null).toBe(key === 'Escape')
+      expect(analyticsChoice()).toBe('unasked')
     }
   )
 

@@ -1,7 +1,7 @@
+import { ActivityHeader } from '@/components/app-auth/ActivityHeader'
 import { ActivityTimeline } from '@/components/app-auth/ActivityTimeline'
 import { EmptyState } from '@/components/app/EmptyState'
-import { ResourceFilters } from '@/components/app/Filters/ResourceFilters'
-import { type Asked, filtersFor, narrowed, pagedQueryFrom } from '@/components/app/Filters/filterSpec'
+import { type Asked, filtersFor, narrowed, pagedQueryFrom, queryFrom } from '@/components/app/Filters/filterSpec'
 import { ResourcePaginator } from '@/components/app/ResourcePaginator'
 
 import { sUseTranslation } from '@/i18n'
@@ -12,25 +12,40 @@ import { serverApi } from '@/lib/serverApi'
 export async function ActivityLog({ userId, asked }: { userId: string; asked: Asked }) {
   const { t } = await sUseTranslation(['auth'])
   const by = filtersFor<ActivityQuery>()
+  const parts = Object.entries(activityParts(t)).map(([value, label]) => ({ value: value as ActivityPart, label }))
+  const days = [
+    by.date({ name: 'happened_from', label: t('auth:dayPickerFrom') }),
+    by.date({ name: 'happened_until', label: t('auth:dayPickerUntil') }),
+  ]
   const specs = [
     by.many({
       name: 'part',
       label: t('auth:filterType'),
       anyLabel: t('auth:filterTypeAny'),
       words: { these: t('auth:filterTypeThese') },
-      options: Object.entries(activityParts(t)).map(([value, label]) => ({ value: value as ActivityPart, label })),
+      options: parts,
     }),
-    by.date({ name: 'happened_from', label: t('auth:activityFrom') }),
-    by.date({ name: 'happened_until', label: t('auth:activityUntil') }),
+    ...days,
   ]
   const api = await serverApi()
   // Past the last page DRF answers 404, which reads here as nothing to show rather than a crash.
-  const { data } = await api.userHistory(userId, pagedQueryFrom(specs, asked))
+  const [{ data }, { data: counts }] = await Promise.all([
+    api.userHistory(userId, pagedQueryFrom(specs, asked)),
+    api.userHistoryCounts(userId, queryFrom(days, asked)),
+  ])
   const events = data?.results ?? []
 
   return (
     <div className="flex flex-col gap-6">
-      <ResourceFilters specs={specs} />
+      <ActivityHeader
+        userId={userId}
+        filters={[
+          { label: t('auth:quickFilterAll'), count: counts?.total, holds: {} },
+          ...parts
+            .filter(({ value }) => counts && value in counts.counts)
+            .map(({ value, label }) => ({ label, count: counts?.counts[value], holds: { part: value } })),
+        ]}
+      />
       {events.length === 0 ? (
         <EmptyState>
           {t(narrowed(specs, asked) ? 'auth:profileHistoryNoMatches' : 'auth:profileHistoryEmpty')}

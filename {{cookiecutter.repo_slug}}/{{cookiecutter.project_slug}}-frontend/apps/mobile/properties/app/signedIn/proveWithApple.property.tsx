@@ -1,8 +1,8 @@
-import { ProveWithApple } from '@/components'
+import { ProveWithApple } from '@/components/ProveWithApple'
 
 import i18n from '@/lib/i18n'
 
-import { forgetNavigation, navigation } from '../../support/navigation'
+import { forgetNavigation, proving } from '../../support/navigation'
 import {
   REFUSED,
   type Refused,
@@ -114,7 +114,7 @@ describe('proving it is them with Apple', () => {
           // Settled: gone back, a reason shown, or the sheet closed with nothing more asked.
           await waitFor(() =>
             expect(
-              navigation.back.mock.calls.length > 0 ||
+              proving.settled.mock.calls.length > 0 ||
                 Boolean(screen.queryByTestId('prove-with-apple-error')) ||
                 (outcome === 'closed the sheet' && sheet.mock.calls.length > 0)
             ).toBe(true)
@@ -123,7 +123,7 @@ describe('proving it is them with Apple', () => {
           expect(calls.find(({ path }) => path === TOKEN)?.body).toEqual(
             signed ? { provider: 'apple', process: 'login', token: { id_token: 'the-token' } } : undefined
           )
-          expect(navigation.back.mock.calls.length > 0).toBe(outcome === 'proved')
+          expect(proving.settled.mock.calls.length > 0).toBe(outcome === 'proved')
           const error = screen.queryByTestId('prove-with-apple-error')?.props.children
           if (outcome === 'proved' || outcome === 'closed the sheet') expect(error).toBeUndefined()
           else if (signed) expect(error).toBe(said(outcome as Refused, details, 'proveWithAppleError'))

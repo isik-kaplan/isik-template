@@ -22,6 +22,9 @@ from apps.users.reauthentication.views.manage_webauthn import ManageWebAuthnView
 from apps.users.reauthentication.views.provider_token import ProviderTokenView
 from apps.users.reauthentication.views.redirect_to_provider import RedirectToProviderView
 {%- endif %}
+{%- if cookiecutter.phone != "excluded" %}
+from apps.users.reauthentication.views.resend_phone_code import ResendPhoneCodeView
+{%- endif %}
 from apps.users.reauthentication.views.sessions import SessionsView
 
 
@@ -44,6 +47,9 @@ GATED_VIEWS = (
     SessionsView,
 )
 
+# The views served in place of allauth's: the gated ones, and those changed otherwise.
+OWN_VIEWS = {% if cookiecutter.phone != "excluded" %}(*GATED_VIEWS, ResendPhoneCodeView){% else %}GATED_VIEWS{% endif %}
+
 
 def walk(patterns, prefix=""):
     """(full route, callback) for every view under `patterns`."""
@@ -56,8 +62,8 @@ def walk(patterns, prefix=""):
 
 
 def gated_headless_urlpatterns():
-    # Each gated view's other base is the allauth view it replaces.
-    replacing = {next(base for base in view.__bases__ if base is not ProvesWhoTheyAre): view for view in GATED_VIEWS}
+    # Each view's other base is the allauth view it replaces.
+    replacing = {next(base for base in view.__bases__ if base is not ProvesWhoTheyAre): view for view in OWN_VIEWS}
     patterns = []
     for route, callback in walk(headless_urls.urlpatterns):
         if callback.view_class in replacing:

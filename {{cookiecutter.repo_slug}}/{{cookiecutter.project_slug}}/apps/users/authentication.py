@@ -7,10 +7,11 @@ from rest_framework.authentication import BaseAuthentication, get_authorization_
 from rest_framework.exceptions import AuthenticationFailed, PermissionDenied
 
 from apps.common.api.token_actions import takes_a_token
+from apps.common.issued_tokens import is_of
 from apps.tokens.models import PersonalAccessToken
 from apps.users.login_policy import admits_session
 from apps.users.permissions import VOCABULARY
-from apps.users.personal_access_tokens import PREFIX, checksum
+from apps.users.personal_access_tokens import SORT, checksum
 from apps.users.token_pause import refuse_a_paused_token
 
 
@@ -21,12 +22,15 @@ class PersonalAccessTokenAuthentication(BaseAuthentication):
             return None
         parts = get_authorization_header(request).split()
         # Any other bearer token is an application's, for the next authenticator.
-        if len(parts) != 2 or parts[0].lower() != b"bearer" or not parts[1].startswith(PREFIX.encode()):
+        if len(parts) != 2 or parts[0].lower() != b"bearer":
+            return None
+        presented = parts[1].decode(errors="replace")
+        if not is_of(SORT, presented):
             return None
         token = (
             PersonalAccessToken.objects.unexpired()
             .select_related("user")
-            .filter(token_checksum=checksum(parts[1].decode(errors="replace")))
+            .filter(token_checksum=checksum(presented))
             .first()
         )
         # One refusal for every reason, so a guessed token learns nothing.

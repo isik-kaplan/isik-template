@@ -1,5 +1,6 @@
 import { TotpSetup } from '@/components/app-auth/TotpSetup'
 
+import { afterProving, returningFrom } from '../../support/proving'
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import QRCode from 'qrcode'
@@ -217,10 +218,24 @@ describe('TotpSetup', () => {
 
     const sentTo = window.location.href
     Object.defineProperty(window, 'location', { value: originalLocation, writable: true })
-    expect(sentTo).toBe('/auth/prove?next=%2Fprofile%2Ftwo-factor')
+    // Back here to turn it off by itself.
+    expect(sentTo).toMatch(/^\/auth\/prove\?next=%2Fprofile%2Ftwo-factor%3Fresume%3D/)
+    expect(JSON.parse(sessionStorage.getItem('pending-act')!).name).toBe('totp:deactivate')
     expect(toast.error).not.toHaveBeenCalled()
     expect(screen.getByText('On')).toBeTruthy()
     expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it('turns it off by itself on the way back from proving it is them', async () => {
+    returningFrom('totp:deactivate', undefined, '/profile/two-factor')
+    await afterProving(
+      async (sent) => {
+        render(<TotpSetup active secret="A" />)
+        await sent('DELETE', '/v0/browser/account/authenticators/totp')
+        await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith('Authenticator app removed.'))
+      },
+      { status: 200 }
+    )
   })
 
   it("explains why enrolling is refused instead of offering a form that can't work", () => {

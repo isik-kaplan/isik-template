@@ -1,4 +1,6 @@
 // First: everything after it may draw an idempotency key or a uuid.
+import { ProveGate } from '@/components'
+
 import { useAppearanceChoice } from '@/lib/appearance'
 import '@/lib/crypto'
 import '@/lib/i18n'
@@ -17,7 +19,9 @@ function Themed() {
   return (
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      <Stack screenOptions={screenOptions} />
+      <ProveGate>
+        <Stack screenOptions={screenOptions} />
+      </ProveGate>
     </>
   )
 }

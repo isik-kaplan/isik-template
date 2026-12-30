@@ -28,6 +28,9 @@
     "expo-apple-authentication": "~58.0.3",
 {%- endif %}
     "expo-age-range": "~58.0.3",
+{%- if cookiecutter.oauth_provider != "excluded" or cookiecutter.personal_access_tokens != "excluded" %}
+    "expo-clipboard": "~58.0.4",
+{%- endif %}
     "expo-crypto": "~58.0.9",
 {%- if cookiecutter.profile_photo != "excluded" or cookiecutter.data_export != "excluded" %}
     "expo-file-system": "~58.0.18",

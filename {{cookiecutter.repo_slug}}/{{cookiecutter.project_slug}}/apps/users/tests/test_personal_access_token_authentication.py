@@ -14,7 +14,7 @@ from apps.tokens.models import PersonalAccessToken
 from apps.users.authentication import PersonalAccessTokenAuthentication
 from apps.users.models import SiteSettings
 from apps.users.models.user import User
-from apps.users.personal_access_tokens import make_token
+from apps.users.personal_access_tokens import checksum, make_token
 
 
 USERS = api_path("users:users-list")
@@ -161,6 +161,16 @@ def test_a_deleted_token_is_refused(alice):
     PersonalAccessToken.objects.all().delete()
 
     assert _with(USERS, token).json()["detail"] == REFUSED
+
+
+@pytest.mark.django_db
+def test_a_token_made_under_another_prefix_or_before_there_was_one_still_works(alice, settings):
+    renamed = _token(alice)
+    settings.TOKEN_PREFIX = "another"
+    old = "pat_made-before-tokens-named-the-project"
+    PersonalAccessToken.objects.create(user=alice, name="old", token_checksum=checksum(old))
+
+    assert [_with(USERS, token).status_code for token in (renamed, old)] == [200, 200]
 
 
 @pytest.mark.django_db

@@ -10,6 +10,69 @@ lands.
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-30
+
+### Added
+
+- A cookie card, opened from **Cookie choices** in the footer. It opens by itself only where Google Analytics asks for
+  consent, in place of the banner. `COOKIE_CARD_PLACE` in `apps/web/src/config/cookieCard.ts` says where it lies.
+- `packages/brand/theme.json` takes a project's own colours, as a shadcn theme does, for the website, the profile, the
+  admin and the app.
+- A day picker, for one day or a range, which marks the days that have something. Notifications and the activity log
+  have it, in the app too.
+- Notifications are narrowed by topic, with how many there are of each, and one that leads somewhere has a link there,
+  on the website and in the app. The API says each one's `topic` and takes several at once.
+- The API says how many notifications and activity rows there are of each sort (`counts/`), and on which days (`days/`).
+- A personal access token can last to a day the person picks, on the website and in the app. The form says how long
+  their limit is.
+- A secret shown once stands in a box that copies at a click, hidden until **Show** is pressed, on the website and in
+  the app.
+
+### Changed
+
+- What's new draws its releases along a line, on the website and in the app. In the app the square of the version the
+  phone runs is filled, and a newer one comes with a button to the store: on an iPhone once `release.config.json` has its
+  `appStoreId`.
+- A new phone number is listed as unverified until its code comes back, across a reload too, with **Send a new code**
+  and **Remove**. The API lists it with `pending: true`.
+- A place in the profile or the admin with nothing in it yet shows a tree, as lists did already.
+- The cookies page has a group for each purpose, with one tick for all of it, and changes nothing until **Save**. It has
+  **Allow all**, **Disallow all** and **Reset** too.
+- Notifications and the activity log are a card for each day on the website, where the log says what each value was and
+  became. In the app what is new, or else the newest day, stands in full under a heading in a line, and the days before
+  it are a line for each row, the older ones folded.
+- Days a list is narrowed to are days in the reader's own time zone.
+- New tokens say whose they are and what sort: `acme_pat_v1_...`, and `oat`, `ort` and `ocs` for an application's.
+  `TOKENS__PREFIX` sets the first part. Tokens made before keep working.
+- Deleting a personal access token asks first, and then for a proof of who is deleting it, on the website and in the app.
+- Every other button that removes something for good asks first too: passkeys, email addresses, connections, applications
+  and their access, and sessions, on the website and in the app, and invitations, join links, webhook endpoints, staff
+  tokens, groups, labels, email domain lists and drafts in the admin.
+- The profile and the admin have no green of their own any more: they are neutral until the project names a colour.
+
+### Fixed
+
+- An act that asks for a proof of who is acting goes on by itself afterwards everywhere: adding a number, an address or
+  a passkey, connecting or disconnecting a provider, requiring two-factor sign-in and turning off an authenticator app
+  had to be done again, and in the app everything had to, with what was typed gone.
+- **Cancel** on the proof page goes back to where the person was. It ran the act again, which asked for the proof again.
+- Without a text message provider, in development, the pages that wait for a texted code say that no text went out and
+  that the code is in the backend's log, instead of that it was sent.
+- A project generated without personal access tokens no longer gets two browser tests that need one.
+
+### Upgrading
+
+- To keep the green, put `"primary": "#036307"` and `"primary-foreground": "#ffffff"` under `light` in
+  `packages/brand/theme.json`, and the same under `dark`.
+- Whoever answered the analytics banner is asked once more, since the question now says more.
+- Code of your own that sends a request the auth API asks a proof for (`createAuthApi`), or `changeSetting`, must do so
+  from `useResumableAct` or `useResumableForm`; it throws otherwise, as the main API's client does for the rest already. In the app, `lib/drafts.ts` and the
+  `/prove` screen are gone: a refused request is sent again by itself.
+- The app has a new native library, `expo-clipboard`: run `npm install`, and make a new build.
+- A script or secret scanner that looks for tokens starting with `pat_` should look for `_pat_v1_` too.
+- A page of your own that uses `AnalyticsChoice` or `StorageAllowed` takes `CookieCard` or `StorageChoices` instead.
+- A form of your own built on `RecordForm` gives it a `deleteTitle` and a `deleteHint`, what it asks before deleting.
+
 ## [0.16.1] - 2026-12-29
 
 ### Fixed

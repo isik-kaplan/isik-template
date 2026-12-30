@@ -1,8 +1,8 @@
 'use client'
 
+import { ConfirmButton } from '@/components/app/ConfirmButton'
 import { SettingsPanel, SettingsRows } from '@/components/app/SettingsPanel'
 import { Badge } from '@/components/base/badge'
-import { Button } from '@/components/base/button'
 
 import { useClientTranslation } from '@/i18n/client'
 import { formatUserAgent } from '@/lib/formatUserAgent'
@@ -30,20 +30,21 @@ export function SessionsList({ initialSessions{% if cookiecutter.impersonation !
       description={t('auth:profileSessionsPanelHint')}
       actions={
         others.length > 0 && (
-          <Button
-            variant="outline"
-            size="sm"
+          <ConfirmButton
+            label={t('auth:profileSessionsRevokeOthersAction', { count: others.length })}
+            title={t('auth:profileSessionsRevokeOthersTitle')}
+            hint={t('auth:profileSessionsRevokeOthersHint')}
+            destructive
             disabled={pending !== null}
-            onClick={() => revoke({ ids: others.map((session) => session.id), others: true })}
-          >
-            {t('auth:profileSessionsRevokeOthersAction', { count: others.length })}
-          </Button>
+            onConfirm={() => revoke({ ids: others.map((session) => session.id), others: true })}
+          />
         )
       }
     >
       <SettingsRows>
         {sessions.map((session) => {
           const device = formatUserAgent(session.user_agent)
+          const name = device.name ?? t('auth:profileSessionsUnknownDevice')
           const isPending = pending?.includes(session.id) ?? false
 
           return (
@@ -52,7 +53,7 @@ export function SessionsList({ initialSessions{% if cookiecutter.impersonation !
               <div className="flex min-w-0 flex-1 basis-40 flex-col gap-0.5">
                 <div className="flex items-center gap-2">
                   <span className="truncate font-medium" title={device.raw || undefined}>
-                    {device.name ?? t('auth:profileSessionsUnknownDevice')}
+                    {name}
                   </span>
                   {session.is_current && <Badge variant="default">{t('auth:profileSessionsCurrentBadge')}</Badge>}
 {%- if cookiecutter.impersonation != "excluded" %}
@@ -70,14 +71,14 @@ export function SessionsList({ initialSessions{% if cookiecutter.impersonation !
                   })}
                 </span>
               </div>
-              <Button
-                variant="outline"
-                size="sm"
+              <ConfirmButton
+                label={isPending ? t('auth:profileSessionsRevoking') : t('auth:profileSessionsRevokeAction')}
+                title={t('auth:profileSessionsRevokeTitle', { name })}
+                hint={t(session.is_current ? 'auth:profileSessionsRevokeThisHint' : 'auth:profileSessionsRevokeHint')}
+                destructive
                 disabled={isPending}
-                onClick={() => revoke({ ids: [session.id], others: false })}
-              >
-                {isPending ? t('auth:profileSessionsRevoking') : t('auth:profileSessionsRevokeAction')}
-              </Button>
+                onConfirm={() => revoke({ ids: [session.id], others: false })}
+              />
             </li>
           )
         })}

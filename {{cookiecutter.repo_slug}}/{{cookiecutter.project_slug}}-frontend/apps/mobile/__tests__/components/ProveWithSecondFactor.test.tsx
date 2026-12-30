@@ -1,4 +1,4 @@
-import { ProveWithSecondFactor } from '@/components'
+import { ProveWithSecondFactor } from '@/components/ProveWithSecondFactor'
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 
@@ -23,8 +23,8 @@ jest.mock('@/lib/passkeys', () => ({
 const OPTIONS = { data: { data: { request_options: { publicKey: { challenge: 'c' } } } } }
 const CREDENTIAL = { id: 'credential' }
 const PASSKEY_ONLY = { data: { data: [{ type: 'webauthn' }] } }
-const mockBack = jest.fn()
-jest.mock('expo-router', () => ({ router: { back: () => mockBack() } }))
+const mockSettle = jest.fn()
+jest.mock('@/lib/proving', () => ({ settleProving: (proved: boolean) => mockSettle(proved) }))
 
 const WITH_APP = { data: { data: [{ type: 'recovery_codes' }, { type: 'totp' }] } }
 
@@ -89,7 +89,7 @@ describe('ProveWithSecondFactor', () => {
     await fireEvent.press(screen.getByTestId('prove-passkey'))
     expect(mockGetPasskey).toHaveBeenCalledWith({ publicKey: { challenge: 'c' } })
     expect(mockReauthWithWebauthn).toHaveBeenCalledWith(CREDENTIAL)
-    expect(mockBack).toHaveBeenCalledTimes(1)
+    expect(mockSettle.mock.calls).toEqual([[true]])
   })
 
   it('does nothing when they dismiss the sheet', async () => {
@@ -143,7 +143,7 @@ describe('ProveWithSecondFactor', () => {
     await fireEvent.press(screen.getByTestId('prove-passkey'))
     expect(screen.getByTestId('prove-second-factor-error').props.children).toBe(said)
     expect(screen.getByTestId('prove-passkey').props.accessibilityState.disabled).toBe(false)
-    expect(mockBack).not.toHaveBeenCalled()
+    expect(mockSettle).not.toHaveBeenCalled()
   })
 
   it.each([['options'], ['sheet'], ['answer'], ['failure']])(
@@ -165,7 +165,7 @@ describe('ProveWithSecondFactor', () => {
       const answers: Record<string, unknown> = { options: OPTIONS, sheet: CREDENTIAL }
       settle(answers[late] ?? { data: { status: 200 } })
       await new Promise((resolve) => setTimeout(resolve, 10))
-      expect(mockBack).not.toHaveBeenCalled()
+      expect(mockSettle).not.toHaveBeenCalled()
       if (late === 'options') expect(mockGetPasskey).not.toHaveBeenCalled()
       if (late === 'sheet') expect(mockReauthWithWebauthn).not.toHaveBeenCalled()
     }
@@ -184,7 +184,7 @@ describe('ProveWithSecondFactor', () => {
     await fireEvent.changeText(screen.getByTestId('prove-second-factor-input'), ' 123456 ')
     await fireEvent.press(screen.getByTestId('prove-second-factor-submit'))
     expect(mockReauthenticateWithCode).toHaveBeenCalledWith('123456')
-    expect(mockBack).toHaveBeenCalledTimes(1)
+    expect(mockSettle.mock.calls).toEqual([[true]])
   })
 
   it.each([
@@ -208,7 +208,7 @@ describe('ProveWithSecondFactor', () => {
     await fireEvent.press(screen.getByTestId('prove-second-factor-submit'))
     expect(screen.getByTestId('prove-second-factor-error').props.children).toBe(said)
     expect(screen.getByTestId('prove-second-factor-submit').props.accessibilityState.disabled).toBe(false)
-    expect(mockBack).not.toHaveBeenCalled()
+    expect(mockSettle).not.toHaveBeenCalled()
   })
 
   it('holds the code while it is checked, and clears an earlier refusal', async () => {
@@ -261,6 +261,6 @@ describe('ProveWithSecondFactor', () => {
     await view.unmount()
     proved({ data: { status: 200 } })
     await new Promise((settle) => setTimeout(settle, 0))
-    expect(mockBack).not.toHaveBeenCalled()
+    expect(mockSettle).not.toHaveBeenCalled()
   })
 })

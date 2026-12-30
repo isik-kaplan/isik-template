@@ -33,13 +33,10 @@ test('details open read-only, save names through Edit, and the change shows in t
   await expect(rows.filter({ hasText: 'Signed in' })).not.toHaveCount(0)
 
   // Narrowed to sign-ins, which the address keeps.
-  await page.getByRole('button', { name: /^Type/ }).click()
-  await page.getByRole('radio', { name: 'Only these' }).check()
-  const signIns = page.getByRole('checkbox', { name: 'Sign-ins', exact: true })
-  // Clicked rather than checked: it is ticked once the address says so.
+  const signIns = page.getByRole('group', { name: 'Type' }).getByRole('button', { name: /^Sign-ins/ })
   await signIns.click()
   await expect(page).toHaveURL(/part=session/)
-  await expect(signIns).toBeChecked()
+  await expect(signIns).toHaveAttribute('aria-pressed', 'true')
   await expect(rows.filter({ hasText: 'Account updated' })).toHaveCount(0)
   await expect(rows.filter({ hasText: 'Signed in' })).not.toHaveCount(0)
 })

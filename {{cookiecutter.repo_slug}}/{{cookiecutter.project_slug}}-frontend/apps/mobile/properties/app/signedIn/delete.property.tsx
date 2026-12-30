@@ -1,7 +1,7 @@
 import DeleteAccount from '@/app/(authenticated)/profile/delete'
 import DeletionScheduled from '@/app/deletion-scheduled'
 
-import { forgetNavigation, navigation, routeParams } from '../../support/navigation'
+import { forgetNavigation, navigation, proving, routeParams } from '../../support/navigation'
 import { held, json, serve } from '../../support/signedIn/server'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import fc from 'fast-check'
@@ -99,7 +99,7 @@ describe('the delete account screen', () => {
             await waitFor(() => expect(screen.getByTestId('delete-account-error')).toBeTruthy())
             expect(navigation.replace).not.toHaveBeenCalled()
             expect(screen.getByTestId('delete-account-confirm').props.accessibilityState.disabled).toBe(false)
-            expect(navigation.push.mock.calls).toEqual(outcome === 'prove first' ? [['/prove']] : [])
+            expect(proving.asked).toHaveBeenCalledTimes(outcome === 'prove first' ? 1 : 0)
           }
           await view.unmount()
         }

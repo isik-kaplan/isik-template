@@ -40,7 +40,7 @@ test('a token somebody makes reaches their inbox, says they made it, and stays r
 
   // Read, so it is not among the unread; and the address keeps the filter.
   await expect(notice).toBeVisible()
-  await page.getByLabel('Show').selectOption('Unread')
+  await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: /^Unread/ }).click()
   await expect(page).toHaveURL(/unread=true/)
   await expect(notice).toHaveCount(0)
   await expect(page.getByText('Nothing here.')).toBeVisible()

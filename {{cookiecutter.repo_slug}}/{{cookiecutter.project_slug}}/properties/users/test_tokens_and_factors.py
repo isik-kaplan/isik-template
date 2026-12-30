@@ -24,14 +24,15 @@ from rest_framework.request import Request
 from rest_framework.test import APIRequestFactory
 {%- endif %}
 
-{% if cookiecutter.personal_access_tokens != "excluded" %}from apps.tokens.models import PersonalAccessToken
+{% if cookiecutter.personal_access_tokens != "excluded" %}from apps.common.issued_tokens import is_of, issue
+from apps.tokens.models import PersonalAccessToken
 from apps.users.authentication import PersonalAccessTokenAuthentication
 {% endif %}from apps.users.backends import AuthenticationBackend, PermissionsBackend
 from apps.users.models.site_settings import SiteSettings
 from apps.users.models.user import User
 from apps.users.permissions import VOCABULARY
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
-from apps.users.personal_access_tokens import PREFIX, make_token
+from apps.users.personal_access_tokens import SORT, make_token
 {%- endif %}
 from apps.users.second_factor import KeepingDeleteWebAuthnInput
 {%- if cookiecutter.social_login != "excluded" %}
@@ -62,7 +63,7 @@ TAKES_TOKENS = SimpleNamespace(action="list", token_actions=frozenset({"list"}))
 
 def _names_a_personal_token(header):
     parts = header.split() if header else []
-    return len(parts) == 2 and parts[0].lower() == "bearer" and parts[1].startswith(PREFIX)
+    return len(parts) == 2 and parts[0].lower() == "bearer" and is_of(SORT, parts[1])
 
 
 # What a WSGI server hands over is Latin-1.
@@ -89,7 +90,7 @@ def test_a_token_is_refused_for_every_reason_alike(refusal, scopes):
         token = make_token(user=owner, scopes=scope_rows, name="ci", expires_at=expires)
         if refusal == "shut out by the ladder":
             SiteSettings.objects.create(login_policy=Policy.STAFF)
-        presented = f"{PREFIX}not-it" if refusal == "unknown" else token.issued_token
+        presented = f"{issue(SORT)}not-it" if refusal == "unknown" else token.issued_token
         view = SimpleNamespace(action="me", token_actions=frozenset({"list"}))
         request = _request(f"Bearer {presented}", view if refusal.startswith("an action") else TAKES_TOKENS)
 

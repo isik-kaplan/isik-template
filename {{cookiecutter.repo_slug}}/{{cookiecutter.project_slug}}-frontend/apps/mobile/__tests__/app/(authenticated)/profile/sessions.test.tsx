@@ -1,4 +1,5 @@
 import ProfileSessions from '@/app/(authenticated)/profile/sessions'
+import { asked, sayingYes } from '@/jest/sayingYes'
 import { look, themeOf } from '@/theme'
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
@@ -22,6 +23,7 @@ const twoSessions = [
 
 describe('ProfileSessions', () => {
   beforeEach(() => {
+    sayingYes()
     jest.clearAllMocks()
 {%- if cookiecutter.impersonation != "excluded" %}
     mockSupport.mockResolvedValue({ data: [] })
@@ -73,6 +75,7 @@ describe('ProfileSessions', () => {
     await render(<ProfileSessions />)
     await waitFor(() => expect(screen.getByTestId('revoke-session-2')).toBeTruthy())
     await fireEvent.press(screen.getByTestId('revoke-session-2'))
+    expect(asked()).toEqual(['Sign out of ua-2?', 'Whoever uses it has to sign in again.', 'Revoke'])
     expect(mockEndSessions).toHaveBeenCalledWith([2])
     await waitFor(() => expect(screen.queryByTestId('session-label-2')).toBeNull())
   })
@@ -106,6 +109,11 @@ describe('ProfileSessions', () => {
     await waitFor(() => expect(screen.getByTestId('revoke-other-sessions')).toBeTruthy())
     expect(screen.getByTestId('revoke-other-sessions-label').props.children).toBe('Log out other sessions')
     await fireEvent.press(screen.getByTestId('revoke-other-sessions'))
+    expect(asked()).toEqual([
+      'Sign out of every other device?',
+      'Whoever uses one has to sign in again. This device stays signed in.',
+      'Log out other sessions',
+    ])
     expect(mockEndSessions).toHaveBeenCalledWith([2])
   })
 

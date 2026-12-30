@@ -1,5 +1,6 @@
 import { useTranslation } from '@/lib/i18n'
 
+import { OneTimeSecret } from './OneTimeSecret'
 import { Text } from './Text'
 
 /** A client secret, in the one answer that carries it: it is stored hashed, so this is the only copy. */
@@ -14,9 +15,7 @@ export function IssuedSecret({ clientId, secret }: { clientId: string; secret: s
         {clientId}
       </Text>
       <Text muted>{t('applicationSecretLabel')}</Text>
-      <Text testID="issued-secret-value" selectable>
-        {secret}
-      </Text>
+      <OneTimeSecret testID="issued-secret-value" value={secret} />
     </>
   )
 }

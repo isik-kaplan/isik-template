@@ -24,15 +24,10 @@ jest.mock('@/lib/i18n', () => ({ ...jest.requireActual('@/lib/i18n'), offeredLan
 
 const NOTE = "Waiting: takes effect when you're online"
 const said = (testID: string) => screen.getByTestId(testID).props.children
+const isUnread = (id: string) => screen.getByTestId(`notification-title-${id}`).props.style.fontWeight === '600'
 const change = (made: () => Promise<unknown>) => act(async () => void (await made()))
 const settled = () => act(() => new Promise((settle) => setTimeout(settle, 20)))
 const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { ETag: '"v1"' } })
-
-const KINDS = [ITEM.kind, 'another_kind'].map((kind) => ({
-  kind,
-  label: null,
-  channels: { inbox: { policy: 'mandatory' } },
-}))
 
 /** Answers the screens' own requests, which the sync server doesn't; undefined leaves one without an answer. */
 function answerWith(answer: (request: Request) => unknown) {
@@ -41,7 +36,7 @@ function answerWith(answer: (request: Request) => unknown) {
   global.fetch = (async (...args: Parameters<typeof fetch>) => {
     const request = new Request(...args)
     if (request.url.includes('/v0/sync/')) return real(...args)
-    if (request.url.includes('/v0/notifications/kinds/')) return json(KINDS)
+    if (request.url.includes('/v0/notifications/inbox/counts/')) return json({})
     asked.push(`${request.method} ${new URL(request.url).pathname}`)
     const body = await answer(request)
     if (body === undefined) throw new TypeError('Network request failed')
@@ -66,15 +61,15 @@ describe('the notifications without internet', () => {
     server.reachable = false
     await render(<Notifications />)
     await waitFor(() => expect(screen.getByTestId('notification-n1')).toBeTruthy())
-    expect(screen.getAllByTestId(/^notification-message-/).map((row) => row.props.testID)).toEqual([
-      'notification-message-n2',
-      'notification-message-n1',
+    expect(screen.getAllByTestId(/^notification-title-/).map((row) => row.props.testID)).toEqual([
+      'notification-title-n2',
+      'notification-title-n1',
     ])
     expect(screen.queryByTestId('notification-waiting-n1')).toBeNull()
 
-    await fireEvent.press(screen.getByTestId('notification-read-n1'))
+    await fireEvent.press(screen.getByTestId('notification-press-n1'))
     await waitFor(() => expect(said('notification-waiting-n1')).toBe(NOTE))
-    expect(screen.queryByTestId('notification-unread-n1')).toBeNull()
+    expect(isUnread('n1')).toBe(false)
     expect(screen.queryByTestId('notification-waiting-n2')).toBeNull()
     const [entry] = await copy.pendingEntries()
     expect(Date.parse(entry.body?.read_at as string)).toBeGreaterThan(Date.now() - 60_000)
@@ -95,14 +90,14 @@ describe('the notifications without internet', () => {
     await openCopy()
     server.reachable = false
     await render(<Notifications />)
-    await waitFor(() => expect(screen.getAllByTestId(/^notification-message-/)).toHaveLength(100))
+    await waitFor(() => expect(screen.getAllByTestId(/^notification-title-/)).toHaveLength(100))
     expect(screen.queryByTestId('notification-m0')).toBeNull()
 
     await fireEvent.press(screen.getByTestId('notifications-older'))
-    await waitFor(() => expect(screen.getAllByTestId(/^notification-message-/)).toHaveLength(200))
+    await waitFor(() => expect(screen.getAllByTestId(/^notification-title-/)).toHaveLength(200))
     await fireEvent.press(screen.getByTestId('notifications-older'))
     await waitFor(() => expect(screen.getByTestId('notification-m0')).toBeTruthy())
-    expect(screen.getAllByTestId(/^notification-message-/)).toHaveLength(201)
+    expect(screen.getAllByTestId(/^notification-title-/)).toHaveLength(201)
     expect(screen.queryByTestId('notifications-older')).toBeNull()
   })
 
@@ -114,21 +109,29 @@ describe('the notifications without internet', () => {
     await waitFor(() => expect(screen.getByTestId('notifications-empty')).toBeTruthy())
   })
 
-  it('are narrowed there to the types chosen', async () => {
+  it('are narrowed there to the topics and days chosen', async () => {
     await openCopy()
     answerWith(() => undefined)
     await render(<Notifications />)
     await waitFor(() => expect(screen.getByTestId('notification-n1')).toBeTruthy())
-    await fireEvent.press(await screen.findByTestId('notifications-types-open'))
+    await fireEvent.press(screen.getByTestId('notifications-filters-types'))
 
-    await fireEvent.press(screen.getByTestId('notifications-types-another_kind'))
-    await waitFor(() => expect(said('notifications-empty')).toBe('Nothing of these types.'))
-    await fireEvent.press(screen.getByTestId(`notifications-types-${ITEM.kind}`))
+    await fireEvent.press(screen.getByTestId('notifications-filters-other'))
+    await waitFor(() => expect(said('notifications-empty')).toBe('Nothing here.'))
+    expect(said('notifications-narrowed-found')).toBe('0 found')
+    await fireEvent.press(screen.getByTestId('notifications-filters-security'))
     await waitFor(() => expect(screen.getByTestId('notification-n1')).toBeTruthy())
+    expect(said('notifications-narrowed-found')).toBe('1 found')
+
+    // Today, which has none.
+    await fireEvent.press(screen.getByTestId('notifications-filters-first'))
+    const days = screen.getAllByTestId(/^notifications-filters-calendar-\d{4}-\d\d-\d\d$/)
+    await fireEvent.press(days.filter(({ props }) => !props.accessibilityState.disabled).at(-1)!)
+    await waitFor(() => expect(said('notifications-empty')).toBe('Nothing here.'))
   })
 
   it.each([
-    ['notification-read-n1', 'POST /v0/notifications/inbox/n1/read/'],
+    ['notification-press-n1', 'POST /v0/notifications/inbox/n1/read/'],
     ['notifications-read-all', 'POST /v0/notifications/inbox/read-all/'],
   ])('are marked on the phone when %s got no answer', async (button, asks) => {
     const copy = await openCopy()
@@ -146,10 +149,10 @@ describe('the notifications without internet', () => {
     const copy = await openCopy()
     answerWith((request) => (request.method === 'GET' ? { results: [ITEM] } : new Response('{}', { status: 403 })))
     await render(<Notifications />)
-    await waitFor(() => expect(screen.getByTestId('notification-read-n1')).toBeTruthy())
-    await fireEvent.press(screen.getByTestId('notification-read-n1'))
+    await waitFor(() => expect(screen.getByTestId('notification-press-n1')).toBeTruthy())
+    await fireEvent.press(screen.getByTestId('notification-press-n1'))
     await settled()
-    expect(screen.getByTestId('notification-unread-n1')).toBeTruthy()
+    expect(isUnread('n1')).toBe(true)
     expect(await copy.pendingEntries()).toEqual([])
   })
 
@@ -165,20 +168,20 @@ describe('the notifications without internet', () => {
     const copy = await openCopy()
     answerWith((request) => (request.method === 'GET' ? { results: [ITEM] } : undefined))
     await render(<Notifications />)
-    await waitFor(() => expect(screen.getByTestId('notification-read-n1')).toBeTruthy())
-    await fireEvent.press(screen.getByTestId('notification-read-n1'))
+    await waitFor(() => expect(screen.getByTestId('notification-press-n1')).toBeTruthy())
+    await fireEvent.press(screen.getByTestId('notification-press-n1'))
     await settled()
-    expect(screen.getByTestId('notification-unread-n1')).toBeTruthy()
+    expect(isUnread('n1')).toBe(true)
     expect(await copy.pendingEntries()).toEqual([])
   })
 
   it('stay unread without a copy at all', async () => {
     answerWith((request) => (request.method === 'GET' ? { results: [ITEM] } : undefined))
     await render(<Notifications />)
-    await waitFor(() => expect(screen.getByTestId('notification-read-n1')).toBeTruthy())
-    await fireEvent.press(screen.getByTestId('notification-read-n1'))
+    await waitFor(() => expect(screen.getByTestId('notification-press-n1')).toBeTruthy())
+    await fireEvent.press(screen.getByTestId('notification-press-n1'))
     await settled()
-    expect(screen.getByTestId('notification-unread-n1')).toBeTruthy()
+    expect(isUnread('n1')).toBe(true)
   })
 })
 
@@ -188,9 +191,9 @@ describe('the notifications online', () => {
     const read = { ...ITEM, message: 'From the server', read_at: '2026-11-01T00:00:00Z' }
     answerWith((request) => (request.method === 'GET' ? { results: [{ ...read, read_at: null }] } : read))
     await render(<Notifications />)
-    await waitFor(() => expect(said('notification-message-n1')).toBe('From the server'))
-    await fireEvent.press(screen.getByTestId('notification-read-n1'))
-    await waitFor(() => expect(screen.queryByTestId('notification-unread-n1')).toBeNull())
+    await waitFor(() => expect(said('notification-title-n1')).toBe('From the server'))
+    await fireEvent.press(screen.getByTestId('notification-press-n1'))
+    await waitFor(() => expect(isUnread('n1')).toBe(false))
     expect(screen.queryByTestId('notification-waiting-n1')).toBeNull()
     expect(await copy.pendingEntries()).toEqual([])
   })
@@ -200,7 +203,7 @@ describe('the notifications online', () => {
     await change(() => copy.goOffline())
     answerWith(() => ({ results: [{ ...ITEM, message: 'From the server' }] }))
     await render(<Notifications />)
-    await waitFor(() => expect(said('notification-message-n1')).toBe('A token was made'))
+    await waitFor(() => expect(said('notification-title-n1')).toBe('A token was made'))
     await screen.unmount()
 
     server.sync = 503
@@ -211,7 +214,7 @@ describe('the notifications online', () => {
     server.sync = 200
     await change(() => copy.sync())
     await waitFor(() => expect(screen.queryByTestId('notification-waiting-n1')).toBeNull())
-    expect(said('notification-message-n1')).toBe('A token was made')
+    expect(said('notification-title-n1')).toBe('A token was made')
   })
 })
 

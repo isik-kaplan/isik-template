@@ -103,6 +103,12 @@ CONFIG = config(
             "ENABLED": boolean(missing_default={{ "True" if cookiecutter.invitations == "on" else "False" }}),
         },
 {%- endif %}
+{%- if cookiecutter.personal_access_tokens != "excluded" or cookiecutter.oauth_provider != "excluded" %}
+        "TOKENS": {
+            # What every token handed out starts with, before what sort it is: acme in acme_pat_v1_...
+            "PREFIX": string(missing_default="{{ cookiecutter.project_slug.replace('_', '') }}"),
+        },
+{%- endif %}
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
         "PERSONAL_ACCESS_TOKENS": {
             # Off makes and accepts none, so a token made earlier stops working; the tables stay.

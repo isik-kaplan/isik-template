@@ -57,10 +57,10 @@ name: Signed in, every profile screen opens, and a changed name is kept
       LINK: profile-history-link
       SCREEN: profile-history
 - tapOn:
-    id: profile-history-types-open
+    id: profile-history-filters-types
 - extendedWaitUntil:
     visible:
-      id: profile-history-types-session
+      id: profile-history-filters-session
     timeout: 60000
 - runFlow:
     file: common/back-to.yaml

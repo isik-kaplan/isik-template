@@ -1,14 +1,20 @@
 import ProfileHistory from '@/app/(authenticated)/profile/history'
-import { look, themeOf } from '@/theme'
+import { deviceTimeZone } from '@/lib/age'
+import { look } from '@/theme'
 
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 
-const LIGHT = themeOf('light')
-
 const mockMe = jest.fn()
 const mockHistory = jest.fn()
+const mockCounts = jest.fn()
+const mockDays = jest.fn()
 jest.mock('@/lib/api', () => ({
-  getApi: () => ({ me: () => mockMe(), userHistory: (...args: unknown[]) => mockHistory(...args) }),
+  getApi: () => ({
+    me: () => mockMe(),
+    userHistory: (...args: unknown[]) => mockHistory(...args),
+    userHistoryCounts: (...args: unknown[]) => mockCounts(...args),
+    userHistoryDays: (...args: unknown[]) => mockDays(...args),
+  }),
 }))
 
 const event = (id: number, more: Record<string, unknown> = {}) => ({
@@ -22,7 +28,9 @@ const event = (id: number, more: Record<string, unknown> = {}) => ({
   ...more,
 })
 
-const page = (results: unknown[], totalPages = 1) => ({ data: { results, total_pages: totalPages } })
+const page = (results: unknown[], totalPages = 1) => ({
+  data: { results, total_pages: totalPages, count: results.length },
+})
 
 async function opened() {
   const view = await render(<ProfileHistory />)
@@ -34,6 +42,8 @@ describe('ProfileHistory', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockMe.mockResolvedValue({ data: { id: 'u1' } })
+    mockCounts.mockResolvedValue({ data: undefined })
+    mockDays.mockResolvedValue({ data: { days: [] } })
   })
 
   it("reads the signed-in account's own history, from the first page", async () => {
@@ -61,10 +71,8 @@ describe('ProfileHistory', () => {
     await opened()
 
     await waitFor(() => expect(screen.getByTestId('history-title-user-1').props.children).toBe('Account created'))
-    expect(screen.getByTestId('history-when-user-1').props.children).toBe(
-      new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' }).format(
-        new Date('2027-01-02T12:30:00Z')
-      )
+    expect(screen.getByTestId('history-time-user-1').props.children).toBe(
+      new Intl.DateTimeFormat('en', { timeStyle: 'short' }).format(new Date('2027-01-02T12:30:00Z'))
     )
     expect(screen.queryByTestId('profile-history-empty')).toBeNull()
   })
@@ -101,6 +109,7 @@ describe('ProfileHistory', () => {
     await waitFor(() => expect(screen.getByTestId('history-title-email-5').props.children).toBe('Email address added'))
     expect(screen.getByTestId('history-about-email-5').props.children).toBe('second@example.test')
     expect(screen.getByTestId('history-title-session-5').props.children).toBe('Session ended')
+    expect(screen.getAllByTestId(/^history-day-/)).toHaveLength(1)
     expect(screen.getByTestId('history-about-session-5').props.children).toBe('curl')
   })
 
@@ -112,12 +121,10 @@ describe('ProfileHistory', () => {
       .mockResolvedValueOnce(page([]))
     await opened()
     await fireEvent.press(await screen.findByTestId('profile-history-more'))
-    await fireEvent.press(screen.getByTestId('profile-history-types-open'))
-    await fireEvent.press(screen.getByTestId('profile-history-types-email'))
+    await fireEvent.press(screen.getByTestId('profile-history-filters-types'))
+    await fireEvent.press(screen.getByTestId('profile-history-filters-email'))
 
-    await waitFor(() =>
-      expect(screen.getByTestId('profile-history-empty').props.children).toBe('Nothing of these types.')
-    )
+    await waitFor(() => expect(screen.getByTestId('profile-history-empty').props.children).toBe('Nothing here.'))
     expect(mockHistory).toHaveBeenLastCalledWith('u1', { page: 1, part: ['email'] })
     await act(async () => late(page([event(2)], 2)))
     expect(screen.queryByTestId('history-user-2')).toBeNull()
@@ -168,14 +175,84 @@ describe('ProfileHistory', () => {
     expect(screen.queryByTestId('history-user-10')).toBeNull()
   })
 
-  it('styles the screen, the heading and each event', async () => {
-    mockHistory.mockResolvedValue(page([event(11)]))
+  it('offers the types there are any of, with how many, and goes back to all', async () => {
+    mockCounts.mockResolvedValue({ data: { total: 3, counts: { email: 3 } } })
+    mockHistory.mockResolvedValue(page([event(1)]))
     await opened()
+    await fireEvent.press(screen.getByTestId('profile-history-filters-types'))
+    await waitFor(() => expect(screen.getAllByRole('checkbox')).toHaveLength(1))
+    expect(within(screen.getByTestId('profile-history-filters-email')).getByText('3')).toBeTruthy()
+    expect(mockCounts.mock.calls).toEqual([['u1', {}]])
+    expect(screen.queryByTestId('profile-history-narrowed')).toBeNull()
 
-    await waitFor(() => expect(screen.getByTestId('history-user-11')).toBeTruthy())
-    expect(screen.getByTestId('profile-history').props.contentContainerStyle).toEqual(look.screen())
-    expect(screen.getByTestId('profile-history-heading').props.style).toEqual(look.heading(LIGHT))
-    expect(screen.getByTestId('history-user-11').props.style).toEqual(look.row(LIGHT))
-    expect(screen.getByTestId('history-details-user-11').props.style).toEqual({ flex: 1, gap: 2 })
+    await fireEvent.press(screen.getByTestId('profile-history-filters-email'))
+    await waitFor(() => expect(screen.getByTestId('profile-history-narrowed-found').props.children).toBe('1 found'))
+    expect(within(screen.getByTestId('profile-history-narrowed-all')).getByText('Show all')).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('profile-history-narrowed-all'))
+    await waitFor(() => expect(mockHistory).toHaveBeenLastCalledWith('u1', { page: 1, part: [] }))
+    expect(screen.queryByTestId('profile-history-narrowed')).toBeNull()
+  })
+
+  it('narrows to a day as well as to types, and goes on offering those there is nothing of', async () => {
+    jest.useFakeTimers({
+      now: new Date('2026-10-31T12:00:00Z'),
+      doNotFake: ['setTimeout', 'setInterval', 'setImmediate'],
+    })
+    mockCounts.mockImplementation(async (_, query) => ({ data: { counts: query.happened_from ? {} : { email: 1 } } }))
+    mockDays.mockResolvedValue({ data: { days: ['2026-10-30'] } })
+    mockHistory.mockResolvedValue(page([event(1)]))
+    await opened()
+    const press = (testID: string) => fireEvent.press(screen.getByTestId(testID))
+    await press('profile-history-filters-types')
+    await press('profile-history-filters-email')
+    await press('profile-history-filters-first')
+    await waitFor(() => expect(mockDays).toHaveBeenCalledWith('u1', '2026-10', deviceTimeZone()))
+    expect(await screen.findByTestId('profile-history-filters-calendar-2026-10-30-has')).toBeTruthy()
+    await press('profile-history-filters-calendar-2026-10-30')
+    const days = { happened_from: '2026-10-30', happened_until: '2026-10-30' }
+    await waitFor(() => expect(mockHistory).toHaveBeenLastCalledWith('u1', { page: 1, part: ['email'], ...days }))
+    await waitFor(() => expect(mockCounts).toHaveBeenLastCalledWith('u1', days))
+    await press('profile-history-filters-types')
+    await waitFor(() => expect(screen.getAllByRole('checkbox')).toHaveLength(1))
+    jest.useRealTimers()
+  })
+
+  it('marks no days, and has no numbers, when the account cannot be read', async () => {
+    mockMe.mockResolvedValue({ data: undefined })
+    await render(<ProfileHistory />)
+    await fireEvent.press(screen.getByTestId('profile-history-filters-first'))
+    expect(screen.queryAllByTestId(/-has$/)).toEqual([])
+    expect([mockDays.mock.calls, mockCounts.mock.calls]).toEqual([[], []])
+  })
+
+  it('drops the numbers of days chosen before', async () => {
+    let late: (value: unknown) => void = () => undefined
+    mockCounts
+      .mockReturnValueOnce(new Promise((settle) => (late = settle)))
+      .mockResolvedValue({ data: { counts: { email: 1 } } })
+    mockHistory.mockResolvedValue(page([]))
+    await opened()
+    await fireEvent.press(screen.getByTestId('profile-history-filters-first'))
+    await fireEvent.press(screen.getByTestId('profile-history-filters-calendar-previous'))
+    await fireEvent.press(screen.getAllByTestId(/^profile-history-filters-calendar-\d{4}-\d\d-01$/)[0])
+    await waitFor(() => expect(mockCounts).toHaveBeenCalledTimes(2))
+    await act(async () => late({ data: { counts: { session: 9 } } }))
+    await fireEvent.press(screen.getByTestId('profile-history-filters-types'))
+    expect(screen.getAllByRole('checkbox').map(({ props }) => props.testID)).toEqual(['profile-history-filters-email'])
+  })
+
+  it('is narrowed by a first day alone', async () => {
+    mockHistory.mockResolvedValue(page([]))
+    await opened()
+    await fireEvent.press(screen.getByTestId('profile-history-filters-range'))
+    await fireEvent.press(screen.getByTestId('profile-history-filters-calendar-previous'))
+    await fireEvent.press(screen.getAllByTestId(/^profile-history-filters-calendar-\d{4}-\d\d-01$/)[0])
+    expect(await screen.findByTestId('profile-history-narrowed')).toBeTruthy()
+  })
+
+  it('starts at the top', async () => {
+    mockHistory.mockResolvedValue(page([]))
+    await opened()
+    expect(screen.getByTestId('profile-history').props.contentContainerStyle).toEqual(look.screen(true))
   })
 })

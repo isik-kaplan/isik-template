@@ -1,18 +1,22 @@
 import Tokens from '@/app/(authenticated)/profile/tokens'
+import { daysWithin } from '@/lib/usePersonalAccessTokens'
 import { look, themeOf } from '@/theme'
 
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
+import { Alert } from 'react-native'
 
 const LIGHT = themeOf('light')
 
 const mockTokens = jest.fn()
 const mockScopes = jest.fn()
+const mockSettings = jest.fn()
 const mockMake = jest.fn()
 const mockDelete = jest.fn()
 jest.mock('@/lib/api', () => ({
   getApi: () => ({
     personalAccessTokens: () => mockTokens(),
     personalAccessTokenScopes: () => mockScopes(),
+    settings: () => mockSettings(),
     makePersonalAccessToken: (...args: unknown[]) => mockMake(...args),
     deletePersonalAccessToken: (...args: unknown[]) => mockDelete(...args),
   }),
@@ -30,6 +34,12 @@ const token = (id: string, more: Record<string, unknown> = {}) => ({
   ...more,
 })
 
+/** Presses one's delete, and yes to what it asks. */
+function confirmed(id: string) {
+  jest.spyOn(Alert, 'alert').mockImplementation((_title, _hint, buttons) => buttons!.at(-1)!.onPress!())
+  return fireEvent.press(screen.getByTestId(`token-${id}-delete`))
+}
+
 const SCOPES = [
   { name: 'users:read', label: 'Read people' },
   { name: 'users:write', label: 'Change people' },
@@ -44,9 +54,29 @@ async function opened(tokens: unknown[] | undefined = [], scopes: unknown[] | un
   return view
 }
 
+describe('daysWithin', () => {
+  it.each([
+    ['1', null, 1],
+    [' 45 ', 45, 45],
+    ['99999', undefined, 99999],
+    ['46', 45, null],
+    ['0', null, null],
+    ['', null, null],
+    ['-3', null, null],
+    ['1.5', null, null],
+    ['1 2', null, null],
+    ['x7', null, null],
+    ['7x', null, null],
+    ['100000', null, null],
+  ])('reads %j with a limit of %s as %s', (typed, longest, days) => {
+    expect(daysWithin(typed, longest)).toBe(days)
+  })
+})
+
 describe('Tokens', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockSettings.mockResolvedValue({ data: [{ name: 'token_lifetime_days', value: null }] })
     jest.spyOn(Date, 'now').mockReturnValue(NOW)
   })
   afterEach(() => jest.restoreAllMocks())
@@ -105,7 +135,8 @@ describe('Tokens', () => {
       '30': 'In 30 days',
       '90': 'In 90 days',
       '365': 'In a year',
-      lifetime: 'Never, or as long as my limit allows',
+      days: 'In a number of days',
+      longest: 'Never',
     }
     for (const [each, label] of Object.entries(expiries)) {
       expect(within(screen.getByTestId(`token-expiry-${each}`)).getByText(label)).toBeTruthy()
@@ -160,6 +191,7 @@ describe('Tokens', () => {
     const [sent, key] = mockMake.mock.calls[0]
     expect(sent).toEqual({ name: 'CI', scopes: ['users:read'], expires_at: '2027-01-17T00:00:00.000Z' })
     expect(key).toEqual(expect.any(String))
+    await fireEvent.press(screen.getByTestId('token-issued-value-show'))
     expect(screen.getByTestId('token-issued-value').props.children).toBe('pat_secret')
     expect(screen.getByText('Copy your token now')).toBeTruthy()
     expect(
@@ -185,10 +217,74 @@ describe('Tokens', () => {
 
     await fireEvent.press(screen.getByTestId('token-new'))
     await fireEvent.changeText(screen.getByTestId('token-name'), 'CI')
-    await fireEvent.press(screen.getByTestId('token-expiry-lifetime'))
+    await fireEvent.press(screen.getByTestId('token-expiry-longest'))
     await fireEvent.press(screen.getByTestId('token-submit'))
 
     expect(mockMake.mock.calls[0][0].expires_at).toBeUndefined()
+  })
+
+  it.each([
+    [undefined, ['7', '30', '90', '365', 'days', 'longest'], '30', 'As long as I may'],
+    [45, ['7', '30', 'days', 'longest'], '30', 'In 45 days, the longest you may'],
+    [30, ['7', 'days', 'longest'], 'longest', 'In 30 days, the longest you may'],
+    [1, ['days', 'longest'], 'longest', 'In 1 day, the longest you may'],
+  ])('offers what a limit of %s days leaves, and names it', async (limit, offered, chosen, longest) => {
+    mockSettings.mockResolvedValue({
+      data: limit && [
+        { name: 'theme', value: 'dark' },
+        { name: 'token_lifetime_days', value: limit },
+      ],
+    })
+    await opened()
+    await fireEvent.press(screen.getByTestId('token-new'))
+
+    const each = screen.getAllByTestId(/^token-expiry-/)
+    expect(each.map(({ props }) => props.testID)).toEqual(offered.map((one) => `token-expiry-${one}`))
+    expect(each.filter(({ props }) => props.accessibilityState.selected).map(({ props }) => props.testID)).toEqual([
+      `token-expiry-${chosen}`,
+    ])
+    expect(within(screen.getByTestId('token-expiry-longest')).getByText(longest)).toBeTruthy()
+  })
+
+  it('takes a number of days of their own, asked for only then and cleared once made', async () => {
+    await opened()
+    mockMake.mockResolvedValue({ data: token('t9') })
+    await fireEvent.press(screen.getByTestId('token-new'))
+    expect(screen.queryByTestId('token-days')).toBeNull()
+    await fireEvent.changeText(screen.getByTestId('token-name'), 'CI')
+    await fireEvent.press(screen.getByTestId('token-expiry-days'))
+    const field = screen.getByTestId('token-days').props
+    expect([field.placeholder, field.accessibilityLabel, field.inputMode, field.value]).toEqual([
+      'Number of days',
+      'Number of days',
+      'numeric',
+      '',
+    ])
+
+    await fireEvent.press(screen.getByTestId('token-submit'))
+    expect(screen.getByTestId('tokens-error').props.children).toBe('Give a number of days.')
+    expect(mockMake).not.toHaveBeenCalled()
+
+    await fireEvent.changeText(screen.getByTestId('token-days'), ' 12 ')
+    await fireEvent.press(screen.getByTestId('token-submit'))
+    expect(mockMake.mock.calls[0][0].expires_at).toBe('2027-01-22T00:00:00.000Z')
+
+    await fireEvent.press(screen.getByTestId('token-new'))
+    await fireEvent.press(screen.getByTestId('token-expiry-days'))
+    expect(screen.getByTestId('token-days').props.value).toBe('')
+  })
+
+  it('says how many days there may be, before sending more', async () => {
+    mockSettings.mockResolvedValue({ data: [{ name: 'token_lifetime_days', value: 45 }] })
+    await opened()
+    await fireEvent.press(screen.getByTestId('token-new'))
+    await fireEvent.changeText(screen.getByTestId('token-name'), 'CI')
+    await fireEvent.press(screen.getByTestId('token-expiry-days'))
+    await fireEvent.changeText(screen.getByTestId('token-days'), '46')
+    await fireEvent.press(screen.getByTestId('token-submit'))
+
+    expect(screen.getByTestId('tokens-error').props.children).toBe('Give a number of days, 45 at most.')
+    expect(mockMake).not.toHaveBeenCalled()
   })
 
   it('asks for a name before sending anything', async () => {
@@ -273,11 +369,29 @@ describe('Tokens', () => {
     expect(screen.queryByTestId('token-form')).toBeNull()
   })
 
+  it('asks before deleting one, saying which, and keeps it when they would rather', async () => {
+    await opened([token('t1')])
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {})
+
+    await fireEvent.press(screen.getByTestId('token-t1-delete'))
+
+    const [title, hint, buttons] = alert.mock.calls[0]
+    expect([title, hint]).toEqual([
+      'Delete “Token t1”?',
+      "Anything using it stops working at once. This can't be undone.",
+    ])
+    expect(buttons).toEqual([
+      { text: 'Keep it', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: expect.any(Function) },
+    ])
+    expect(mockDelete).not.toHaveBeenCalled()
+  })
+
   it('deletes a token and drops it from the list, keyed by which one', async () => {
     await opened([token('t1'), token('t2')])
     mockDelete.mockResolvedValue({ response: new Response(null, { status: 204 }) })
 
-    await fireEvent.press(screen.getByTestId('token-t1-delete'))
+    await confirmed('t1')
 
     expect(mockDelete).toHaveBeenCalledWith('t1', expect.any(String))
     expect(screen.queryByTestId('token-t1')).toBeNull()
@@ -288,16 +402,16 @@ describe('Tokens', () => {
     await opened([token('t1')])
 
     mockDelete.mockResolvedValueOnce({ error: { detail: 'Not yours.' }, response: new Response(null, { status: 403 }) })
-    await fireEvent.press(screen.getByTestId('token-t1-delete'))
+    await confirmed('t1')
     expect(screen.getByTestId('tokens-error').props.children).toBe('Not yours.')
 
     mockDelete.mockResolvedValueOnce({ error: undefined, response: new Response(null, { status: 503 }) })
-    await fireEvent.press(screen.getByTestId('token-t1-delete'))
+    await confirmed('t1')
     expect(screen.getByTestId('tokens-error').props.children).toBe('Could not delete the token.')
     expect(screen.getByTestId('token-t1')).toBeTruthy()
 
     mockDelete.mockResolvedValueOnce({ response: new Response(null, { status: 204 }) })
-    await fireEvent.press(screen.getByTestId('token-t1-delete'))
+    await confirmed('t1')
     expect(screen.queryByTestId('tokens-error')).toBeNull()
   })
 
@@ -306,7 +420,7 @@ describe('Tokens', () => {
     mockDelete.mockReturnValue(new Promise(() => {}))
 
     // Not awaited: fireEvent's act() would wait on the never-resolving promise.
-    fireEvent.press(screen.getByTestId('token-t1-delete'))
+    void confirmed('t1')
 
     await waitFor(() => expect(screen.getByTestId('token-t1-delete').props.accessibilityState.disabled).toBe(true))
   })
@@ -329,7 +443,7 @@ describe('Tokens', () => {
     await waitFor(() => expect(mockMake).toHaveBeenCalled())
     let deleted: (value: unknown) => void = () => undefined
     mockDelete.mockReturnValue(new Promise((settle) => (deleted = settle)))
-    fireEvent.press(screen.getByTestId('token-t1-delete'))
+    confirmed('t1')
     await waitFor(() => expect(mockDelete).toHaveBeenCalled())
     await view.unmount()
     made({ data: undefined })

@@ -7,7 +7,7 @@ const mockFlows = jest.fn()
 const mockNonce = jest.fn()
 const mockProve = jest.fn()
 const mockApple = jest.fn()
-const mockBack = jest.fn()
+const mockSettle = jest.fn()
 jest.mock('expo-apple-authentication', () => ({ isAvailableAsync: jest.fn() }))
 jest.mock('@/lib/api', () => ({ getApi: () => ({ reauthenticationFlows: () => mockFlows() }) }))
 jest.mock('@/lib/session', () => ({
@@ -17,7 +17,7 @@ jest.mock('@/lib/session', () => ({
   }),
 }))
 jest.mock('@/lib/nativeSignIn', () => ({ signInWithApple: (nonce: string) => mockApple(nonce) }))
-jest.mock('expo-router', () => ({ router: { back: () => mockBack() } }))
+jest.mock('@/lib/proving', () => ({ settleProving: (proved: boolean) => mockSettle(proved) }))
 
 const APPLE_FLOW = { id: 'provider_token_reauthenticate', providers: [{ id: 'apple', name: 'Apple' }] }
 const TOKEN = { provider: 'apple', token: { id_token: 't' } }
@@ -52,7 +52,7 @@ describe('ProveWithApple', () => {
 
     await pressed()
 
-    await waitFor(() => expect(mockBack).toHaveBeenCalled())
+    await waitFor(() => expect(mockSettle.mock.calls).toEqual([[true]]))
     expect(mockApple).toHaveBeenCalledWith('n')
     expect(mockProve).toHaveBeenCalledWith('apple', { id_token: 't' })
   })
@@ -130,7 +130,7 @@ describe('ProveWithApple', () => {
     await pressed()
 
     await waitFor(() => expect(screen.getByTestId('prove-with-apple-error').props.children).toBe(shown))
-    expect(mockBack).not.toHaveBeenCalled()
+    expect(mockSettle).not.toHaveBeenCalled()
   })
 
   it('says so when no nonce could be had, or Apple threw', async () => {

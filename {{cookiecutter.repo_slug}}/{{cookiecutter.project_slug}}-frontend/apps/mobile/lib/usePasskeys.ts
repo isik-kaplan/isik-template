@@ -35,7 +35,7 @@ export function usePasskeys() {
     read()
   }, [read])
 
-  /** Whether the answer went through; otherwise says why, unless the fetch underneath sent them to prove it. */
+  /** Whether the answer went through; otherwise says why, unless they were asked to prove it is them, and didn't. */
   function went(
     { data, error: response, response: http }: Answer,
     fallback: 'profilePasskeysAddError' | 'profilePasskeysRemoveError'

@@ -12,7 +12,8 @@ from isik.django.apps.notifications.channels import Channel
 
 {% if cookiecutter.billing != "excluded" %}from apps.billing.pairs import lists, pairs
 {% endif %}from apps.common.caches import configured_caches
-from apps.common.logging.scrub import start_sentry
+{% if cookiecutter.personal_access_tokens != "excluded" or cookiecutter.oauth_provider != "excluded" %}from apps.common.issued_tokens import token_prefix
+{% endif %}from apps.common.logging.scrub import start_sentry
 from apps.common.offered_languages import offered_languages
 from apps.common.on_off_or_site import between, number_or_site, on_off_or_site{% if cookiecutter.billing != "excluded" %}, one_of{% endif %}
 from apps.common.storages import configured_storage
@@ -234,6 +235,7 @@ MIDDLEWARE = [
     "isik.django.apps.common.middleware.DeadSessionCookieMiddleware",
     # After AuthenticationMiddleware: the user's saved language beats the browser's.
     "apps.common.middleware.language.UserLanguageMiddleware",
+    "apps.common.middleware.reader_zone.ReaderZoneMiddleware",
     # After AuthenticationMiddleware: stamps request.user as the pghistory actor{% if cookiecutter.impersonation != "excluded" %}, or support's staff member
     # signed in as them{% endif %}.
     "{% if cookiecutter.impersonation != "excluded" %}apps.common.middleware.history{% else %}isik.django.apps.common.middleware{% endif %}.HistoryContextMiddleware",
@@ -377,7 +379,7 @@ ACCOUNT_REAUTHENTICATION_REQUIRED = True
 {%- if cookiecutter.phone != "excluded" %}
 # allauth spends its 1/m on every request to the phone page: its GET, and the change the reauthentication
 # gate turns back, so the change after the proof was refused. Each change still costs a fresh proof.
-ACCOUNT_RATE_LIMITS = {"change_phone": "5/m/user"}
+ACCOUNT_RATE_LIMITS = {"change_phone": "30/m/user"}
 # Both off in allauth, which leaves a mistyped number, or a text that never arrived, an account nobody
 # can sign in to: each login texts the same number again. True allows two of each.
 ACCOUNT_PHONE_VERIFICATION_SUPPORTS_CHANGE = True
@@ -473,6 +475,9 @@ BILLING_BACKENDS = {"revenuecat": "apps.billing.revenuecat.RevenueCatStore"}
 {%- endif %}
 # Off, no invitation is issued, shown or lets anybody sign up; the ones already made stay.
 INVITATIONS_ENABLED = {% if cookiecutter.invitations == "excluded" %}False{% else %}config.INVITATIONS.ENABLED{% endif %}
+{%- if cookiecutter.personal_access_tokens != "excluded" or cookiecutter.oauth_provider != "excluded" %}
+TOKEN_PREFIX = token_prefix(config.TOKENS.PREFIX)
+{%- endif %}
 PERSONAL_ACCESS_TOKENS_ENABLED = {% if cookiecutter.personal_access_tokens == "excluded" %}False{% else %}config.PERSONAL_ACCESS_TOKENS.ENABLED{% endif %}
 # Off, nobody is served an endpoint and none is sent anything; its tables stay, so switching it on is a restart.
 WEBHOOKS_ENABLED = {% if cookiecutter.webhooks == "excluded" %}False{% else %}config.WEBHOOKS.ENABLED{% endif %}
@@ -503,6 +508,9 @@ OAUTH2_PROVIDER = {
     "COMPLIANT_BCP_RFC9700_REDIRECT_URI_SCHEME": True,
     "COMPLIANT_BCP_RFC9700_REDIRECT_URI_MATCHING": True,
     "COMPLIANT_BCP_RFC9700_PKCE_REQUIRED": True,
+    "ACCESS_TOKEN_GENERATOR": "apps.oauth_provider.issued.access_token",
+    "REFRESH_TOKEN_GENERATOR": "apps.oauth_provider.issued.refresh_token",
+    "CLIENT_SECRET_GENERATOR_CLASS": "apps.oauth_provider.issued.ClientSecret",
     "OAUTH_DEVICE_VERIFICATION_URI": FRONTEND_ORIGIN + "/device",
     "OAUTH_DEVICE_VERIFICATION_URI_COMPLETE": FRONTEND_ORIGIN + "/device?code={user_code}",
     "OAUTH_DEVICE_USER_CODE_GENERATOR": device_codes.user_code,
@@ -598,6 +606,8 @@ CORS_ALLOW_HEADERS = (
 {%- if cookiecutter.offline != "excluded" %}
     "sync-protocol",
 {%- endif %}
+    # A listing by day is asked for in the reader's own.
+    "x-time-zone",
 )
 
 # Rate limits count here, so it must be shared: a per-process cache multiplies every limit.
@@ -690,6 +700,10 @@ SMS_SENDERS = {
     },
 {%- endif %}
 }
+# SMS__BACKEND overrides DEBUG's choice, as EMAIL__BACKEND does; a test run makes it isik's outbox.
+SMS_SENDER = config.SMS.BACKEND if config.SMS.BACKEND in SMS_SENDERS else "console" if DEBUG else "{{ cookiecutter.sms }}"
+# Said to whoever waits for a code, who would wait for good.
+SMS_TO_LOG = SMS_SENDER == "console"
 if config.SMS.BACKEND == "file":  # see pyproject.toml's coverage exclude_lines for why
     # isik warns of a sender that reaches no phone with DEBUG off; e2e's is meant to.
     SILENCED_SYSTEM_CHECKS = [*SILENCED_SYSTEM_CHECKS, "isik.W010"]
@@ -758,13 +772,8 @@ ISIK = {
         },
 {%- endif %}
 {%- if cookiecutter.phone != "excluded" %}
-        # SMS__BACKEND overrides DEBUG's choice, as EMAIL__BACKEND does; a test run makes it isik's outbox. Left out
-        # while numbers are off, so nothing texts and no provider's credentials are asked for.
-        **(
-            {"SMS": {"default": SMS_SENDERS.get(config.SMS.BACKEND, SMS_SENDERS["console" if DEBUG else "{{ cookiecutter.sms }}"])}}
-            if PHONE_ENABLED
-            else {}
-        ),
+        # Left out while numbers are off, so nothing texts and no provider's credentials are asked for.
+        **({"SMS": {"default": SMS_SENDERS[SMS_SENDER]}} if PHONE_ENABLED else {}),
 {%- endif %}
         "CHECKS": {
             # So the next model added names its own table and indexes too.

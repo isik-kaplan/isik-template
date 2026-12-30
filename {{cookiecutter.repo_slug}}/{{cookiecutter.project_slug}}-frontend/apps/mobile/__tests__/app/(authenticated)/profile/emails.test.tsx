@@ -1,4 +1,5 @@
 import ProfileEmails from '@/app/(authenticated)/profile/emails'
+import { asked, sayingYes } from '@/jest/sayingYes'
 import { look, themeOf } from '@/theme'
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
@@ -26,7 +27,10 @@ const twoEmails = [
 ]
 
 describe('ProfileEmails', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => {
+    jest.clearAllMocks()
+    sayingYes()
+  })
 
   it('lists every email once loaded, marking primary and unverified ones', async () => {
     mockEmails.mockResolvedValue({ data: { data: twoEmails } })
@@ -138,6 +142,11 @@ describe('ProfileEmails', () => {
     await render(<ProfileEmails />)
     await waitFor(() => expect(screen.getByTestId('remove-email-secondary@test.test')).toBeTruthy())
     await fireEvent.press(screen.getByTestId('remove-email-secondary@test.test'))
+    expect(asked()).toEqual([
+      'Remove secondary@test.test?',
+      "You can't sign in with it or be reached at it any more.",
+      'Remove',
+    ])
     expect(mockRemoveEmail).toHaveBeenCalledWith('secondary@test.test')
     await waitFor(() => expect(screen.queryByTestId('email-label-secondary@test.test')).toBeNull())
   })

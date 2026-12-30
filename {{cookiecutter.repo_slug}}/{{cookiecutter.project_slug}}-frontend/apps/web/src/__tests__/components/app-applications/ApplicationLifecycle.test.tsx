@@ -1,5 +1,6 @@
 import { ApplicationLifecycle } from '@/components/app-applications/ApplicationLifecycle'
 
+import { confirming } from '@/__tests__/support/confirming'
 import { afterProving, returningFrom } from '@/__tests__/support/proving'
 
 import { render, screen } from '@testing-library/react'
@@ -13,7 +14,7 @@ const refresh = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh }) }))
 
 function application(approval: 'pending' | 'approved' | 'withdrawn' | 'disabled') {
-  return { id: 7, approval } as Parameters<typeof ApplicationLifecycle>[0]['application']
+  return { id: 7, name: 'Acme Notes', approval } as Parameters<typeof ApplicationLifecycle>[0]['application']
 }
 
 function requested(fetchMock: ReturnType<typeof vi.fn>) {
@@ -137,7 +138,10 @@ describe('ApplicationLifecycle', () => {
     globalThis.fetch = fetchMock
     render(<ApplicationLifecycle application={application('disabled')} etag={'"4"'} />)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Delete it' }))
+    await confirming(
+      screen.getByRole('button', { name: 'Delete it' }),
+      "Delete “Acme Notes”?It is gone for good, with every token it held. This can't be undone.Delete"
+    )
 
     expect(requested(fetchMock)).toEqual({
       method: 'DELETE',
@@ -158,8 +162,8 @@ describe('ApplicationLifecycle', () => {
     globalThis.fetch = fetchMock
     render(<ApplicationLifecycle application={application('disabled')} etag={'"4"'} />)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Delete it' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Delete it' }))
+    await confirming(screen.getByRole('button', { name: 'Delete it' }))
+    await confirming(screen.getByRole('button', { name: 'Delete it' }))
 
     const [first, retry] = keysSent(fetchMock)
     expect(first).toEqual(expect.any(String))
@@ -176,7 +180,7 @@ describe('ApplicationLifecycle', () => {
     )
     render(<ApplicationLifecycle application={application('disabled')} etag={'"4"'} />)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Delete it' }))
+    await confirming(screen.getByRole('button', { name: 'Delete it' }))
 
     expect(toast.error).toHaveBeenCalledWith('Someone else changed this since you opened it. Review their changes.')
     expect(push).not.toHaveBeenCalled()
@@ -187,7 +191,7 @@ describe('ApplicationLifecycle', () => {
     globalThis.fetch = vi.fn(async () => new Response(null, { status: 500 }))
     render(<ApplicationLifecycle application={application('disabled')} etag={'"4"'} />)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Delete it' }))
+    await confirming(screen.getByRole('button', { name: 'Delete it' }))
 
     expect(toast.error).toHaveBeenCalledWith('Could not delete the app.')
     expect(push).not.toHaveBeenCalled()

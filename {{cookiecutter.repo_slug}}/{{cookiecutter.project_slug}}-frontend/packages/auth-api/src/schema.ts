@@ -50,7 +50,8 @@ type Session = {
 type EmailAddress = { email: string; primary: boolean; verified: boolean }
 {%- if cookiecutter.phone != "excluded" %}
 // allauth keeps one number per account; a list only because its endpoint answers one.
-type PhoneNumber = { phone: string; verified: boolean }
+// pending: a new number waiting for the code texted to it, listed after the account's own.
+type PhoneNumber = { phone: string; verified: boolean; pending?: boolean }
 {%- endif %}
 {%- if cookiecutter.social_login != "excluded" %}
 type ProviderAccount = { id: number; provider: { id: string; name: string }; uid: string; display: { name: string } }
@@ -84,8 +85,9 @@ type RecoveryCodes = Authenticator & { total_code_count: number; unused_code_cou
 type ConfigOk = {
   status: number
   // password_min_length and what follows it are this project's own (apps/users/headless_config.py): null while no
-  // length is asked for, 0 while no age is, and the store's two only ever set with an age.
-  data: { account: { is_open_for_signup: boolean; password_min_length: number | null; minimum_age: number; store_age_check: boolean; store_age_regions: string[] }; mfa?: { supported_types: AuthenticatorType[]; passkey_login_enabled: boolean } }
+  // length is asked for, 0 while no age is, and the store's two only ever set with an age. texts_go_to_log: no phone gets a
+  // text, for want of a provider.
+  data: { account: { is_open_for_signup: boolean; password_min_length: number | null; minimum_age: number; store_age_check: boolean; store_age_regions: string[]; texts_go_to_log?: boolean }; mfa?: { supported_types: AuthenticatorType[]; passkey_login_enabled: boolean } }
 }
 // WebAuthn's own options as JSON, which @isikk/core/webauthn turns into what the browser takes.
 type WebAuthnCreationOptions = { publicKey: PublicKeyCredentialCreationOptionsJSON }
@@ -180,6 +182,7 @@ export interface paths {
   // POST texts the new number a code and answers 202; the account keeps its old one until it's verified.
   '/v0/browser/account/phone': {
     get: { responses: { 200: { content: { 'application/json': { data: PhoneNumber[] } } } } }
+    delete: { responses: { 200: { content: { 'application/json': { data: PhoneNumber[] } } } } }
     post: {
       requestBody: { content: { 'application/json': { phone: string } } }
       responses: {
@@ -624,6 +627,7 @@ export interface paths {
   // POST texts the new number a code and answers 202; the account keeps its old one until it's verified.
   '/v0/app/account/phone': {
     get: { responses: { 200: { content: { 'application/json': { data: PhoneNumber[] } } } } }
+    delete: { responses: { 200: { content: { 'application/json': { data: PhoneNumber[] } } } } }
     post: {
       requestBody: { content: { 'application/json': { phone: string } } }
       responses: {

@@ -3,7 +3,7 @@ import { RecoveryCodesSection } from '@/components/app-auth/RecoveryCodesSection
 import { TotpSetup } from '@/components/app-auth/TotpSetup'
 
 import { sitePath, words } from '../../support/arbitraries'
-import { freshDom } from '../../support/dom'
+import { confirming, freshDom } from '../../support/dom'
 import { navigation, toast } from '../../support/requests'
 import { test } from '@fast-check/vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
@@ -263,7 +263,7 @@ describe('the passkeys', () => {
       })
       vi.stubGlobal('fetch', fetchMock)
       render(<PasskeyList passkeys={list} />)
-      fireEvent.click(screen.getByRole('button', { name: `Remove ${list[0].name}` }))
+      await confirming(screen.getByRole('button', { name: `Remove ${list[0].name}` }))
       await vi.waitFor(() =>
         expect((screen.getByRole('button', { name: `Remove ${list[0].name}` }) as HTMLButtonElement).disabled).toBe(
           false

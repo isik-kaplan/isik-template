@@ -25,6 +25,12 @@ export function useInbox({ initialItems, initialUnread }: { initialItems: Item[]
   const { t } = useClientTranslation(['auth'])
   const [items, setItems] = useState(initialItems)
   const [unread, setUnread] = useState(initialUnread)
+  // Counted anew by the server, for a page that stays while what it lists changes.
+  const [counted, setCounted] = useState(initialUnread)
+  if (counted !== initialUnread) {
+    setCounted(initialUnread)
+    setUnread(initialUnread)
+  }
   const [pending, setPending] = useState<string | null>(null)
 {%- if cookiecutter.offline != "excluded" %}
   const { copy } = useOffline()
@@ -35,7 +41,7 @@ export function useInbox({ initialItems, initialUnread }: { initialItems: Item[]
     () =>
       onRead((id, at) => {
         setItems((current) => current.map((item) => (id === null || item.id === id ? { ...item, read_at: at } : item)))
-        setUnread((current) => (id === null ? 0 : current - 1))
+        setUnread((current) => (id === null ? 0 : Math.max(current - 1, 0)))
       }),
     []
   )

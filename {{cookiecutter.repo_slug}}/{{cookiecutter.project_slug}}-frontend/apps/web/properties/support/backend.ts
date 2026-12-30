@@ -608,6 +608,9 @@ export const world = fc.record({
   totp: fc.constantFrom('active', 'unset', 'needs proof', 'refused'),
   // What allauth's /config says of signing up, or that it can't be reached at all.
   signup: fc.constantFrom('open', 'closed', 'unreachable'),
+{%- if cookiecutter.phone != "excluded" %}
+  textsToLog: fc.boolean(),
+{%- endif %}
   // Whether a passkey may sign in on its own.
   passkeys: fc.boolean(),
   emails: fc.array(fc.record({ email: fc.emailAddress(), primary: fc.boolean(), verified: fc.boolean() }), {
@@ -1106,6 +1109,10 @@ function routesFor(w: World, visitor: Visitor, holding: boolean): [RegExp, () =>
     is_superuser: visitor === 'superuser',
   }
   const list = <T>(items: T[]) => (holding ? items : undefined)
+  const counted = (names: string[]) => ({
+    total: names.length,
+    counts: Object.fromEntries([...new Set(names)].map((name) => [name, names.filter((each) => each === name).length])),
+  })
   return [
     [/^\/v0\/users\/me\/reauthentication\/$/, () => list([{ id: 'reauthenticate' }])],
     [/^\/v0\/users\/me\/support-sessions\/$/, () => list(w.supportSessions)],
@@ -1147,6 +1154,12 @@ function routesFor(w: World, visitor: Visitor, holding: boolean): [RegExp, () =>
     [/^\/v0\/settings\/$/, () => list(w.settings)],
     [/^\/v0\/features\/$/, () => list([])],
     [/^\/v0\/notifications\/kinds\/$/, () => list([])],
+    [/^\/v0\/users\/[^/]+\/history\/counts\/$/, () => counted(w.history.map(({ part }) => part))],
+    [
+      /^\/v0\/notifications\/inbox\/counts\/$/,
+      () => ({ ...counted(w.inbox.map(() => 'other')), unread: w.inbox.filter(({ read_at }) => !read_at).length }),
+    ],
+    [/\/(history|inbox)\/days\/$/, () => ({ days: [] })],
     [/^\/v0\/notifications\/inbox\/$/, () => page(w.inbox, holding)],
     [/^\/v0\/notifications\/endpoints\/$/, () => page(w.endpoints, holding)],
     [/^\/v0\/notifications\/devices\/$/, () => page(w.devices, holding)],
@@ -1313,7 +1326,14 @@ function authBody(path: string, w: World, visitor: Visitor, holding: boolean): [
       {
         status: 200,
         data: {
-          account: { is_open_for_signup: w.signup !== 'closed', password_min_length: 12, minimum_age: 0 },
+          account: {
+            is_open_for_signup: w.signup !== 'closed',
+            password_min_length: 12,
+            minimum_age: 0,
+{%- if cookiecutter.phone != "excluded" %}
+            texts_go_to_log: w.textsToLog,
+{%- endif %}
+          },
           mfa: { supported_types: ['totp', 'recovery_codes', 'webauthn'], passkey_login_enabled: w.passkeys },
         },
       },

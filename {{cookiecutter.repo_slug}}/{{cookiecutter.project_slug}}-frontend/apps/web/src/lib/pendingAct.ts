@@ -2,12 +2,11 @@
 
 import { useEffect, useRef } from 'react'
 
-import { provePath } from './reauthentication'
+import { RESUME_PARAM, provePath } from './reauthentication'
 
 // The act a page asked for when the backend wanted a proof first, so it runs once on return instead of waiting for a
 // second click that a different button could take the proof for. Only acts whose arguments are no secret are armed.
 const KEY = 'pending-act'
-const RESUME_PARAM = 'resume'
 // Long enough to prove with a code by email, short enough that an act left behind doesn't surprise anybody later.
 export const PENDING_ACT_LIFETIME_MS = 10 * 60 * 1000
 
@@ -15,7 +14,8 @@ type Pending = { token: string; name: string; args: unknown; path: string; at: n
 
 let armed: { name: string; args: unknown } | null = null
 
-function storage(): Storage | null {
+/** This tab's storage, or null where the browser refuses it. */
+export function storage(): Storage | null {
   try {
     return window.sessionStorage
   } catch {
@@ -35,9 +35,17 @@ export function requireArmedAct(operation: string): void {
 /** The prove page's address for this page, carrying the armed act along when there is one. */
 export function proveHere(): string {
   const here = `${window.location.pathname}${window.location.search}`
-  if (!armed) return provePath(here)
+  return armed ? proveAndResume(armed, here) : provePath(here)
+}
+
+/** The prove page's address for an act already refused on another site's page, which sent the browser back here. */
+export function proveFor(name: string, args: unknown): string {
+  return proveAndResume({ name, args }, window.location.pathname)
+}
+
+function proveAndResume(act: { name: string; args: unknown }, here: string): string {
   const token = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`
-  const pending: Pending = { token, ...armed, path: window.location.pathname, at: Date.now() }
+  const pending: Pending = { token, ...act, path: window.location.pathname, at: Date.now() }
   storage()?.setItem(KEY, JSON.stringify(pending))
   const url = new URL(here, window.location.origin)
   url.searchParams.set(RESUME_PARAM, token)

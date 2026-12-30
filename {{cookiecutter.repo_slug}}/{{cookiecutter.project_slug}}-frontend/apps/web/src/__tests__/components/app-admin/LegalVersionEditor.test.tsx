@@ -2,6 +2,7 @@ import type React from 'react'
 
 import { LegalVersionEditor } from '@/components/app-admin/LegalVersionEditor'
 
+import { confirming, pressing } from '@/__tests__/support/confirming'
 {% if cookiecutter.offline != "excluded" -%}
 import { offlineCopy } from '@/__tests__/support/offline'
 {% endif -%}
@@ -711,7 +712,7 @@ describe('LegalVersionEditor', () => {
     answering({}, 500)
     editor()
 
-    await userEvent.click(screen.getAllByRole('button', { name })[index])
+    await pressing(screen.getAllByRole('button', { name })[index])
 
     expect(toast.error).toHaveBeenCalledWith(message)
   })
@@ -724,7 +725,7 @@ describe('LegalVersionEditor', () => {
     answering({ detail: 'stale', current: {} }, 412)
     editor()
 
-    await userEvent.click(screen.getAllByRole('button', { name })[index])
+    await pressing(screen.getAllByRole('button', { name })[index])
 
     await vi.waitFor(() => expect(refresh).toHaveBeenCalled())
   })
@@ -733,7 +734,10 @@ describe('LegalVersionEditor', () => {
     globalThis.fetch = vi.fn(async () => new Response(null, { status: 204 }))
     editor()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Delete draft' }))
+    await confirming(
+      screen.getByRole('button', { name: 'Delete draft' }),
+      "Delete this draft?What was written is gone. This can't be undone."
+    )
 
     expect(toast.success).toHaveBeenCalledWith('Draft deleted.')
     expect(screen.getByRole('button', { name: 'Delete draft' }).hasAttribute('disabled')).toBe(true)
@@ -750,7 +754,7 @@ describe('LegalVersionEditor', () => {
     globalThis.fetch = fetchMock
     editor()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Delete draft' }))
+    await confirming(screen.getByRole('button', { name: 'Delete draft' }))
 
     const request = await sent(fetchMock)
     expect([request.method, request.path, request.ifMatch]).toEqual(['DELETE', '/v0/document-versions/v1/', '"v1-1"'])

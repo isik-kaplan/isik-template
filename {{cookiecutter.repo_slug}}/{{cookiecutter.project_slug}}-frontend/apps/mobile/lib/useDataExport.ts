@@ -57,7 +57,7 @@ export function useDataExportOffered(): boolean {
   return standing !== undefined && hasAnyToShow(standing)
 }
 
-/** Asking for a copy of one's own data, and saving it. The backend first sends them off to prove it is them. */
+/** Asking for a copy of one's own data, and saving it. The backend first asks them to prove it is them. */
 export function useDataExport() {
   const { standing, preparing, look } = useStanding()
   const [busy, setBusy] = useState(false)

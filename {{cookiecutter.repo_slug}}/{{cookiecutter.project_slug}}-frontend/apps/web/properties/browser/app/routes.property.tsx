@@ -261,6 +261,16 @@ const CANONICAL: [Given][] = [
       w: { ...FULL_WORLD, down: allDownBut('/v0/users/me/', '/v0/feature-grants/declared/') },
     },
   ],
+{%- if cookiecutter.invitations != "excluded" %}
+  // An invitation there, whose groups can't be read.
+  [
+    {
+      ...BASE,
+      visitor: 'superuser',
+      w: { ...FULL_WORLD, down: allDownBut('/v0/users/me/', '/v0/invitations/i1/') },
+    },
+  ],
+{%- endif %}
   // Every address-bar field present, once as one value and once repeated, to whoever is asking.
   ...(['anonymous', 'member', 'staff'] as const).flatMap((visitor) =>
     [ASKED_ONCE, ASKED_REPEATED].map((asked): [Given] => [{ ...BASE, visitor, asked }])

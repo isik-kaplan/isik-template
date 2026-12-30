@@ -44,6 +44,12 @@ describe('ProvePage', () => {
     })
   })
 
+  it('cancels to where they were without running the refused act again', async () => {
+    render(await ProvePage({ searchParams: Promise.resolve({ next: '/profile/phone?tab=1&resume=t' }) }))
+
+    expect(screen.getByRole('link', { name: 'Cancel' }).getAttribute('href')).toBe('/profile/phone?tab=1')
+  })
+
   it('forwards no cookie header when the request carries none', async () => {
     cookieHeader = undefined
 
@@ -123,6 +129,12 @@ describe('ProvePage', () => {
       baseFetch: expect.any(Function),
     })
     expect(redirect).not.toHaveBeenCalled()
+  })
+
+  it('cancels to where they were without running the refused act again', async () => {
+    render(await ProvePage({ searchParams: Promise.resolve({ next: '/profile/phone?tab=1&resume=t' }) }))
+
+    expect(screen.getByRole('link', { name: 'Cancel' }).getAttribute('href')).toBe('/profile/phone?tab=1')
   })
 
   it('forwards no cookie header when the request carries none', async () => {

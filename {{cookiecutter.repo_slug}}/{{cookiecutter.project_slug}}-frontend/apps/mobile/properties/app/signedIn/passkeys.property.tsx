@@ -1,7 +1,8 @@
 import ProfilePasskeys from '@/app/(authenticated)/profile/passkeys'
+import { sayingYes } from '@/jest/sayingYes'
 import i18n from '@/lib/i18n'
 
-import { forgetNavigation, navigation } from '../../support/navigation'
+import { forgetNavigation, proving } from '../../support/navigation'
 import {
   REFUSED,
   type RefusalDetails,
@@ -68,6 +69,8 @@ function shown(keys: Row[]) {
 type Answer = 'added' | 'added first' | 'stale' | Refused
 type Picked = 'credential' | 'cancelled' | 'failed'
 
+beforeEach(sayingYes)
+
 describe('the passkeys screen', () => {
   it('lists the passkeys alone, each by name and the day it was added', async () => {
     await fc.assert(
@@ -127,7 +130,7 @@ describe('the passkeys screen', () => {
           const error = () => screen.queryByTestId('profile-passkeys-error')?.props.children
           const posts = calls.filter(({ method }) => method === 'POST')
           const stale = options === 'stale' || (options === 'given' && picked === 'credential' && answer === 'stale')
-          expect(navigation.push.mock.calls).toEqual(stale ? [['/prove']] : [])
+          expect(proving.asked).toHaveBeenCalledTimes(stale ? 1 : 0)
           if (options !== 'given') {
             expect(sheet).not.toHaveBeenCalled()
             expect(error()).toBe(options === 'stale' ? undefined : said(options, details, 'profilePasskeysAddError'))
@@ -243,7 +246,7 @@ describe('the passkeys screen', () => {
             )
             shown(before[0])
           }
-          expect(navigation.push.mock.calls).toEqual(answer === 'stale' ? [['/prove']] : [])
+          expect(proving.asked).toHaveBeenCalledTimes(answer === 'stale' ? 1 : 0)
           await view.unmount()
         }
       )

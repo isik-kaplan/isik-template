@@ -65,3 +65,15 @@ def test_the_apps_hear_the_youngest_age_and_whether_to_ask_the_store(client, set
 
     account = response.json()["data"]["account"]
     assert (account["minimum_age"], account["store_age_check"], account["store_age_regions"]) == said
+{%- if cookiecutter.phone != "excluded" %}
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("to_log", [True, False])
+def test_whoever_waits_for_a_text_can_be_told_it_went_to_the_log(client, settings, to_log):
+    settings.SMS_TO_LOG = to_log
+
+    response = client.get("/v0/browser/config", HTTP_HOST=f"auth.{django_settings.PARENT_HOST}")
+
+    assert response.json()["data"]["account"]["texts_go_to_log"] is to_log
+{%- endif %}

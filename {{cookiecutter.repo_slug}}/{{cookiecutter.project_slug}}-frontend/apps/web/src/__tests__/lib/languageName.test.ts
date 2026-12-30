@@ -10,4 +10,8 @@ describe('languageName', () => {
   ])('names %s in itself', (code, name) => {
     expect(languageName(code)).toBe(name)
   })
+
+  it('gives back what is no code of one', () => {
+    expect(languageName('english_us')).toBe('english_us')
+  })
 })

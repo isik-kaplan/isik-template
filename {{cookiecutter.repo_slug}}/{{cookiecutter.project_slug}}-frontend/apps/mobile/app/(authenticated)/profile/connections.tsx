@@ -1,5 +1,6 @@
 import { Button, ErrorText, Heading, ListRow, Screen, Text, TextButton } from '@/components'
 
+import { askFirst } from '@/lib/askFirst'
 import { useTranslation } from '@/lib/i18n'
 import { signInWithApple, signInWithGoogle } from '@/lib/nativeSignIn'
 import { appleSignInEnabled, googleSignInEnabled } from '@/lib/socialProviders'
@@ -22,7 +23,14 @@ export default function ProfileConnections() {
             <TextButton
               testID={`disconnect-${account.id}`}
               label={t('profileConnectionsDisconnect')}
-              onPress={() => disconnect(account.provider.id, account.uid)}
+              onPress={() =>
+                askFirst(t, {
+                  title: t('profileConnectionsDisconnectTitle', { name: account.provider.name }),
+                  hint: t('profileConnectionsDisconnectHint'),
+                  yes: t('profileConnectionsDisconnect'),
+                  act: () => disconnect(account.provider.id, account.uid),
+                })
+              }
             />
           </ListRow>
         ))

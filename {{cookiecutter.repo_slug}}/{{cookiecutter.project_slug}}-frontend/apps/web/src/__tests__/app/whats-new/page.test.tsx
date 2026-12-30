@@ -35,14 +35,16 @@ describe('WhatsNewPage', () => {
       'release-0.3.0',
       'release-0.2.0',
     ])
-    expect(screen.getByRole('region', { name: 'Version 0.3.0' })).toBe(releases[0])
+    expect(screen.getByRole('region', { name: '0.3.0' })).toBe(releases[0])
     const newest = within(releases[0])
-    expect(newest.getByText('January 1, 2027').getAttribute('datetime')).toBe('2027-01-01')
+    expect(newest.getByText('Jan 1, 2027').getAttribute('datetime')).toBe('2027-01-01')
     expect(newest.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
       'A new screen.',
       'A second thing.',
     ])
     expect(within(releases[1]).getByRole('listitem').textContent).toBe('A lock.')
+    // The line's square is filled at the newest alone.
+    expect(releases.map((release) => release.querySelector('.bg-foreground') !== null)).toEqual([true, false])
     expect(changelog).toHaveBeenCalledWith('en')
     expect(screen.queryByText('Nothing to show yet.')).toBeNull()
   })
@@ -52,7 +54,7 @@ describe('WhatsNewPage', () => {
 
     render(await WhatsNewPage())
 
-    expect(screen.getByText('21. Dezember 2026')).toBeTruthy()
+    expect(screen.getByText('21.12.2026')).toBeTruthy()
     expect(changelog).toHaveBeenCalledWith('de')
   })
 

@@ -60,11 +60,12 @@ test('a new number asks who you are, is texted a code, and is saved once the cod
   await page.goto('/profile/phone')
   await page.getByLabel('Phone number').fill(number)
   await page.getByRole('button', { name: /^(Add|Change) number$/ }).click()
-  // Signing in is not a proof, so the change asks for one first and comes back to be made again.
+  // Signing in is not a proof, so the change asks for one first, and goes on by itself after.
   await proveWithPassword(page, PASSWORD)
   await expect(page).toHaveURL('/profile/phone')
-  await page.getByLabel('Phone number').fill(number)
-  await page.getByRole('button', { name: /^(Add|Change) number$/ }).click()
+  await expect(page.getByText(`We texted a code to ${number}.`)).toBeVisible()
+  // It waits for its code across a reload.
+  await page.reload()
   await expect(page.getByText(`We texted a code to ${number}.`)).toBeVisible()
 
   await page.getByLabel('Code').fill(await codeTextedTo(number))

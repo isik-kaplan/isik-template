@@ -100,6 +100,11 @@ export class AppAuthApi {
   async changePhone(phone: string) {
     return this.client.POST('/v0/app/account/phone', { body: { phone } })
   }
+
+  /** Forgets the new number waiting for its code. */
+  async forgetNewPhone() {
+    return this.client.DELETE('/v0/app/account/phone')
+  }
 {%- endif %}
 
   async logout() {

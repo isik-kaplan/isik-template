@@ -57,6 +57,7 @@ describe('RotateSecretPanel', () => {
     expect(new URL(request.url).pathname).toBe('/v0/oauth-applications/7/rotate-secret/')
     expect(request.headers.get('Idempotency-Key')).toBeTruthy()
     expect(await request.json()).toEqual({ revoke_tokens: false })
+    await userEvent.click(await screen.findByRole('button', { name: 'Show' }))
     expect(screen.getByText('the-new-secret')).toBeTruthy()
     expect(screen.getByText('the-client')).toBeTruthy()
     // What changed is shown already, so the page isn't read again.
@@ -84,6 +85,7 @@ describe('RotateSecretPanel', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Make a new secret' }))
 
     expect(keysSent(fetchMock)).toEqual([expect.stringMatching(/^[0-9a-f-]{36}$/)])
+    await userEvent.click(screen.getByRole('button', { name: 'Show' }))
     expect(screen.getByText('a-secret')).toBeTruthy()
   })
 
@@ -135,6 +137,7 @@ describe('RotateSecretPanel on the way back from proving who is rotating it', ()
         expect(JSON.stringify(await (await sent('POST', '/v0/oauth-applications/7/rotate-secret/')).json())).toContain(
           'true'
         )
+        await userEvent.click(await screen.findByRole('button', { name: 'Show' }))
         expect(await screen.findByText('s3cret')).toBeTruthy()
       },
       { client_secret: 's3cret' }

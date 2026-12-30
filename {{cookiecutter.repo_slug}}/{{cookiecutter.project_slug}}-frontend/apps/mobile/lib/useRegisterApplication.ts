@@ -12,16 +12,13 @@ import {
   redirectUrisFrom,
   refusalMessage,
 } from '@/lib/applications'
-import { keepDraft, takeDraft } from '@/lib/drafts'
 import { useTranslation } from '@/lib/i18n'
-import { REAUTHENTICATION_REQUIRED_HEADER } from '@/lib/session'
 
 import { useIdempotencyKey, useIsMounted } from '@isikk/core/hooks'
 import { router } from 'expo-router'
 
 export type Registration = ApplicationForm & { grant: Grant; clientType: Application['client_type'] }
 
-const SCREEN = 'register-application'
 const BLANK: Registration = {
   name: '',
   description: '',
@@ -31,10 +28,10 @@ const BLANK: Registration = {
   clientType: 'confidential',
 }
 
-/** Registering an application. The backend first sends them off to prove it is them; what was typed is there after. */
+/** Registering an application. The backend first asks them to prove it is them. */
 export function useRegisterApplication() {
   const { t } = useTranslation()
-  const [form, setForm] = useState<Registration>(() => takeDraft<Registration>(SCREEN) ?? BLANK)
+  const [form, setForm] = useState(BLANK)
   const [scopes, setScopes] = useState<Scope[]>([])
   const [issued, setIssued] = useState<{ id: number; clientId: string; secret: string } | undefined>()
   const [error, setError] = useState<string | undefined>()
@@ -64,14 +61,12 @@ export function useRegisterApplication() {
       redirect_uris: device ? [] : redirectUrisFrom(form.redirectUris),
       requested_scopes: form.scopes,
     }
-    const {
-      data,
-      error: refusal,
-      response,
-    } = await getApi().registerOAuthApplication(application, registering.keyFor(application))
+    const { data, error: refusal } = await getApi().registerOAuthApplication(
+      application,
+      registering.keyFor(application)
+    )
     setBusy(false)
     if (!data) {
-      if (response.headers.has(REAUTHENTICATION_REQUIRED_HEADER)) keepDraft(SCREEN, form)
       setError(refusalMessage(refusal, t('registerApplicationError')))
       return
     }

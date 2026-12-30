@@ -189,7 +189,7 @@ describe('the legal documents somebody has to agree to', () => {
     )
   })
 
-  it.each(['/profile/delete', '/prove', 'switched off'])('are not asked about at all: %s', async (where) => {
+  it.each(['/profile/delete', 'switched off'])('are not asked about at all: %s', async (where) => {
     fresh()
     if (where === 'switched off') process.env.EXPO_PUBLIC_LEGAL_DOCUMENTS_ENABLED = 'false'
     else routePath.current = where

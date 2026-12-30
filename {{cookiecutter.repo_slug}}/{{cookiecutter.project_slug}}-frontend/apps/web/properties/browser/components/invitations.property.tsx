@@ -13,7 +13,7 @@ import NewJoinLinkPage from '@/app/admin/join-links/new/page'
 import JoinLinksPage from '@/app/admin/join-links/page'
 import InvitationPage from '@/app/auth/invitation/[token]/page'
 
-import { freshDom } from '../../support/dom'
+import { confirming, freshDom } from '../../support/dom'
 import { NOT_FOUND, navigation, toast } from '../../support/requests'
 import { resolveServerTree } from '../../support/serverTree'
 import { test } from '@fast-check/vitest'
@@ -459,7 +459,7 @@ describe('acting on invitations and links', () => {
     vi.stubGlobal('fetch', sent)
     render(<WithdrawInvitationButton id={id} />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Withdraw' }))
+    await confirming(screen.getByRole('button', { name: 'Withdraw' }))
 
     await waitFor(() => expect(works ? toast.success : toast.error).toHaveBeenCalled())
     const request = sent.mock.calls[0][0]
@@ -499,7 +499,7 @@ describe('acting on invitations and links', () => {
       expect(button !== null).toBe(offered)
       if (!button) return
 
-      fireEvent.click(button)
+      await confirming(button)
 
       await waitFor(() => expect(works ? toast.success : toast.error).toHaveBeenCalled())
       const request = sent.mock.calls[0][0]

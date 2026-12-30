@@ -12,10 +12,28 @@ export type SignupBody = Body<'/v0/browser/auth/signup'>
 export type ProviderSignupBody = Body<'/v0/browser/auth/provider/signup'>
 {%- endif %}
 
+// The acts of a signed-in person the backend asks a fresh proof before. Not the password's, whose change sends the old
+// one, nor adding a second factor, which is proved for before its secret is handed out.
+const GATED: ReadonlySet<string> = new Set([
+  'POST /v0/browser/account/email',
+  'PATCH /v0/browser/account/email',
+  'DELETE /v0/browser/account/email',
+{%- if cookiecutter.phone != "excluded" %}
+  'POST /v0/browser/account/phone',
+{%- endif %}
+{%- if cookiecutter.social_login != "excluded" %}
+  'DELETE /v0/browser/account/providers',
+{%- endif %}
+  'DELETE /v0/browser/auth/sessions',
+])
+
 export type AuthApiOptions = {
   csrfCookieName?: string
   cookieHeader?: string
   baseFetch?: typeof fetch
+  /** As the main API's: called before each request a fresh proof is asked for, and throws to refuse one that a proof
+   *  couldn't bring back. */
+  gate?: (operation: string) => void
 }
 
 export const SESSION_PATH = '/v0/browser/auth/session'
@@ -29,11 +47,19 @@ export const PROVIDER_REAUTHENTICATE_PATH = '/v0/browser/auth/provider/reauthent
 export class AuthApi {
   client: ReturnType<typeof createOpenApiClient<paths>>
 
-  constructor(baseUrl: string, { csrfCookieName = 'csrftoken', cookieHeader, baseFetch }: AuthApiOptions = {}) {
+  constructor(baseUrl: string, { csrfCookieName = 'csrftoken', cookieHeader, baseFetch, gate }: AuthApiOptions = {}) {
     // A first-ever visitor has no csrftoken cookie yet, so the browser primes it with one harmless GET.
     const primeUrl = `${baseUrl}${SESSION_PATH}`
     const fetch = createDjangoFetch({ baseUrl, csrfCookieName, cookieHeader, baseFetch, primeUrl })
     this.client = createOpenApiClient<paths>({ baseUrl, fetch })
+    if (gate)
+      this.client.use({
+        onRequest({ request, schemaPath }) {
+          const operation = `${request.method} ${schemaPath}`
+          if (GATED.has(operation)) gate(operation)
+          return request
+        },
+      })
   }
 
   async session() {
@@ -70,6 +96,11 @@ export class AuthApi {
   // At signup's code step this corrects the number just texted; signed in, it asks for a proof first.
   async changePhone(phone: string) {
     return this.client.POST('/v0/browser/account/phone', { body: { phone } })
+  }
+
+  /** Forgets the new number waiting for its code. */
+  async forgetNewPhone() {
+    return this.client.DELETE('/v0/browser/account/phone')
   }
 {%- endif %}
 

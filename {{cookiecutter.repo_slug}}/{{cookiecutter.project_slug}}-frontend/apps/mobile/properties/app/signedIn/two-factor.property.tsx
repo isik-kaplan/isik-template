@@ -2,7 +2,7 @@ import ProfileTwoFactor from '@/app/(authenticated)/profile/two-factor'
 import i18n from '@/lib/i18n'
 import { formatDay } from '@/lib/secondFactor'
 
-import { forgetNavigation, navigation } from '../../support/navigation'
+import { forgetNavigation, navigation, proving } from '../../support/navigation'
 import {
   REFUSED,
   type Refused,
@@ -206,7 +206,7 @@ describe('the two-factor setup screen', () => {
               } else {
                 await waitFor(() => expect(screen.getByText(i18n.t('profileTwoFactorActivate'))).toBeTruthy())
                 expect(screen.getByTestId('profile-two-factor-code').props.value).toBe(`${pad}${code}${pad}`)
-                expect(navigation.push.mock.calls).toEqual(outcome === 'reauthenticate' ? [['/prove']] : [])
+                expect(proving.asked).toHaveBeenCalledTimes(outcome === 'reauthenticate' ? 1 : 0)
                 if (outcome === 'reauthenticate') expect(screen.queryByTestId('profile-two-factor-error')).toBeNull()
                 else {
                   expect(screen.getByTestId('profile-two-factor-error').props.children).toBe(
@@ -311,7 +311,7 @@ describe('the two-factor setup screen', () => {
           )
           if (answer === 'stale') {
             // Once: the screen leaves the sending to the fetch underneath.
-            expect(navigation.push.mock.calls).toEqual([['/prove']])
+            expect(proving.asked).toHaveBeenCalledTimes(1)
             expect(screen.queryByTestId('profile-two-factor-change-error')).toBeNull()
           } else if (answer === 'done' && act_ === 'deactivate') {
             await waitFor(() => expect(screen.getByTestId('profile-two-factor-secret').props.children).toBe(key))

@@ -20,6 +20,8 @@ const mockReplace = jest.fn()
 jest.mock('expo-router', () => ({
   router: { push: (...args: unknown[]) => mockPush(...args), replace: (...args: unknown[]) => mockReplace(...args) },
 }))
+const mockAskToProve = jest.fn()
+jest.mock('@/lib/proving', () => ({ askToProve: () => mockAskToProve() }))
 jest.mock('expo-secure-store', () => ({
   getItemAsync: jest.fn(),
   setItemAsync: jest.fn(),
@@ -37,6 +39,7 @@ function mockFetch(body: unknown) {
 describe('session', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockAskToProve.mockResolvedValue(false)
     process.env.EXPO_PUBLIC_AUTH_ORIGIN = 'http://auth.example.test'
   })
 
@@ -64,13 +67,40 @@ describe('session', () => {
       async () => new Response('{}', { status: 401, headers: { 'X-Reauthentication-Required': '1' } })
     ) as unknown as typeof fetch
     const { response } = await createAuthApi('http://auth.example.test').addEmail('second@example.test')
-    expect(mockPush).toHaveBeenCalledWith('/prove')
+    expect(mockAskToProve).toHaveBeenCalledTimes(1)
     expect(response.status).toBe(401)
+  })
+
+  it.each([
+    ['given', true, 200],
+    ['given, though the act is refused again', true, 401],
+    ['not given', false, 401],
+  ])('sends what was refused once more when the proof is %s', async (how, proved, status) => {
+    mockAskToProve.mockResolvedValue(proved)
+    const bodies: string[] = []
+    global.fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      bodies.push(await new Request(input, init).text())
+      const refused = bodies.length === 1 || how.includes('again')
+      return new Response('{}', {
+        status: refused ? 401 : 200,
+        headers: refused ? { 'X-Reauthentication-Required': '1' } : {},
+      })
+    }) as unknown as typeof fetch
+
+    const { response } = await createAuthApi('http://auth.example.test').addEmail('second@example.test')
+    const once = bodies.length
+    await signedInFetch('http://api.example.test/v0/x/', { method: 'POST', body: 'typed' })
+
+    expect(response.status).toBe(status)
+    expect(once).toBe(proved ? 2 : 1)
+    expect(new Set(bodies.slice(0, once))).toEqual(new Set(['{"email":"second@example.test"}']))
+    expect(bodies[once]).toBe('typed')
   })
 
   it('goes nowhere on an ordinary answer', async () => {
     mockFetch({ status: 200, data: {}, meta: {} })
     await createAuthApi('http://auth.example.test').session()
+    expect(mockAskToProve).not.toHaveBeenCalled()
     expect(mockPush).not.toHaveBeenCalled()
     expect(mockReplace).not.toHaveBeenCalled()
   })
@@ -139,7 +169,7 @@ describe('session', () => {
       async () => new Response('{}', { status: 401, headers: { 'X-Reauthentication-Required': '1' } })
     ) as unknown as typeof fetch
     await signedInFetch('http://api.example.test/v0/users/me/')
-    expect(mockPush).toHaveBeenCalledWith('/prove')
+    expect(mockAskToProve).toHaveBeenCalledTimes(1)
   })
 
   it('getAuthApi() returns the same real AppAuthApi instance on repeated calls', () => {

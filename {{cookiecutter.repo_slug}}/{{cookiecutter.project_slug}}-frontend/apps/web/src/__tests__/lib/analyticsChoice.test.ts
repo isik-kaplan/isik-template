@@ -42,7 +42,7 @@ describe('analyticsChoice', () => {
     expect(analyticsChoice()).toBe(choice)
     expect(JSON.parse(window.localStorage.getItem('analytics-choice') ?? '')).toEqual({
       choice,
-      version: 1,
+      version: 2,
       at: '2026-12-23T10:00:00.000Z',
     })
   })
@@ -57,9 +57,9 @@ describe('analyticsChoice', () => {
   })
 
   it.each([
-    JSON.stringify({ choice: 'accepted', version: 0, at: NOW.toISOString() }),
-    JSON.stringify({ choice: 'maybe', version: 1, at: NOW.toISOString() }),
-    JSON.stringify({ choice: 'accepted', version: 1 }),
+    JSON.stringify({ choice: 'accepted', version: 1, at: NOW.toISOString() }),
+    JSON.stringify({ choice: 'maybe', version: 2, at: NOW.toISOString() }),
+    JSON.stringify({ choice: 'accepted', version: 2 }),
     'null',
     'not json',
   ])('asks again when what is kept is another version or nothing it wrote: %s', (kept) => {
@@ -108,7 +108,7 @@ describe('useAnalyticsChoice', () => {
 
     window.localStorage.setItem(
       'analytics-choice',
-      JSON.stringify({ choice: 'rejected', version: 1, at: NOW.toISOString() })
+      JSON.stringify({ choice: 'rejected', version: 2, at: NOW.toISOString() })
     )
     act(() => void window.dispatchEvent(new Event('storage')))
     expect(result.current).toBe('rejected')

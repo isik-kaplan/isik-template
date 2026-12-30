@@ -4,6 +4,7 @@ import {
   ADMIN,
   SUPERUSER_PASSWORD,
   act,
+  confirming,
   login,
   signInToAdmin,
   submitSignup,
@@ -75,7 +76,7 @@ test('a join link opens signup to whoever holds it, until it is revoked', async 
   await act(
     admin,
     SUPERUSER_PASSWORD,
-    () => row.getByRole('button', { name: 'Revoke' }).click(),
+    () => confirming(admin, row.getByRole('button', { name: 'Revoke' }), 'Revoke'),
     admin.getByText('Join link revoked.')
   )
   await admin.context().close()

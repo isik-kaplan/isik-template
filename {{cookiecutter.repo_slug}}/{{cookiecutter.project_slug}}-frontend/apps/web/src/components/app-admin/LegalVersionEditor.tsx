@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 
+import { ConfirmButton } from '@/components/app/ConfirmButton'
 import { RichTextEditor } from '@/components/app/RichTextEditor'
 import { Unfold } from '@/components/app/Unfold'
 import { TextField } from '@/components/app/fields'
@@ -180,9 +181,16 @@ export function LegalVersionEditor({ mayManage, ...edited }: EditedVersion & { m
                     {editor.publishWaits}
                   </p>
                 )}
-                <Button variant="destructive" disabled={editor.isSubmitting} onClick={() => void editor.remove()}>
-                  {t('auth:documentsDelete')}
-                </Button>
+                <ConfirmButton
+                  label={t('auth:documentsDelete')}
+                  title={t('auth:draftDeleteTitle')}
+                  hint={t('auth:draftDeleteHint')}
+                  variant="destructive"
+                  size="default"
+                  destructive
+                  disabled={editor.isSubmitting}
+                  onConfirm={() => void editor.remove()}
+                />
               </div>
             </>
           )}

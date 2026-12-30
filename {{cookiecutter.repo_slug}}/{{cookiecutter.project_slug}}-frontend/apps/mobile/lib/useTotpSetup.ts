@@ -80,7 +80,7 @@ export function useTotpSetup() {
       await read()
       return
     }
-    // The fetch underneath has already sent them to prove it is them; they press again once back.
+    // They were asked to prove it is them, and didn't.
     if (needsReauthentication(response)) return
     setChangeError(
       errorsOf(response)?.[0]?.message ??
@@ -104,7 +104,7 @@ export function useTotpSetup() {
         await showCodes()
         return
       }
-      // A stale sign-in: the fetch underneath has already sent them to prove it is them.
+      // They were asked to prove it is them, and didn't.
       if (needsReauthentication(response)) return
       setError(errorsOf(response)?.[0]?.message ?? t('profileTwoFactorCodeError'))
     } finally {

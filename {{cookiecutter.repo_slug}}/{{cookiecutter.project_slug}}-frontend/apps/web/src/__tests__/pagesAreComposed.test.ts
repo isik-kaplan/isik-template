@@ -14,6 +14,7 @@ const holding = (paths: string[], pattern: RegExp) => paths.filter((path) => pat
 
 // Each asks for something small of its own, or something no shared piece can keep: a secret, or a file.
 const ASKS_THE_API_ITSELF = [
+  'app/Filters/DayRangeFilter',
   'app/Filters/RemoteFilter',
 {%- if cookiecutter.people_export != "excluded" %}
   'app-admin/PeopleExport',

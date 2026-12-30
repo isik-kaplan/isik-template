@@ -5,8 +5,7 @@ import { SiteAnalytics } from '@/components/app-legal/SiteAnalytics'
 import type { Analytics } from '@/lib/analytics'
 import { chooseAnalytics } from '@/lib/analyticsChoice'
 
-import { act, render, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { act, render } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -27,47 +26,12 @@ afterEach(() => {
 })
 
 const counted = () => countView.mock.calls.map(([, path]) => path)
-const banner = () => screen.queryByRole('region', { name: 'Analytics cookies' })
 
-describe('SiteAnalytics asking', () => {
-  it('asks before Google counts anybody, with both answers alike and the page free to use', async () => {
-    const { container } = render(<SiteAnalytics analytics={GOOGLE} />)
-
-    const asked = banner()!
-    expect(asked.textContent).toBe(
-      'May we use Google Analytics cookies to count visits? The site works the same either way. Cookies and Storage' +
-        'RejectAccept'
-    )
-    expect(within(asked).getByRole('link').getAttribute('href')).toBe('/docs/storage')
-    const [reject, accept] = within(asked).getAllByRole('button')
-    expect(reject.className).toBe(accept.className)
-    // Said when it appears, and never a dialog, a trap or a ticked box.
-    expect(container.firstElementChild?.getAttribute('aria-live')).toBe('polite')
-    expect(screen.queryByRole('dialog')).toBeNull()
-    expect(screen.queryByRole('checkbox')).toBeNull()
-    expect(document.activeElement).toBe(document.body)
-    expect(countView).not.toHaveBeenCalled()
-
-    await userEvent.tab()
-    await userEvent.tab()
-    expect(document.activeElement).toBe(reject)
-    await userEvent.tab()
-    expect(document.activeElement).toBe(accept)
-  })
-
-  it.each([
-    ['/docs/storage', false],
-    ['/profile/details', false],
-    ['/docs/legal', true],
-  ])('leaves the question to the storage page, and out of the shell: %s', (path, asks) => {
-    pathname.current = path
+describe('SiteAnalytics', () => {
+  it('counts nobody with Google who has not said yes', () => {
     render(<SiteAnalytics analytics={GOOGLE} />)
 
-    expect(banner() !== null).toBe(asks)
-  })
-
-  it('says nothing on the server, which cannot know', () => {
-    expect(renderToString(<SiteAnalytics analytics={GOOGLE} />)).toBe('<div aria-live="polite"></div>')
+    expect(countView).not.toHaveBeenCalled()
   })
 
   it('takes Do Not Track for a no', () => {
@@ -75,12 +39,11 @@ describe('SiteAnalytics asking', () => {
     document.cookie = '_ga=1; path=/'
     render(<SiteAnalytics analytics={GOOGLE} />)
 
-    expect(banner()).toBeNull()
     expect(countView).not.toHaveBeenCalled()
     expect(document.cookie).toBe('')
   })
 
-  it('neither asks nor counts with nothing on, and clears what Google left', () => {
+  it('counts nothing with nothing on, and clears what Google left', () => {
     document.cookie = '_ga=1; path=/'
     const { container } = render(<SiteAnalytics analytics={null} />)
 
@@ -113,10 +76,9 @@ describe('SiteAnalytics counting', () => {
     expect(counted()).toEqual(['/', '/device', '/'])
   })
 
-  it('counts with Google from the moment it is accepted until it is rejected, and clears its cookies then', async () => {
+  it('counts with Google from the moment it is accepted until it is rejected, and clears its cookies then', () => {
     const { rerender } = render(<SiteAnalytics analytics={GOOGLE} />)
-    await userEvent.click(screen.getByRole('button', { name: 'Accept' }))
-    expect(banner()).toBeNull()
+    act(() => chooseAnalytics('accepted'))
     expect(countView.mock.calls).toEqual([[GOOGLE, '/']])
 
     document.cookie = '_ga=1; path=/'
@@ -136,15 +98,6 @@ describe('SiteAnalytics counting', () => {
     act(() => chooseAnalytics('rejected'))
     act(() => chooseAnalytics('accepted'))
     expect(counted()).toEqual(['/', '/device', '/', '/'])
-  })
-
-  it('stops asking whoever rejects, and never counts them', async () => {
-    render(<SiteAnalytics analytics={GOOGLE} />)
-    await userEvent.click(screen.getByRole('button', { name: 'Reject' }))
-
-    expect(banner()).toBeNull()
-    expect(countView).not.toHaveBeenCalled()
-    expect(JSON.parse(window.localStorage.getItem('analytics-choice') ?? '').choice).toBe('rejected')
   })
 
   it('leaves the cookies of whoever accepted while the page wakes up', async () => {

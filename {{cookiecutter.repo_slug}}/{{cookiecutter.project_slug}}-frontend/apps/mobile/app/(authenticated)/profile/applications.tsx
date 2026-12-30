@@ -1,5 +1,6 @@
 import { ErrorText, Heading, ListRow, Screen, Text, TextButton } from '@/components'
 
+import { askFirst } from '@/lib/askFirst'
 import { useTranslation } from '@/lib/i18n'
 import { scopeLabel } from '@/lib/scopes'
 import { useAuthorizedApplications } from '@/lib/useAuthorizedApplications'
@@ -33,7 +34,14 @@ export default function AuthorizedApplications() {
             testID={`application-${application.id}-revoke`}
             label={t('authorizedApplicationsRevoke')}
             disabled={pending === application.id}
-            onPress={() => revoke(application.id)}
+            onPress={() =>
+              askFirst(t, {
+                title: t('authorizedApplicationsRevokeTitle', { name: application.name }),
+                hint: t('authorizedApplicationsRevokeHint'),
+                yes: t('authorizedApplicationsRevoke'),
+                act: () => revoke(application.id),
+              })
+            }
           />
         </ListRow>
       ))}

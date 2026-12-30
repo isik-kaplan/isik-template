@@ -12,6 +12,8 @@ export const ITEM = {
   id: 'n1',
   user: 'u1',
   kind: 'token_created',
+  title: null as string | null,
+  topic: 'security',
   message: 'A token was made',
   read_at: null as string | null,
   created_at: '2026-10-30T00:00:00Z',

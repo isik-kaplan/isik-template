@@ -25,9 +25,6 @@ class RecentlyProvedWhoTheyAre(RequestPolicy):
         """Whether this request is a declared act: renaming something in a PATCH should not ask for a password."""
         if request.method in SAFE_METHODS:
             return False
-        # A setting's own policy runs on isik's SettingViewSet, which declares no acts: every change is one.
-        if not hasattr(view, "reauthentication_acts"):
-            return True
         if view.action not in view.reauthentication_acts:
             return False
         fields = view.reauthentication_acts[view.action]

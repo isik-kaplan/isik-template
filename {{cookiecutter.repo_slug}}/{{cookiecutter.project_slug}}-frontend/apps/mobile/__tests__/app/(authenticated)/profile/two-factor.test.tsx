@@ -12,7 +12,6 @@ const mockRegenerate = jest.fn()
 const mockLogout = jest.fn()
 const mockMarkSecondFactorSetup = jest.fn()
 jest.mock('@/lib/session', () => ({
-  PROVE_ROUTE: '/prove',
   markSecondFactorSetup: (open: boolean) => mockMarkSecondFactorSetup(open),
   getAuthApi: () => ({
     totpStatus: () => mockTotpStatus(),

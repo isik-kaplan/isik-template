@@ -725,7 +725,9 @@ def test_a_project_generated_without_personal_access_tokens_has_none_of_their_co
         assert not (users / module).exists(), module
     assert not (web / "src" / "app" / "profile" / "(tabs)" / "tokens").exists()
     assert not (web / "src" / "components" / "app-auth" / "PersonalAccessTokensList.tsx").exists()
-    assert not (root / "e2e" / "playwright" / "tests" / "profile" / "personal-access-tokens.spec.ts").exists()
+    # The other two reach what they check through a token.
+    for spec in ("personal-access-tokens", "notifications", "settings"):
+        assert not (root / "e2e" / "playwright" / "tests" / "profile" / f"{spec}.spec.ts").exists(), spec
     settings = (root / slug / slug / "settings.py").read_text()
     assert "PersonalAccessTokenAuthentication" not in settings
     assert "PERSONAL_ACCESS_TOKENS_ENABLED = False" in settings

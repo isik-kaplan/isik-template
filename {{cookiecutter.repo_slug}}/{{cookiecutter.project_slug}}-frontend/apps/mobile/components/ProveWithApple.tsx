@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { getApi } from '@/lib/api'
 import { useTranslation } from '@/lib/i18n'
 import { signInWithApple } from '@/lib/nativeSignIn'
+import { settleProving } from '@/lib/proving'
 import { getAuthApi } from '@/lib/session'
 import { appleSignInEnabled } from '@/lib/socialProviders'
 import { tooManyRequestsMessage } from '@/lib/tooManyRequests'
@@ -12,7 +13,6 @@ import { errorsOf } from '@{{ cookiecutter.repo_slug }}/auth-api/app'
 import { Button } from './Button'
 import { ErrorText } from './ErrorText'
 import * as AppleAuthentication from 'expo-apple-authentication'
-import { router } from 'expo-router'
 
 const FLOW = 'provider_token_reauthenticate'
 
@@ -47,7 +47,7 @@ export function ProveWithApple() {
         response: http,
       } = await getAuthApi().reauthenticateWithProviderToken(signed.provider, signed.token)
       if (data) {
-        router.back()
+        settleProving(true)
         return
       }
       setError(tooManyRequestsMessage(t, http) ?? errorsOf(response)?.[0]?.message ?? t('proveWithAppleError'))

@@ -14,6 +14,7 @@ import { SecondFactorBanner } from '@/components/app-auth/SecondFactorBanner'
 {%- if cookiecutter.legal_documents != "excluded" %}
 import { AgreementGate } from '@/components/app-legal/AgreementGate'
 {%- endif %}
+import { CookieCard } from '@/components/app-legal/CookieCard'
 import { SiteAnalytics } from '@/components/app-legal/SiteAnalytics'
 import { SiteFooter } from '@/components/app-legal/SiteFooter'
 import { ForgottenTheme } from '@/components/app/ForgottenTheme'
@@ -35,6 +36,7 @@ import { mfaIsOn } from '@/lib/access'
 import { DUE_NOW } from '@/lib/age'
 {%- endif %}
 import { analytics } from '@/lib/analytics'
+import { type BrandTheme, brandThemeCss } from '@/lib/brandTheme'
 import { getSession, getSessionState } from '@/lib/getSession'
 import { isAdminHost{% if cookiecutter.impersonation != "excluded" %}, siblingOrigin{% endif %} } from '@/lib/hosts'
 {%- if cookiecutter.impersonation != "excluded" %}
@@ -49,9 +51,11 @@ import { legalDocumentsAreOn } from '@/lib/legalDocuments'
 import { requestOrigin } from '@/lib/requestOrigin'
 {%- endif %}
 import { wearsTheShellsLook } from '@/lib/shellSurface'
+import { storageItems } from '@/lib/storageDisclosure'
 import { PATH_HEADER } from '@/lib/tooManyRequests'
 
 import brand from '@{{ cookiecutter.repo_slug }}/brand/brand.json'
+import theme from '@{{ cookiecutter.repo_slug }}/brand/theme.json'
 
 import { ThemeProvider } from 'next-themes'
 
@@ -64,6 +68,8 @@ export const metadata: Metadata = {
     '{{ cookiecutter.description }}'
   {%- endif %},
 }
+
+const THEME_CSS = brandThemeCss(theme as BrandTheme)
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession()
@@ -93,9 +99,22 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     legalDocumentsAreOn() && !admin && !impersonating{% else %} legalDocumentsAreOn() && !admin{% endif %} && session !== null && session.user.age_due !== DUE_NOW
 {%- endif %}
 
+  // Only what there is to choose: what the site needs is listed on the storage page.
+  const choosable = storageItems({
+    analytics: counting,
+{%- if cookiecutter.offline != "excluded" %}
+    offline: typeof offlineDays === 'number',
+{%- endif %}
+{%- if cookiecutter.impersonation != "excluded" %}
+    impersonation: false,
+{%- endif %}
+  }).filter(({ choice }) => choice)
+
   const page = (
     <TooltipProvider>
       <SiteAnalytics analytics={counting} />
+      {/* First on the page, so it is reached first by keyboard. */}
+      {!admin && <CookieCard items={choosable} asks={counting?.tool === 'google'} />}
       {session?.user.email_refused && !admin{% if cookiecutter.impersonation != "excluded" %} && !impersonating{% endif %} && <RefusedEmailBanner email={session.user.email} />}
 {%- if cookiecutter.legal_documents != "excluded" %}
       {agrees ? (
@@ -136,6 +155,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     >
       <head>
         <MonkeyPatches />
+        {THEME_CSS && <style dangerouslySetInnerHTML={% raw %}{{ __html: THEME_CSS }}{% endraw %} />}
       </head>
       {/* A column, so a page's flex-1 fills the screen above the footer. */}
       <body className="flex min-h-svh flex-col">

@@ -4,16 +4,8 @@ import type React from 'react'
 import { useState } from 'react'
 
 import { BulkActions } from '@/components/app/BulkSelection'
+import { ConfirmButton } from '@/components/app/ConfirmButton'
 import { Button } from '@/components/base/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/base/dialog'
 
 import { useClientTranslation } from '@/i18n/client'
 import type { Translate } from '@/i18n/config'
@@ -86,20 +78,16 @@ export function act<Props extends object, R extends Result>({
       )
     }
     return (
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogTrigger render={<Button variant={variant} size="sm" />}>{label}</DialogTrigger>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{ask.title}</DialogTitle>
-            <DialogDescription>{ask.hint}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant={destructive ? 'destructive' : 'default'} disabled={isRunning} onClick={() => run(props)}>
-              {ask.confirm ?? label}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmButton
+        label={label}
+        {...ask}
+        variant={variant}
+        destructive={destructive}
+        isRunning={isRunning}
+        open={open}
+        onOpenChange={setOpen}
+        onConfirm={() => run(props)}
+      />
     )
   }
 }

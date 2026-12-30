@@ -1,6 +1,14 @@
 import { expect, test } from '@playwright/test'
 
-import { ADMIN, SUPERUSER_PASSWORD, act, login, proveWithPassword, signInToAdmin, signUpAndVerify } from '../helpers'
+import {
+  ADMIN,
+  SUPERUSER_PASSWORD,
+  login,
+  proveWithPassword,
+  requireTwoFactor,
+  signInToAdmin,
+  signUpAndVerify,
+} from '../helpers'
 import { enrollTotp } from '../mfa'
 
 const PASSWORD = 'correct-horse-battery-staple'
@@ -14,18 +22,7 @@ test('required two-factor sends them to setup until they enroll, and after a res
   await expect(page.getByText(`Signed in as ${username}.`)).toBeVisible()
 
   // Their own setting requires it as MFA__REQUIRED would, at once and without a restart.
-  await page.goto('/profile/settings')
-  const required = page.getByLabel('Require two-factor sign-in')
-  await act(
-    page,
-    PASSWORD,
-    async () => {
-      if (!(await required.isChecked())) await required.click()
-    },
-    page.getByText('Saved.')
-  )
-  await page.goto('/profile/notifications')
-  await expect(page).toHaveURL(/\/profile\/two-factor/)
+  await requireTwoFactor(page, PASSWORD)
 
   await enrollTotp(page, PASSWORD)
   await page.goto('/profile/notifications')

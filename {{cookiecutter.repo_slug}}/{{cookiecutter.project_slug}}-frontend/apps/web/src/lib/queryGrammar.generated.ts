@@ -29,7 +29,10 @@ export const QUERY_GRAMMAR: Readonly<Record<string, Readonly<Record<string, Quer
   },
 {%- endif %}
   notifications: {
+    happened_from: {},
+    happened_until: {},
     kind: {},
+    topic: { values: ['announcements'{% if cookiecutter.oauth_provider != "excluded" %}, 'applications'{% endif %}{% if cookiecutter.billing != "excluded" %}, 'billing'{% endif %}{% if cookiecutter.data_export != "excluded" or cookiecutter.people_export != "excluded" %}, 'downloads'{% endif %}, 'other', 'security'] },
     unread: {},
   },
 {%- if cookiecutter.webhooks != "excluded" %}

@@ -1,5 +1,5 @@
 import { siblingOrigin } from '@/lib/hosts'
-import { minimumAge, passkeySignIn, passwordMinLength, signupOpen } from '@/lib/signupOpen'
+import { minimumAge, passkeySignIn, passwordMinLength, signupOpen{% if cookiecutter.phone != "excluded" %}, textsGoToLog{% endif %} } from '@/lib/signupOpen'
 
 import { AuthApi } from '@{{ cookiecutter.repo_slug }}/auth-api'
 
@@ -97,4 +97,16 @@ describe('signupOpen', () => {
     configMock.mockRejectedValue(new TypeError('Failed to fetch'))
     expect(await passkeySignIn()).toBe(false)
   })
+{%- if cookiecutter.phone != "excluded" %}
+
+  it.each([
+    [{ data: { data: { account: { texts_go_to_log: true } } } }, true],
+    [{ data: { data: { account: { texts_go_to_log: false } } } }, false],
+    [{ data: { data: { account: {} } } }, false],
+    [{ data: undefined }, false],
+  ])('says whether a texted code goes only to the log: %j', async (answer, toLog) => {
+    configMock.mockResolvedValue(answer)
+    expect(await textsGoToLog()).toBe(toLog)
+  })
+{%- endif %}
 })

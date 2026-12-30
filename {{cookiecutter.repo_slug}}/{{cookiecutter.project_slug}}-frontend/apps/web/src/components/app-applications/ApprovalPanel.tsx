@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 
+import { ConfirmButton } from '@/components/app/ConfirmButton'
 import { Button } from '@/components/base/button'
 
 import { useClientTranslation } from '@/i18n/client'
@@ -80,23 +81,34 @@ export function ApprovalPanel({
       {application.approval !== 'withdrawn' && (
         <div className="flex flex-col gap-2">
           <p className="text-sm text-muted-foreground">{t('auth:applicationReviewWithdrawHint')}</p>
-          <Button variant="destructive" className="self-start" disabled={isRunning} onClick={() => withdrawing.run()}>
-            {t('auth:applicationReviewWithdraw')}
-          </Button>
+          <ConfirmButton
+            label={t('auth:applicationReviewWithdraw')}
+            title={t('auth:applicationReviewWithdrawTitle', { name: application.name })}
+            hint={t('auth:applicationReviewWithdrawAsk')}
+            variant="destructive"
+            size="default"
+            className="self-start"
+            destructive
+            disabled={isRunning}
+            onConfirm={() => withdrawing.run()}
+          />
         </div>
       )}
       {(application.approval === 'withdrawn' || application.approval === 'disabled') && (
         <div className="flex flex-col gap-2">
           <p className="text-sm text-muted-foreground">{t('auth:applicationReviewDeleteHint')}</p>
-          <Button
+          <ConfirmButton
+            label={t('auth:applicationReviewDelete')}
+            title={t('auth:applicationDeleteTitle', { name: application.name })}
+            hint={t('auth:applicationDeleteHint')}
             variant="destructive"
+            size="default"
             className="self-start"
+            destructive
             disabled={isRunning}
             // Against the version shown, so a change made since is not deleted unseen.
-            onClick={() => deleting.run(etag)}
-          >
-            {t('auth:applicationReviewDelete')}
-          </Button>
+            onConfirm={() => deleting.run(etag)}
+          />
         </div>
       )}
     </div>

@@ -20,7 +20,7 @@ def password_min_length():
 
 class ConfigView(AllauthConfigView):
     """allauth's config, with the shortest password and the youngest age allowed, so the apps can say so before
-    asking."""
+    asking{% if cookiecutter.phone != "excluded" %}, and whether a texted code reaches only the server's log{% endif %}."""
 
     def get(self, request):
         response = super().get(request)
@@ -30,5 +30,8 @@ class ConfigView(AllauthConfigView):
         account["minimum_age"] = minimum_age()
         account["store_age_check"] = asks_the_store()
         account["store_age_regions"] = settings.STORE_AGE_REGIONS if asks_the_store() else []
+{%- if cookiecutter.phone != "excluded" %}
+        account["texts_go_to_log"] = settings.SMS_TO_LOG
+{%- endif %}
         response.content = json.dumps(config)
         return response

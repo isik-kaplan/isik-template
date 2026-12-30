@@ -1,7 +1,9 @@
 'use client'
 
 import { ScopeChecklist } from '@/components/app-applications/ScopeChecklist'
+import { ConfirmButton } from '@/components/app/ConfirmButton'
 import { EmptyState } from '@/components/app/EmptyState'
+import { OneTimeSecret } from '@/components/app/OneTimeSecret'
 import { SettingsPanel, SettingsRows } from '@/components/app/SettingsPanel'
 import { Badge } from '@/components/base/badge'
 import { Button } from '@/components/base/button'
@@ -81,7 +83,7 @@ export function WebhookEndpoints({
         <div role="status" className="flex flex-col gap-2 border border-border bg-card p-5 text-sm">
           <p className="font-semibold">{t('auth:webhooksSecretTitle')}</p>
           <p className="text-muted-foreground">{t('auth:webhooksSecretHint')}</p>
-          <p className="font-mono break-all">{issued.secret}</p>
+          {issued.secret && <OneTimeSecret value={issued.secret} />}
           {issued.rotated && (
             <>
               <p className="text-muted-foreground">{t('auth:webhooksRotatedHint')}</p>
@@ -190,14 +192,15 @@ export function WebhookEndpoints({
                       <Button variant="outline" size="sm" disabled={isActing} onClick={() => rotating.run(endpoint.id)}>
                         {t('auth:webhooksRotate')}
                       </Button>
-                      <Button
+                      <ConfirmButton
+                        label={t('auth:webhooksDelete')}
+                        title={t('auth:webhooksDeleteTitle')}
+                        hint={t('auth:webhooksDeleteHint', { url: endpoint.url })}
                         variant="destructive"
-                        size="sm"
+                        destructive
                         disabled={isActing}
-                        onClick={() => deleting.run(endpoint.id)}
-                      >
-                        {t('auth:webhooksDelete')}
-                      </Button>
+                        onConfirm={() => deleting.run(endpoint.id)}
+                      />
                     </div>
                   )}
                 </li>

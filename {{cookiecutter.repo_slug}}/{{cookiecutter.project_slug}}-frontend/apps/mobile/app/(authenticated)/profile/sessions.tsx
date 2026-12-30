@@ -1,5 +1,6 @@
 import { Button, Heading, ListRow, Screen, Text, TextButton } from '@/components'
 
+import { askFirst } from '@/lib/askFirst'
 import { formatUserAgent } from '@/lib/formatUserAgent'
 import { useTranslation } from '@/lib/i18n'
 import { useSessions } from '@/lib/useSessions'
@@ -22,12 +23,13 @@ export default function ProfileSessions() {
     <Screen testID="profile-sessions" back>
       <Heading testID="profile-sessions-heading">{t('profileSessionsHeading')}</Heading>
       {sessions.map((session) => {
+        const name = formatUserAgent(session.user_agent).name ?? t('profileSessionsUnknownDevice')
         const isPending = pending?.includes(session.id) ?? false
         return (
           <ListRow key={session.id} testID={`session-row-${session.id}`}>
             <View testID={`session-details-${session.id}`} style={styles.session}>
               <Text testID={`session-label-${session.id}`}>
-                {formatUserAgent(session.user_agent).name ?? t('profileSessionsUnknownDevice')}
+                {name}
                 {session.is_current ? t('profileSessionsThisDeviceSuffix') : ''}
               </Text>
               <Text testID={`session-meta-${session.id}`}>
@@ -46,7 +48,14 @@ export default function ProfileSessions() {
                 testID={`revoke-session-${session.id}`}
                 disabled={isPending}
                 label={isPending ? t('profileSessionsRevoking') : t('profileSessionsRevoke')}
-                onPress={() => revoke([session.id])}
+                onPress={() =>
+                  askFirst(t, {
+                    title: t('profileSessionsRevokeTitle', { name }),
+                    hint: t('profileSessionsRevokeHint'),
+                    yes: t('profileSessionsRevoke'),
+                    act: () => revoke([session.id]),
+                  })
+                }
               />
             )}
           </ListRow>
@@ -57,7 +66,14 @@ export default function ProfileSessions() {
           testID="revoke-other-sessions"
           labelTestID="revoke-other-sessions-label"
           disabled={pending !== null}
-          onPress={() => revoke(others.map((session) => session.id))}
+          onPress={() =>
+            askFirst(t, {
+              title: t('profileSessionsRevokeOthersTitle'),
+              hint: t('profileSessionsRevokeOthersHint'),
+              yes: t('profileSessionsRevokeOthers'),
+              act: () => revoke(others.map((session) => session.id)),
+            })
+          }
           label={t('profileSessionsRevokeOthers')}
         />
       )}

@@ -166,6 +166,7 @@ def test_reading_somebody_carries_the_version_to_send_back(client, manager, bob)
 def test_deleting_a_token_needs_no_version(client, signed_in, headless):
     """Exempt: every use moves its version."""
     token = make_token(user=signed_in, scopes=[], name="ci")
+    headless.prove()
 
     response = client.delete(api_path("users:personal-access-tokens-detail", token.pk))
 

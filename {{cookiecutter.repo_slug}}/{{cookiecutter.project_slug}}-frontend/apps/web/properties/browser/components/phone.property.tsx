@@ -121,9 +121,17 @@ describe("the account's number on the profile", () => {
     ['number refused', true],
     ['number refused', false],
   ] as const)
-    test.prop([fc.option(fc.record({ phone: number, verified: fc.boolean() }), { nil: null }), number, code])(
+    test.prop(
+      [fc.option(fc.record({ phone: number, verified: fc.boolean() }), { nil: null }), number, code, fc.boolean()],
+      {
+        examples: [
+          [null, '+14155550199', 'ABCD', true],
+          [null, '+14155550199', 'ABCD', false],
+        ],
+      }
+    )(
       `replaces the old number only once the code texted to the new one comes back: ${what}${aboutField ? ', about its field' : ''}`,
-      async (initial, next, typed) => {
+      async (initial, next, typed, toLog) => {
         freshDom()
         vi.stubGlobal(
           'fetch',
@@ -139,7 +147,7 @@ describe("the account's number on the profile", () => {
               : json(200, { status: 200, data: [{ phone: next, verified: true }] })
           })
         )
-        render(<PhoneSection initialPhone={initial} />)
+        render(<PhoneSection initialPhone={initial} toLog={toLog} />)
         if (initial) {
           expect(screen.getByText(initial.phone)).toBeTruthy()
           expect(screen.getByText(initial.verified ? 'Verified' : 'Unverified')).toBeTruthy()
@@ -150,7 +158,11 @@ describe("the account's number on the profile", () => {
           expect(await screen.findByText('Taken.')).toBeTruthy()
           return
         }
-        expect(await screen.findByText(`We texted a code to ${next}.`)).toBeTruthy()
+        expect(
+          await screen.findByText(
+            toLog ? /^No text was sent: .* in the backend's log\.$/ : `We texted a code to ${next}.`
+          )
+        ).toBeTruthy()
         fireEvent.change(screen.getByLabelText('Code'), { target: { value: typed } })
         fireEvent.click(screen.getByRole('button', { name: 'Verify' }))
         if (what === 'code refused') {
@@ -163,4 +175,27 @@ describe("the account's number on the profile", () => {
         expect(screen.getByText('Verified')).toBeTruthy()
       }
     )
+
+  test.prop([number, fc.boolean(), fc.constantFrom('Send a new code', 'Remove')], {
+    examples: [
+      ['+14155550199', true, 'Send a new code'],
+      ['+14155550199', false, 'Send a new code'],
+      ['+14155550199', true, 'Remove'],
+      ['+14155550199', false, 'Remove'],
+    ],
+  })(
+    'keeps a number waiting for its code until it is removed, and sends it another',
+    async (waiting, works, button) => {
+      freshDom()
+      const sent = vi.fn(async () => (works ? json(200, { status: 200, data: [] }) : json(503, {})))
+      vi.stubGlobal('fetch', sent)
+      render(<PhoneSection initialPhone={null} initialPending={waiting} />)
+      expect(screen.getByText('Unverified')).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: button }))
+      const removed = works && button === 'Remove'
+      if (removed) await screen.findByText('This account has no phone number.')
+      else await vi.waitFor(() => expect(works ? toast.success : toast.error).toHaveBeenCalled())
+      expect(screen.queryByText(waiting) === null).toBe(removed)
+    }
+  )
 })

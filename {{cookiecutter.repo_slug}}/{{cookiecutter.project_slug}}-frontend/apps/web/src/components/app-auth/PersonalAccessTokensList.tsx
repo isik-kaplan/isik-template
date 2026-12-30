@@ -1,7 +1,11 @@
 'use client'
 
+import { useState } from 'react'
+
 import type { Scope } from '@/components/app-applications/ScopeChecklist'
+import { ConfirmButton } from '@/components/app/ConfirmButton'
 import { EmptyState } from '@/components/app/EmptyState'
+import { OneTimeSecret } from '@/components/app/OneTimeSecret'
 import { SettingsPanel, SettingsPanelBody, SettingsRows } from '@/components/app/SettingsPanel'
 import { Button } from '@/components/base/button'
 
@@ -13,7 +17,16 @@ import { type Token, usePersonalAccessTokens } from '@/lib/usePersonalAccessToke
 import { PersonalAccessTokenForm } from './PersonalAccessTokenForm'
 
 /** This person's tokens; a new one's token is shown here once, and never again. */
-export function PersonalAccessTokensList({ initialTokens, scopes }: { initialTokens: Token[]; scopes: Scope[] }) {
+export function PersonalAccessTokensList({
+  initialTokens,
+  scopes,
+  longest,
+}: {
+  initialTokens: Token[]
+  scopes: Scope[]
+  /** The most days a new one may last: null for no limit, undefined where it couldn't be read. */
+  longest: number | null | undefined
+}) {
   const { t } = useClientTranslation(['auth'])
   const { tokens, described, life, date, making, setMaking, issued, setIssued, made, forget } = usePersonalAccessTokens(
     {
@@ -37,15 +50,16 @@ export function PersonalAccessTokensList({ initialTokens, scopes }: { initialTok
         <div role="status" className="flex flex-col gap-2 border-b border-border bg-muted/30 px-5 py-4 text-sm">
           <p className="font-semibold">{t('auth:profileTokensIssuedTitle')}</p>
           <p className="text-muted-foreground">{t('auth:profileTokensIssuedHint')}</p>
-          <code className="font-mono break-all">{issued}</code>
-          <Button variant="outline" size="sm" className="self-start" onClick={() => setIssued(null)}>
-            {t('auth:profileTokensIssuedDone')}
-          </Button>
+          <OneTimeSecret value={issued}>
+            <Button variant="outline" size="sm" onClick={() => setIssued(null)}>
+              {t('auth:profileTokensIssuedDone')}
+            </Button>
+          </OneTimeSecret>
         </div>
       )}
       {making && (
         <SettingsPanelBody className="border-b border-border">
-          <PersonalAccessTokenForm scopes={scopes} onMade={made} onCancel={() => setMaking(false)} />
+          <PersonalAccessTokenForm scopes={scopes} longest={longest} onMade={made} onCancel={() => setMaking(false)} />
         </SettingsPanelBody>
       )}
       {tokens.length === 0 ? (
@@ -68,7 +82,7 @@ export function PersonalAccessTokensList({ initialTokens, scopes }: { initialTok
                     : t('auth:profileTokensNeverUsed')}
                 </span>
               </div>
-              <DeleteToken id={token.id} onDeleted={forget} />
+              <DeleteToken token={token} onDeleted={forget} />
             </li>
           ))}
         </SettingsRows>
@@ -77,8 +91,9 @@ export function PersonalAccessTokensList({ initialTokens, scopes }: { initialTok
   )
 }
 
-function DeleteToken({ id, onDeleted }: { id: string; onDeleted: (id: string) => void }) {
+function DeleteToken({ token, onDeleted }: { token: Token; onDeleted: (id: string) => void }) {
   const { t } = useClientTranslation(['auth'])
+  const [open, setOpen] = useState(false)
   const { run, isRunning } = usePageAct(
     'tokens:revoke',
     (api, asked: string, { key }) => api.deletePersonalAccessToken(asked, key),
@@ -91,8 +106,15 @@ function DeleteToken({ id, onDeleted }: { id: string; onDeleted: (id: string) =>
     }
   )
   return (
-    <Button variant="outline" size="sm" disabled={isRunning} onClick={() => run(id)}>
-      {t('auth:profileTokensDelete')}
-    </Button>
+    <ConfirmButton
+      label={t('auth:profileTokensDelete')}
+      title={t('auth:profileTokensDeleteTitle', { name: token.name })}
+      hint={t('auth:profileTokensDeleteHint')}
+      destructive
+      isRunning={isRunning}
+      open={open}
+      onOpenChange={setOpen}
+      onConfirm={() => void run(token.id)}
+    />
   )
 }

@@ -1,5 +1,6 @@
 from django.db.models import Prefetch
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from isik.django.drf.permissions import guarding
 from isik.django.drf.viewsets import HistoryMixin
 {%- if cookiecutter.people_export != "excluded" %}
@@ -9,9 +10,10 @@ from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from apps.common.api.days import CountsSerializer, DaysSerializer, MonthSerializer, counted_by, days_of_month
 from apps.common.api.reauthentication import ProvesWhoTheyAre
 from apps.common.api.viewsets import BaseModelViewSet
-from apps.users.activity import FILTERS, PARTS, AboutSerializer, about_columns
+from apps.users.activity import FILTERS, HAPPENED_AT, PARTS, AboutSerializer, about_columns
 from apps.users.api.permissions.may_manage_users import MayManageUsers
 {%- if cookiecutter.people_export != "excluded" %}
 from apps.users.api.permissions.people_export_on import PeopleExportOn
@@ -141,6 +143,31 @@ class UserViewSet({% if cookiecutter.people_export != "excluded" %}TabularMixin,
         serializer.is_valid(raise_exception=True)
         self.perform_update(serializer)
         return Response(serializer.data)
+
+    def _whole_history(self):
+        return self.scope_history(self.get_history_queryset(self.get_object()))
+
+    @extend_schema(
+        responses=CountsSerializer,
+        parameters=[
+            OpenApiParameter(name, OpenApiTypes.DATE, description=each.extra["help_text"])
+            for name, each in FILTERS.items()
+        ],
+    )
+    @action(detail=True, methods=["get"], url_path="history/counts", pagination_class=None)
+    def history_counts(self, request, *args, **kwargs):
+        """How many things happened to each part of the account in the days asked for."""
+        whole = self._whole_history()
+        asked = self.history_filterset_class(request.query_params, queryset=whole).qs
+        found = {**dict.fromkeys(counted_by(whole, "pgh_model"), 0), **counted_by(asked, "pgh_model")}
+        counts = {part: found[label] for part, label in self.history_stream_labels().items() if label in found}
+        return Response({"total": sum(counts.values()), "counts": counts})
+
+    @extend_schema(responses=DaysSerializer, parameters=[MonthSerializer])
+    @action(detail=True, methods=["get"], url_path="history/days", pagination_class=None)
+    def history_days(self, request, *args, **kwargs):
+        """The days of a month on which something happened to the account."""
+        return Response(DaysSerializer(days_of_month(self._whole_history(), HAPPENED_AT, request.query_params)).data)
 
     @extend_schema(responses=ReauthenticationFlowSerializer(many=True))
     @action(

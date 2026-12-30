@@ -2,22 +2,17 @@
 for months without it. And the time zone it was used in, where the device says. One write a day per person, and one
 when that changes, which move neither the row's version nor its history."""
 
-from urllib.parse import unquote
-
 from django.contrib.auth.signals import user_logged_in
 from django.dispatch import receiver
 from django.utils import timezone
 from isik.django.apps.common.middleware import Middleware
 
-from apps.common.time_zones import zone_named
+from apps.common.time_zones import said_by, zone_named
 {% if cookiecutter.impersonation != "excluded" -%}
 from apps.users.impersonation import impersonator_pk
 {% endif -%}
 from apps.users.models.user import User
 from apps.users.second_factor_gate import signed_in_by_session
-
-
-TIME_ZONE_HEADER = "X-Time-Zone"
 
 
 def record_use(user, time_zone=""):
@@ -51,6 +46,5 @@ class LastUseMiddleware(Middleware):
 {%- endif %}
         user = signed_in_by_session(request)
         if user is not None:
-            # The website sends its cookie's value as it stands, percent-encoded.
-            record_use(user, unquote(request.headers.get(TIME_ZONE_HEADER, "")))
+            record_use(user, said_by(request))
         return response

@@ -1,5 +1,7 @@
 import RegisterApplication from '@/app/(authenticated)/profile/registered/new'
 
+import { hiddenSecret } from '@{{ cookiecutter.repo_slug }}/api'
+
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 
 const mockReplace = jest.fn()
@@ -102,13 +104,16 @@ describe('RegisterApplication', () => {
     )
     expect(texts()).toEqual([
       'Copy the client secret now',
-      "Press and hold it to copy. It is shown this once. If it is lost, make a new one from the app's page.",
+      "It is shown this once. If it is lost, make a new one from the app's page.",
       'Client ID',
       'the-client',
       'Client secret',
-      'hush',
+      hiddenSecret('hush'),
+      'Copy',
+      'Show',
       'I have copied it, go to the app',
     ])
+    await fireEvent.press(screen.getByTestId('issued-secret-value-show'))
     const secret = screen.getByTestId('issued-secret-value')
     expect([secret.props.children, secret.props.selectable]).toEqual(['hush', true])
     const client = screen.getByTestId('issued-secret-client-id')
@@ -201,25 +206,6 @@ describe('RegisterApplication', () => {
       expect(screen.getByTestId('register-application-submit').props.accessibilityState.disabled).toBe(true)
     )
     expect(said()).toBeUndefined()
-  })
-
-  it('has what was typed again after proving who it is, and only then', async () => {
-    let view = await opened()
-    await type('application-name', 'Reader')
-    await type('application-redirect-uris', 'https://a.test/back')
-    mockRegister.mockResolvedValueOnce(refused(403, { detail: 'Prove it.' }, { 'X-Reauthentication-Required': '1' }))
-    await submit()
-    await view.unmount()
-    view = await opened()
-    expect(screen.getByTestId('application-name').props.value).toBe('Reader')
-    expect(screen.getByTestId('application-redirect-uris').props.value).toBe('https://a.test/back')
-
-    mockRegister.mockResolvedValueOnce(refused(403, { detail: 'No.' }))
-    await submit()
-    expect(said()).toBe('No.')
-    await view.unmount()
-    await opened()
-    expect(screen.getByTestId('application-name').props.value).toBe('')
   })
 
   it('asks for no more than signing in while the scopes cannot be read, and goes nowhere once left', async () => {

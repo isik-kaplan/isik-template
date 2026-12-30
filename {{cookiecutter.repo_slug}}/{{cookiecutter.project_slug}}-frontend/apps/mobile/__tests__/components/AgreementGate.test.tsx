@@ -250,7 +250,7 @@ describe('AgreementGate', () => {
     expect(ASK_AGAIN_AFTER_MS).toBe(300_000)
   })
 
-  it.each(['/profile/delete', {% if cookiecutter.data_export != "excluded" %}'/profile/data-export', {% endif %}'/prove'])(
+  it.each(['/profile/delete'{% if cookiecutter.data_export != "excluded" %}, '/profile/data-export'{% endif %}])(
     'opens %s without agreeing, and asks again on the way out of it',
     async (path) => {
       const { rerender } = await opened()
@@ -268,7 +268,7 @@ describe('AgreementGate', () => {
   )
 
   it('asks nothing on a screen that opens without agreeing', async () => {
-    mockPath = '/prove'
+    mockPath = '/profile/delete'
     await render(gate())
 
     expect(mockAsk).not.toHaveBeenCalled()

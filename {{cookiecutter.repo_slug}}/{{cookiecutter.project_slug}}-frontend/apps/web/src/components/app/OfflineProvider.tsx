@@ -19,7 +19,7 @@ import { useLanguage } from '@/lib/LanguageContext'
 import { useSession } from '@/lib/SessionContext'
 import { OFFLINE_PATH, canKeepCopy, dropCopy, openCopy, registerWorker, storeOfflinePage } from '@/lib/offline'
 import { OFFLINE_COPY, forgetSignedOut, hasSignedOut, readKept, saySignedOut, writeKept } from '@/lib/offlineKept'
-import { useMayKeep } from '@/lib/storageChoices'
+import { useRefusedNames } from '@/lib/storageChoices'
 
 import { type DeviceCopy, isPastKeeping } from '@{{ cookiecutter.repo_slug }}/api/offline'
 
@@ -49,7 +49,7 @@ export function OfflineProvider({ days, children }: { days?: number | null; chil
   const { t } = useClientTranslation(['auth'])
   const user = useSession()?.user.id
   const language = useLanguage()
-  const allowed = useMayKeep(OFFLINE_COPY)
+  const allowed = !useRefusedNames().includes(OFFLINE_COPY)
   // The one page that opens a copy with no session: stored signed out, or seen after a session ended.
   const reads = usePathname() === OFFLINE_PATH && !user
   const [copy, setCopy] = useState<DeviceCopy | null>(null)

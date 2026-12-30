@@ -13,7 +13,7 @@ import { SessionsList } from '@/components/app-auth/SessionsList'
 {% if cookiecutter.oauth_provider != "excluded" -%}
 import { words } from '../../support/arbitraries'
 {% endif -%}
-import { freshDom } from '../../support/dom'
+import { confirming, freshDom } from '../../support/dom'
 import { calls, navigation, toast } from '../../support/requests'
 import { test } from '@fast-check/vitest'
 import { fireEvent, render, screen, waitFor{% if cookiecutter.oauth_provider != "excluded" %}, within{% endif %} } from '@testing-library/react'
@@ -178,7 +178,7 @@ describe("this person's sessions", () => {
         render(<SessionsList initialSessions={list} />)
         const others = list.filter((session) => !session.is_current)
         if (everyOther && others.length === 0) return
-        fireEvent.click(
+        await confirming(
           everyOther
             ? screen.getByRole('button', { name: /other device/ })
             : screen.getAllByRole('button', { name: 'Sign out' })[0]
@@ -255,7 +255,7 @@ describe("this person's connected accounts", () => {
           callbackUrl="http://test-project.test/y"
         />
       )
-      fireEvent.click(screen.getAllByRole('button', { name: 'Disconnect' })[0])
+      await confirming(screen.getAllByRole('button', { name: 'Disconnect' })[0])
       const deleted = () =>
         calls(sent)
           .map(([input]) => input)
@@ -271,6 +271,37 @@ describe("this person's connected accounts", () => {
         await vi.waitFor(() =>
           expect(screen.queryAllByRole('button', { name: 'Disconnect' })).toHaveLength(ids.length - 1)
         )
+    }
+  )
+
+  test.prop([fc.uniqueArray(providerId, { minLength: 1, maxLength: 3 }), fc.nat()])(
+    'connect the one pressed, and go on to it once proved where that was refused',
+    async (ids, pick) => {
+      freshDom()
+      config.SOCIAL_LOGIN.PROVIDERS = ids
+      const submitted = vi.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(() => {})
+      document.cookie = 'csrftoken=abc; path=/'
+      const list = (connectError?: string) => (
+        <ConnectionsList
+          initialProviders={[]}
+          connectAction="http://auth.test-project.test/x"
+          callbackUrl="http://test-project.test/y"
+          connectError={connectError}
+        />
+      )
+      const { unmount } = render(list())
+      fireEvent.click(screen.getAllByRole('button', { name: 'Connect' })[pick % ids.length])
+      await vi.waitFor(() => expect(submitted).toHaveBeenCalledOnce())
+      const form = submitted.mock.contexts[0] as HTMLFormElement
+      expect(new FormData(form).get('provider')).toBe(ids[pick % ids.length])
+      unmount()
+
+      render(list('reauthentication_required'))
+      expect(decodeURIComponent(navigation.replace.mock.calls[0][0])).toContain('?resume=')
+      form.remove()
+      submitted.mockRestore()
+      sessionStorage.clear()
+      document.cookie = 'csrftoken=; path=/; max-age=0'
     }
   )
 
@@ -359,7 +390,7 @@ describe('the apps this person let in', () => {
         const target = list[pick % list.length]
         const row = () => screen.getByText(target.name).closest('li') as HTMLElement
         if (target.scopes.includes('users:view:user')) expect(row().textContent).toContain('See people')
-        fireEvent.click(within(row()).getByRole('button', { name: 'Remove access' }))
+        await confirming(within(row()).getByRole('button', { name: 'Remove access' }))
         await vi.waitFor(() => expect(sent).toHaveBeenCalledTimes(1))
         if (!refused) {
           await vi.waitFor(() => expect(screen.queryByText(target.name)).toBeNull())
@@ -368,7 +399,7 @@ describe('the apps this person let in', () => {
         await vi.waitFor(() =>
           expect(toast.error).toHaveBeenCalledWith(saysWhy ? 'Not yet.' : 'Could not remove its access.')
         )
-        fireEvent.click(within(row()).getByRole('button', { name: 'Remove access' }))
+        await confirming(within(row()).getByRole('button', { name: 'Remove access' }))
         await vi.waitFor(() => expect(sent).toHaveBeenCalledTimes(2))
         const keys = calls(sent).map(([input]) => (input as Request).headers.get('Idempotency-Key'))
         expect(keys[1]).toBe(keys[0])

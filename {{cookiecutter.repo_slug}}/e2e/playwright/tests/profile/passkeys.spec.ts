@@ -1,7 +1,7 @@
 import type { CDPSession, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 
-import { LOGIN_LABEL, act, signUpAndVerify } from '../helpers'
+import { LOGIN_LABEL, act, confirming, signUpAndVerify } from '../helpers'
 import { readRecoveryCodes } from '../mfa'
 
 // WebAuthn needs a secure context, so this spec runs over the self-signed https listener.
@@ -74,7 +74,7 @@ test('a passkey answers the login challenge, signs in on its own, and removing i
   await expect(page.getByText(`Signed in as ${username}.`)).toBeVisible()
 
   await page.goto(`${HTTPS}/profile/two-factor`)
-  await act(page, PASSWORD, () => remove.click(), page.getByText('Passkey removed.'))
+  await act(page, PASSWORD, () => confirming(page, remove, 'Remove'), page.getByText('Passkey removed.'))
   await expect(remove).toHaveCount(0)
 
   await page.context().clearCookies()

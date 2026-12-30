@@ -12,8 +12,10 @@ from hypothesis import given
 from hypothesis import strategies as st
 from oauth2_provider.models import get_access_token_model
 
+from apps.common.issued_tokens import is_of
 from apps.oauth_provider import urls
 from apps.oauth_provider.checks import every_toolkit_route_is_decided
+from apps.oauth_provider.issued import ClientSecret, access_token, refresh_token
 from apps.oauth_provider.mode import MODES, oauth_provider_mode
 from apps.oauth_provider.tasks import clear_expired_tokens
 from apps.oauth_provider.tests import conftest as oauth
@@ -83,3 +85,15 @@ def test_clearing_deletes_exactly_the_expired_tokens(application, logged, throug
             sum(hours < 0 for hours in ages)
         ]
         transaction.set_rollback(True)
+
+
+@given(times=st.integers(2, 5))
+def test_what_an_application_is_handed_says_its_sort_and_never_comes_twice(times):
+    for sort, make in {
+        "oat": lambda: access_token(None),
+        "ort": lambda: refresh_token(None),
+        "ocs": ClientSecret().hash,
+    }.items():
+        made = {make() for _ in range(times)}
+        assert len(made) == times
+        assert all(is_of(sort, token) for token in made)

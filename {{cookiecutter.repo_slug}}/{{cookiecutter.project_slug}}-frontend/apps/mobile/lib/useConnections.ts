@@ -47,7 +47,7 @@ export function useConnections() {
         await read()
         return
       }
-      // The fetch underneath has already sent them to prove it is them; they press again once back.
+      // They were asked to prove it is them, and didn't.
       if (needsReauthentication(response)) return
       setError(
         tooManyRequestsMessage(t, http) ?? errorsOf(response)?.[0]?.message ?? t('profileConnectionsConnectError')

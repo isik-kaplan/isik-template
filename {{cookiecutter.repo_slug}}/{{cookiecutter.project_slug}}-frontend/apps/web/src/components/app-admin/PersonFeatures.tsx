@@ -1,6 +1,7 @@
 'use client'
 
 import { GrantFeatureForm } from '@/components/app-admin/GrantFeatureForm'
+import { EmptyState } from '@/components/app/EmptyState'
 import { SettingsPanel, SettingsRow, SettingsRows } from '@/components/app/SettingsPanel'
 import { Badge } from '@/components/base/badge'
 import { Button } from '@/components/base/button'
@@ -40,7 +41,7 @@ export function PersonFeatures({
   return (
     <SettingsPanel title={t('auth:personFeaturesTitle')} description={t('auth:personFeaturesHint')} actions={action}>
       {grants.length === 0 ? (
-        <p className="px-5 py-4 text-sm text-muted-foreground">{t('auth:personFeaturesEmpty')}</p>
+        <EmptyState>{t('auth:personFeaturesEmpty')}</EmptyState>
       ) : (
         <SettingsRows>
           {grants.map((grant) => (

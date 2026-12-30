@@ -3,15 +3,25 @@ import { useSyncExternalStore } from 'react'
 const KEY = 'storage-off'
 const CHANGED = 'storage-off'
 
-/** The names a visitor said not to keep, on /docs/storage. */
-function refused(): unknown[] {
+function written(): string {
   try {
-    const said: unknown = JSON.parse(String(window.localStorage.getItem(KEY)))
+    return String(window.localStorage.getItem(KEY))
+  } catch {
+    return ''
+  }
+}
+
+function namesIn(text: string): unknown[] {
+  try {
+    const said: unknown = JSON.parse(text)
     return Array.isArray(said) ? said : []
   } catch {
     return []
   }
 }
+
+/** The names a visitor said not to keep, on /docs/storage or the cookie card. */
+const refused = () => namesIn(written())
 
 /** Whether the site may store `name`, a cookie or a local storage key storage.json lets a visitor turn off. Ask before
  *  each write. */
@@ -44,10 +54,8 @@ function subscribe(changed: () => void) {
   }
 }
 
-export function useMayKeep(name: string): boolean {
-  return useSyncExternalStore(
-    subscribe,
-    () => mayKeep(name),
-    () => true
-  )
+/** The names refused, followed as they change here and in other tabs; none on the server, which can't know. */
+export function useRefusedNames(): unknown[] {
+  // The text is what is compared: a list read anew would never be the same one.
+  return namesIn(useSyncExternalStore(subscribe, written, () => ''))
 }

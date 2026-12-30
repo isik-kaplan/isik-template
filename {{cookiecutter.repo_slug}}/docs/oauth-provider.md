@@ -77,6 +77,10 @@ class ReportViewSet(BaseModelViewSet):
 What the token may see is still the permission classes' to decide, and only a permission declared `delegatable=True`
 can be given to one: see [permissions](permissions.md).
 
+{% if cookiecutter.personal_access_tokens != "excluded" %}Its tokens look like a [personal access token](personal-access-tokens.md#what-a-token-looks-like), with `oat` for an
+access token, `ort` for a refresh token and `ocs` for a client secret in place of `pat`.{% else %}Its tokens start with the project's name, what sort they are and a version: `{{ cookiecutter.project_slug.replace('_', '') }}_oat_v1_...` is an access token, `ort` a
+refresh token and `ocs` a client secret. `{{ cookiecutter.config_prefix }}__TOKENS__PREFIX` sets the first part.{% endif %}
+
 ## Watch out for
 
 - Turning it off stops every app at once and keeps what is registered.

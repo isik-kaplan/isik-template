@@ -1,8 +1,7 @@
 import { Inbox } from '@/components/app-auth/Inbox'
 import { LISTING_PAGE_SIZE } from '@/components/app/Filters/filterSpec'
 
-import { render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/getSession', () => ({ getLanguage: async () => 'en' }))
@@ -16,15 +15,10 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/components/app/OfflineProvider', () => ({ useOffline: () => ({ copy: null }) }))
 {%- endif %}
 const notifications = vi.fn()
-const notificationKinds = vi.fn()
-vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ notifications, notificationKinds }) }))
+const notificationCounts = vi.fn()
+vi.mock('@/lib/serverApi', () => ({ serverApi: async () => ({ notifications, notificationCounts }) }))
 
 const AT = '2001-01-02T03:04:05Z'
-const kind = (name: string, label: string | null, policy = 'mandatory', channel = 'inbox') => ({
-  kind: name,
-  label,
-  channels: { [channel]: { policy } },
-})
 const item = (id: string, read_at: string | null = AT) => ({ id, message: `Notice ${id}`, read_at, created_at: AT })
 
 function answer(page: object | undefined, unread?: number) {
@@ -37,7 +31,7 @@ describe('Inbox', () => {
   beforeEach(() => {
     search = ''
     notifications.mockReset()
-    notificationKinds.mockResolvedValue({ data: [] })
+    notificationCounts.mockResolvedValue({ data: { total: 2, unread: 1, counts: { security: 2 } } })
   })
 
   it('shows the first page, with everything as it is and how to narrow it', async () => {
@@ -53,10 +47,13 @@ describe('Inbox', () => {
       'Notice a',
       'Notice b',
     ])
-    const show = screen.getByLabelText<HTMLSelectElement>('Show')
-    expect(Array.from(show.options).map(({ value, text }) => [value, text])).toEqual([
-      ['any', 'Everything'],
-      ['true', 'Unread'],
+    expect(notificationCounts).toHaveBeenCalledExactlyOnceWith({})
+    // Only the topics there are.
+    const chips = within(screen.getByRole('group', { name: 'Show' })).getAllByRole('button')
+    expect(chips.map(({ textContent, ariaPressed }) => [textContent, ariaPressed])).toEqual([
+      ['All2', 'true'],
+      ['Unread1', 'false'],
+      ['Security2', 'false'],
     ])
     expect(screen.queryByText('Mark all read')).toBeNull()
     expect(screen.queryByRole('navigation')).toBeNull()
@@ -71,42 +68,19 @@ describe('Inbox', () => {
     expect(notifications).toHaveBeenCalledWith(
       expect.objectContaining({ unread: 'true', page: 2, page_size: LISTING_PAGE_SIZE })
     )
-    expect(screen.getByLabelText<HTMLSelectElement>('Show').value).toBe('true')
+    expect(screen.getByRole('button', { name: /^Unread/ }).ariaPressed).toBe('true')
     expect(screen.getByRole('link', { name: 'Next page' }).getAttribute('href')).toContain('unread=true&page=3')
     expect(screen.getByText('Mark all read')).toBeTruthy()
   })
 
-  it('narrows to several types at once, of those that reach an inbox', async () => {
-    search = 'kind=token_created&kind=yours'
-    notificationKinds.mockResolvedValue({
-      data: [
-        kind('token_created', 'New tokens'),
-        kind('yours', null, 'default_on'),
-        kind('mailed', 'Mailed', 'never'),
-        kind('posted', 'Posted', 'mandatory', 'email'),
-      ],
-    })
+  it('narrows to a topic and to days, which are counted for too', async () => {
     answer({ total_pages: 1, results: [item('a')] }, 0)
+    const days = { happened_from: '2001-01-01', happened_until: '2001-01-03' }
 
-    render(await Inbox({ asked: { kind: ['token_created', 'yours', 'mailed'] } }))
+    render(await Inbox({ asked: { topic: 'security', kind: 'x', ...days } }))
 
-    expect(notifications).toHaveBeenCalledWith(expect.objectContaining({ kind: ['token_created', 'yours'] }))
-    await userEvent.click(screen.getByRole('button', { name: 'Type New tokens, yours' }))
-    const choices = await screen.findAllByRole('checkbox')
-    expect(screen.getAllByRole('radio').map((each) => each.parentElement?.textContent)).toEqual([
-      'All types',
-      'Only these',
-    ])
-    expect(choices.map((choice) => choice.parentElement?.textContent)).toEqual(['New tokens', 'yours'])
-  })
-
-  it('still lists them when the types could not be read', async () => {
-    notificationKinds.mockResolvedValue({ data: undefined })
-    answer({ total_pages: 1, results: [item('a')] }, 0)
-
-    render(await Inbox({ asked: {} }))
-
-    expect(screen.getByText('Notice a')).toBeTruthy()
+    expect(notifications).toHaveBeenCalledWith({ topic: ['security'], ...days, page: 1, page_size: LISTING_PAGE_SIZE })
+    expect(notificationCounts).toHaveBeenCalledWith(days)
   })
 
   it('offers marking all read when the unread ones are on another page', async () => {
@@ -135,17 +109,17 @@ describe('Inbox', () => {
     render(await Inbox({ asked: { unread: 'true' } }))
 
     expect(screen.getByText('Nothing here.')).toBeTruthy()
-    expect(screen.getByLabelText('Show')).toBeTruthy()
+    expect(screen.getByRole('group', { name: 'Show' })).toBeTruthy()
   })
 
-  it('offers nothing to narrow in an empty inbox, nor when it could not be read', async () => {
+  it('says there is nothing in an empty inbox, and when it could not be read', async () => {
     answer({ total_pages: 1, results: [] }, 0)
     const { unmount } = render(await Inbox({ asked: {} }))
     expect(screen.getByText('Nothing to tell you yet.')).toBeTruthy()
-    expect(screen.queryByLabelText('Show')).toBeNull()
     unmount()
 
     answer(undefined)
+    notificationCounts.mockResolvedValue({ data: undefined })
     render(await Inbox({ asked: {} }))
     expect(screen.getByText('Nothing to tell you yet.')).toBeTruthy()
     expect(screen.queryByText('Mark all read')).toBeNull()

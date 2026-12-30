@@ -20,10 +20,13 @@ export const pathOf = (slug: string) => `/docs/legal/${slug}`
 /** Each name the Cookies and Storage page lists, with its type: the page itself, since what it lists is what is on. */
 export async function disclosedStorage(page: Page): Promise<{ name: string; type: string }[]> {
   await page.goto('/docs/storage')
-  const rows = page.getByRole('region', { name: 'Cookies and Storage' }).getByRole('row')
+  const listed = page.getByRole('region', { name: 'Cookies and Storage' })
+  await expect(listed.locator('summary').first()).toBeVisible()
+  for (const group of await listed.locator('summary').all()) await group.click()
+  const rows = listed.locator('tbody tr')
   await expect(rows.first()).toBeVisible()
   return rows.evaluateAll((all) =>
-    all.slice(1).map((row) => ({
+    all.map((row) => ({
       name: row.querySelector('th')?.textContent ?? '',
       // The small line says the type, then who sets it.
       type: row.querySelector('small')?.textContent?.split(',')[0] ?? '',

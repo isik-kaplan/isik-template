@@ -1,5 +1,6 @@
 import { WebhookEndpoints } from '@/components/app-webhooks/WebhookEndpoints'
 
+import { confirming, pressing } from '@/__tests__/support/confirming'
 import { afterProving, returningFrom } from '@/__tests__/support/proving'
 
 import { render, screen, within } from '@testing-library/react'
@@ -257,8 +258,13 @@ describe('WebhookEndpoints', () => {
     const issued = screen.getByRole('status')
     expect(within(issued).getByText('Signing secret')).toBeTruthy()
     expect(within(issued).getByText('Copy it now: it is not shown again. Each request is signed with it.')).toBeTruthy()
+    await userEvent.click(await screen.findByRole('button', { name: 'Show' }))
     expect(within(issued).getByText('the-secret')).toBeTruthy()
-    expect(within(issued).queryByRole('button')).toBeNull()
+    expect(
+      within(issued)
+        .getAllByRole('button')
+        .map(({ textContent }) => textContent)
+    ).toEqual(['Copy', 'Hide'])
     expect((screen.getByLabelText('URL') as HTMLInputElement).value).toBe('')
     expect(refresh).toHaveBeenCalledOnce()
   })
@@ -293,7 +299,7 @@ describe('WebhookEndpoints', () => {
       const fetchMock = answering(200, shown)
       render(<WebhookEndpoints endpoints={[shown]} kinds={KINDS} mayChange />)
 
-      await userEvent.click(within(row()).getByRole('button', { name }))
+      await pressing(within(row()).getByRole('button', { name }))
 
       const request = sent(fetchMock)
       expect(request).toMatchObject({ method, path, version: '*' })
@@ -304,6 +310,16 @@ describe('WebhookEndpoints', () => {
     }
   )
 
+  it('says what deleting one ends', async () => {
+    answering(200, endpoint())
+    render(<WebhookEndpoints endpoints={[endpoint()]} kinds={KINDS} mayChange />)
+
+    await confirming(
+      within(row()).getByRole('button', { name: 'Delete' }),
+      `Delete this endpoint?Nothing is sent to ${endpoint().url} any more, and its secret is gone. This can't be undone.`
+    )
+  })
+
   it.each([
     ['Pause', endpoint(), 'Could not change the endpoint.'],
     ['Send again', endpoint({ parked_at: '2001-01-02T03:04:05Z' }), 'Could not change the endpoint.'],
@@ -313,7 +329,7 @@ describe('WebhookEndpoints', () => {
     answering(500)
     render(<WebhookEndpoints endpoints={[shown]} kinds={KINDS} mayChange />)
 
-    await userEvent.click(within(row()).getByRole('button', { name }))
+    await pressing(within(row()).getByRole('button', { name }))
 
     expect(toast.error).toHaveBeenCalledWith(message)
     expect(refresh).not.toHaveBeenCalled()
@@ -370,6 +386,7 @@ describe('WebhookEndpoints', () => {
 
     expect(sent(fetchMock, 0)).toMatchObject({ method: 'POST', path: '/v0/notifications/endpoints/e1/rotate-secret/' })
     const issued = screen.getByRole('status')
+    await userEvent.click(await screen.findByRole('button', { name: 'Show' }))
     expect(within(issued).getByText('new-secret')).toBeTruthy()
     expect(within(issued).getByText('Requests are signed with the old secret too, until you stop it.')).toBeTruthy()
 
@@ -382,7 +399,11 @@ describe('WebhookEndpoints', () => {
     })
     expect(sent(fetchMock, 1).key).toBeTruthy()
     expect(within(screen.getByRole('status')).getByText('new-secret')).toBeTruthy()
-    expect(within(screen.getByRole('status')).queryByRole('button')).toBeNull()
+    expect(
+      within(screen.getByRole('status'))
+        .getAllByRole('button')
+        .map(({ textContent }) => textContent)
+    ).toEqual(['Copy', 'Hide'])
     expect(refresh).toHaveBeenCalledTimes(2)
   })
 
@@ -460,6 +481,7 @@ describe('WebhookEndpoints on the way back from proving who is acting', () => {
         render(<WebhookEndpoints endpoints={[]} kinds={KINDS} mayChange />)
 
         await sent('POST', '/v0/notifications/endpoints/e1/rotate-secret/')
+        await userEvent.click(await screen.findByRole('button', { name: 'Show' }))
         expect(await screen.findByText('s3cret')).toBeTruthy()
       },
       { id: 'e1', secret: 's3cret' }

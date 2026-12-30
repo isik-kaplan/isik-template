@@ -2,11 +2,14 @@ import { SiteFooter } from '@/components/app-legal/SiteFooter'
 
 {% if cookiecutter.legal_documents != "excluded" -%}
 import { LEGAL_DOCUMENTS as DOCUMENTS } from '@/__tests__/support/legalDocumentList'
+import { onCookieCard } from '@/lib/cookieCard'
 
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 {%- else -%}
-import { render, screen } from '@testing-library/react'
+import { onCookieCard } from '@/lib/cookieCard'
+
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 {%- endif %}
 
@@ -46,12 +49,27 @@ describe('SiteFooter', () => {
   })
 {%- endif %}
 
+  it('opens the cookie card, but for on the page with the same choices', () => {
+    const opened = vi.fn()
+    const stop = onCookieCard(opened)
+    const { unmount } = render(<SiteFooter{% if cookiecutter.legal_documents != "excluded" %} documents={[]}{% endif %} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Cookie choices' }))
+    stop()
+    expect(opened).toHaveBeenCalledOnce()
+    unmount()
+
+    pathname.current = '/docs/storage'
+    render(<SiteFooter{% if cookiecutter.legal_documents != "excluded" %} documents={[]}{% endif %} />)
+    expect(screen.queryByRole('button')).toBeNull()
+    pathname.current = '/'
+  })
+
   it('says that visits are counted only for whoever agrees, where analytics asks', () => {
     render(<SiteFooter{% if cookiecutter.legal_documents != "excluded" %} documents={[]}{% endif %} asksConsent />)
 
     expect(screen.getByRole('contentinfo').textContent).toBe(
       'This site uses cookies and storage to sign you in and remember your choices, and to count visits only if you ' +
-        'agree. Cookies and Storage'
+        'agree. Cookies and Storage · Cookie choices'
     )
   })
 

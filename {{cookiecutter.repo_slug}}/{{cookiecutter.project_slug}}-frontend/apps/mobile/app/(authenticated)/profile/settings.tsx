@@ -42,22 +42,9 @@ export default function Settings() {
         />
       )
     }
-    // Only a setting with a null_label can be None.
-    if (setting.value === null && drafts[setting.name] === undefined) {
-      return (
-        <View testID={`${id}-choices`} style={styles.choices}>
-          <Text testID={`${id}-none`}>{nullLabel}</Text>
-          {setting.may_change && (
-            <TextButton
-              testID={`${id}-set`}
-              label={t('settingsSetValue')}
-              onPress={() => setDrafts((current) => ({ ...current, [setting.name]: '' }))}
-            />
-          )}
-        </View>
-      )
-    }
-    const draft = drafts[setting.name] ?? String(setting.value)
+    const held = setting.value === null ? '' : String(setting.value)
+    const draft = drafts[setting.name] ?? held
+    const mayBeNone = nullLabel !== null
     const numeric = baseType(setting) === 'int' || baseType(setting) === 'float'
     return (
       <View testID={`${id}-choices`} style={styles.choices}>
@@ -65,28 +52,26 @@ export default function Settings() {
           testID={id}
           accessibilityLabel={setting.label ?? setting.name}
           keyboardType={numeric ? 'numeric' : 'default'}
+          // None reads in the field's own place, until something is typed over it.
+          placeholder={nullLabel ?? undefined}
           value={draft}
           editable={!disabled}
           onChangeText={(value) => setDrafts((current) => ({ ...current, [setting.name]: value }))}
         />
-        {setting.may_change && drafts[setting.name] !== undefined && (
+        {setting.may_change && draft !== held && (
           <TextButton
             testID={`${id}-save`}
             label={t('settingsSave')}
             disabled={pending === setting.name}
-            onPress={() => change(setting, parsed(setting, draft))}
+            onPress={() => change(setting, mayBeNone && draft.trim() === '' ? null : parsed(setting, draft))}
           />
         )}
-        {/* Back to no value at all: with none, only opening the editor got here. */}
-        {setting.value === null && (
-          <TextButton testID={`${id}-cancel`} label={t('settingsCancel')} onPress={() => forget(setting.name)} />
-        )}
-        {setting.may_change && nullLabel !== null && setting.value !== null && (
+        {mayBeNone && setting.may_change && draft !== '' && (
           <TextButton
             testID={`${id}-clear`}
             label={nullLabel}
             disabled={pending === setting.name}
-            onPress={() => change(setting, null)}
+            onPress={() => (setting.value === null ? forget(setting.name) : change(setting, null))}
           />
         )}
       </View>

@@ -457,7 +457,7 @@ reason = """Looks "XXXX" up instead of "" for no name at all. Neither is a time 
 ["apps.users.last_use.x_record_use__mutmut__1e42aaa3c272"]
 reason = """Takes "XXXX" as the time zone nobody named, instead of "". Neither is one, so neither is written."""
 
-["apps.users.last_use.xǁLastUseMiddlewareǁafter__mutmut__1e42aaa3c272"]
+["apps.common.time_zones.x_said_by__mutmut__1e42aaa3c272"]
 reason = """Reads a missing header as "XXXX" instead of "". Neither is a time zone, so neither is written."""
 
 ["apps.features.api.viewsets.feature_changes.xǁFeatureChangesViewSetǁchange__mutmut__2430f52c63e8"]
@@ -601,3 +601,21 @@ reason = """Hands isik's email channel no kind. It reads only the users chosen, 
 
 ["apps.common.api.schema.xǁAutoSchemaǁget_operation__mutmut__ac4841bff6f7"]
 reason = """None instead of False for a check that doesn't say whether staff read. Only whether it is true is asked."""
+
+["apps.common.api.days.x_days_of_month__mutmut__c327b7545423"]
+reason = """Counts over every row instead of the month's. Each day is counted between its own two ends either way, so
+only how many rows the database looks at differs."""
+{%- if cookiecutter.phone != "excluded" %}
+
+["apps.users.reauthentication.views.manage_phone.xǁManagePhoneViewǁdispatch__mutmut__2d6b419c35dc"]
+reason = """Drops *args from super().dispatch(). The route captures no URL parameters, so args is always empty."""
+
+["apps.users.reauthentication.views.manage_phone.xǁManagePhoneViewǁdispatch__mutmut__78e24be14712"]
+reason = """Drops **kwargs from super().dispatch(). The route captures no URL parameters, so kwargs is always empty."""
+
+["apps.users.reauthentication.views.resend_phone_code.xǁResendPhoneCodeViewǁpost__mutmut__5fc68c99a2d2"]
+reason = """Drops *args from super().post(). The route captures no URL parameters, so args is always empty."""
+
+["apps.users.reauthentication.views.resend_phone_code.xǁResendPhoneCodeViewǁpost__mutmut__38d51527b4bb"]
+reason = """Drops **kwargs from super().post(). The route captures no URL parameters, so kwargs is always empty."""
+{%- endif %}

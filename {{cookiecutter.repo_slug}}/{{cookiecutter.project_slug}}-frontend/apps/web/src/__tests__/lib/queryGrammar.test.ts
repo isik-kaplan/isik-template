@@ -39,7 +39,7 @@ describe('queryGrammar', () => {
     expect(parseQuery('notifications', 'ada is_staff:true')).toEqual({
       terms: '',
       chips: [],
-      problem: { field: 'is_staff', declared: ['kind', 'unread'] },
+      problem: { field: 'is_staff', declared: ['happened_from', 'happened_until', 'kind', 'topic', 'unread'] },
     })
   })
 

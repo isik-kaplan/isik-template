@@ -108,22 +108,40 @@ export async function signInToAdmin(browser: Browser): Promise<Page> {
   return page
 }
 
-/** Proves only if the gate asks: a proof from moments ago may still be unspent. Back from proving, a resumable act
- *  finishes by itself; one that doesn't resume is done again. */
+/** Presses `button`, which asks first, and says yes. */
+export async function confirming(page: Page, button: Locator, yes: string) {
+  await button.click()
+  await page.getByRole('dialog').getByRole('button', { name: yes, exact: true }).click()
+}
+
+/** Proves only if the gate asks: a proof from moments ago may still be unspent. Back from proving, the act
+ *  finishes by itself: nothing is pressed again here. */
 export async function act(page: Page, password: string, perform: () => Promise<void>, done: Locator) {
   await perform()
   await expect
     .poll(async () => page.url().includes('/auth/prove') || (await done.isVisible()))
     .toBe(true)
-  if (page.url().includes('/auth/prove')) {
-    await proveWithPassword(page, password)
-    const resumed = await done
-      .waitFor({ state: 'visible', timeout: 5000 })
-      .then(() => true)
-      .catch(() => false)
-    if (!resumed) await perform()
-  }
+  if (page.url().includes('/auth/prove')) await proveWithPassword(page, password)
   await expect(done).toBeVisible()
+}
+
+/** Turns on "Require two-factor sign-in" and ends on the page for setting one up, where the app sends them. It may
+ *  do so before "Saved." is seen, or during the visit here: whichever reads first who is signed in. */
+export async function requireTwoFactor(page: Page, password: string) {
+  await page.goto('/profile/settings')
+  const required = page.getByLabel('Require two-factor sign-in')
+  await act(
+    page,
+    password,
+    async () => {
+      if (!(await required.isChecked())) await required.click()
+    },
+    page.getByText('Saved.').or(page.getByText('Two-factor authentication is required for your account.')).first()
+  )
+  await expect(async () => {
+    await page.goto('/profile/notifications')
+    await expect(page).toHaveURL(/\/profile\/two-factor/, { timeout: 2_000 })
+  }).toPass()
 }
 
 export async function asTheSuperuser(browser: Browser): Promise<Page> {

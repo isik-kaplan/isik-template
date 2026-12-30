@@ -172,6 +172,58 @@ def test_the_account_answers_with_its_number_and_whether_it_is_verified(headless
     assert response.json()["data"] == [{"phone": NUMBER, "verified": False}]
 
 
+def _change_to(headless, number):
+    headless.prove()
+    assert headless.call("POST", "account:manage_phone", {"phone": number}).status_code == 202
+
+
+@pytest.mark.django_db
+def test_a_number_waiting_for_its_code_is_listed_until_it_is_forgotten(headless, signed_in):
+    signed_in.phone, signed_in.phone_verified = NUMBER, True
+    signed_in.save()
+    current = {"phone": NUMBER, "verified": True}
+    _change_to(headless, ANOTHER)
+
+    listed = headless.call("GET", "account:manage_phone").json()["data"]
+    forgotten = headless.call("DELETE", "account:manage_phone")
+
+    assert listed == [current, {"phone": ANOTHER, "verified": False, "pending": True}]
+    assert (forgotten.status_code, forgotten.json()["data"]) == (200, [current])
+    assert headless.call("POST", "account:verify_phone", {"code": _code()}).status_code == 409
+    # Nothing to forget is no mistake.
+    assert headless.call("DELETE", "account:manage_phone").json()["data"] == [current]
+
+
+@pytest.mark.django_db
+def test_nobody_signed_out_forgets_a_number(headless):
+    assert headless.call("DELETE", "account:manage_phone").status_code == 401
+
+
+@pytest.mark.django_db
+def test_a_new_number_is_texted_another_code_without_another_proof(headless, signed_in):
+    _change_to(headless, ANOTHER)
+    # allauth texts a number once every 30 seconds at most.
+    too_soon = headless.call("POST", "account:resend_phone_verification_code")
+    answers = []
+    for _ in range(3):
+        cache.clear()
+        answers.append(headless.call("POST", "account:resend_phone_verification_code").status_code)
+
+    assert too_soon.status_code == 429
+    assert answers == [200, 200, 409]
+    assert [message.to for message in sms.outbox] == [[ANOTHER]] * 3
+    code = sms.outbox[-1].body.split(" ")[0]
+    assert headless.call("POST", "account:verify_phone", {"code": code}).status_code == 200
+    signed_in.refresh_from_db()
+    assert (signed_in.phone, signed_in.phone_verified) == (ANOTHER, True)
+
+
+@pytest.mark.django_db
+def test_no_code_is_sent_again_while_no_number_waits_for_one(headless, signed_in):
+    assert headless.call("POST", "account:resend_phone_verification_code").status_code == 409
+    assert sms.outbox == []
+
+
 @pytest.mark.django_db
 def test_an_account_with_no_number_has_none(alice):
     alice.phone = None

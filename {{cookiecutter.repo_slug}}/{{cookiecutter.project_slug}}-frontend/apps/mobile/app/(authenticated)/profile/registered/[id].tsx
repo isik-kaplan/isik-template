@@ -1,6 +1,7 @@
 import { ApplicationFields, Button, ErrorText, Heading, IssuedSecret, Screen, Text, TextButton } from '@/components'
 
 import { REDIRECT_GRANT, approvalLabel, grantLabel } from '@/lib/applications'
+import { askFirst } from '@/lib/askFirst'
 import { useTranslation } from '@/lib/i18n'
 import { describedScopes, scopeLabel } from '@/lib/scopes'
 import { useRegisteredApplication } from '@/lib/useRegisteredApplication'
@@ -103,7 +104,14 @@ export default function RegisteredApplication() {
             testID="application-delete"
             label={t('applicationDelete')}
             disabled={busy}
-            onPress={() => its.remove()}
+            onPress={() =>
+              askFirst(t, {
+                title: t('applicationDeleteTitle', { name: application.name }),
+                hint: t('applicationDeleteHint'),
+                yes: t('applicationDelete'),
+                act: () => its.remove(),
+              })
+            }
           />
         </>
       )}

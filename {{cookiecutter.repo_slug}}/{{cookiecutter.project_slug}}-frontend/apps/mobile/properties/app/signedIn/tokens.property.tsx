@@ -3,6 +3,7 @@ import Tokens from '@/app/(authenticated)/profile/tokens'
 import { held, json, serve } from '../../support/signedIn/server'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import fc from 'fast-check'
+import { Alert } from 'react-native'
 
 const SCOPES = [
   { name: 'users:read', label: 'Read people' },
@@ -21,10 +22,16 @@ const tokens = fc
   .array(token, { maxLength: 3 })
   .map((drawn) => drawn.map((each, at) => ({ ...each, id: `t${at}`, token: null })))
 
-const EXPIRIES = ['7', '30', '90', '365', 'lifetime'] as const
+const EXPIRIES = ['7', '30', '90', '365', 'days', 'longest'] as const
 
 describe('the tokens screen', () => {
-  beforeEach(() => jest.spyOn(Date, 'now').mockReturnValue(NOW))
+  beforeEach(() => {
+    jest.spyOn(Date, 'now').mockReturnValue(NOW)
+    // Whoever is asked says yes, after the way out that says nothing.
+    jest.spyOn(Alert, 'alert').mockImplementation((_title, _hint, buttons) => {
+      for (const { onPress } of buttons!) onPress?.()
+    })
+  })
   afterEach(() => jest.restoreAllMocks())
 
   it('lists every token read, says what each may do, and makes one with what was chosen, shown once on top', async () => {
@@ -35,9 +42,15 @@ describe('the tokens screen', () => {
         fc.subarray(SCOPES.map((scope) => scope.name)),
         fc.constantFrom(...EXPIRIES),
         fc.constantFrom('made', 'refused', 'unreachable'),
-        async (listed, name, chosen, expiry, answer) => {
+        fc.constantFrom(null, 1, 45, 400, undefined),
+        fc.constantFrom('', '0', ' 12 ', '45', '46'),
+        async (listed, name, chosen, asked, answer, limit, typed) => {
+          // One the limit leaves out isn't offered.
+          const expiry = Number(asked) >= (limit ?? Infinity) ? 'longest' : asked
           const calls = serve((call) => {
             if (call.path.endsWith('/scopes/')) return json(200, SCOPES)
+            if (call.path.endsWith('/settings/'))
+              return limit === undefined ? json(503, {}) : json(200, [{ name: 'token_lifetime_days', value: limit }])
             if (call.method === 'GET') return json(200, { results: listed, count: listed.length })
             if (answer === 'refused') return json(400, { detail: 'Too many tokens.' })
             if (answer === 'unreachable') return json(503, {})
@@ -68,14 +81,20 @@ describe('the tokens screen', () => {
           }
           for (const scope of chosen) await fireEvent.press(screen.getByTestId(`token-scope-${scope}`))
           await fireEvent.press(screen.getByTestId(`token-expiry-${expiry}`))
+          if (expiry === 'days') await fireEvent.changeText(screen.getByTestId('token-days'), typed)
+          const days = Number(expiry === 'days' ? typed : expiry)
+          const refusedDays = expiry === 'days' && (days < 1 || days > (limit ?? Infinity))
           await fireEvent.press(screen.getByTestId('token-submit'))
 
           const made = calls.find((call) => call.method === 'POST')
           if (!name.trim()) {
             expect(made).toBeUndefined()
             expect(screen.getByTestId('tokens-error').props.children).toBe('Give the token a name.')
+          } else if (refusedDays) {
+            expect(made).toBeUndefined()
+            expect(screen.getByTestId('tokens-error').props.children).toMatch(/^Give a number of days/)
           } else {
-            const expires = expiry === 'lifetime' ? undefined : new Date(NOW + Number(expiry) * DAY).toISOString()
+            const expires = expiry === 'longest' ? undefined : new Date(NOW + days * DAY).toISOString()
             expect(made?.body).toEqual({
               name: name.trim(),
               scopes: chosen,
@@ -83,7 +102,9 @@ describe('the tokens screen', () => {
             })
             expect(made?.headers.get('Idempotency-Key')).toBeTruthy()
             if (answer === 'made') {
-              await waitFor(() => expect(screen.getByTestId('token-issued-value').props.children).toBe('pat_secret'))
+              await waitFor(() => expect(screen.getByTestId('token-issued-value')).toBeTruthy())
+              await fireEvent.press(screen.getByTestId('token-issued-value-show'))
+              expect(screen.getByTestId('token-issued-value').props.children).toBe('pat_secret')
               expect(screen.queryAllByTestId(/^token-(t\d+|new)$/)[0].props.testID).toBe('token-new')
               await fireEvent.press(screen.getByTestId('token-issued-done'))
               expect(screen.queryByTestId('token-issued')).toBeNull()
@@ -102,16 +123,22 @@ describe('the tokens screen', () => {
       // A token made and refused, by name and blank, whatever the seed draws.
       {
         examples: [
-          [[], 'CI', ['users:read'], '7', 'made'],
+          [[], 'CI', ['users:read'], '7', 'made', null, ''],
+          [[], 'CI', [], 'days', 'made', 45, ' 12 '],
+          [[], 'CI', [], 'days', 'made', 45, '46'],
+          [[], 'CI', [], 'days', 'made', null, ''],
+          [[], 'CI', [], '30', 'made', 1, ''],
           [
             [{ name: 'Old', scopes: null, expires_at: null, last_used_at: null, id: 't0', token: null }],
             ' ',
             [],
-            'lifetime',
+            'longest',
             'made',
+            undefined,
+            '',
           ],
-          [[], 'CI', [], 'lifetime', 'refused'],
-          [[], 'CI', [], '30', 'unreachable'],
+          [[], 'CI', [], 'longest', 'refused', null, ''],
+          [[], 'CI', [], '30', 'unreachable', null, ''],
         ],
       }
     )
@@ -126,7 +153,7 @@ describe('the tokens screen', () => {
         async (listed, pick, status) => {
           const target = listed[pick % listed.length]
           const calls = serve((call) => {
-            if (call.path.endsWith('/scopes/')) return json(200, [])
+            if (call.path.endsWith('/scopes/') || call.path.endsWith('/settings/')) return json(200, [])
             if (call.method === 'GET') return json(200, { results: listed, count: listed.length })
             return status === 204
               ? new Response(null, { status })
@@ -156,7 +183,7 @@ describe('the tokens screen', () => {
         const one = { id: 't0', name: 'Old', scopes: [], expires_at: null, last_used_at: null, token: null }
         const calls = serve((call) => {
           if (late === 'unread') return json(503, {})
-          if (call.path.endsWith('/scopes/')) return json(200, [])
+          if (call.path.endsWith('/scopes/') || call.path.endsWith('/settings/')) return json(200, [])
           if (call.method === 'GET') return late === 'list' ? answer.promise : json(200, { results: [one], count: 1 })
           return answer.promise
         })
@@ -170,7 +197,7 @@ describe('the tokens screen', () => {
           }
           // Not awaited: the answer stays out until the screen has gone.
           fireEvent.press(screen.getByTestId(late === 'make' ? 'token-submit' : 'token-t0-delete'))
-          await waitFor(() => expect(calls.length).toBe(3))
+          await waitFor(() => expect(calls.length).toBe(4))
         }
         await view.unmount()
         answer.release(json(503, {}))

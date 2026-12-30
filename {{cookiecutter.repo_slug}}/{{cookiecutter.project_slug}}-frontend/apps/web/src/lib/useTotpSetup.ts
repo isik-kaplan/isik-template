@@ -10,6 +10,7 @@ import { useClientTranslation } from '@/i18n/client'
 import { AuthApi } from '@{{ cookiecutter.repo_slug }}/auth-api'
 
 import { authOrigin } from './authOrigin'
+import { useResumableAct } from './pendingAct'
 import { useFactorSubmit } from './useFactorSubmit'
 import QRCode from 'qrcode'
 
@@ -71,7 +72,7 @@ export function useTotpSetup(options: TotpSetupOptions) {
     router.refresh()
   }
 
-  async function deactivate() {
+  const deactivate = useResumableAct('totp:deactivate', async () => {
     await submit(() => new AuthApi(authOrigin()).deactivateTotp(), {
       success: t('auth:totpDeactivated'),
       failure: t('auth:totpDeactivateError'),
@@ -81,7 +82,7 @@ export function useTotpSetup(options: TotpSetupOptions) {
         router.refresh()
       },
     })
-  }
+  })
 
   return {
     step: stepOf(isActive, options),
@@ -95,6 +96,6 @@ export function useTotpSetup(options: TotpSetupOptions) {
     isSubmitting,
     canActivate: !isSubmitting && code.length > 0,
     activate,
-    deactivate,
+    deactivate: () => deactivate(undefined),
   }
 }

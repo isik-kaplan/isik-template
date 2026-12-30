@@ -2,22 +2,28 @@ import { Button, ErrorText, Heading, Screen, Text, TextField } from '@/component
 
 import { useTranslation } from '@/lib/i18n'
 import { usePhoneNumber } from '@/lib/usePhoneNumber'
+import { useTextsToLog } from '@/lib/useTextsToLog'
 
 /** A new number is texted a code, and replaces the old only once that code comes back. */
 export default function ProfilePhone() {
   const { t } = useTranslation()
-  const { send, verify, phone, number, setNumber, sentTo, code, setCode, error, saved } = usePhoneNumber()
+  const toLog = useTextsToLog()
+  const { send, verify, resend, forget, phone, number, setNumber, sentTo, code, setCode, error, notice } =
+    usePhoneNumber()
   return (
     <Screen testID="profile-phone" back>
       <Heading testID="profile-phone-heading">{t('profilePhoneHeading')}</Heading>
       <Text testID="profile-phone-current">
         {phone ? `${phone.phone}${phone.verified ? '' : t('profilePhoneUnverifiedSuffix')}` : t('profilePhoneNone')}
       </Text>
-      {saved && <Text testID="profile-phone-saved">{t('profilePhoneSaved')}</Text>}
+      {notice && <Text testID="profile-phone-notice">{notice}</Text>}
       {error && <ErrorText testID="profile-phone-error">{error}</ErrorText>}
       {sentTo ? (
         <>
-          <Text testID="profile-phone-code-sent">{t('profilePhoneCodeSent', { phone: sentTo })}</Text>
+          <Text testID="profile-phone-pending">{`${sentTo}${t('profilePhoneUnverifiedSuffix')}`}</Text>
+          <Text testID="profile-phone-code-sent">
+            {toLog ? t('phoneTextToLog') : t('profilePhoneCodeSent', { phone: sentTo })}
+          </Text>
           <TextField
             testID="profile-phone-code-input"
             placeholder={t('verifyPhoneCodePlaceholder')}
@@ -33,6 +39,8 @@ export default function ProfilePhone() {
             disabled={code.trim().length === 0}
             onPress={verify}
           />
+          <Button testID="profile-phone-resend" label={t('verifyPhoneResend')} onPress={resend} />
+          <Button testID="profile-phone-forget" label={t('profilePhoneForget')} onPress={forget} />
         </>
       ) : (
         <>

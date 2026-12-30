@@ -1,12 +1,13 @@
 import { EmailsList } from '@/components/app-auth/EmailsList'
 
+import { useResumableAct } from '@/lib/pendingAct'
 import { useEmailRowActions } from '@/lib/useEmailRowActions'
 
 import { address, allauthRefusal } from '../../support/arbitraries'
 import { freshDom } from '../../support/dom'
 import { toast } from '../../support/requests'
 import { test } from '@fast-check/vitest'
-import { act, fireEvent, render, renderHook, screen } from '@testing-library/react'
+import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react'
 import fc from 'fast-check'
 import { describe, expect, vi } from 'vitest'
 
@@ -41,8 +42,9 @@ describe("an address's own actions", () => {
         )
         vi.stubGlobal('fetch', sent)
         const kept = vi.fn()
-        const { result } = renderHook(() => useEmailRowActions(t, kept))
-        await act(() => result.current[act_](rows[0].email))
+        // From a resumable act, as the list runs them.
+        const { result } = renderHook(() => useResumableAct('emails:any', useEmailRowActions(t, kept)[act_]))
+        await act(() => result.current(rows[0].email))
         // The first call may be the session read that hands out a CSRF cookie.
         const requests = (sent.mock.calls as unknown as [RequestInfo, RequestInit | undefined][]).map(
           ([input, init]) => new Request(input, init)
@@ -105,6 +107,19 @@ describe("this person's addresses", () => {
       ].filter(Boolean) as string[]
       for (const name of offered) fireEvent.click(screen.getAllByRole('button', { name })[0])
     })
+
+  test.prop([address])('lose one only once they said so', async (email) => {
+    freshDom()
+    const sent = vi.fn(async () => json(200, { status: 200, data: [] }))
+    vi.stubGlobal('fetch', sent)
+    render(<EmailsList initialEmails={[{ email, primary: false, verified: true }]} />)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Email actions' })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[0])
+    const asked = (await screen.findByText(`Remove ${email}?`)).closest('[role="dialog"]') as HTMLElement
+    expect(sent).not.toHaveBeenCalled()
+    fireEvent.click(within(asked).getByRole('button', { name: 'Remove' }))
+    await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith('Email removed.'))
+  })
 
   // One property per case: an address that was added is one draw in six otherwise.
   for (const outcome of ['added', 'refused about it', 'refused about nothing', 'not an address'])

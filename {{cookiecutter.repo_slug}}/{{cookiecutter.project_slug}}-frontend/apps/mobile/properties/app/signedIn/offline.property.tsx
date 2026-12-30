@@ -44,13 +44,34 @@ const inbox = fc.uniqueArray(
     id: fc.uuid(),
     user: fc.constant('jane'),
     kind: slug,
+    title: fc.constant(null),
+    topic: fc.constantFrom('security', 'other'),
     message: fc.option(text, { nil: null }),
     read_at: fc.constantFrom(null, READ_AT),
     created_at: fc.integer({ min: 0, max: 9999 }).map((minute) => new Date(minute * 60_000).toISOString()),
   }),
   { selector: ({ created_at }) => created_at, minLength: 1, maxLength: 4 }
 )
-const UNREAD = { id: 'n1', user: 'jane', kind: 'a_kind', message: null, read_at: null, created_at: READ_AT }
+const UNREAD = {
+  id: 'n1',
+  user: 'jane',
+  kind: 'a_kind',
+  title: null,
+  topic: 'other',
+  message: null,
+  read_at: null,
+  created_at: READ_AT,
+}
+
+const isUnread = (id: string) => screen.getByTestId(`notification-title-${id}`).props.style.fontWeight === '600'
+/** Every row in sight: those of a folded day once it is opened. */
+async function unfolded() {
+  for (;;) {
+    const [folded] = screen.queryAllByTestId(/^notification-unfold-/)
+    if (!folded) return screen.queryAllByTestId(/^notification-title-/)
+    await fireEvent.press(folded)
+  }
+}
 
 beforeEach(() => {
   process.env.EXPO_PUBLIC_NAME_REQUIREMENT = 'full_with_optional_username'
@@ -78,17 +99,17 @@ describe('the inbox kept on the phone', () => {
         const { backend, copy } = await led(by, { inbox: rows, profile: [JANE] })
         const view = await render(<Notifications />)
         const newest = [...rows].sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
-        await waitFor(() => expect(screen.queryAllByTestId(/^notification-message-/)).toHaveLength(rows.length))
+        await waitFor(async () => expect(await unfolded()).toHaveLength(rows.length))
         await quiet()
-        expect(screen.getAllByTestId(/^notification-message-/).map(({ props }) => props.children)).toEqual(
-          newest.map(({ message, kind }) => message ?? kind)
-        )
         const unread = newest.filter(({ read_at }) => !read_at)
+        expect((await unfolded()).map(({ props }) => props.children)).toEqual(
+          [...unread, ...newest.filter(({ read_at }) => read_at)].map(({ message, kind }) => message ?? kind)
+        )
         const marked = pressed === 'one' ? unread.slice(0, 1) : unread
         expect(!!screen.queryByTestId('notifications-read-all')).toBe(unread.length > 0)
         if (unread.length > 0) {
           await fireEvent.press(
-            screen.getByTestId(pressed === 'one' ? `notification-read-${unread[0].id}` : 'notifications-read-all')
+            screen.getByTestId(pressed === 'one' ? `notification-press-${unread[0].id}` : 'notifications-read-all')
           )
           await waitFor(() => expect(screen.queryAllByTestId(/^notification-waiting-/)).toHaveLength(marked.length))
         }
@@ -107,28 +128,29 @@ describe('the inbox kept on the phone', () => {
     )
   })
 
-  it('is narrowed there to the types chosen', async () => {
+  it('is narrowed there to the topic and the day chosen', async () => {
     await fc.assert(
       fc.asyncProperty(inbox, async (rows) => {
         const backend = syncBackend({ inbox: rows, profile: [JANE] })
         await signedInWithCopy(backend, 'jane')
         const answer = backend.answer
-        const [{ kind }] = rows
+        const [{ topic }] = rows
         backend.answer = (call) => {
-          if (call.path === '/v0/notifications/kinds/')
-            return json(200, [{ kind, label: null, channels: { inbox: { policy: 'mandatory' } } }])
           if (call.path.startsWith('/v0/notifications/')) throw new TypeError('Network request failed')
           return answer(call)
         }
         const view = await render(<Notifications />)
-        await waitFor(() => expect(screen.queryAllByTestId(/^notification-message-/)).toHaveLength(rows.length))
-        await fireEvent.press(await screen.findByTestId('notifications-types-open'))
-        await fireEvent.press(screen.getByTestId(`notifications-types-${kind}`))
-        await waitFor(() =>
-          expect(screen.queryAllByTestId(/^notification-message-/)).toHaveLength(
-            rows.filter((row) => row.kind === kind).length
-          )
-        )
+        await waitFor(async () => expect(await unfolded()).toHaveLength(rows.length))
+        await fireEvent.press(screen.getByTestId('notifications-filters-types'))
+        await fireEvent.press(screen.getByTestId(`notifications-filters-${topic}`))
+        const found = rows.filter((row) => row.topic === topic).length
+        await waitFor(() => expect(screen.queryAllByTestId(/^notification-title-/)).toHaveLength(found))
+        expect(content('notifications-narrowed-found')).toBe(`${found} found`)
+        // None of them is from this month.
+        await fireEvent.press(screen.getByTestId('notifications-filters-first'))
+        const [first] = screen.getAllByTestId(/^notifications-filters-calendar-\d{4}-\d\d-01$/)
+        await fireEvent.press(first)
+        await waitFor(() => expect(screen.queryAllByTestId(/^notification-title-/)).toEqual([]))
         await view.unmount()
       })
     )
@@ -141,10 +163,10 @@ describe('the inbox kept on the phone', () => {
     backend.answer = (call) =>
       call.path === '/v0/notifications/inbox/' ? json(200, { results: [UNREAD] }) : answer(call)
     await render(<Notifications />)
-    await waitFor(() => expect(screen.getByTestId('notification-read-n1')).toBeTruthy())
-    await fireEvent.press(screen.getByTestId('notification-read-n1'))
+    await waitFor(() => expect(screen.getByTestId('notification-press-n1')).toBeTruthy())
+    await fireEvent.press(screen.getByTestId('notification-press-n1'))
     await quiet()
-    expect(screen.getByTestId('notification-unread-n1')).toBeTruthy()
+    expect(isUnread('n1')).toBe(true)
     expect(await copy.pendingEntries()).toEqual([])
   })
 
@@ -162,10 +184,12 @@ describe('the inbox kept on the phone', () => {
         }
         const view = await render(<Notifications />)
         await waitFor(() => expect(screen.getByTestId('notifications-read-all')).toBeTruthy())
-        await fireEvent.press(screen.getByTestId(pressed === 'one' ? 'notification-read-n1' : 'notifications-read-all'))
+        await fireEvent.press(
+          screen.getByTestId(pressed === 'one' ? 'notification-press-n1' : 'notifications-read-all')
+        )
         await quiet()
         expect(!!screen.queryByTestId('notification-waiting-n1')).toBe(holds)
-        expect(!!screen.queryByTestId('notification-unread-n1')).toBe(!holds)
+        expect(isUnread('n1')).toBe(!holds)
         expect(await copy.pendingEntries()).toHaveLength(holds ? 1 : 0)
         await view.unmount()
       }),

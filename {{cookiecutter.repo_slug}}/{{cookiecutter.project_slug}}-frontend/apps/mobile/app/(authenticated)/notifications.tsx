@@ -1,52 +1,86 @@
-import { Button, Heading, ListRow, Screen, Text, TextButton, TypeFilter{% if cookiecutter.offline != "excluded" %}, WaitingNote{% endif %} } from '@/components'
+import { Button, Feed, Heading, ListFilters, Narrowed, Screen, Text, TextButton{% if cookiecutter.offline != "excluded" %}, WaitingNote{% endif %} } from '@/components'
 
 import { useTranslation } from '@/lib/i18n'
+import { type Topic, inboxTopics } from '@/lib/inboxTopics'
+import { noticeStep } from '@/lib/noticeStep'
 import { useInbox } from '@/lib/useInbox'
+import { look, useTheme } from '@/theme'
 
-import { Pressable } from 'react-native'
+import { Link } from 'expo-router'
 
 export default function Notifications() {
   const { t } = useTranslation()
-  const { shown, unread{% if cookiecutter.offline != "excluded" %}, waiting{% endif %}, read, readAll, older, showOlder, offered, types, choose } = useInbox()
+  const theme = useTheme()
+  const inbox = useInbox()
+  const { shown, counts, types, days, narrowed } = inbox
 
-  return (
-    <Screen testID="notifications" back>
-      <Heading testID="notifications-heading">{t('notificationsHeading')}</Heading>
-      {offered.length > 0 && (
-        <TypeFilter testID="notifications-types" options={offered} value={types} onChange={choose} />
-      )}
-      {shown?.length === 0 && (
-        <Text testID="notifications-empty" muted>
-          {t(types.length > 0 ? 'notificationsNoMatches' : 'notificationsEmpty')}
-        </Text>
-      )}
-      {shown?.map((item) => (
-        <ListRow key={item.id} testID={`notification-${item.id}`}>
-          <Pressable testID={`notification-read-${item.id}`} disabled={!!item.read_at} onPress={() => read(item.id)}>
-            {item.title && <Text testID={`notification-title-${item.id}`}>{item.title}</Text>}
-            <Text testID={`notification-message-${item.id}`} muted={!!item.title}>
-              {item.message ?? item.kind}
-            </Text>
-          </Pressable>
-          {!item.read_at && (
-            <Text testID={`notification-unread-${item.id}`} muted>
-              {t('notificationsUnread')}
+  const options = Object.entries(inboxTopics(t))
+    .map(([value, label]) => ({ value: value as Topic, label, count: counts?.[value] }))
+    // One there is nothing of is not offered, unless it is what the list is narrowed to.
+    .filter(({ value }) => !counts || value in counts || types.includes(value))
+
+  const rows = shown?.map((item) => {
+    const said = item.message ?? item.kind
+    const step = noticeStep(item, t)
+    const read = item.read_at ? undefined : () => void inbox.read(item.id)
+    return {
+      id: item.id,
+      at: item.created_at,
+      title: item.title ?? said,
+      isNew: !item.read_at,
+      onPress: read,
+      more: (
+        <>
+          {item.title && (
+            <Text testID={`notification-message-${item.id}`} muted>
+              {said}
             </Text>
           )}
+          {step && (
+            <Link testID={`notification-step-${item.id}`} href={step.href} onPress={read} style={look.feedStep(theme)}>
+              {step.label}
+            </Link>
+          )}
+        </>
+      ),
 {%- if cookiecutter.offline != "excluded" %}
-          <WaitingNote
-            testID={`notification-waiting-${item.id}`}
-            entries={waiting.filter(({ id }) => id === item.id)}
-          />
+      note: (
+        <WaitingNote
+          testID={`notification-waiting-${item.id}`}
+          entries={inbox.waiting.filter(({ id }) => id === item.id)}
+        />
+      ),
 {%- endif %}
-        </ListRow>
-      ))}
-      {older && <TextButton testID="notifications-older" label={t('notificationsOlder')} onPress={showOlder} />}
-      {unread.length > 0 && (
+    }
+  })
+
+  return (
+    <Screen testID="notifications" back top>
+      <Heading testID="notifications-heading">{t('notificationsHeading')}</Heading>
+      <ListFilters
+        testID="notifications-filters"
+        days={days}
+        onDays={(days) => inbox.choose({ days })}
+        daysWithSome={inbox.daysWithSome}
+        options={options}
+        types={types}
+        onTypes={(types) => inbox.choose({ types })}
+      />
+      {narrowed && <Narrowed testID="notifications-narrowed" found={inbox.found} onAll={inbox.showAll} />}
+      {rows?.length === 0 && (
+        <Text testID="notifications-empty" muted>
+          {t(narrowed ? 'notificationsNoMatches' : 'notificationsEmpty')}
+        </Text>
+      )}
+      {rows && <Feed testID="notification" rows={rows} open={narrowed} older={inbox.older} />}
+      {inbox.older && (
+        <TextButton testID="notifications-older" label={t('notificationsOlder')} onPress={inbox.showOlder} />
+      )}
+      {inbox.unread.length > 0 && (
         <Button
           testID="notifications-read-all"
           labelTestID="notifications-read-all-label"
-          onPress={readAll}
+          onPress={inbox.readAll}
           label={t('notificationsMarkAllRead')}
         />
       )}

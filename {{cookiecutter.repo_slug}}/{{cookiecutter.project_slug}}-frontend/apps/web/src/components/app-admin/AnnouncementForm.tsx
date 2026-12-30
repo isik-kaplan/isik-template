@@ -3,6 +3,7 @@
 import type React from 'react'
 import { useState } from 'react'
 
+import { ConfirmButton } from '@/components/app/ConfirmButton'
 import { LinesField, TextField } from '@/components/app/fields'
 import { Button } from '@/components/base/button'
 import {
@@ -199,9 +200,16 @@ export function AnnouncementForm({
                 </DialogFooter>
               </DialogContent>
             </Dialog>
-            <Button type="button" variant="destructive" disabled={isRunning} onClick={record.remove}>
-              {t('auth:announcementDelete')}
-            </Button>
+            <ConfirmButton
+              label={t('auth:announcementDelete')}
+              title={t('auth:draftDeleteTitle')}
+              hint={t('auth:draftDeleteHint')}
+              variant="destructive"
+              size="default"
+              destructive
+              disabled={isRunning}
+              onConfirm={() => void record.remove?.()}
+            />
           </>
         )}
       </div>

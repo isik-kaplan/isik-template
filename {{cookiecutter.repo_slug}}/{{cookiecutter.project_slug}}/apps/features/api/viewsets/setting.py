@@ -6,3 +6,5 @@ class SettingViewSet(drf.SettingViewSet):
     account asks you to prove it's you first."""
 
     endpoint = "settings"
+    # Asked for by the settings that guard the account, each with a policy of its own; any change may be of one.
+    reauthentication_acts = {"partial_update": None}

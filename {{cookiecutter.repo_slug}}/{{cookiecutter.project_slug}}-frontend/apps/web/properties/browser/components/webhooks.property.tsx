@@ -3,7 +3,7 @@ import { UnparkEndpointButton } from '@/components/app-webhooks/UnparkEndpointBu
 import { WebhookEndpoints } from '@/components/app-webhooks/WebhookEndpoints'
 import { kindsOf } from '@/components/app-webhooks/standing'
 
-import { freshDom } from '../../support/dom'
+import { confirming, freshDom } from '../../support/dom'
 import { navigation, toast } from '../../support/requests'
 import { test } from '@fast-check/vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
@@ -110,7 +110,9 @@ describe('the webhook endpoints', () => {
         expect(item.queryByText('Version 2: What changed') !== null).toBe(other === 2)
         const move = other === 2 ? 'Move to version 2' : 'Back to version 1'
         const name = { 'Pause or resume': toggle, 'Move version': move }[act as string] ?? act
-        fireEvent.click(item.getByRole('button', { name }))
+        const button = item.getByRole('button', { name })
+        if (act === 'Delete') await confirming(button)
+        else fireEvent.click(button)
         await vi.waitFor(() => expect(sent).toHaveBeenCalledTimes(1))
         const request = (sent.mock.calls[0] as unknown as [Request])[0]
         const [method, tail] = PATHS[act]
@@ -133,7 +135,8 @@ describe('the webhook endpoints', () => {
         await vi.waitFor(() => expect(navigation.refresh).toHaveBeenCalled())
         if (act !== 'New secret') return
         // The new secret is shown once, with a way to stop the old one signing.
-        expect(await screen.findByText('whsec_new')).toBeTruthy()
+        fireEvent.click(await screen.findByRole('button', { name: 'Show' }))
+        expect(screen.getByText('whsec_new')).toBeTruthy()
         sent.mockClear()
         fireEvent.click(screen.getByRole('button', { name: 'Stop signing with the old secret' }))
         await vi.waitFor(() => expect(screen.queryByText(/old secret too/)).toBeNull())
@@ -173,7 +176,8 @@ describe('the webhook endpoints', () => {
           kinds: [{ kind: offered[0].kind }],
         })
         if (works) {
-          expect(await screen.findByText('whsec_first')).toBeTruthy()
+          fireEvent.click(await screen.findByRole('button', { name: 'Show' }))
+          expect(screen.getByText('whsec_first')).toBeTruthy()
           expect(screen.queryByRole('button', { name: 'Stop signing with the old secret' })).toBeNull()
         } else expect(await screen.findByText('Unreachable.')).toBeTruthy()
       }

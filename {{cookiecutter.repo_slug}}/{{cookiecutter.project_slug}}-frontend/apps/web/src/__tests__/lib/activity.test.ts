@@ -1,5 +1,12 @@
 import { echoKeys } from '@/__tests__/support/translate'
-import { type Activity, activityDetail, activityParts, activityTitle } from '@/lib/activity'
+import {
+  type Activity,
+  activityChanges,
+  activityDetail,
+  activityParts,
+  activityTitle,
+  isAboutSecurity,
+} from '@/lib/activity'
 
 import { describe, expect, it } from 'vitest'
 
@@ -68,16 +75,67 @@ describe('activityTitle', () => {
   })
 })
 
-describe('activityDetail', () => {
-  it('names what changed about the account, and nothing else about it', () => {
-    const changes = { first_name: ['', 'Ada'], language: ['', 'en'], updated_at: [1, 2] }
-    expect(detailed('user', 'update', { changes })).toBe(
-      'auth:profileDetailsFirstNameLabel, auth:profileHistoryFieldLanguage'
-    )
-    expect(detailed('user', 'update', { changes: { updated_at: [1, 2] } })).toBeNull()
-    expect(detailed('user', 'insert', { changes })).toBeNull()
+describe('activityChanges', () => {
+  const changed = (part: string, changes: object | null, action = 'update') =>
+    activityChanges(event(part, action, { changes } as never), echoKeys, (at) => `moment of ${at}`)
+
+  it('says what each value was and became, as a reader says it', () => {
+    const changes = {
+      first_name: [null, 'Ada'],
+      language: ['en', 'de'],
+      is_staff: [false, true],
+      last_login: ['', '2001-01-02T03:04:05Z'],
+      password: null,
+      constructor: ['a', 7],
+      updated_at: [1, 2],
+    }
+    expect(changed('user', changes)).toEqual([
+      { field: 'first_name', label: 'auth:profileDetailsFirstNameLabel', old: '', new: 'Ada' },
+      { field: 'language', label: 'auth:profileHistoryFieldLanguage', old: 'English', new: 'Deutsch' },
+      {
+        field: 'is_staff',
+        label: 'auth:profileHistoryFieldStaff',
+        old: 'auth:personSettingNo',
+        new: 'auth:personSettingYes',
+      },
+      {
+        field: 'last_login',
+        label: 'auth:profileHistoryFieldLastLogin',
+        old: '',
+        new: 'moment of 2001-01-02T03:04:05Z',
+      },
+      { field: 'password', label: 'auth:profileHistoryFieldPassword', old: '', new: '' },
+      { field: 'constructor', label: 'constructor', old: 'a', new: '7' },
+    ])
   })
 
+  it('names only what has words elsewhere, and nothing for anything but an update', () => {
+    expect(changed('application', { name: ['a', 'b'], approval: ['pending', 'approved'] })).toEqual([
+      { field: 'name', label: 'auth:activityFieldName', old: 'a', new: 'b' },
+    ])
+    expect(changed('application', null)).toEqual([])
+    expect(changed('user', { first_name: ['', 'Ada'] }, 'insert')).toEqual([])
+  })
+})
+
+describe('isAboutSecurity', () => {
+  it.each([
+    ['second_factor', null, true],
+{%- if cookiecutter.impersonation != "excluded" %}
+    ['support_session', null, true],
+{%- endif %}
+    ['session', null, false],
+    ['email', { email: ['a', 'b'] }, false],
+    ['user', null, false],
+    ['user', { first_name: ['', 'Ada'] }, false],
+    ['user', { password: null }, true],
+    ['user', { email: ['a', 'b'] }, true],
+  ])('tells %s changing %j', (part, changes, expected) => {
+    expect(isAboutSecurity({ part, changes } as never)).toBe(expected)
+  })
+})
+
+describe('activityDetail', () => {
   it('names a browser, or says it does not know it', () => {
     expect(detailed('session', 'insert', { about: 'Mozilla/5.0 (Macintosh; Mac OS X) Firefox/130.0' })).toBe(
       'Firefox on macOS'

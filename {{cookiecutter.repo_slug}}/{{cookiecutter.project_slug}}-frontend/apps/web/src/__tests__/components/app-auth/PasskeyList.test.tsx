@@ -1,5 +1,8 @@
 import { PasskeyList } from '@/components/app-auth/PasskeyList'
 
+import { confirming } from '@/__tests__/support/confirming'
+
+import { returningFrom } from '../../support/proving'
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
@@ -89,10 +92,12 @@ describe('PasskeyList', () => {
 
   it('removes a passkey by its id and refreshes the list', async () => {
     serve(on('DELETE', WEBAUTHN, 200, { status: 200 }))
-    const user = userEvent.setup()
     render(<PasskeyList passkeys={[LAPTOP]} />)
 
-    await user.click(screen.getByRole('button', { name: 'Remove Laptop' }))
+    await confirming(
+      screen.getByRole('button', { name: 'Remove Laptop' }),
+      "Remove “Laptop”?You can't sign in with it any more."
+    )
 
     expect(await requests()[0].json()).toEqual({ authenticators: [7] })
     expect(toast.success).toHaveBeenCalledWith('Passkey removed.')
@@ -103,10 +108,9 @@ describe('PasskeyList', () => {
   it('holds every remove button while one removal is in flight', async () => {
     let finish: (response: Response) => void = () => {}
     globalThis.fetch = vi.fn(() => new Promise<Response>((resolve) => (finish = resolve))) as typeof fetch
-    const user = userEvent.setup()
     render(<PasskeyList passkeys={[LAPTOP, { id: 8, name: 'Phone', createdAt: 1700000000 }]} />)
 
-    await user.click(screen.getByRole('button', { name: 'Remove Laptop' }))
+    await confirming(screen.getByRole('button', { name: 'Remove Laptop' }))
 
     expect(screen.getByRole('button', { name: 'Remove Phone' })).toHaveProperty('disabled', true)
     await act(async () => finish(jsonResponse(200, { status: 200 })))
@@ -114,10 +118,9 @@ describe('PasskeyList', () => {
 
   it('reports a refused removal and leaves the list alone', async () => {
     serve(on('DELETE', WEBAUTHN, 500, {}))
-    const user = userEvent.setup()
     render(<PasskeyList passkeys={[LAPTOP]} />)
 
-    await user.click(screen.getByRole('button', { name: 'Remove Laptop' }))
+    await confirming(screen.getByRole('button', { name: 'Remove Laptop' }))
 
     expect(toast.error).toHaveBeenCalledWith('Could not remove the passkey.')
     expect(refresh).not.toHaveBeenCalled()
@@ -316,6 +319,17 @@ describe('PasskeyList', () => {
     render(<PasskeyList passkeys={[]} />)
 
     expect(screen.getByText('No passkeys yet.')).toBeTruthy()
+  })
+
+  it('goes on adding one, on the way back from proving it is them', async () => {
+    returningFrom('passkeys:add', undefined, '/profile/two-factor')
+    serve(on('GET', WEBAUTHN, 400, { status: 400, errors: [{ code: 'no', message: 'Not now.' }] }))
+
+    render(<PasskeyList passkeys={[]} />)
+
+    await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('Not now.'))
+    expect(window.location.search).toBe('')
+    window.history.replaceState(null, '', '/')
   })
 
   it('removes, on the way back from proving it is them, exactly the passkey the person asked for', async () => {

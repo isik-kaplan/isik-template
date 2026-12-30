@@ -1,4 +1,5 @@
 import ProfileSessions from '@/app/(authenticated)/profile/sessions'
+import { sayingYes } from '@/jest/sayingYes'
 import { formatUserAgent } from '@/lib/formatUserAgent'
 
 import { type Call, type Drawn, held, json, ok, serve as serveAll } from '../../support/signedIn/server'
@@ -39,6 +40,8 @@ function shown(rows: Session[]) {
   expect(screen.queryAllByTestId(/^session-row-/)).toHaveLength(rows.length)
   expect(!!screen.queryByTestId('revoke-other-sessions')).toBe(rows.some((row) => !row.is_current))
 }
+
+beforeEach(sayingYes)
 
 describe('the active sessions screen', () => {
   it("lists every session, offering to end each but this device's", async () => {

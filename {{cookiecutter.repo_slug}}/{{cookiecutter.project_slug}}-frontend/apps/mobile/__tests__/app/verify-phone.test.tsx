@@ -13,6 +13,9 @@ jest.mock('@/lib/session', () => ({
   }),
 }))
 
+const mockToLog = jest.fn(() => false)
+jest.mock('@/lib/useTextsToLog', () => ({ useTextsToLog: () => mockToLog() }))
+
 const mockReplace = jest.fn()
 const mockPush = jest.fn()
 jest.mock('expo-router', () => {
@@ -41,6 +44,7 @@ describe('VerifyPhone', () => {
   it('asks for the code the phone can fill in by itself, and offers a way back', async () => {
     await render(<VerifyPhone />)
     expect(screen.getByTestId('verify-phone-heading').props.children).toBe('Enter the code we texted you')
+    expect(screen.queryByTestId('verify-phone-to-log')).toBeNull()
     const input = screen.getByTestId('verify-phone-code-input')
     expect([input.props.autoComplete, input.props.textContentType, input.props.value]).toEqual([
       'one-time-code',
@@ -48,6 +52,16 @@ describe('VerifyPhone', () => {
       '',
     ])
     expect(screen.getByTestId('verify-phone-login-link')).toBeTruthy()
+  })
+
+  it('says where the code is when no text goes out', async () => {
+    mockToLog.mockReturnValue(true)
+    await render(<VerifyPhone />)
+    mockToLog.mockReturnValue(false)
+    expect(screen.getByTestId('verify-phone-heading').props.children).toBe('Enter your code')
+    expect(screen.getByTestId('verify-phone-to-log').props.children).toBe(
+      "No text was sent: this server isn't set up to send any. The code is in the backend's log."
+    )
   })
 
   it('cannot be sent empty, or as only spaces', async () => {

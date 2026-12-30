@@ -8,7 +8,7 @@ import { LogoutButton } from '@/components/app-auth/LogoutButton'
 import { NotificationsList } from '@/components/app-auth/NotificationsList'
 import { OfflinePanel } from '@/components/app-auth/OfflinePanel'
 import { ProfileNameForm } from '@/components/app-auth/ProfileNameForm'
-import { StorageAllowed } from '@/components/app-legal/StorageAllowed'
+import { StorageChoices } from '@/components/app-legal/StorageChoices'
 import { OfflineDesk } from '@/components/app-offline/OfflineDesk'
 import { EditModeProvider } from '@/components/app/EditMode'
 import { OfflineProvider, useOffline } from '@/components/app/OfflineProvider'
@@ -671,17 +671,22 @@ test.prop([fc.boolean()], { examples: [[true], [false]] })(
     await leftBehind(server, { user: 'u1', language: languages[0], days: 30 }, true)
     server.answers = 503
     const listed = { name: 'sync', choice: 'offline' } as never
-    const { unmount } = render(app('u1', 30, languages[0], <StorageAllowed item={listed} />))
+    const { unmount } = render(app('u1', 30, languages[0], <StorageChoices items={[listed]} />))
     expect(await settled()).toBe(true)
     const box = screen.getByRole<HTMLInputElement>('checkbox', { name: 'Allow sync' })
+    const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     fireEvent.click(box)
+    save()
     const dialog = await screen.findByRole('dialog')
     fireEvent.click(within(dialog).getByRole('button', { name: goes ? 'Delete and go on' : 'Keep them' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     await waitFor(() => expect(box.checked).toBe(!goes))
     if (goes) {
+      await waitFor(() => expect(box.disabled).toBe(false))
       fireEvent.click(box)
-      await waitFor(() => expect(box.checked).toBe(true))
+      save()
+      await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Saved'))
+      expect(box.checked).toBe(true)
     }
     unmount()
   }
@@ -721,7 +726,7 @@ test.prop([fc.boolean()], { examples: [[true], [false]] })(
     const server = syncServer('u1', [one], profileOf('u1'))
     await aBrowser(server, 'offline')
     await leftBehind(server, { user: 'u1', language: languages[0], days: 30 }, false)
-    const list = <NotificationsList initialItems={[one] as never} initialUnread={1} />
+    const list = <NotificationsList initialItems={[one] as never} />
     const { unmount } = render(app('u1', keeps ? 30 : null, languages[0], list))
     expect(await settled()).toBe(keeps)
     server.online = false

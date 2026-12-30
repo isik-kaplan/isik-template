@@ -62,7 +62,7 @@ GATED = {
 {%- endif %}
     # A token that acts as you is as good as a password.
 {%- if cookiecutter.personal_access_tokens != "excluded" %}
-    "PersonalAccessTokenViewSet": {"create"},
+    "PersonalAccessTokenViewSet": {"create", "destroy"},
     "StaffPersonalAccessTokenViewSet": {"destroy", "revoke"},
 {%- endif %}
 {%- if cookiecutter.invitations != "excluded" %}

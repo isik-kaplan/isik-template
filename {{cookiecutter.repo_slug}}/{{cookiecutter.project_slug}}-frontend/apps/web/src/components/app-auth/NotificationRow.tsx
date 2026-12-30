@@ -23,11 +23,11 @@ import {
 {%- endif %}
 } from 'lucide-react'
 
-import { IconTile } from '@/components/app/IconTile'
+import { EventRow } from '@/components/app/DayCards'
 
 import { useClientTranslation } from '@/i18n/client'
 import type { Translate } from '@/i18n/config'
-import { cn } from '@/lib/utils'
+import { noticeStep } from '@/lib/noticeStep'
 
 import type { ApiType } from '@{{ cookiecutter.repo_slug }}/api'
 
@@ -79,7 +79,8 @@ function actorOf(item: Item, t: Translate): string | null {
   return null
 }
 
-/** One notification: its heading, what it says where that is more, who did it and when, and a dot that marks it read. */
+/** One notification: its heading, what it says where that is more, who did it and when,
+ *  where to go on from it, and a dot that marks it read. */
 export function NotificationRow({
   item,
   when,
@@ -97,35 +98,44 @@ export function NotificationRow({
   const { t } = useClientTranslation(['auth'])
   const unread = !item.read_at
   const actor = actorOf(item, t)
-  const time = (
-    <time dateTime={item.created_at} className="shrink-0 text-muted-foreground tabular-nums">
-      {when}
-    </time>
-  )
+  const step = noticeStep(item, t)
   return (
-    <li className="flex items-start gap-3 px-4 py-3.5 text-sm">
-      <IconTile icon={ICONS[item.kind] ?? Bell} lit={unread} />
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5 break-words">
-        <span className={cn(unread ? 'font-semibold' : 'font-medium')}>{item.title || messageOf(item, t)}</span>
-        {item.title && <span className="text-muted-foreground">{messageOf(item, t)}</span>}
-        {actor && <span className="text-muted-foreground">{actor}</span>}
-        {compact && time}
-      </div>
-      {!compact && time}
-      <span className="flex size-6 shrink-0 items-center justify-center">
-        {unread && (
-          <button
-            type="button"
-            aria-label={t('auth:profileNotificationsMarkRead')}
-            title={t('auth:profileNotificationsMarkRead')}
-            disabled={pending}
-            onClick={onRead}
-            className="flex size-6 cursor-pointer items-center justify-center outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-          >
-            <span className="size-2 rounded-full bg-primary" />
-          </button>
-        )}
-      </span>
-    </li>
+    <EventRow
+      icon={ICONS[item.kind] ?? Bell}
+      lit={unread}
+      title={item.title || messageOf(item, t)}
+      strong={unread}
+      at={item.created_at}
+      when={when}
+      compact={compact}
+      end={
+        <span className="flex size-6 shrink-0 items-center justify-center">
+          {unread && (
+            <button
+              type="button"
+              aria-label={t('auth:profileNotificationsMarkRead')}
+              title={t('auth:profileNotificationsMarkRead')}
+              disabled={pending}
+              onClick={onRead}
+              className="flex size-6 cursor-pointer items-center justify-center outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+            >
+              <span className="size-2 rounded-full bg-primary" />
+            </button>
+          )}
+        </span>
+      }
+    >
+      {item.title && <span className="text-muted-foreground">{messageOf(item, t)}</span>}
+      {actor && <span className="text-muted-foreground">{actor}</span>}
+      {step && (
+        // A plain link: on admin.<domain>, where the bell is too, Next would prefetch it across hosts.
+        <a
+          href={step.href}
+          className="w-fit font-medium text-primary-ink underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {step.label}
+        </a>
+      )}
+    </EventRow>
   )
 }

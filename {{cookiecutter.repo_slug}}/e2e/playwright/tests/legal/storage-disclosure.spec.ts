@@ -39,10 +39,12 @@ test('everything a signed-in visit stores in the browser is on the page that lis
     'session storage keys the page leaves out'
   ).toEqual([])
 
-  // Unticked, both are deleted and stay away however often the theme and the sidebar change.
+  // Unticked and saved, both are deleted and stay away however often the theme and the sidebar change.
   await expect(page.getByRole('checkbox', { name: 'Allow sessionid' })).toBeDisabled()
   await page.getByRole('checkbox', { name: 'Allow theme' }).uncheck()
   await page.getByRole('checkbox', { name: 'Allow sidebar_state' }).uncheck()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
   await page.goto('/profile/details')
   await page.getByRole('button', { name: /Switch to (dark|light) theme/ }).click()
   await page.keyboard.press('Control+b')

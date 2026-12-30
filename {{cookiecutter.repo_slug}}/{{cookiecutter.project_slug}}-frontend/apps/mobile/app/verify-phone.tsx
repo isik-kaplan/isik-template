@@ -1,6 +1,7 @@
 import { Button, ErrorText, Heading, Screen, Text, TextField } from '@/components'
 
 import { useTranslation } from '@/lib/i18n'
+import { useTextsToLog } from '@/lib/useTextsToLog'
 import { useVerifyPhone } from '@/lib/useVerifyPhone'
 
 import { Link } from 'expo-router'
@@ -8,10 +9,12 @@ import { Link } from 'expo-router'
 /** The code allauth texted at signup, or at a login by a number never verified. */
 export default function VerifyPhone() {
   const { t } = useTranslation()
+  const toLog = useTextsToLog()
   const { verify, resend, change, code, setCode, number, setNumber, error, notice, submitting } = useVerifyPhone()
   return (
     <Screen testID="verify-phone-form">
-      <Heading testID="verify-phone-heading">{t('verifyPhoneHeading')}</Heading>
+      <Heading testID="verify-phone-heading">{toLog ? t('verifyPhoneHeadingToLog') : t('verifyPhoneHeading')}</Heading>
+      {toLog && <Text testID="verify-phone-to-log">{t('phoneTextToLog')}</Text>}
       <TextField
         testID="verify-phone-code-input"
         placeholder={t('verifyPhoneCodePlaceholder')}

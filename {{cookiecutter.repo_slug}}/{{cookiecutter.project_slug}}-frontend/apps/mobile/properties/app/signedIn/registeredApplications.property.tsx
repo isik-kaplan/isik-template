@@ -1,9 +1,9 @@
 import RegisteredApplication from '@/app/(authenticated)/profile/registered/[id]'
 import RegisteredApplications from '@/app/(authenticated)/profile/registered/index'
 import RegisterApplication from '@/app/(authenticated)/profile/registered/new'
-import { takeDraft } from '@/lib/drafts'
+import { sayingYes } from '@/jest/sayingYes'
 
-import { forgetNavigation, navigation, routeParams } from '../../support/navigation'
+import { forgetNavigation, navigation, proving, routeParams } from '../../support/navigation'
 import { type Drawn, held, json, serve } from '../../support/signedIn/server'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import fc from 'fast-check'
@@ -61,6 +61,8 @@ const press = (testID: string) => fireEvent.press(screen.getByTestId(testID))
 const type = (testID: string, text: string) => fireEvent.changeText(screen.getByTestId(testID), text)
 const said = (testID: string) => screen.queryByTestId(testID)?.props.children
 
+beforeEach(sayingYes)
+
 describe('the registered applications', () => {
   it('lists every one, or says there is none or why it cannot', async () => {
     await fc.assert(
@@ -107,7 +109,7 @@ describe('registering an application', () => {
   type Outcome = 'secret' | 'no secret' | 'refused' | 'prove' | 'left'
   const OUTCOMES: Outcome[] = ['secret', 'no secret', 'refused', 'prove', 'left']
 
-  it('sends what was typed, a device as public and sent back nowhere, and keeps it for after a proof', async () => {
+  it('sends what was typed, a device as public and sent back nowhere, and asks for a proof once', async () => {
     await fc.assert(
       fc.asyncProperty(
         word,
@@ -118,7 +120,6 @@ describe('registering an application', () => {
         fc.constantFrom(...OUTCOMES),
         async (name, returns, scopes, device, isPublic, outcome) => {
           forgetNavigation()
-          takeDraft('register-application')
           const answer = held<Response>()
           const made = json(201, { id: 7, client_id: 'c', client_secret: outcome === 'secret' ? 'hush' : null })
           const calls = serve(
@@ -132,7 +133,7 @@ describe('registering an application', () => {
                 'no secret': made,
               }[outcome]
           )
-          let view = await render(<RegisterApplication />)
+          const view = await render(<RegisterApplication />)
           await waitFor(() => expect(screen.getByTestId(`application-scope-${names[0]}`)).toBeTruthy())
           await press('register-application-submit')
           expect(said('register-application-error')).toBe('Give the app a name.')
@@ -160,19 +161,18 @@ describe('registering an application', () => {
             requested_scopes: scopes,
           })
           if (outcome === 'secret') {
+            await press('issued-secret-value-show')
             expect(said('issued-secret-value')).toBe('hush')
             await press('application-secret-copied')
           }
           if (outcome === 'refused') expect(said('register-application-error')).toBe('Taken.')
+          expect(proving.asked).toHaveBeenCalledTimes(outcome === 'prove' ? 1 : 0)
           await view.unmount()
           answer.release(made)
           await new Promise((settle) => setTimeout(settle, 0))
           expect(navigation.replace.mock.calls).toEqual(
             outcome === 'secret' || outcome === 'no secret' ? [['/profile/registered/7']] : []
           )
-          view = await render(<RegisterApplication />)
-          expect(screen.getByTestId('application-name').props.value).toBe(outcome === 'prove' ? name : '')
-          await view.unmount()
         }
       ),
       {
@@ -265,7 +265,6 @@ describe('a registered application', () => {
         word,
         async (act, status, versioned, name) => {
           forgetNavigation()
-          takeDraft('application-7')
           routeParams.current = { id: '7' }
           const approval = act === 'disable' ? 'approved' : 'disabled'
           const calls = serve((call) => {
@@ -274,7 +273,7 @@ describe('a registered application', () => {
             if (status === 200) return json(200, act === 'rotate' ? { client_secret: 'hush' } : FULL)
             return json(status, {}, status === 403 ? PROVE : {})
           })
-          let view = await render(<RegisteredApplication />)
+          const view = await render(<RegisteredApplication />)
           await waitFor(() => expect(screen.getByTestId('registered-application')).toBeTruthy())
           if (act === 'save') {
             for (const field of ['name', 'description', 'redirect-uris']) await type(`application-${field}`, '')
@@ -306,18 +305,9 @@ describe('a registered application', () => {
             { 200: '', 412: changed, 403: FAILURES[act], 503: FAILURES[act] }[status]
           )
           expect(said('application-saved')).toBe(act === 'save' && status === 200 ? 'Saved.' : undefined)
+          if (act === 'rotate' && status === 200) await press('issued-secret-value-show')
           expect(said('issued-secret-value')).toBe(act === 'rotate' && status === 200 ? 'hush' : undefined)
           expect(navigation.back).toHaveBeenCalledTimes(act === 'delete' && status === 200 ? 1 : 0)
-          await view.unmount()
-
-          // Drawn afresh: what was typed is there only when a proof was asked for.
-          view = await render(<RegisteredApplication />)
-          await waitFor(() => expect(screen.getByTestId('registered-application')).toBeTruthy())
-          const proving = status === 403
-          expect(screen.getByTestId('application-name').props.value).toBe(proving && act === 'save' ? name : FULL.name)
-          expect(screen.getByTestId('application-rotate-revoke').props.accessibilityState.selected).toBe(
-            proving && act === 'rotate'
-          )
           await view.unmount()
         }
       ),
