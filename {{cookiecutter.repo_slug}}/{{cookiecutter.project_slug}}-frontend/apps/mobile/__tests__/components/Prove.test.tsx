@@ -1,6 +1,6 @@
 import { Prove } from '@/components/Prove'
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 
 const mockSession = jest.fn()
 const mockReauthenticate = jest.fn()
@@ -44,6 +44,17 @@ describe('Prove', () => {
     session.resolve({ data: { data: { user: { has_usable_password: true } } } })
     await session.promise
     expect(screen.queryByTestId('prove-form')).toBeNull()
+  })
+
+  it('offers a way out, which proves nothing', async () => {
+    signedIn({ has_usable_password: true })
+    await render(<Prove />)
+    await waitFor(() => expect(screen.getByTestId('prove-form')).toBeTruthy())
+
+    expect(within(screen.getByTestId('prove-cancel')).getByText('Cancel')).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('prove-cancel'))
+
+    expect(mockSettle.mock.calls).toEqual([[false]])
   })
 
   it('goes back to whatever asked once the password proves it', async () => {

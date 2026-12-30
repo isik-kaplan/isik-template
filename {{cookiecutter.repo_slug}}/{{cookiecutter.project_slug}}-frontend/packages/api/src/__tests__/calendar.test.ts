@@ -33,7 +33,7 @@ describe('calendar', () => {
   ])('knows the days of %s: %i, after %i of the month before', (month, count, before) => {
     const { days, before: leading } = daysOf(month)
     expect([days.length, leading]).toEqual([count, before])
-    expect([days[0], days.at(-1)]).toEqual([`${month}-01`, `${month}-${count}`])
+    expect([days[0], days[days.length - 1]]).toEqual([`${month}-01`, `${month}-${count}`])
     expect(days.every((day) => monthOf(day) === month)).toBe(true)
   })
 

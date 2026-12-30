@@ -134,6 +134,17 @@ describe('Settings', () => {
     expect(screen.queryByTestId('setting-quota-save')).toBeNull()
   })
 
+  it('shows the value the server kept, not the one typed', async () => {
+    await opened([setting('quota')])
+    mockChange.mockResolvedValue(saved(setting('quota', { value: 6 })))
+
+    await fireEvent.changeText(screen.getByTestId('setting-quota'), '7')
+    await fireEvent.press(screen.getByTestId('setting-quota-save'))
+
+    expect(screen.getByTestId('setting-quota').props.value).toBe('6')
+    expect(screen.queryByTestId('setting-quota-save')).toBeNull()
+  })
+
   it('types text as text', async () => {
     await opened([setting('motto', { type: 'str', value: 'hi' })])
 

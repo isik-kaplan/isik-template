@@ -3,15 +3,7 @@ import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 /** The square a list's row starts with, lit while the row is new. */
-export function IconTile({
-  icon: Icon,
-  lit = false,
-  className,
-}: {
-  icon: LucideIcon
-  lit?: boolean
-  className?: string
-}) {
+export function IconTile({ icon: Icon, lit, className }: { icon: LucideIcon; lit: boolean; className?: string }) {
   return (
     <span
       aria-hidden="true"
