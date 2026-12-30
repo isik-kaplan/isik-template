@@ -56,7 +56,7 @@ for left in 2 1 0; do
   cat "$log"
   # The report says only "Unknown error" for a lost device; this run's own flow logs name it.
   logs=$(ls -td "$HOME"/.maestro/tests/*/ 2>/dev/null | head -1)
-  grep -rqsE "driver not ready in time|Device became unreachable|device offline|Device server died|handler error: Task timed out" \
+  grep -rqsE "driver not ready in time|Device became unreachable|device offline|Device server died|handler error: Task timed out|Timed out while evaluating UI query" \
     "$log" "$here/report.xml" ${logs:+"$logs"} || exit 1
   [ "$left" -gt 0 ] || exit 1
   flows=$(unpassed)

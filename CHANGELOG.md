@@ -59,6 +59,7 @@ lands.
 - Without a text message provider, in development, the pages that wait for a texted code say that no text went out and
   that the code is in the backend's log, instead of that it was sent.
 - A project generated without personal access tokens no longer gets two browser tests that need one.
+- The app's phone tests try a flow again when Maestro hangs while reading an iPhone's screen.
 
 ### Upgrading
 
