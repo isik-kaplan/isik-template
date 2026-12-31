@@ -1,12 +1,15 @@
 import { sUseTranslation } from '@/i18n'
-import { invitationsAreOn } from '@/lib/access'
-import { serverApi } from '@/lib/serverApi'
 
-/** On signup, the address an invitation was sent to, when it must be the one signed up with. */
-export async function InvitedAsNotice() {
-  if (!invitationsAreOn()) return null
-  const { data } = await (await serverApi()).carriedInvitation()
-  if (!data?.email) return null
+import type { AwaitedCode } from '@{{ cookiecutter.repo_slug }}/auth-api'
+
+/** On signup, whose invitation is being accepted, and the address it was sent to. */
+export async function InvitedAsNotice({ invited: { email, invited_by } }: { invited: AwaitedCode }) {
   const { t } = await sUseTranslation(['auth'])
-  return <p className="text-muted-foreground text-sm">{t('auth:invitationSignUpAs', { email: data.email })}</p>
+  return (
+    <p className="text-muted-foreground text-sm">
+      {invited_by
+        ? t('auth:invitationSignUpFrom', { email, name: invited_by })
+        : t('auth:invitationSignUpAs', { email })}
+    </p>
+  )
 }

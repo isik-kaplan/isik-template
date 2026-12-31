@@ -5,9 +5,13 @@ import { type NameField, offeredValues } from '@/lib/names'
 import { phoneOf } from '@/lib/phone'
 import { getAuthApi } from '@/lib/session'
 import { tooManyRequestsMessage } from '@/lib/tooManyRequests'
+{%- if cookiecutter.invitations != "excluded" %}
+import { wentToAddressCode } from '@/lib/useAddressCode'
+import { useInvitedAs } from '@/lib/useInvitedAs'
+{%- endif %}
 import { useSignupAge } from '@/lib/useSignupAge'
 
-import { errorsOf, pendingFlow } from '@{{ cookiecutter.repo_slug }}/auth-api/app'
+import { errorsOf, {% if cookiecutter.invitations != "excluded" %}hasPendingVerifyEmail, {% endif %}pendingFlow } from '@{{ cookiecutter.repo_slug }}/auth-api/app'
 
 import { router } from 'expo-router'
 
@@ -16,7 +20,14 @@ import { router } from 'expo-router'
 export function useCompleteSignup() {
   const { t } = useTranslation()
   const age = useSignupAge()
+{%- if cookiecutter.invitations != "excluded" %}
+  const invited = useInvitedAs()
+  const [own, setEmail] = useState<string | undefined>()
+  // An invitation may name another of the addresses the provider lists.
+  const email = own && (invited?.email ?? own)
+{%- else %}
   const [email, setEmail] = useState<string | undefined>()
+{%- endif %}
   const [names, setNames] = useState<Record<NameField, string>>({ first_name: '', last_name: '', username: '' })
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
@@ -26,8 +37,12 @@ export function useCompleteSignup() {
   useEffect(() => {
     getAuthApi()
       .pendingProviderSignup()
-      .then(({ data }) => {
+      .then(async ({ data }) => {
         if (!data) {
+{%- if cookiecutter.invitations != "excluded" %}
+          // A provider's sign-in that still owes its address's code lands here too.
+          if (await wentToAddressCode()) return
+{%- endif %}
           router.replace('/login')
           return
         }
@@ -67,6 +82,9 @@ export function useCompleteSignup() {
         return
       }
       if (await age.turnedAway(apiError)) return
+{%- if cookiecutter.invitations != "excluded" %}
+      if (hasPendingVerifyEmail(apiError) && (await wentToAddressCode())) return
+{%- endif %}
       const authErrors = errorsOf(apiError)
       // A 401 can still mean created but awaiting email verification; only non-empty errors is a failure.
       if (data?.meta.is_authenticated || !authErrors?.length) {

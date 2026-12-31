@@ -5,11 +5,10 @@ import {
   SUPERUSER_PASSWORD,
   act,
   confirming,
-  login,
   signInToAdmin,
   submitSignup,
 } from '../helpers'
-import { extractLinkFromEmail } from '../mailpit'
+import { extractCodeFromEmail, extractLinkFromEmail } from '../mailpit'
 
 // The bake's answer unless the environment says otherwise: off, nothing here is served.
 const ON = (process.env.{{ cookiecutter.config_prefix }}__INVITATIONS__ENABLED ?? '{{ "true" if cookiecutter.invitations == "on" else "false" }}') === 'true'
@@ -40,15 +39,18 @@ test('an invitation by email brings somebody in as staff, through the link it ma
 
   const page = await (await browser.newContext()).newPage()
   await page.goto(await extractLinkFromEmail(email, '/auth/invitation/'))
-  await expect(page.getByText("You'll join as staff.")).toBeVisible()
+  await expect(page.getByRole('listitem').filter({ hasText: 'Staff access' })).toBeVisible()
   await page.getByRole('button', { name: 'Accept and sign up' }).click()
   await expect(page).toHaveURL('/auth/signup')
-  await expect(page.getByText(`Your invitation was sent to ${email}.`)).toBeVisible()
+  await expect(page.getByText(`invitation, sent to ${email}.`)).toBeVisible()
+  await expect(page.getByLabel('Email')).toHaveValue(email)
+  await expect(page.getByLabel('Email')).not.toBeEditable()
 
   await submitSignup(page, username, email, password)
-  await page.goto(await extractLinkFromEmail(email, '/auth/verify-email/'))
-  await page.getByRole('button', { name: 'Confirm email address' }).click()
-  await login(page, username, password)
+  // A code, which only the browser that signed up can use, instead of the link everybody else gets.
+  await expect(page.getByText('Confirm your address')).toBeVisible()
+  await page.getByLabel('Code').fill(await extractCodeFromEmail(email))
+  await page.getByRole('button', { name: 'Confirm', exact: true }).click()
   await expect(page.getByText(`Signed in as ${username}.`)).toBeVisible()
   // Staff from the moment they arrive: the admin lets them in.
   await page.goto(`${ADMIN}/`)

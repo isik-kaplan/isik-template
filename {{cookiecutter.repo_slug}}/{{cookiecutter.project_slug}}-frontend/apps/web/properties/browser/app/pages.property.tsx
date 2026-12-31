@@ -29,7 +29,16 @@ import ProvePage from '@/app/auth/prove/page'
 {% if cookiecutter.social_login != "excluded" -%}
 import ProviderErrorPage from '@/app/auth/provider-error/page'
 {% endif -%}
+{% if cookiecutter.invitations != "excluded" and cookiecutter.social_login != "excluded" -%}
+import SignupEmailSentPage from '@/app/auth/signup-email-sent/page'
+{% endif -%}
+{% if cookiecutter.invitations != "excluded" -%}
+import SignupPage from '@/app/auth/signup/page'
+{% endif -%}
 import TwoFactorPage from '@/app/auth/two-factor/page'
+{% if cookiecutter.invitations != "excluded" and cookiecutter.social_login != "excluded" -%}
+import VerifyEmailRequiredPage from '@/app/auth/verify-email-required/page'
+{% endif -%}
 {% if cookiecutter.legal_documents != "excluded" -%}
 import PublishedVersionPage from '@/app/docs/legal/[doc]/[version]/page'
 import DocumentPage from '@/app/docs/legal/[doc]/page'
@@ -561,6 +570,32 @@ describe('a first signup through a provider', () => {
 })
 {%- endif %}
 
+{%- if cookiecutter.invitations != "excluded" %}
+describe('signing up through an invitation for one address', () => {
+  test.prop([fc.emailAddress(), fc.option(fc.constant('Sam'), { nil: null })])(
+    'shows that address, wherever the signup is finished',
+    async (email, invited_by) => {
+      for (const [Page, visitor] of [
+        [SignupPage, 'anonymous'],
+{%- if cookiecutter.social_login != "excluded" %}
+        [CompleteSignupPage, 'finishing signup'],
+{%- endif %}
+      ] as const) {
+        const served = backend(FULL_WORLD, visitor, 'everything') as unknown as typeof fetch
+        const answer = async (input: RequestInfo | URL) =>
+          new URL(input instanceof Request ? input.url : input).pathname.endsWith('/carried/')
+            ? Response.json({ carried: true, email, invited_by })
+            : served(input)
+        expect(await open(Page, {}, answer as typeof fetch)).toBe('shown')
+        // In the signup's own field, and in the finishing page's sentence.
+        const field = document.querySelector<HTMLInputElement>('input[name="email"]')
+        expect(field ? field.value : document.body.textContent).toContain(email)
+      }
+    }
+  )
+})
+{%- endif %}
+
 describe('the listings', () => {
   // Each read failing on its own, which a page shows as none rather than as a crash.
   test.prop([answered, fc.boolean()])(
@@ -863,6 +898,27 @@ describe('the provider callback', () => {
     }
   )
 
+{%- if cookiecutter.invitations != "excluded" %}
+  test.prop([fc.emailAddress(), fc.option(fc.constant('Sam'), { nil: null })])(
+    "goes where an invited address's code is typed while one is awaited",
+    async (email, invited_by) => {
+      navigation.redirect.mockClear()
+      const answer = async (input: RequestInfo | URL) => {
+        const waits = new URL(input instanceof Request ? input.url : input).pathname.endsWith('/email/verify')
+        const [status, body] = waits ? [200, { status: 200, data: { email, invited_by } }] : SESSIONS['signed out']
+        return Response.json(body, { status })
+      }
+      const searchParams = Promise.resolve({})
+      expect(await open(CallbackCompletePage, { searchParams }, answer as typeof fetch)).toBe('redirected')
+      expect(navigation.redirect.mock.calls[0][0]).toBe('/auth/verify-email-required')
+      for (const Page of [VerifyEmailRequiredPage, SignupEmailSentPage]) {
+        expect(await open(Page, {}, answer as typeof fetch)).toBe('shown')
+        expect(document.body.textContent).toContain(`We mailed a code to ${email}.`)
+      }
+    }
+  )
+
+{%- endif %}
   // One value, or the field repeated in the address, which Next hands over as a list.
   const repeated = (value: fc.Arbitrary<string>) => fc.oneof(value, fc.array(value, { minLength: 1, maxLength: 2 }))
   test.prop([

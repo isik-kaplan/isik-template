@@ -1,24 +1,14 @@
-import { useEffect, useState } from 'react'
-
-import { getApi } from '@/lib/api'
 import { useTranslation } from '@/lib/i18n'
+import type { Invited } from '@/lib/useInvitedAs'
 
 import { Text } from './Text'
-import { useIsMounted } from '@isikk/core/hooks'
 
-/** The address an accepted invitation must sign up with, when it was sent to one alone. */
-export function InvitedAsNotice() {
+/** On signup, whose invitation is being accepted, and the address it was sent to. */
+export function InvitedAsNotice({ invited: { email, invited_by } }: { invited: Invited }) {
   const { t } = useTranslation()
-  const [email, setEmail] = useState<string | null>(null)
-  const isMounted = useIsMounted()
-
-  useEffect(() => {
-    getApi()
-      .carriedInvitation()
-      .then(({ data }) => {
-        if (isMounted()) setEmail(data?.email ?? null)
-      })
-  }, [isMounted])
-
-  return email ? <Text testID="invited-as-notice">{t('invitationSignUpAs', { email })}</Text> : null
+  return (
+    <Text testID="invited-as-notice">
+      {invited_by ? t('invitationSignUpFrom', { email, name: invited_by }) : t('invitationSignUpAs', { email })}
+    </Text>
+  )
 }

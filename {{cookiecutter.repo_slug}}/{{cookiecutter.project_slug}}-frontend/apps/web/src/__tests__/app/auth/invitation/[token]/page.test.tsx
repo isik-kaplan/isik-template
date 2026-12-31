@@ -22,9 +22,13 @@ const PERSONAL = {
   strict_to_email: true,
   grants_is_staff: true,
   grants_is_superuser: false,
+  grants_groups: ['Support'],
+  grants_permissions: ['See everybody'],
   expires_at: '2027-01-02T12:00:00Z',
   invited_by: 'Boss',
 }
+
+const given = () => screen.getAllByRole('listitem').map((line) => line.textContent)
 
 describe('InvitationPage', () => {
   beforeEach(() => {
@@ -38,7 +42,8 @@ describe('InvitationPage', () => {
     expect(redirectIfAuthenticated).toHaveBeenCalled()
     expect(invitationByToken).toHaveBeenCalledWith('tok')
     expect(screen.getByText('Boss invited you')).toBeTruthy()
-    expect(screen.getByText("You'll join as staff.")).toBeTruthy()
+    expect(screen.getByText('You will arrive with:')).toBeTruthy()
+    expect(given()).toEqual(['Staff access', 'The group Support', 'See everybody'])
     expect(screen.getByText('Sign up with new@x.test, the address it was sent to.')).toBeTruthy()
     expect(screen.getByText('It works until Jan 2, 2027.')).toBeTruthy()
     expect(screen.getByText('answer tok true')).toBeTruthy()
@@ -51,7 +56,8 @@ describe('InvitationPage', () => {
 
     render(await page())
 
-    expect(screen.getByText("You'll join as a superuser.")).toBeTruthy()
+    expect(given()[0]).toBe('Superuser access')
+    expect(given()).toHaveLength(3)
     expect(screen.queryByText(/the address it was sent to/)).toBeNull()
   })
 
@@ -63,6 +69,8 @@ describe('InvitationPage', () => {
         strict_to_email: false,
         grants_is_staff: false,
         grants_is_superuser: false,
+        grants_groups: [],
+        grants_permissions: [],
         expires_at: null,
         invited_by: null,
       },
@@ -71,7 +79,8 @@ describe('InvitationPage', () => {
     render(await page())
 
     expect(screen.getByText("You're invited")).toBeTruthy()
-    expect(screen.queryByText(/join as/)).toBeNull()
+    expect(screen.queryByText(/arrive with/)).toBeNull()
+    expect(screen.queryByRole('list')).toBeNull()
     // Nothing to say is no paragraph at all, not an empty one.
     expect([...document.querySelectorAll('p')].every((paragraph) => paragraph.textContent)).toBe(true)
     expect(screen.queryByText(/works until/)).toBeNull()

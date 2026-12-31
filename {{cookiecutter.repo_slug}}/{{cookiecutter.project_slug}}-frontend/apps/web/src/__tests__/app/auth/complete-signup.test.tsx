@@ -19,6 +19,10 @@ vi.mock('@/config/public', () => ({
   CONFIG: { LEGAL_DOCUMENTS: { ENABLED: true }, DOMAIN: 'test-project.test', ACCOUNTS: { PHONE: { ENABLED: true } } },
 }))
 
+{%- if cookiecutter.invitations != "excluded" %}
+const invited = vi.hoisted(() => ({ as: undefined as { email: string } | undefined }))
+vi.mock('@/lib/invited', () => ({ invitedAs: async () => invited.as }))
+{%- endif %}
 let cookieHeader: string | undefined = 'sessionid=abc123'
 const age = vi.hoisted(() => ({ minimum: null as number | null }))
 vi.mock('@/lib/signupOpen', () => ({ passwordMinLength: async () => 14, minimumAge: async () => age.minimum }))
@@ -50,12 +54,23 @@ describe('CompleteSignupPage', () => {
 
     expect(screen.getByText('Finish setting up your account')).toBeTruthy()
     expect((screen.getByLabelText('Username') as HTMLInputElement).value).toBe('jane')
+    expect(screen.getByText(/signed in as jane@example\.test/i)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Finish signing up' }))
     expect(await screen.findByText('Use at least 14 characters.')).toBeTruthy()
     expect(screen.queryByRole('group', { name: 'Date of birth' })).toBeNull()
   })
 
-  it('asks for a birth date while the server does', async () => {
+{% if cookiecutter.invitations != "excluded" %}  it('signs up with the invited address where the provider puts another one first', async () => {
+    invited.as = { email: 'work@example.test' }
+    pendingProviderSignup.mockResolvedValue({ data: { data: { user: { email: 'jane@example.test' } } } })
+
+    render(await CompleteSignupPage())
+    invited.as = undefined
+
+    expect(screen.getByText(/signed in as work@example\.test/i)).toBeTruthy()
+  })
+
+{% endif %}  it('asks for a birth date while the server does', async () => {
     age.minimum = 13
     pendingProviderSignup.mockResolvedValue({ data: { data: { user: { email: 'jane@example.test' } } } })
 

@@ -384,6 +384,15 @@ gets the same answer."""
 {%- endif %}
 {%- if cookiecutter.invitations != "excluded" %}
 
+["apps.invitations.address_code.x_send_another__mutmut__8e66897425d1"]
+reason = """Passes None instead of the request to consume_email_verification_rate_limit(). It counts by the
+address it is given as the key, and allauth reads the request only where there is no key or a GET is let
+through uncounted."""
+
+["apps.users.adapters.account.xǁAccountAdapterǁsend_confirmation_mail__mutmut__4450821dc101"]
+reason = """Passes None instead of the request to super().send_confirmation_mail(). allauth hands it on only to
+build the link, and with a frontend of our own that comes from HEADLESS_FRONTEND_URLS, whatever the request."""
+
 ["apps.invitations.api.switch.xǁWhileInvitationsAreOnǁinitial__mutmut__640fe4c87393"]
 reason = """Drops *args from super().initial(request, *args, **kwargs). A router hands a view its URL
 captures, the format suffix among them, as keyword arguments only, so args is always empty and the call

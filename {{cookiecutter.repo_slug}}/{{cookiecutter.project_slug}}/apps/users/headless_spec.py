@@ -118,6 +118,31 @@ FORGETS_THE_NEW_PHONE = {
 }
 {%- endif %}
 
+{%- if cookiecutter.invitations != "excluded" %}
+
+# This project's own answer beside allauth's: apps/invitations/headless.py.
+AWAITS_A_CODE = {
+    "description": "What a link's key confirms; or, while an invited account waits for its code, whose address it is.",
+    "content": {
+        "application/json": {
+            "schema": {
+                "type": "object",
+                "properties": {
+                    "status": {"type": "integer"},
+                    "data": {
+                        "type": "object",
+                        "properties": {
+                            "email": {"type": "string"},
+                            "invited_by": {"type": "string", "nullable": True},
+                        },
+                    },
+                },
+            }
+        }
+    },
+}
+{%- endif %}
+
 rooted_by_allauth = schema.chroot
 
 
@@ -127,6 +152,9 @@ def chroot(spec):
 {%- endif %}
 {%- if cookiecutter.phone != "excluded" %}
     spec["paths"]["/_allauth/{client}/v1/account/phone"]["delete"] = FORGETS_THE_NEW_PHONE
+{%- endif %}
+{%- if cookiecutter.invitations != "excluded" %}
+    spec["paths"]["/_allauth/{client}/v1/auth/email/verify"]["get"]["responses"]["200"] = AWAITS_A_CODE
 {%- endif %}
     rooted_by_allauth(spec)
     spec["paths"] = {VERSIONED.sub(r"/\1/", path): item for path, item in spec["paths"].items()}

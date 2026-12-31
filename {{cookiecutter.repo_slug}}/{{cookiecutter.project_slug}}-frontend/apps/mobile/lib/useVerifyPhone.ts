@@ -3,6 +3,9 @@ import { useState } from 'react'
 import { useTranslation } from '@/lib/i18n'
 import { getAuthApi } from '@/lib/session'
 import { tooManyRequestsMessage } from '@/lib/tooManyRequests'
+{%- if cookiecutter.invitations != "excluded" %}
+import { wentToAddressCode } from '@/lib/useAddressCode'
+{%- endif %}
 
 import { errorsOf, hasPendingVerifyEmail, pendingMfaTypes } from '@{{ cookiecutter.repo_slug }}/auth-api/app'
 
@@ -34,6 +37,9 @@ export function useVerifyPhone() {
       }
       // After a signup the address is owed next, by a link in the mail; after a login, maybe a second factor.
       if (hasPendingVerifyEmail(response)) {
+{%- if cookiecutter.invitations != "excluded" %}
+        if (await wentToAddressCode()) return
+{%- endif %}
         setNotice(t('verifyPhoneThenEmail'))
         return
       }

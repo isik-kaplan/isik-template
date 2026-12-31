@@ -303,7 +303,7 @@ describe('finishing a signup through a provider', () => {
         })
         const destinations: Record<string, string> = {
           'signed in': '/',
-          created: '/auth/login',
+          created: '/auth/signup-email-sent',
           verify_phone: '/auth/verify-phone',
         }
         if (what === 'refused') expect(await screen.findByText('Taken.')).toBeTruthy()

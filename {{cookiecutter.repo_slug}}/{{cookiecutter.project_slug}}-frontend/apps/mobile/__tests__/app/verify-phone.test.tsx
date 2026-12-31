@@ -13,6 +13,11 @@ jest.mock('@/lib/session', () => ({
   }),
 }))
 
+{%- if cookiecutter.invitations != "excluded" %}
+const mockWentToAddressCode = jest.fn()
+jest.mock('@/lib/useAddressCode', () => ({ wentToAddressCode: () => mockWentToAddressCode() }))
+{%- endif %}
+
 const mockToLog = jest.fn(() => false)
 jest.mock('@/lib/useTextsToLog', () => ({ useTextsToLog: () => mockToLog() }))
 
@@ -88,7 +93,15 @@ describe('VerifyPhone', () => {
     expect(screen.queryByTestId('verify-phone-error')).toBeNull()
   })
 
-  it('goes on to the second factor after a login', async () => {
+{% if cookiecutter.invitations != "excluded" %}  it('leaves for the code screen where an invitation named the address', async () => {
+    mockWentToAddressCode.mockResolvedValueOnce(true)
+    mockVerifyPhone.mockResolvedValue(pending({ id: 'verify_email', is_pending: true }))
+    await enter('ABCD-EFGH')
+    await waitFor(() => expect(mockWentToAddressCode).toHaveBeenCalled())
+    expect(screen.queryByTestId('verify-phone-notice')).toBeNull()
+  })
+
+{% endif %}  it('goes on to the second factor after a login', async () => {
     mockVerifyPhone.mockResolvedValue(pending({ id: 'mfa_authenticate', is_pending: true, types: ['totp'] }))
     await enter('ABCD-EFGH')
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/two-factor'))

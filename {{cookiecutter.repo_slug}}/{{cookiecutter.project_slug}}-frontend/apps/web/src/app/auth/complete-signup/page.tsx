@@ -9,6 +9,9 @@ import { LegalConsentNotice } from '@/components/app-legal/LegalConsentNotice'
 
 import { sUseTranslation } from '@/i18n'
 import { siblingOrigin } from '@/lib/hosts'
+{%- if cookiecutter.invitations != "excluded" %}
+import { invitedAs } from '@/lib/invited'
+{%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
 import { legalDocuments } from '@/lib/legalDocumentList'
 {%- endif %}
@@ -36,7 +39,12 @@ export default async function CompleteSignupPage() {
   return (
     <AuthCard title={t('auth:completeSignupTitle')}>
       <CompleteSignupForm
+{%- if cookiecutter.invitations != "excluded" %}
+        // An invitation may name another of the addresses the provider lists.
+        email={(await invitedAs())?.email ?? data.data.user.email}
+{%- else %}
         email={data.data.user.email}
+{%- endif %}
         suggestedUsername={data.data.user.username}
         minLength={await passwordMinLength()}
         minimumAge={await minimumAge()}

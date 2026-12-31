@@ -4,6 +4,10 @@ import { describe, expect, it, vi } from 'vitest'
 
 const getSessionState = vi.fn()
 vi.mock('@/lib/getSession', () => ({ getSessionState: () => getSessionState() }))
+{%- if cookiecutter.invitations != "excluded" %}
+const awaitedCode = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/invited', () => ({ awaitedCode }))
+{%- endif %}
 // redirect() throws in real Next.js, so the page's fall-through runs as in production.
 vi.mock('next/navigation', () => ({
   redirect: (url: string) => {
@@ -55,7 +59,16 @@ describe('CallbackCompletePage', () => {
     expect(to).toBe('/auth/login')
   })
 
-  it('forwards a real provider error to provider-error, with its process', async () => {
+{% if cookiecutter.invitations != "excluded" %}  it('sends somebody whose invited address still waits for its code to type it', async () => {
+    getSessionState.mockResolvedValue({ session: null, pendingProviderSignup: false })
+    awaitedCode.mockResolvedValueOnce({ email: 'new@x.test', invited_by: null })
+
+    const to = await redirectedTo(CallbackCompletePage({ searchParams: searchParams() }))
+
+    expect(to).toBe('/auth/verify-email-required')
+  })
+
+{% endif %}  it('forwards a real provider error to provider-error, with its process', async () => {
     getSessionState.mockResolvedValue({ session: null, pendingProviderSignup: false })
 
     const to = await redirectedTo(

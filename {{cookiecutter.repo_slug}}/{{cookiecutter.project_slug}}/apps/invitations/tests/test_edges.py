@@ -79,7 +79,7 @@ def test_the_mail_names_the_inviter_the_rank_the_deadline_and_carries_the_token(
     assert (answer.json()["strict_to_email"], answer.json()["expires_at"] is not None) == (False, True)
     (sent,) = mail.outbox
     assert "boss invites you to" in sent.body
-    assert "You will join as a superuser." in sent.body
+    assert "- Superuser access" in sent.body
     assert "It works until" in sent.body
     token = sent.body.split("/auth/invitation/")[1].split()[0]
     assert find(token) == DirectInvitation.objects.get()
@@ -92,7 +92,7 @@ def test_the_mail_names_staff_as_staff(boss):
     send_direct_invitation(invitation, token=token, invited_by="Boss")
 
     (sent,) = mail.outbox
-    assert ("You will join as staff." in sent.body, "superuser" in sent.body) == (True, False)
+    assert ("- Staff access" in sent.body, "Superuser" in sent.body) == (True, False)
 
 
 def test_staff_who_may_not_grant_invite_nobody_as_staff(client, signed_in, headless):
@@ -190,7 +190,7 @@ def test_a_join_link_is_carried_into_one_signup_only(client, headless, boss, set
 
     headless.call("POST", "account:signup", signing_up("first@example.test", "first"))
 
-    assert client.get(CARRIED).json() == {"carried": False, "email": None}
+    assert client.get(CARRIED).json() == {"carried": False, "email": None, "invited_by": None}
 
 
 def test_an_app_signs_up_through_the_invitation_it_sends_in_a_header(client, boss, settings):
@@ -216,7 +216,7 @@ def test_declining_answers_204_and_drops_the_claim(client, boss):
     declined = client.post(token_route("decline", token))
 
     assert declined.status_code == 204
-    assert client.get(CARRIED).json() == {"carried": False, "email": None}
+    assert client.get(CARRIED).json() == {"carried": False, "email": None, "invited_by": None}
 
 
 def test_a_gone_token_says_so_in_one_way_whatever_was_asked(client, boss):
@@ -246,6 +246,8 @@ def test_a_holder_sees_a_link_s_terms_and_nothing_of_its_maker(client, boss):
         "strict_to_email": False,
         "grants_is_staff": False,
         "grants_is_superuser": False,
+        "grants_groups": [],
+        "grants_permissions": [],
         "expires_at": seen["expires_at"],
         "invited_by": None,
     }
@@ -450,6 +452,8 @@ def test_a_link_is_described_with_no_address_at_all(boss):
         "strict_to_email",
         "grants_is_staff",
         "grants_is_superuser",
+        "grants_groups",
+        "grants_permissions",
         "expires_at",
         "invited_by",
     }

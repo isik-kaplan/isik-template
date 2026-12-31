@@ -5,6 +5,10 @@ import { type NameField, offeredValues } from '@/lib/names'
 import { phoneOf } from '@/lib/phone'
 import { getAuthApi } from '@/lib/session'
 import { tooManyRequestsMessage } from '@/lib/tooManyRequests'
+{%- if cookiecutter.invitations != "excluded" %}
+import { wentToAddressCode } from '@/lib/useAddressCode'
+import { useInvitedAs } from '@/lib/useInvitedAs'
+{%- endif %}
 import { useSignupAge } from '@/lib/useSignupAge'
 import { useSignupOpen } from '@/lib/useSignupOpen'
 
@@ -18,7 +22,13 @@ export function useSignup() {
   const signupOpen = useSignupOpen()
   const age = useSignupAge()
   const [names, setNames] = useState<Record<NameField, string>>({ first_name: '', last_name: '', username: '' })
+{%- if cookiecutter.invitations != "excluded" %}
+  const invited = useInvitedAs()
+  const [typed, setEmail] = useState('')
+  const email = invited?.email ?? typed
+{%- else %}
   const [email, setEmail] = useState('')
+{%- endif %}
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | undefined>()
@@ -54,6 +64,9 @@ export function useSignup() {
       }
       // Mandatory email verification answers 401 although the account was made.
       if (hasPendingVerifyEmail(response)) {
+{%- if cookiecutter.invitations != "excluded" %}
+        if (await wentToAddressCode()) return
+{%- endif %}
         setVerifying(true)
         return
       }
@@ -68,6 +81,9 @@ export function useSignup() {
   return {
     signupOpen,
     age,
+{%- if cookiecutter.invitations != "excluded" %}
+    invited,
+{%- endif %}
     names,
     setNames,
     email,

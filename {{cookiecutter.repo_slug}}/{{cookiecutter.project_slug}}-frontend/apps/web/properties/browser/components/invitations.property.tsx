@@ -1,3 +1,4 @@
+import { AddressCodeCard } from '@/components/app-invitations/AddressCodeCard'
 import { InvitationAnswer } from '@/components/app-invitations/InvitationAnswer'
 import { InviteForm } from '@/components/app-invitations/InviteForm'
 import { InvitedAsNotice } from '@/components/app-invitations/InvitedAsNotice'
@@ -12,6 +13,7 @@ import JoinLinkDetailPage from '@/app/admin/join-links/[id]/page'
 import NewJoinLinkPage from '@/app/admin/join-links/new/page'
 import JoinLinksPage from '@/app/admin/join-links/page'
 import InvitationPage from '@/app/auth/invitation/[token]/page'
+import { awaitedCode, invitedAs } from '@/lib/invited'
 
 import { confirming, freshDom } from '../../support/dom'
 import { NOT_FOUND, navigation, toast } from '../../support/requests'
@@ -358,6 +360,8 @@ describe('an invitation, as whoever holds its link sees it', () => {
       strict_to_email: fc.boolean(),
       grants_is_staff: fc.boolean(),
       grants_is_superuser: fc.boolean(),
+      grants_groups: fc.uniqueArray(word, { maxLength: 2 }),
+      grants_permissions: fc.uniqueArray(word, { maxLength: 2 }),
       expires_at: when,
       invited_by: fc.option(word, { nil: null }),
     }),
@@ -371,10 +375,12 @@ describe('an invitation, as whoever holds its link sees it', () => {
     strict_to_email: false,
     grants_is_staff: false,
     grants_is_superuser: false,
+    grants_groups: [],
+    grants_permissions: [],
     expires_at: null,
     invited_by: null,
-  } as const
-  const SAM = { ...ANYBODY, kind: 'personal', invited_by: 'Sam' } as const
+  }
+  const SAM = { ...ANYBODY, kind: 'personal', invited_by: 'Sam' }
   test.prop([held], { examples: [[ANYBODY], [SAM]] })(
     'says who sent it and on what terms, or that it is gone',
     async (invitation) => {
@@ -390,10 +396,16 @@ describe('an invitation, as whoever holds its link sees it', () => {
       expect(
         screen.getByText(invitation.invited_by ? `${invitation.invited_by} invited you` : "You're invited")
       ).toBeTruthy()
-      let rank = null
-      if (invitation.grants_is_superuser) rank = "You'll join as a superuser."
-      else if (invitation.grants_is_staff) rank = "You'll join as staff."
-      expect(screen.queryByText(/You'll join as/)?.textContent ?? null).toBe(rank)
+      let rank: string[] = []
+      if (invitation.grants_is_superuser) rank = ['Superuser access']
+      else if (invitation.grants_is_staff) rank = ['Staff access']
+      const gives = [
+        ...rank,
+        ...invitation.grants_groups.map((name) => `The group ${name}`),
+        ...invitation.grants_permissions,
+      ]
+      expect(screen.queryAllByRole('listitem').map((line) => line.textContent)).toEqual(gives)
+      expect(screen.queryByText('You will arrive with:') !== null).toBe(gives.length > 0)
       expect(screen.queryByText(/the address it was sent to/) !== null).toBe(
         invitation.strict_to_email && invitation.email !== null
       )
@@ -433,23 +445,82 @@ describe('an invitation, as whoever holds its link sees it', () => {
     }
   )
 
-  test.prop([fc.boolean(), fc.option(fc.emailAddress(), { nil: null }), fc.boolean()])(
-    'signup names the address only an invitation bound to one needs',
-    async (on, email, answered) => {
+  test.prop(
+    [fc.boolean(), fc.option(fc.emailAddress(), { nil: null }), fc.boolean(), fc.option(word, { nil: null })],
+    // The four ways it can turn out, whatever the draws.
+    {
+      examples: [
+        [true, 'new@x.test', true, 'Sam'],
+        [true, 'new@x.test', true, null],
+        [true, null, true, null],
+        [false, 'new@x.test', true, null],
+      ],
+    }
+  )(
+    'signup names the address only an invitation bound to one needs, and its sender',
+    async (on, email, answered, invited_by) => {
       freshDom()
       switches.on = on
       api.carriedInvitation.mockReset()
-      api.carriedInvitation.mockResolvedValue({ data: answered ? { carried: email !== null, email } : undefined })
+      api.carriedInvitation.mockResolvedValue({
+        data: answered ? { carried: email !== null, email, invited_by } : undefined,
+      })
 
-      const notice = await InvitedAsNotice()
+      const invited = await invitedAs()
 
-      if (on && answered && email) {
-        render(<>{notice}</>)
-        expect(screen.getByText(`Your invitation was sent to ${email}. Sign up with that address.`)).toBeTruthy()
-      } else expect(notice).toBeNull()
+      expect(invited).toEqual(on && answered && email ? { email, invited_by } : undefined)
+      if (invited) {
+        render(await InvitedAsNotice({ invited }))
+        const opening = invited_by
+          ? `accepting ${invited_by}'s invitation, sent to`
+          : 'accepting the invitation sent to'
+        expect(document.body.textContent).toContain(`${opening} ${email}.`)
+      }
       expect(api.carriedInvitation).toHaveBeenCalledTimes(on ? 1 : 0)
     }
   )
+})
+
+describe('the code an invited address is confirmed by', () => {
+  const awaited = fc.record({ email: fc.emailAddress(), invited_by: fc.option(word, { nil: null }) })
+  const code = fc.stringMatching(/^[A-Z0-9]{4}-[A-Z0-9]{4}$/)
+
+  test.prop([awaited, code, fc.constantFrom(200, 400, 409), fc.boolean()], {
+    examples: [
+      [{ email: 'new@x.test', invited_by: 'Sam' }, 'ABCD-EFGH', 200, true],
+      [{ email: 'new@x.test', invited_by: null }, 'ABCD-EFGH', 400, true],
+      [{ email: 'new@x.test', invited_by: null }, 'ABCD-EFGH', 400, false],
+      [{ email: 'new@x.test', invited_by: null }, 'ABCD-EFGH', 409, true],
+    ],
+  })('goes in with the right code, and says why with any other', async (whose, typed, status, ofTheCode) => {
+    freshDom()
+    navigation.push.mockClear()
+    vi.stubGlobal('fetch', async () => json(200, { status: 200, data: whose }))
+    const known = await awaitedCode()
+    expect(known).toEqual(whose)
+    const errors = [{ code: 'incorrect_code', message: 'Incorrect code.', ...(ofTheCode && { param: 'key' }) }]
+    vi.stubGlobal('fetch', async () => json(status, { status, ...(status === 400 ? { errors } : { data: {} }) }))
+    render(await AddressCodeCard({ awaited: whose }))
+    expect(document.body.textContent).toContain(`We mailed a code to ${whose.email}.`)
+
+    fireEvent.change(screen.getByLabelText('Code'), { target: { value: typed } })
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+
+    if (status === 200) await waitFor(() => expect(navigation.push).toHaveBeenCalledWith('/'))
+    else if (status === 400) expect(await screen.findByText('Incorrect code.')).toBeTruthy()
+    else await waitFor(() => expect(toast.error).toHaveBeenCalled())
+  })
+
+  test.prop([awaited, fc.constantFrom(200, 409)])('can be mailed again, while it may', async (whose, status) => {
+    freshDom()
+    const sent = vi.fn(async (_request: RequestInfo | URL) => json(status, { status }))
+    vi.stubGlobal('fetch', sent)
+    render(await AddressCodeCard({ awaited: whose }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mail me another code' }))
+
+    await waitFor(() => expect(status === 200 ? toast.success : toast.error).toHaveBeenCalled())
+  })
 })
 
 describe('acting on invitations and links', () => {

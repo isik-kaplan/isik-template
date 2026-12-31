@@ -1,9 +1,11 @@
+from allauth.account.adapter import get_adapter
 from django.conf import settings
 
-from apps.users.adapters.account import AccountAdapter
+from apps.invitations.holder import grants, inviter
 
 
 TEMPLATE = "invitations/email/direct_invitation"
+CODE_TEMPLATE = "invitations/email/address_code"
 
 
 def invitation_url(token):
@@ -14,14 +16,19 @@ def invitation_url(token):
 def send_direct_invitation(invitation, *, token, invited_by):
     """The only way the token leaves while mail is delivered; printed to the console, its issuer is answered with the
     link instead."""
-    AccountAdapter().send_mail(
+    get_adapter().send_mail(
         TEMPLATE,
         invitation.email,
         {
             "invited_by": invited_by,
             "invitation_url": invitation_url(token),
             "expires_at": invitation.expires_at,
-            "grants_is_staff": invitation.grants_is_staff,
-            "grants_is_superuser": invitation.grants_is_superuser,
+            **grants(invitation),
         },
+    )
+
+
+def send_address_code(invitation, *, user, code):
+    get_adapter().send_mail(
+        CODE_TEMPLATE, user.email, {"user": user, "code": code, "invited_by": inviter(invitation), **grants(invitation)}
     )

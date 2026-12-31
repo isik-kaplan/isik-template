@@ -136,7 +136,7 @@ describe('CompleteSignupForm', () => {
     expect(screen.getByRole('button', { name: 'Finish signing up' })).toHaveProperty('disabled', true)
   })
 
-  it('redirects to login on a 401 with no errors array (mandatory verification)', async () => {
+  it('waits for the address to be confirmed on a 401 with no errors array (mandatory verification)', async () => {
     globalThis.fetch = vi.fn(async () =>
       jsonResponse(401, { status: 401, data: { flows: [{ id: 'login' }] }, meta: { is_authenticated: false } })
     )
@@ -147,7 +147,7 @@ describe('CompleteSignupForm', () => {
     await user.type(screen.getByLabelText('Password'), 'correct-horse-battery')
     await user.click(screen.getByRole('button', { name: 'Finish signing up' }))
 
-    expect(push).toHaveBeenCalledWith('/auth/login')
+    expect(push).toHaveBeenCalledWith('/auth/signup-email-sent')
   })
 
   it('shows a server error message when the username is taken', async () => {

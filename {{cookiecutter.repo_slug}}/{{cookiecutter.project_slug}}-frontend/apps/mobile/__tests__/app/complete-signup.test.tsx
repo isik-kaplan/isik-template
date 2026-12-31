@@ -29,6 +29,15 @@ jest.mock('@/lib/session', () => ({
   }),
 }))
 
+{%- if cookiecutter.invitations != "excluded" %}
+const mockWentToAddressCode = jest.fn()
+jest.mock('@/lib/useAddressCode', () => ({ wentToAddressCode: () => mockWentToAddressCode() }))
+{%- endif %}
+{%- if cookiecutter.invitations != "excluded" %}
+let mockInvited: { email: string; invited_by: string | null } | undefined
+jest.mock('@/lib/useInvitedAs', () => ({ useInvitedAs: () => mockInvited }))
+{%- endif %}
+
 type Account = { minimum_age?: number; store_age_check?: boolean; store_age_regions?: string[] }
 let mockAccount: Account = {}
 jest.mock('@/lib/authConfig', () => ({ authConfig: async () => ({ data: { data: { account: mockAccount } } }) }))
@@ -76,7 +85,40 @@ describe('CompleteSignup', () => {
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/login'))
   })
 
-  it('renders nothing while the pending signup is loading', async () => {
+{% if cookiecutter.invitations != "excluded" %}  it("leaves for the code screen when a provider's sign-in still owes an invited address's code", async () => {
+    mockWentToAddressCode.mockResolvedValueOnce(true)
+    mockPendingProviderSignup.mockResolvedValue({ data: undefined })
+    await render(<CompleteSignup />)
+    await waitFor(() => expect(mockWentToAddressCode).toHaveBeenCalled())
+    expect(mockReplace).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [true, []],
+    [false, [['/login']]],
+  ])('leaves for the code screen once signed up, where one is awaited: %s', async (awaited, replaced) => {
+    mockPendingProviderSignup.mockResolvedValue(pending)
+    mockCompleteProviderSignup.mockResolvedValue({
+      data: undefined,
+      error: { status: 401, data: { flows: [{ id: 'verify_email', is_pending: true }] } },
+    })
+    await render(<CompleteSignup />)
+    await waitFor(() => expect(screen.getByTestId('complete-signup-submit')).toBeTruthy())
+    mockWentToAddressCode.mockResolvedValueOnce(awaited)
+    await fireEvent.press(screen.getByTestId('complete-signup-submit'))
+    await waitFor(() => expect(mockWentToAddressCode).toHaveBeenCalled())
+    await waitFor(() => expect(mockReplace.mock.calls).toEqual(replaced))
+  })
+
+  it('signs up with the invited address where the provider puts another one first', async () => {
+    mockInvited = { email: 'work@test.test', invited_by: null }
+    mockPendingProviderSignup.mockResolvedValue(pending)
+    await render(<CompleteSignup />)
+    await waitFor(() => expect(screen.getByTestId('complete-signup-email').props.children).toBe('work@test.test'))
+    mockInvited = undefined
+  })
+
+{% endif %}  it('renders nothing while the pending signup is loading', async () => {
     mockPendingProviderSignup.mockReturnValue(new Promise(() => undefined))
     const { toJSON } = await render(<CompleteSignup />)
     expect(toJSON()).toBeNull()

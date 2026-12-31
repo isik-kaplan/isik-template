@@ -3750,6 +3750,8 @@ export interface components {
              * @description The address signing up must use, if it must.
              */
             email: string | null;
+            /** @description Who sent it, where it names an address. */
+            invited_by: string | null;
         };
 {%- endif %}
         /** @description Who gets a kind on one channel from now on; null puts back what the code says. */
@@ -5059,6 +5061,10 @@ export interface components {
             grants_is_staff: boolean;
             /** @description Whether they join as a superuser. */
             grants_is_superuser: boolean;
+            /** @description The groups they join, by name. */
+            grants_groups: string[];
+            /** @description What else they will be able to do, in words. */
+            grants_permissions: string[];
             /**
              * Format: date-time
              * @description When it stops working.

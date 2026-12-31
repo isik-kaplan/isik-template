@@ -86,7 +86,7 @@ export function useCompleteSignup({
             router.push(VERIFY_PHONE_PATH)
             return
           }
-          router.push(response.status === 200 ? '/' : '/auth/login')
+          router.push(response.status === 200 ? '/' : '/auth/signup-email-sent')
         },
       }
     )

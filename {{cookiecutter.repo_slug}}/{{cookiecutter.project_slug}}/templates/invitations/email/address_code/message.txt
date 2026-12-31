@@ -1,0 +1,23 @@
+{% raw -%}
+{% extends "account/email/base/base.txt" %}
+
+{% block content %}
+    {% autoescape off %}
+        {% if invited_by %}{% blocktrans %}Somebody is accepting the invitation {{ invited_by }} sent you to {{ site_name }}.{% endblocktrans %}{% else %}{% blocktrans %}Somebody is accepting your invitation to {{ site_name }}.{% endblocktrans %}{% endif %}
+
+        {% blocktrans %}If it is you, enter this code where you signed up:{% endblocktrans %}
+
+        {{ code }}
+
+        {% blocktrans %}If it isn't you, ignore this mail and share the code with nobody. It would let them in as you.{% endblocktrans %}
+
+        {% if grants_is_staff or grants_is_superuser or grants_groups or grants_permissions %}
+        {% blocktrans %}You will arrive with:{% endblocktrans %}{% if grants_is_superuser %}
+        - {% blocktrans %}Superuser access{% endblocktrans %}{% elif grants_is_staff %}
+        - {% blocktrans %}Staff access{% endblocktrans %}{% endif %}{% for group in grants_groups %}
+        - {% blocktrans %}The group {{ group }}{% endblocktrans %}{% endfor %}{% for permission in grants_permissions %}
+        - {{ permission }}{% endfor %}
+        {% endif %}
+    {% endautoescape %}
+{% endblock content %}
+{%- endraw %}

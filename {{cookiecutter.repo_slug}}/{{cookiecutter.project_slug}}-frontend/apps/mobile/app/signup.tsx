@@ -29,6 +29,9 @@ export default function Signup() {
   const {
     signupOpen,
     age,
+{%- if cookiecutter.invitations != "excluded" %}
+    invited,
+{%- endif %}
     names,
     setNames,
     email,
@@ -74,7 +77,7 @@ export default function Signup() {
     <Screen testID="signup-form">
       <Heading testID="signup-heading">{t('signupHeading')}</Heading>
 {%- if cookiecutter.invitations != "excluded" %}
-      <InvitedAsNotice />
+      {invited && <InvitedAsNotice invited={invited} />}
 {%- endif %}
       <>
         <NameFields
@@ -87,6 +90,9 @@ export default function Signup() {
           placeholder={t('emailPlaceholder')}
           autoCapitalize="none"
           keyboardType="email-address"
+{%- if cookiecutter.invitations != "excluded" %}
+          editable={!invited}
+{%- endif %}
           value={email}
           onChangeText={setEmail}
         />
@@ -167,6 +173,9 @@ export default function Signup() {
   const {
     signupOpen,
     age,
+{%- if cookiecutter.invitations != "excluded" %}
+    invited,
+{%- endif %}
     names,
     setNames,
     email,
@@ -210,7 +219,7 @@ export default function Signup() {
     <Screen testID="signup-form">
       <Heading testID="signup-heading">{t('signupHeading')}</Heading>
 {%- if cookiecutter.invitations != "excluded" %}
-      <InvitedAsNotice />
+      {invited && <InvitedAsNotice invited={invited} />}
 {%- endif %}
       {passwordsSignIn() && (
         <>
@@ -224,6 +233,9 @@ export default function Signup() {
             placeholder={t('emailPlaceholder')}
             autoCapitalize="none"
             keyboardType="email-address"
+{%- if cookiecutter.invitations != "excluded" %}
+            editable={!invited}
+{%- endif %}
             value={email}
             onChangeText={setEmail}
           />

@@ -1,0 +1,3 @@
+{% raw -%}
+{% autoescape off %}{% blocktrans %}Your code to join {{ site_name }}{% endblocktrans %}{% endautoescape %}
+{%- endraw %}

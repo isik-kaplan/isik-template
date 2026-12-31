@@ -10,6 +10,36 @@ lands.
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-31
+
+### Security
+
+- Whoever signs up through an invitation for one address confirms it with a mailed code, typed where they signed up, on
+  the website and in the app. The mail used to hold a link: somebody the invitation was passed on to could sign up with
+  the invited address, and its owner, expecting an invitation, would open the link and let them in.
+
+### Added
+
+- An invitation's mail, the page its link opens and the code's mail list what the person will arrive with: staff or
+  superuser access, groups and permissions. The API gives them as `grants_groups` and `grants_permissions`.
+- Signing up through an invitation for one address says whose invitation it is, and the address is filled in and fixed.
+
+### Changed
+
+- Finishing a signup begun at a provider leads to **Confirm your email** when the address is still to be confirmed,
+  not to the login page.
+
+### Fixed
+
+- Somebody whose provider lists the invited address behind another one was refused when finishing their signup, with no
+  way to change it.
+
+### Upgrading
+
+- Release the app along with the backend. An older app can't take the code: whoever signs up there through an invitation
+  gets a new one by logging in on the website.
+- If you translate the website or the app, translate the new texts: `addressCode…` and `invitation…`.
+
 ## [0.17.1] - 2026-12-30
 
 ### Security

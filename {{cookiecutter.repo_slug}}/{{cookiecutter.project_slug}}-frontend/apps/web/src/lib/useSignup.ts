@@ -24,11 +24,14 @@ import { z } from 'zod'
 export function useSignup({
   minLength,
   minimumAge,
+  fixedEmail = '',
 }: {
   /** The shortest password the server takes, when it said. */
   minLength?: number | null
   /** The youngest age for an account, when the server asks for a birth date. */
   minimumAge?: number | null
+  /** The only address this signup takes, when there is one. */
+  fixedEmail?: string
 }) {
   const { t } = useClientTranslation(['auth'])
   const router = useRouter()
@@ -51,7 +54,7 @@ export function useSignup({
       first_name: '',
       last_name: '',
       username: '',
-      email: '',
+      email: fixedEmail,
       phone: '',
       birth_date: '',
       password: '',

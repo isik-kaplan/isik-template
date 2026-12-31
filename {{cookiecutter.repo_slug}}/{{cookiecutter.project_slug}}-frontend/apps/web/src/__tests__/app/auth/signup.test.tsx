@@ -29,8 +29,11 @@ vi.mock('@/lib/signupOpen', () => ({
   minimumAge: async () => signup.age,
 }))
 {%- if cookiecutter.invitations != "excluded" %}
-// The address an invitation needs, which its own test reads from the session.
-vi.mock('@/components/app-invitations/InvitedAsNotice', () => ({ InvitedAsNotice: () => <p>invited as</p> }))
+const invited = vi.hoisted(() => ({ as: undefined as { email: string; invited_by: string } | undefined }))
+vi.mock('@/lib/invited', () => ({ invitedAs: async () => invited.as }))
+vi.mock('@/components/app-invitations/InvitedAsNotice', () => ({
+  InvitedAsNotice: ({ invited }: { invited: { email: string } }) => <p>invited as {invited.email}</p>,
+}))
 {%- endif %}
 
 describe('SignupPage', () => {
@@ -79,9 +82,22 @@ describe('SignupPage', () => {
     const loginLink = screen.getByRole('link', { name: 'Log in' })
     expect(loginLink.getAttribute('href')).toBe('/auth/login')
 {%- if cookiecutter.invitations != "excluded" %}
-    expect(screen.getByText('invited as')).toBeTruthy()
+    expect(screen.queryByText(/invited as/)).toBeNull()
+    expect(screen.getByLabelText('Email')).toHaveProperty('readOnly', false)
 {%- endif %}
   })
+{%- if cookiecutter.invitations != "excluded" %}
+
+  it('says whose invitation is being accepted, and signs up nobody but its address', async () => {
+    invited.as = { email: 'new@x.test', invited_by: 'Boss' }
+    render(await SignupPage())
+    invited.as = undefined
+
+    expect(screen.getByText('invited as new@x.test')).toBeTruthy()
+    const email = screen.getByLabelText('Email') as HTMLInputElement
+    expect([email.value, email.readOnly]).toEqual(['new@x.test', true])
+  })
+{%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
 
   it('says signing up is agreeing to the legal documents', async () => {
@@ -133,8 +149,11 @@ vi.mock('@/lib/signupOpen', () => ({
   minimumAge: async () => signup.age,
 }))
 {%- if cookiecutter.invitations != "excluded" %}
-// The address an invitation needs, which its own test reads from the session.
-vi.mock('@/components/app-invitations/InvitedAsNotice', () => ({ InvitedAsNotice: () => <p>invited as</p> }))
+const invited = vi.hoisted(() => ({ as: undefined as { email: string; invited_by: string } | undefined }))
+vi.mock('@/lib/invited', () => ({ invitedAs: async () => invited.as }))
+vi.mock('@/components/app-invitations/InvitedAsNotice', () => ({
+  InvitedAsNotice: ({ invited }: { invited: { email: string } }) => <p>invited as {invited.email}</p>,
+}))
 {%- endif %}
 
 describe('SignupPage', () => {
@@ -195,9 +214,22 @@ describe('SignupPage', () => {
     const loginLink = screen.getByRole('link', { name: 'Log in' })
     expect(loginLink.getAttribute('href')).toBe('/auth/login')
 {%- if cookiecutter.invitations != "excluded" %}
-    expect(screen.getByText('invited as')).toBeTruthy()
+    expect(screen.queryByText(/invited as/)).toBeNull()
+    expect(screen.getByLabelText('Email')).toHaveProperty('readOnly', false)
 {%- endif %}
   })
+{%- if cookiecutter.invitations != "excluded" %}
+
+  it('says whose invitation is being accepted, and signs up nobody but its address', async () => {
+    invited.as = { email: 'new@x.test', invited_by: 'Boss' }
+    render(await SignupPage())
+    invited.as = undefined
+
+    expect(screen.getByText('invited as new@x.test')).toBeTruthy()
+    const email = screen.getByLabelText('Email') as HTMLInputElement
+    expect([email.value, email.readOnly]).toEqual(['new@x.test', true])
+  })
+{%- endif %}
 {%- if cookiecutter.legal_documents != "excluded" %}
 
   it('says signing up, by either route, is agreeing to the legal documents', async () => {

@@ -33,10 +33,10 @@ jest.mock('expo-secure-store', () => ({ getItemAsync: async () => null, setItemA
 let mockSignupOpen = true
 jest.mock('@/lib/useSignupOpen', () => ({ useSignupOpen: () => mockSignupOpen }))
 {%- if cookiecutter.invitations != "excluded" %}
-jest.mock('@/components/InvitedAsNotice', () => {
-  const { Text } = jest.requireActual('react-native')
-  return { InvitedAsNotice: () => <Text testID="invited-as-notice">invited</Text> }
-})
+const mockWentToAddressCode = jest.fn()
+jest.mock('@/lib/useAddressCode', () => ({ wentToAddressCode: () => mockWentToAddressCode() }))
+let mockInvited: { email: string; invited_by: string | null } | undefined
+jest.mock('@/lib/useInvitedAs', () => ({ useInvitedAs: () => mockInvited }))
 {%- endif %}
 
 const mockReplace = jest.fn()
@@ -79,10 +79,21 @@ describe('Signup', () => {
 
 {%- if cookiecutter.invitations != "excluded" %}
 
-  it('names the address an accepted invitation must sign up with, above the form', async () => {
+  it('says whose invitation is being accepted, and signs up nobody but its address', async () => {
+    mockInvited = { email: 'new@example.test', invited_by: 'Ada' }
+    await render(<Signup />)
+    mockInvited = undefined
+
+    expect(screen.getByTestId('invited-as-notice').props.children).toContain("Ada's invitation")
+    const input = screen.getByTestId('email-input')
+    expect([input.props.value, input.props.editable]).toEqual(['new@example.test', false])
+  })
+
+  it('leaves the address to whoever comes without an invitation', async () => {
     await render(<Signup />)
 
-    expect(screen.getByTestId('invited-as-notice')).toBeTruthy()
+    expect(screen.queryByTestId('invited-as-notice')).toBeNull()
+    expect(screen.getByTestId('email-input').props.editable).toBe(true)
   })
 {%- endif %}
 
@@ -369,6 +380,22 @@ describe('Signup under mandatory email verification', () => {
     expect(screen.getByText('Back to log in')).toBeTruthy()
     expect([screen.queryByTestId('signup-error'), mockPush.mock.calls, mockReplace.mock.calls]).toEqual([null, [], []])
   })
+{%- if cookiecutter.invitations != "excluded" %}
+
+  it('leaves for the code screen where an invitation named the address', async () => {
+    mockWentToAddressCode.mockReset()
+    mockWentToAddressCode.mockResolvedValueOnce(true)
+    mockSignup.mockResolvedValue({
+      data: undefined,
+      error: { status: 401, data: { flows: [{ id: 'verify_email', is_pending: true }] } },
+    })
+    await render(<Signup />)
+    await fireEvent.press(screen.getByTestId('signup-submit'))
+
+    await waitFor(() => expect(mockWentToAddressCode).toHaveBeenCalled())
+    expect(screen.queryByTestId('signup-verify-email')).toBeNull()
+  })
+{%- endif %}
 })
 
 {%- if cookiecutter.social_login != "excluded" %}

@@ -368,6 +368,7 @@ SIGN_IN_MAIL = {
     "socialaccount/email/account_disconnected": _("Sign-in provider disconnected"),
 {%- endif %}
 {%- if cookiecutter.invitations != "excluded" %}
+    "invitations/email/address_code": _("Code for an invited address"),
     "invitations/email/direct_invitation": _("Invitation"),
 {%- endif %}
 }

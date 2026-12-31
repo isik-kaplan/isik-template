@@ -47,7 +47,12 @@ def _signups_by_invitation_only(db):
 
 
 def test_whoever_holds_the_token_sees_what_it_carries(client, boss):
-    _, token = invited(boss, is_staff=True)
+    _, token = invited(
+        boss,
+        is_staff=True,
+        permissions=holding(Permission.USERS_MANAGE_USER, Permission.USERS_GRANT_RIGHTS),
+        groups=[Group.objects.create(name="Support")],
+    )
 
     assert client.get(seen(token)).json() == {
         "kind": "personal",
@@ -55,6 +60,11 @@ def test_whoever_holds_the_token_sees_what_it_carries(client, boss):
         "strict_to_email": True,
         "grants_is_staff": True,
         "grants_is_superuser": False,
+        "grants_groups": ["Support"],
+        "grants_permissions": [
+            "Change what other people may do",
+            "See everybody's account, and activate or deactivate them",
+        ],
         "expires_at": None,
         "invited_by": "boss",
     }
@@ -82,7 +92,7 @@ def test_signing_up_through_an_invitation_grants_what_it_carries(client, headles
     _, token = invited(boss, is_staff=True, permissions=holding(Permission.USERS_MANAGE_USER), groups=[group])
 
     assert claim(client, token).status_code == 204
-    assert client.get(CARRIED).json() == {"carried": True, "email": "new@example.test"}
+    assert client.get(CARRIED).json() == {"carried": True, "email": "new@example.test", "invited_by": "boss"}
     headless.call("POST", "account:signup", signing_up("new@example.test"))
 
     user = User.objects.get(email="new@example.test")
@@ -91,7 +101,7 @@ def test_signing_up_through_an_invitation_grants_what_it_carries(client, headles
     assert list(user.groups.all()) == [group]
     invitation = DirectInvitation.objects.get()
     assert (invitation.status, invitation.accepted_by) == (DirectInvitation.Status.ACCEPTED, user)
-    assert client.get(CARRIED).json() == {"carried": False, "email": None}
+    assert client.get(CARRIED).json() == {"carried": False, "email": None, "invited_by": None}
 
 
 def test_the_account_an_invitation_made_can_be_deleted_and_the_invitation_forgets_it(client, headless, boss):

@@ -5,6 +5,9 @@ import { handleLogsIn } from '@/lib/names'
 import { PHONE } from '@/lib/phoneOption'
 import { getAuthApi } from '@/lib/session'
 import { tooManyRequestsMessage } from '@/lib/tooManyRequests'
+{%- if cookiecutter.invitations != "excluded" %}
+import { wentToAddressCode } from '@/lib/useAddressCode'
+{%- endif %}
 import { useSignupOpen } from '@/lib/useSignupOpen'
 
 import { errorsOf, hasPendingVerifyEmail, pendingFlow, pendingMfaTypes } from '@{{ cookiecutter.repo_slug }}/auth-api/app'
@@ -62,6 +65,9 @@ export function useLogin() {
       }
       // Password right, address unconfirmed: allauth mails a fresh link.
       if (hasPendingVerifyEmail(response)) {
+{%- if cookiecutter.invitations != "excluded" %}
+        if (await wentToAddressCode()) return
+{%- endif %}
         setError(t('loginVerifyEmailRequired'))
         return
       }

@@ -99,7 +99,9 @@ describe('AuthApi', () => {
       '/v0/browser/account/authenticators/webauthn',
       { credential: { id: 'c' }, name: 'Laptop' },
     ],
-    ['removeWebauthn', () => [[7]], 'DELETE', '/v0/browser/account/authenticators/webauthn', { authenticators: [7] }],
+{% if cookiecutter.invitations != "excluded" %}    ['awaitedEmailCode', () => [], 'GET', '/v0/browser/auth/email/verify', undefined],
+    ['resendEmailCode', () => [], 'POST', '/v0/browser/auth/email/verify/resend', undefined],
+{% endif %}    ['removeWebauthn', () => [[7]], 'DELETE', '/v0/browser/account/authenticators/webauthn', { authenticators: [7] }],
   ] as const)('%s calls %s %s', async (method, args, verb, path, body) => {
     const baseFetch = vi.fn<typeof fetch>(async () => new Response('{}', { status: 200 }))
     const api = new AuthApi('https://auth.example.test', { baseFetch, cookieHeader: 'csrftoken=t' })

@@ -1,0 +1,20 @@
+{% raw -%}
+{% extends "account/email/base/base.html" %}
+
+{% block content %}
+    <mj-text>{% if invited_by %}{% blocktrans %}Somebody is accepting the invitation {{ invited_by }} sent you to {{ site_name }}.{% endblocktrans %}{% else %}{% blocktrans %}Somebody is accepting your invitation to {{ site_name }}.{% endblocktrans %}{% endif %}</mj-text>
+    <mj-text>{% blocktrans %}If it is you, enter this code where you signed up:{% endblocktrans %}</mj-text>
+    <mj-text font-size="24px" font-weight="700" color="#18181b">{{ code }}</mj-text>
+    <mj-text>{% blocktrans %}If it isn't you, ignore this mail and share the code with nobody. It would let them in as you.{% endblocktrans %}</mj-text>
+    {% if grants_is_staff or grants_is_superuser or grants_groups or grants_permissions %}
+        <mj-text>
+            {% blocktrans %}You will arrive with:{% endblocktrans %}
+            <ul>
+                {% if grants_is_superuser %}<li>{% blocktrans %}Superuser access{% endblocktrans %}</li>{% elif grants_is_staff %}<li>{% blocktrans %}Staff access{% endblocktrans %}</li>{% endif %}
+                {% for group in grants_groups %}<li>{% blocktrans %}The group {{ group }}{% endblocktrans %}</li>{% endfor %}
+                {% for permission in grants_permissions %}<li>{{ permission }}</li>{% endfor %}
+            </ul>
+        </mj-text>
+    {% endif %}
+{% endblock content %}
+{%- endraw %}

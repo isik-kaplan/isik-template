@@ -18,7 +18,8 @@ export const LOGIN_LABEL = '{{ "Username, email or phone number" if cookiecutter
 export async function submitSignup(page: Page, username: string, email: string, password: string) {
   await page.goto('/auth/signup')
   await page.getByLabel('Username').fill(username)
-  await page.getByLabel('Email').fill(email)
+  // Filled in already where only one address may sign up.
+  if (await page.getByLabel('Email').isEditable()) await page.getByLabel('Email').fill(email)
 {%- if cookiecutter.phone == "required" %}
   const number = aNumber()
   await page.getByLabel('Phone number').fill(number)
@@ -55,7 +56,7 @@ export async function finishSocialSignup(page: Page, username: string, password:
 }
 
 /** Where a social signup that still owes its address's mail ends up. */
-export const AWAITING_MAIL = '{{ "/auth/signup-email-sent" if cookiecutter.phone == "required" else "/auth/login" }}'
+export const AWAITING_MAIL = '/auth/signup-email-sent'
 
 /** Through the real UI rather than seeded, so a broken signup fails every spec that needs a user. */
 export async function signUpAndVerify(page: Page, username: string, email: string, password: string) {

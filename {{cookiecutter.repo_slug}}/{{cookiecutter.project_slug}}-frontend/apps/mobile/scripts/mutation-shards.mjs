@@ -55,7 +55,9 @@ const LIB = {
     'ageGate',
 {%- if cookiecutter.invitations != "excluded" %}
     'invitation',
+    'useAddressCode',
     'useInvitation',
+    'useInvitedAs',
 {%- endif %}
     'nameRequirement',
     'names',

@@ -135,6 +135,17 @@ export class AuthApi {
   async verifyEmail(key: string) {
     return this.client.POST('/v0/browser/auth/email/verify', { body: { key } })
   }
+{%- if cookiecutter.invitations != "excluded" %}
+
+  /** Whose code this sign-in waits for, when an invitation named the address; no data otherwise. */
+  async awaitedEmailCode() {
+    return this.client.GET('/v0/browser/auth/email/verify')
+  }
+
+  async resendEmailCode() {
+    return this.client.POST('/v0/browser/auth/email/verify/resend')
+  }
+{%- endif %}
 
   async emails() {
     return this.client.GET('/v0/browser/account/email')

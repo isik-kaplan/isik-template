@@ -1,6 +1,13 @@
+import re
+
 import pytest
+from django.core import mail
+{%- if cookiecutter.phone == "required" %}
+from isik.django import sms
+{%- endif %}
 from isik.django.apps.permissions.rows import rows_named
 
+from apps.common.links import api_path
 from apps.invitations.models import PublicInvitation
 from apps.invitations.services import issue_direct_invitation
 from apps.invitations.tokens import mint
@@ -45,3 +52,21 @@ def signing_up(email, handle="newcomer"):
     signup["phone"] = "+14155550123"
 {%- endif %}
     return signup
+
+
+def sign_up_as_invited(client, headless, token, email="new@example.test"):
+    """Signs up through the invitation, up to where the address is still to be confirmed."""
+    client.post(api_path("invitations:invitation-tokens-claim", token))
+    headless.call("POST", "account:signup", signing_up(email))
+{%- if cookiecutter.phone == "required" %}
+    headless.call("POST", "account:verify_phone", {"code": code_texted()})
+
+
+def code_texted():
+    return sms.outbox[-1].body.split(" ")[0]
+{%- endif %}
+
+
+def code_mailed():
+    """The code in the latest mail."""
+    return re.search(r"^\s*([A-Z0-9]{4}-[A-Z0-9]{4})\s*$", mail.outbox[-1].body, re.MULTILINE)[1]

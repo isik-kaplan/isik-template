@@ -22,6 +22,10 @@ jest.mock('@/lib/phoneOption', () => ({
 
 const mockLogin = jest.fn()
 jest.mock('@/lib/session', () => ({ getAuthApi: () => ({ login: (...args: unknown[]) => mockLogin(...args) }) }))
+{%- if cookiecutter.invitations != "excluded" %}
+const mockWentToAddressCode = jest.fn()
+jest.mock('@/lib/useAddressCode', () => ({ wentToAddressCode: () => mockWentToAddressCode() }))
+{%- endif %}
 let mockSignupOpen = true
 jest.mock('@/lib/useSignupOpen', () => ({ useSignupOpen: () => mockSignupOpen }))
 // The button itself is PasskeySignIn's to test: here, one whose failure the screen shows.
@@ -99,7 +103,20 @@ describe('Login', () => {
     expect(mockReplace).not.toHaveBeenCalled()
   })
 
-  it('falls back to a generic error message when errors is an empty array', async () => {
+{% if cookiecutter.invitations != "excluded" %}  it('leaves for the code screen where an invitation named the address', async () => {
+    mockWentToAddressCode.mockResolvedValueOnce(true)
+    mockLogin.mockResolvedValue({
+      data: undefined,
+      error: { status: 401, data: { flows: [{ id: 'verify_email', is_pending: true }] } },
+    })
+    await render(<Login />)
+    await fireEvent.press(screen.getByTestId('login-submit'))
+
+    await waitFor(() => expect(mockWentToAddressCode).toHaveBeenCalled())
+    expect(screen.queryByTestId('login-error')).toBeNull()
+  })
+
+{% endif %}  it('falls back to a generic error message when errors is an empty array', async () => {
     mockLogin.mockResolvedValue({ data: undefined, error: { errors: [] } })
     await render(<Login />)
     await fireEvent.press(screen.getByTestId('login-submit'))

@@ -891,7 +891,13 @@ def main() -> None:
         if PERSONAL_ACCESS_TOKENS == "excluded":
             os.remove(f"{web}/src/lib/endOfDay.ts")
             os.remove(f"{web}/src/__tests__/lib/endOfDay.test.ts")
-        os.remove(f"{web}/properties/browser/components/invitations.property.tsx")
+        for path in (
+            "src/lib/invited.ts",
+            "src/lib/useAddressCode.ts",
+            "src/__tests__/lib/invited.test.ts",
+            "properties/browser/components/invitations.property.tsx",
+        ):
+            os.remove(f"{web}/{path}")
         os.remove("e2e/playwright/tests/auth/invitations.spec.ts")
         if INCLUDE_MOBILE:
             mobile = f"{PROJECT_SLUG}-frontend/apps/mobile"
@@ -900,6 +906,11 @@ def main() -> None:
             for path in (
                 "lib/invitation.ts",
                 "lib/useInvitation.ts",
+                "lib/useInvitedAs.ts",
+                "lib/useAddressCode.ts",
+                "app/address-code.tsx",
+                "__tests__/app/address-code.test.tsx",
+                "__tests__/lib/useInvitedAs.test.ts",
                 "components/InvitedAsNotice.tsx",
                 "__tests__/lib/invitation.test.ts",
                 "__tests__/components/InvitedAsNotice.test.tsx",

@@ -23,7 +23,7 @@ export function FormField<Name extends string>({
   name: Name
   label: string
   control?: React.ComponentType<React.ComponentProps<typeof Input>>
-} & Pick<React.ComponentProps<typeof Input>, 'type' | 'autoComplete'>) {
+} & Pick<React.ComponentProps<typeof Input>, 'type' | 'autoComplete' | 'readOnly' | 'className'>) {
   const errors = formErrors?.[name]
   return (
     <div className="flex flex-col gap-2">

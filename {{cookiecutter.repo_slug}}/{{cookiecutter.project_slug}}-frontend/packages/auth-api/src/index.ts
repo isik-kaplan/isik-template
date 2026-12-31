@@ -5,7 +5,11 @@ export type { AuthApiOptions, SignupBody } from './client'
 export { AuthApi, PROVIDER_REAUTHENTICATE_PATH, PROVIDER_REDIRECT_PATH, SESSION_PATH } from './client'
 export type { AuthApiOptions, ProviderSignupBody, SignupBody } from './client'
 {% endif -%}
+{% if cookiecutter.invitations != "excluded" -%}
+export type { AwaitedCode, paths } from './schema'
+{% else -%}
 export type { paths } from './schema'
+{% endif -%}
 export {
   errorsOf,
   hasPendingVerifyEmail,

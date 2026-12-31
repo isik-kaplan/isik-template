@@ -9,3 +9,4 @@ class CarriedInvitationSerializer(serializers.Serializer):
 
     carried = serializers.BooleanField(help_text="Whether an open invitation was claimed in this session.")
     email = serializers.EmailField(allow_null=True, help_text="The address signing up must use, if it must.")
+    invited_by = serializers.CharField(allow_null=True, help_text="Who sent it, where it names an address.")

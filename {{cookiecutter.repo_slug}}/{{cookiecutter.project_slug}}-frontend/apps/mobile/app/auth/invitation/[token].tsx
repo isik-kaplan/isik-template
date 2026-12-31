@@ -29,9 +29,14 @@ export default function InvitationScreen() {
     )
   }
 
-  let rank: string | null = null
-  if (invitation.grants_is_superuser) rank = t('invitationAsSuperuser')
-  else if (invitation.grants_is_staff) rank = t('invitationAsStaff')
+  let rank: string[] = []
+  if (invitation.grants_is_superuser) rank = [t('invitationAsSuperuser')]
+  else if (invitation.grants_is_staff) rank = [t('invitationAsStaff')]
+  const gives = [
+    ...rank,
+    ...invitation.grants_groups.map((name) => t('invitationGroup', { name })),
+    ...invitation.grants_permissions,
+  ]
   const until =
     invitation.expires_at &&
     new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' }).format(new Date(invitation.expires_at))
@@ -41,7 +46,9 @@ export default function InvitationScreen() {
       <Heading testID="invitation-heading">
         {invitation.invited_by ? t('invitationHeadingFrom', { name: invitation.invited_by }) : t('invitationHeading')}
       </Heading>
-      {rank && <Text testID="invitation-rank">{rank}</Text>}
+      {gives.length > 0 && (
+        <Text testID="invitation-gives">{[t('invitationGives'), ...gives.map((line) => `• ${line}`)].join('\n')}</Text>
+      )}
       {invitation.strict_to_email && invitation.email && (
         <Text testID="invitation-address">{t('invitationForAddress', { email: invitation.email })}</Text>
       )}

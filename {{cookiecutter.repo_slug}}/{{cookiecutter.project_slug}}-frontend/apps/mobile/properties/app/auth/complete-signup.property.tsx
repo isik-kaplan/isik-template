@@ -44,7 +44,11 @@ const PENDING_PATH = '/v0/app/auth/provider/signup'
 const pendingSignup = (address: string, username: string | null) =>
   json(200, { status: 200, data: { user: { email: address, ...(username === null ? {} : { username }) } } })
 
-describe('the screen that finishes a signup begun at a provider', () => {
+{% if cookiecutter.invitations != "excluded" %}// What the phone carries, and the code it leads to, are the invitation properties' to cover, not this screen's.
+jest.mock('@/lib/useInvitedAs', () => ({ useInvitedAs: () => undefined }))
+jest.mock('@/lib/useAddressCode', () => ({ wentToAddressCode: async () => false }))
+
+{% endif %}describe('the screen that finishes a signup begun at a provider', () => {
   it('sends a visit with no signup pending back to login, and shows nothing meanwhile', async () => {
     await fc.assert(
       fc.asyncProperty(fc.constantFrom(401, 403, 404, 409, 500), async (status) => {

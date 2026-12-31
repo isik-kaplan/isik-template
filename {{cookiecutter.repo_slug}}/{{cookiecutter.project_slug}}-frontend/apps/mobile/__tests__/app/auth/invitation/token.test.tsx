@@ -32,6 +32,8 @@ const INVITATION = {
   invited_by: 'Ada',
   grants_is_staff: true,
   grants_is_superuser: false,
+  grants_groups: ['Support'],
+  grants_permissions: ['See everybody'],
   strict_to_email: true,
   email: 'new@example.test',
   expires_at: '2027-01-02T12:00:00Z',
@@ -65,7 +67,9 @@ describe('InvitationScreen', () => {
 
     expect(mockInvitationByToken).toHaveBeenCalledWith('the-token')
     expect(screen.getByTestId('invitation-heading').props.children).toBe('Ada invited you')
-    expect(screen.getByTestId('invitation-rank').props.children).toBe("You'll join as staff.")
+    expect(screen.getByTestId('invitation-gives').props.children).toBe(
+      'You will arrive with:\n• Staff access\n• The group Support\n• See everybody'
+    )
     expect(screen.getByTestId('invitation-address').props.children).toBe(
       'Sign up with new@example.test, the address it was sent to.'
     )
@@ -90,12 +94,14 @@ describe('InvitationScreen', () => {
       kind: 'link',
       invited_by: null,
       grants_is_staff: false,
+      grants_groups: [],
+      grants_permissions: [],
       strict_to_email: false,
       expires_at: null,
     })
 
     expect(screen.getByTestId('invitation-heading').props.children).toBe("You're invited")
-    expect(screen.queryByTestId('invitation-rank')).toBeNull()
+    expect(screen.queryByTestId('invitation-gives')).toBeNull()
     expect(screen.queryByTestId('invitation-address')).toBeNull()
     expect(screen.queryByTestId('invitation-until')).toBeNull()
     // A join link asked nobody, so there is nothing to decline.
@@ -105,7 +111,9 @@ describe('InvitationScreen', () => {
   it('says a superuser joins as one, and names no address an invitation sent to one is not bound to', async () => {
     await opened({ ...INVITATION, grants_is_superuser: true, strict_to_email: false })
 
-    expect(screen.getByTestId('invitation-rank').props.children).toBe("You'll join as a superuser.")
+    expect(screen.getByTestId('invitation-gives').props.children).toBe(
+      'You will arrive with:\n• Superuser access\n• The group Support\n• See everybody'
+    )
     expect(screen.queryByTestId('invitation-address')).toBeNull()
   })
 

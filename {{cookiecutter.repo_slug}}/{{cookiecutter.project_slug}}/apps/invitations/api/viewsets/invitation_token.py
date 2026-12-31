@@ -11,7 +11,7 @@ from rest_framework.response import Response
 from apps.invitations.api.serializers.carried_invitation import CarriedInvitationSerializer
 from apps.invitations.api.serializers.invitation_seen_by_holder import InvitationSeenByHolderSerializer
 from apps.invitations.api.switch import WhileInvitationsAreOn
-from apps.invitations.holder import GONE, as_seen_by_its_holder
+from apps.invitations.holder import GONE, as_seen_by_its_holder, inviter
 from apps.invitations.lookup import SESSION_KEY, carried_by, find
 from apps.invitations.models import DirectInvitation
 from apps.invitations.services import decline_direct_invitation
@@ -73,5 +73,9 @@ class InvitationTokenViewSet(WhileInvitationsAreOn, IdempotencyMixin, Preconditi
         """Whether this session's signup comes through an invitation. Not the gate: signup asks that itself."""
         invitation = carried_by(request)
         strict = isinstance(invitation, DirectInvitation) and invitation.strict_to_email
-        payload = {"carried": invitation is not None, "email": invitation.email if strict else None}
+        payload = {
+            "carried": invitation is not None,
+            "email": invitation.email if strict else None,
+            "invited_by": inviter(invitation) if strict else None,
+        }
         return Response(CarriedInvitationSerializer(payload).data)

@@ -421,6 +421,8 @@ export const SHARDS = {
     'src/app/admin/join-links/[id]/page.tsx',
     'src/app/admin/join-links/page.tsx',
     'src/app/auth/invitation/[token]/page.tsx',
+    'src/components/app-invitations/AddressCodeCard.tsx',
+    'src/components/app-invitations/AddressCodeForm.tsx',
     'src/components/app-invitations/InvitationAnswer.tsx',
     'src/components/app-invitations/InviteForm.tsx',
     'src/components/app-invitations/InvitationsBulkActions.tsx',
@@ -431,6 +433,8 @@ export const SHARDS = {
     'src/components/app-invitations/UnsentInvitation.tsx',
     'src/components/app-invitations/JoinLinksBulkActions.tsx',
     'src/components/app-invitations/WithdrawInvitationButton.tsx',
+    'src/lib/invited.ts',
+    'src/lib/useAddressCode.ts',
 {%- endif %}
 {%- if cookiecutter.billing != "excluded" %}
     'src/app/admin/store-events/[id]/page.tsx',

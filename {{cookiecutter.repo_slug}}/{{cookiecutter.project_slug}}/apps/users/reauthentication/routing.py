@@ -5,6 +5,9 @@ Read off allauth's patterns, so a moved or added route isn't silently left ungat
 
 from django.urls import URLResolver, path
 
+{% if cookiecutter.invitations != "excluded" -%}
+from apps.invitations.headless import ResendEmailVerificationCodeView, VerifyEmailView
+{% endif -%}
 from apps.users import headless_urls
 from apps.users.reauthentication.gate import ProvesWhoTheyAre
 from apps.users.reauthentication.views.change_password import ChangePasswordView
@@ -48,7 +51,20 @@ GATED_VIEWS = (
 )
 
 # The views served in place of allauth's: the gated ones, and those changed otherwise.
-OWN_VIEWS = {% if cookiecutter.phone != "excluded" %}(*GATED_VIEWS, ResendPhoneCodeView){% else %}GATED_VIEWS{% endif %}
+{% if cookiecutter.invitations == "excluded" and cookiecutter.phone == "excluded" -%}
+OWN_VIEWS = GATED_VIEWS
+{%- else -%}
+OWN_VIEWS = (
+    *GATED_VIEWS,
+{%- if cookiecutter.phone != "excluded" %}
+    ResendPhoneCodeView,
+{%- endif %}
+{%- if cookiecutter.invitations != "excluded" %}
+    ResendEmailVerificationCodeView,
+    VerifyEmailView,
+{%- endif %}
+)
+{%- endif %}
 
 
 def walk(patterns, prefix=""):

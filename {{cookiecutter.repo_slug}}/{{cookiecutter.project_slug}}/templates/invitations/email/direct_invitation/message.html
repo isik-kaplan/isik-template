@@ -3,10 +3,15 @@
 
 {% block content %}
     <mj-text>{% blocktrans %}{{ invited_by }} invites you to {{ site_name }}.{% endblocktrans %}</mj-text>
-    {% if grants_is_superuser %}
-        <mj-text>{% blocktrans %}You will join as a superuser.{% endblocktrans %}</mj-text>
-    {% elif grants_is_staff %}
-        <mj-text>{% blocktrans %}You will join as staff.{% endblocktrans %}</mj-text>
+    {% if grants_is_staff or grants_is_superuser or grants_groups or grants_permissions %}
+        <mj-text>
+            {% blocktrans %}You will arrive with:{% endblocktrans %}
+            <ul>
+                {% if grants_is_superuser %}<li>{% blocktrans %}Superuser access{% endblocktrans %}</li>{% elif grants_is_staff %}<li>{% blocktrans %}Staff access{% endblocktrans %}</li>{% endif %}
+                {% for group in grants_groups %}<li>{% blocktrans %}The group {{ group }}{% endblocktrans %}</li>{% endfor %}
+                {% for permission in grants_permissions %}<li>{{ permission }}</li>{% endfor %}
+            </ul>
+        </mj-text>
     {% endif %}
     <mj-button href="{{ invitation_url }}">{% blocktrans %}See the invitation{% endblocktrans %}</mj-button>
     {% if expires_at %}

@@ -28,9 +28,14 @@ export default async function InvitationPage({ params }: { params: Promise<{ tok
     )
   }
 
-  let rank = null
-  if (invitation.grants_is_superuser) rank = t('auth:invitationAsSuperuser')
-  else if (invitation.grants_is_staff) rank = t('auth:invitationAsStaff')
+  let rank: string[] = []
+  if (invitation.grants_is_superuser) rank = [t('auth:invitationAsSuperuser')]
+  else if (invitation.grants_is_staff) rank = [t('auth:invitationAsStaff')]
+  const gives = [
+    ...rank,
+    ...invitation.grants_groups.map((name) => t('auth:invitationGroup', { name })),
+    ...invitation.grants_permissions,
+  ]
 
   return (
     <AuthCard
@@ -42,7 +47,16 @@ export default async function InvitationPage({ params }: { params: Promise<{ tok
       footer={footer}
     >
       <div className="flex flex-col gap-3 text-sm">
-        {rank && <p>{rank}</p>}
+        {gives.length > 0 && (
+          <div>
+            <p>{t('auth:invitationGives')}</p>
+            <ul className="list-disc pl-5">
+              {gives.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </div>
+        )}
         {invitation.strict_to_email && invitation.email && (
           <p>{t('auth:invitationForAddress', { email: invitation.email })}</p>
         )}

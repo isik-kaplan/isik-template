@@ -38,8 +38,9 @@ jest.mock('@/lib/phoneOption', () => ({
 // Asked of allauth on mount; open or closed is the example tests' to cover, not every form answer's.
 jest.mock('@/lib/useSignupOpen', () => ({ useSignupOpen: () => true }))
 {%- if cookiecutter.invitations != "excluded" %}
-// Its own read of the carried invitation is the invitation properties' to cover, not the signup's request.
-jest.mock('@/components/InvitedAsNotice', () => ({ InvitedAsNotice: () => null }))
+// What the phone carries, and the code it leads to, are the invitation properties' to cover, not these screens'.
+jest.mock('@/lib/useInvitedAs', () => ({ useInvitedAs: () => undefined }))
+jest.mock('@/lib/useAddressCode', () => ({ wentToAddressCode: async () => false }))
 {%- endif %}
 
 describe('the signup screen', () => {

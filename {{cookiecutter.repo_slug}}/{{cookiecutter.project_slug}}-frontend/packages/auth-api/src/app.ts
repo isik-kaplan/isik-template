@@ -15,7 +15,9 @@ export {
 } from '@isikk/core/allauth'
 export type { AllauthError, AllauthErrorResponse } from '@isikk/core/allauth'
 
-export type AppAuthApiOptions = {
+{% if cookiecutter.invitations != "excluded" %}export type { AwaitedCode } from './schema'
+
+{% endif %}export type AppAuthApiOptions = {
   // Caller-supplied so this package stays testable without a React Native runtime.
   getToken: () => string | null | Promise<string | null>
   setToken: (token: string | null) => void | Promise<void>
@@ -212,6 +214,17 @@ export class AppAuthApi {
   async verifyEmail(key: string) {
     return this.client.POST('/v0/app/auth/email/verify', { body: { key } })
   }
+{%- if cookiecutter.invitations != "excluded" %}
+
+  /** Whose code this sign-in waits for, when an invitation named the address; no data otherwise. */
+  async awaitedEmailCode() {
+    return this.client.GET('/v0/app/auth/email/verify')
+  }
+
+  async resendEmailCode() {
+    return this.client.POST('/v0/app/auth/email/verify/resend')
+  }
+{%- endif %}
 
   async emails() {
     return this.client.GET('/v0/app/account/email')

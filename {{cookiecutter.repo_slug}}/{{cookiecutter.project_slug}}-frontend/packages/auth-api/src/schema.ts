@@ -37,6 +37,11 @@ type User = {
   has_usable_password?: boolean
 }
 
+{% if cookiecutter.invitations != "excluded" -%}
+/** The invited address a code was mailed to, and who invited them. */
+export type AwaitedCode = { email: string; invited_by: string | null }
+
+{% endif -%}
 type Session = {
   id: number
   ip: string
@@ -155,6 +160,15 @@ export interface paths {
     }
   }
   '/v0/browser/auth/email/verify': {
+{%- if cookiecutter.invitations != "excluded" %}
+    // While an invited account waits for its code: whose. Otherwise it wants a link's key in a header, and answers 400.
+    get: {
+      responses: {
+        200: { content: { 'application/json': { data: AwaitedCode } } }
+        400: { content: { 'application/json': ValidationErr } }
+      }
+    }
+{%- endif %}
     post: {
       requestBody: { content: { 'application/json': { key: string } } }
       // 200 only if the verified email also completes a pending login (e.g. right after signup,
@@ -163,6 +177,12 @@ export interface paths {
       responses: { 200: { content: { 'application/json': SessionOk } }; 401: { content: { 'application/json': SessionErr } } }
     }
   }
+{%- if cookiecutter.invitations != "excluded" %}
+  // Only while that code is awaited, and twice at most (apps/invitations/address_code.py).
+  '/v0/browser/auth/email/verify/resend': {
+    post: { responses: { 200: { content: { 'application/json': unknown } }; 409: { content: { 'application/json': unknown } } } }
+  }
+{%- endif %}
 {%- if cookiecutter.phone != "excluded" %}
   // A code texted at signup, or after a change of number: verifying it is what saves the new number.
   '/v0/browser/auth/phone/verify': {
@@ -603,11 +623,26 @@ export interface paths {
     }
   }
   '/v0/app/auth/email/verify': {
+{%- if cookiecutter.invitations != "excluded" %}
+    // While an invited account waits for its code: whose. Otherwise it wants a link's key in a header, and answers 400.
+    get: {
+      responses: {
+        200: { content: { 'application/json': { data: AwaitedCode } } }
+        400: { content: { 'application/json': ValidationErr } }
+      }
+    }
+{%- endif %}
     post: {
       requestBody: { content: { 'application/json': { key: string } } }
       responses: { 200: { content: { 'application/json': AppSessionOk } }; 401: { content: { 'application/json': AppSessionErr } } }
     }
   }
+{%- if cookiecutter.invitations != "excluded" %}
+  // Only while that code is awaited, and twice at most (apps/invitations/address_code.py).
+  '/v0/app/auth/email/verify/resend': {
+    post: { responses: { 200: { content: { 'application/json': unknown } }; 409: { content: { 'application/json': unknown } } } }
+  }
+{%- endif %}
 {%- if cookiecutter.phone != "excluded" %}
   // A code texted at signup, or after a change of number: verifying it is what saves the new number.
   '/v0/app/auth/phone/verify': {

@@ -224,6 +224,30 @@
   ],
 {%- endif %}
 {%- if cookiecutter.invitations != "excluded" %}
+  "lib/useAddressCode.ts": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "1cf406907db3",
+      "reason": [
+        "equivalent mutant. The effect's dependency never changes (isMounted is one function for the screen's",
+        "life, and a callback over it alone is too), so the effect runs once either way."
+      ]
+    }
+  ],
+{%- endif %}
+{%- if cookiecutter.invitations != "excluded" %}
+  "lib/useInvitedAs.ts": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "1cf406907db3",
+      "reason": [
+        "equivalent mutant. The effect's dependency never changes (isMounted is one function for the screen's",
+        "life, and a callback over it alone is too), so the effect runs once either way."
+      ]
+    }
+  ],
+{%- endif %}
+{%- if cookiecutter.invitations != "excluded" %}
   "lib/useInvitation.ts": [
     {
       "mutator": "ConditionalExpression",
@@ -239,26 +263,6 @@
       "reason": [
         "equivalent mutant. Past this guard only state setters run, and React drops a state update on an",
         "unmounted screen, so whether it runs after unmount can't be seen."
-      ]
-    }
-  ],
-{%- endif %}
-{%- if cookiecutter.invitations != "excluded" %}
-  "components/InvitedAsNotice.tsx": [
-    {
-      "mutator": "ConditionalExpression",
-      "fingerprint": "af2d59ca4bc0",
-      "reason": [
-        "equivalent mutant. Past this guard only state setters run, and React drops a state update on an",
-        "unmounted screen, so whether it runs after unmount can't be seen."
-      ]
-    },
-    {
-      "mutator": "ArrayDeclaration",
-      "fingerprint": "1cf406907db3",
-      "reason": [
-        "equivalent mutant. The effect's dependency never changes (isMounted is one function for the screen's",
-        "life, and a callback over it alone is too), so the effect runs once either way."
       ]
     }
   ],

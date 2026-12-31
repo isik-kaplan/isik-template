@@ -27,6 +27,7 @@ from apps.common.time_zones import written_in
 from apps.documents.acceptances import accept_once_saved
 {%- endif %}
 {%- if cookiecutter.invitations != "excluded" %}
+from apps.invitations.address_code import AddressCodeProcess, invitation_to_confirm
 from apps.invitations.lookup import carried_by
 {%- endif %}
 from apps.notifications.kinds import ACCOUNT_CHANGED
@@ -94,6 +95,17 @@ class AccountAdapter(DefaultAccountAdapter):
         return user
 {%- else %}
         return super().save_user(request, user, form, commit=commit)
+{%- endif %}
+
+{%- if cookiecutter.invitations != "excluded" %}
+
+    def send_confirmation_mail(self, request, emailconfirmation, signup):
+        """A link, or a code where an invitation names the address: see apps.invitations.address_code."""
+        user = emailconfirmation.email_address.user
+        if invitation_to_confirm(user):
+            AddressCodeProcess.initiate(request=request, user=user, email=user.email)
+        else:
+            super().send_confirmation_mail(request, emailconfirmation, signup)
 {%- endif %}
 
     # send_mail() gets no request; allauth's request ContextVar is the only way to reach it.
