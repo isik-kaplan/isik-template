@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { Feed, type FeedRow, ListFilters } from '@/components'
+import { Calendar } from '@/components/Calendar'
 
 import { deviceTimeZone } from '@/lib/age'
 import { ANY_DAY, type Days } from '@/lib/days'
@@ -113,6 +114,39 @@ it('turns to later months up to this one', async () => {
   await press('by-first')
   await press('by-calendar-next')
   expect(screen.getByTestId('by-calendar-next').props.accessibilityState?.disabled).toBe(true)
+})
+
+it('offers no day still to come', async () => {
+  // A set day: on the last of a month, no day of it is still to come.
+  jest.useFakeTimers({
+    now: new Date('2026-06-15T12:00:00Z'),
+    doNotFake: ['nextTick', 'queueMicrotask', 'setImmediate', 'setTimeout'],
+  })
+  try {
+    await fc.assert(
+      fc.asyncProperty(fc.integer({ min: 1, max: 30 }), async (number) => {
+        const picked = `2026-06-${String(number).padStart(2, '0')}`
+        const onPick = jest.fn()
+        const view = await render(
+          <Calendar
+            testID="c"
+            from=""
+            until=""
+            opensOn="2026-06-15"
+            marked={[]}
+            onMonth={() => undefined}
+            onPick={onPick}
+          />
+        )
+        await press(`c-${picked}`)
+        expect(onPick.mock.calls).toEqual(number > 15 ? [] : [[picked]])
+        await view.unmount()
+      }),
+      { examples: [[15], [16]] }
+    )
+  } finally {
+    jest.useRealTimers()
+  }
 })
 
 const NOW = Date.now()

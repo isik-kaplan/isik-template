@@ -33,6 +33,8 @@ lands.
 
 - Somebody whose provider lists the invited address behind another one was refused when finishing their signup, with no
   way to change it.
+- The app's property tests missed their coverage on the last day of every month, when the calendar has no day still to
+  come.
 
 ### Upgrading
 

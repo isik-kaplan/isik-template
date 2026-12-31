@@ -212,6 +212,10 @@ def test_the_served_specification_describes_the_routes_that_answer(client):
 {%- if cookiecutter.phone != "excluded" %}
     assert set(paths["/v0/{client}/account/phone"]) >= {"get", "post", "delete"}
 {%- endif %}
+{%- if cookiecutter.invitations != "excluded" %}
+    waiting = paths["/v0/{client}/auth/email/verify"]["get"]["responses"]["200"]["content"]["application/json"]
+    assert set(waiting["schema"]["properties"]["data"]["properties"]) == {"email", "invited_by"}
+{%- endif %}
 
 
 @pytest.mark.parametrize(
