@@ -10,6 +10,13 @@ lands.
 
 ## [Unreleased]
 
+## [0.19.2] - 2027-01-01
+
+### Fixed
+
+- A new project stays below isik 0.93, which needs migrations the template doesn't have yet. Without this, a project
+  made since isik 0.93.0 came out was missing migrations and failed to check whether an image is public.
+
 ## [0.19.1] - 2027-01-01
 
 ### Fixed
