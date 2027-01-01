@@ -32,7 +32,7 @@ export function SettingsPanel({
         className
       )}
     >
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border px-5 py-4">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border bg-strip px-5 py-4">
         <div className="flex min-w-0 grow flex-col gap-1">
           <h2
             id={heading}

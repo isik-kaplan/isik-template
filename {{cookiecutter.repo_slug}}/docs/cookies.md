@@ -6,7 +6,7 @@ signing in or remembers a choice the visitor made, so it is disclosed and nobody
 
 The page has a group each for what is needed, what remembers a preference and what counts visits. A group has one tick
 for all of it, and opens to one for each thing in it. What the site can't work without is ticked for good. The theme, the
-sidebar, the time zone, notifications and Google Analytics can be unticked. Nothing changes until **Save**: then what was
+sidebar, the time zone, the paintings, notifications and Google Analytics can be unticked. Nothing changes until **Save**: then what was
 stored is deleted, and isn't stored again. **Reset** ticks what a first visit has. It holds for one browser and one
 address, so the admin has its own.
 

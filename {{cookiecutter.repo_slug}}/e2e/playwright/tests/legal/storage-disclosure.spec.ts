@@ -17,9 +17,15 @@ test('everything a signed-in visit stores in the browser is on the page that lis
   }
   await page.goto('/profile/details')
   await page.getByRole('button', { name: /Switch to (dark|light) theme/ }).click()
+  const season = page.getByLabel('Season')
+  await page.getByRole('button', { name: 'Paintings' }).click()
+  await season.selectOption('autumn')
+  await page.keyboard.press('Escape')
+  await expect(season).toBeHidden()
   // The sidebar's own shortcut, which leaves a cookie saying it is closed.
   await page.keyboard.press('Control+b')
   await expect.poll(async () => (await context.cookies()).map(({ name }) => name)).toContain('sidebar_state')
+  expect((await context.cookies()).map(({ name }) => name)).toContain('paintings')
 
   // Every domain's: a cookie another company sets through this site needs disclosing as much as the site's own.
   const cookies = (await context.cookies()).map(({ name }) => name)
@@ -39,17 +45,22 @@ test('everything a signed-in visit stores in the browser is on the page that lis
     'session storage keys the page leaves out'
   ).toEqual([])
 
-  // Unticked and saved, both are deleted and stay away however often the theme and the sidebar change.
+  // Unticked and saved, all three are deleted and stay away however often what they keep changes.
   await expect(page.getByRole('checkbox', { name: 'Allow sessionid' })).toBeDisabled()
   await page.getByRole('checkbox', { name: 'Allow theme' }).uncheck()
   await page.getByRole('checkbox', { name: 'Allow sidebar_state' }).uncheck()
+  await page.getByRole('checkbox', { name: 'Allow paintings' }).uncheck()
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByText('Saved', { exact: true })).toBeVisible()
   await page.goto('/profile/details')
   await page.getByRole('button', { name: /Switch to (dark|light) theme/ }).click()
   await page.keyboard.press('Control+b')
+  await page.getByRole('button', { name: 'Paintings' }).click()
+  await season.selectOption('spring')
   expect(await page.evaluate(() => Object.keys(window.localStorage))).toEqual(['storage-off'])
-  expect((await context.cookies()).map(({ name }) => name)).not.toContain('sidebar_state')
+  const left = (await context.cookies()).map(({ name }) => name)
+  expect(left).not.toContain('sidebar_state')
+  expect(left).not.toContain('paintings')
 })
 
 test("What's new answers at its own address, and at the one it had before", async ({ page }) => {

@@ -43,6 +43,7 @@ describe('ProfileSettingsPage', () => {
     expect(screen.getByText('settings: token_lifetime_days')).toBeTruthy()
     expect(screen.getByText('etag: "v1"')).toBeTruthy()
     expect(screen.getByText('features: webhooks')).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Paintings' })).toBeTruthy()
   })
 
   it('still renders, with no version to save against, when nothing could be read', async () => {

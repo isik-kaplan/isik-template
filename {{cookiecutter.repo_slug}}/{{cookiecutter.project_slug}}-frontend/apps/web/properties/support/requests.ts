@@ -24,6 +24,7 @@ export const REDIRECT = 'NEXT_REDIRECT'
 
 export const navigation = {
   push: vi.fn(),
+  back: vi.fn(),
   refresh: vi.fn(),
   replace: vi.fn(),
   // They throw because that is how Next stops a render: a silent spy would let a component carry on

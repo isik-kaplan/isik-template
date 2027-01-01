@@ -25,7 +25,7 @@ describe('Table', () => {
     )
     expect(slots['table-container']).toBe('relative w-full overflow-x-auto border c')
     expect(slots['table']).toBe('w-full caption-bottom text-xs/relaxed t')
-    expect(slots['table-header']).toBe('bg-muted [&_tr]:border-b h')
+    expect(slots['table-header']).toBe('bg-strip [&_tr]:border-b h')
     expect(slots['table-body']).toBe('[&_tr:last-child]:border-0 b')
     expect(screen.getAllByRole('row')[0].className).toBe('border-b transition-colors hover:bg-muted/50 r')
     expect(screen.getByRole('columnheader').className).toContain('uppercase')

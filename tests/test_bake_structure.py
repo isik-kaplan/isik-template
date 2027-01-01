@@ -104,6 +104,9 @@ def test_no_unrendered_jinja_in_output(cookies, context_name):
         relative = path.relative_to(result.project_path).as_posix()
         if not path.is_file() or relative in raw_escaped_relative_paths:
             continue
+        # A picture is copied as it is, and its bytes can read as anything.
+        if path.suffix == ".webp":
+            continue
         text = path.read_text(errors="ignore")
         # GitHub Actions expressions start with "$"; an unrendered cookiecutter one never does.
         assert "{{" not in text.replace("${{", ""), f"unrendered Jinja expression in {path}"

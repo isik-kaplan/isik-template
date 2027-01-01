@@ -136,6 +136,9 @@ export async function ProfileShell({ children }: { children: React.ReactNode }) 
       labels={shellLabels}
       sidebarOpen={await sidebarOpenHere()}
       sidebarFolded={await sidebarFoldedHere()}
+      hangs={items
+        .map(({ href }) => href)
+        .filter((href) => href.startsWith('/profile/') && !TITLED_THEMSELVES.has(href))}
     >
       {/* Centred in the space beside the sidebar, however wide the window. */}
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">

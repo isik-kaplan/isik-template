@@ -91,6 +91,12 @@ Two sources, so renaming or rebranding is a change in two places:
   }
   ```
 
+  The profile and the admin are cream paper in any case. `sidebar`, `card` and `muted` there give their bars, panels and
+  table heads another colour, and the paper's grain lies over that too.
+- **Paintings**, the branches and splashes of watercolor behind the profile and the admin, are set in
+  `apps/web/src/config/paintings.ts`: `on: false` takes them out of the project, and `season` is the one people start
+  with. See [Pages and screens](frontend.md#pictures).
+
 The domain is `{{ cookiecutter.config_prefix }}__DOMAIN`. The mobile bundle ID was derived from it at bake time
 and stays as it is: a published app's ID can't change.
 

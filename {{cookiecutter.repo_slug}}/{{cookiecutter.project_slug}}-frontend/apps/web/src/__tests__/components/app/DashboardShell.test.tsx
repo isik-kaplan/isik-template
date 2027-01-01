@@ -12,6 +12,9 @@ vi.mock('@/components/app-search/CommandPalette', () => ({ CommandPalette: () =>
 vi.mock('@/components/app-auth/NotificationBell', () => ({ NotificationBell: () => <p>bell</p> }))
 vi.mock('@/components/app-auth/LanguageSwitcher', () => ({ LanguageSwitcher: () => <p>language</p> }))
 vi.mock('@/components/app/ThemeToggle', () => ({ ThemeToggle: () => <p>theme</p> }))
+vi.mock('@/components/app/PaintedPage', () => ({
+  PaintedPage: ({ hangs }: { hangs: string[] }) => <p data-testid="paint">{JSON.stringify(hangs)}</p>,
+}))
 vi.mock('@/components/app-auth/LogoutButton', () => ({
   LogoutButton: ({ children, className }: { children: React.ReactNode; className: string }) => (
     <button type="button" aria-label="Sign out" className={className}>
@@ -68,6 +71,8 @@ describe('DashboardShell', () => {
     expect(header.getByText('Admin')).toBeTruthy()
     expect(container.querySelector('header img')?.getAttribute('src')).toBe('/icon/32')
     for (const widget of ['palette', 'bell', 'language', 'theme']) expect(header.getByText(widget)).toBeTruthy()
+    // A phone has no room for the brush.
+    expect(header.getByRole('button', { name: 'Paintings' }).className).toContain('max-sm:hidden')
     expect(header.getByRole('button', { name: 'Sign out' }).className).toBe('text-muted-foreground')
     const account = header.getByRole('link', { name: 'Your account' })
     expect(account.getAttribute('href')).toBe('http://example.test/profile')
@@ -88,6 +93,13 @@ describe('DashboardShell', () => {
     vi.unstubAllGlobals()
   })
 {%- endif %}
+
+  it('paints behind the page, hanging nothing in where no page was said to have room', () => {
+    shell()
+    expect(screen.getByTestId('paint').textContent).toBe('[]')
+    expect(screen.getByTestId('paint').parentElement!.className).toBe('relative isolate flex flex-1 flex-col')
+    expect(screen.getByTestId('paint').parentElement!.contains(screen.getByText('content'))).toBe(true)
+  })
 
   it('lists the sections, the settings apart, and the way back to the app', () => {
     shell()

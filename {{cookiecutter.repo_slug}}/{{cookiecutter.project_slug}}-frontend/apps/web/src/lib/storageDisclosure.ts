@@ -28,6 +28,7 @@ export function storagePurposeLabels(t: Translate) {
     sidebar: t('legal:storagePurposeSidebar'),
     timeZone: t('legal:storagePurposeTimeZone'),
     theme: t('legal:storagePurposeTheme'),
+    paintings: t('legal:storagePurposePaintings'),
     pendingAct: t('legal:storagePurposePendingAct'),
     tooYoung: t('legal:storagePurposeTooYoung'),
     push: t('legal:storagePurposePush'),

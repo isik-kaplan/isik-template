@@ -89,9 +89,9 @@ describe('RootLayout', () => {
   })
 
   it.each([
-    ['none', 'example.test', 'false', 'sidebar_state,time_zone,theme,push-sw.js'],
-    ['plausible', 'example.test', 'false', 'sidebar_state,time_zone,theme,push-sw.js'],
-    ['google', 'example.test', 'true', 'sidebar_state,time_zone,theme,push-sw.js,_ga,_ga_1'],
+    ['none', 'example.test', 'false', 'sidebar_state,time_zone,theme,paintings,push-sw.js'],
+    ['plausible', 'example.test', 'false', 'sidebar_state,time_zone,theme,paintings,push-sw.js'],
+    ['google', 'example.test', 'true', 'sidebar_state,time_zone,theme,paintings,push-sw.js,_ga,_ga_1'],
     ['google', 'admin.example.test', undefined, undefined],
   ])('offers what there is to choose with %s on %s, asking only where Google counts', async (TOOL, at, asks, names) => {
     getSession.mockResolvedValue(null)

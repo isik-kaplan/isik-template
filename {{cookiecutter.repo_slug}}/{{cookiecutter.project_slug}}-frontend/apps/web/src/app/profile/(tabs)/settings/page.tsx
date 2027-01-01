@@ -2,6 +2,7 @@
 import { OfflinePanel } from '@/components/app-auth/OfflinePanel'
 {% endif -%}
 import { SettingsList } from '@/components/app-auth/SettingsList'
+import { PaintingsPanel } from '@/components/app/PaintingOptions'
 
 import { serverApi } from '@/lib/serverApi'
 
@@ -13,7 +14,6 @@ export default async function ProfileSettingsPage() {
   const [settings, features] = await Promise.all([api.settings(), api.features()])
 
   return (
-{%- if cookiecutter.offline != "excluded" %}
     <>
       <SettingsList
         initialSettings={settings.data ?? []}
@@ -21,15 +21,10 @@ export default async function ProfileSettingsPage() {
         initialEtag={settings.data ? etagOf(settings.response) : null}
         features={features.data ?? []}
       />
+      <PaintingsPanel />
+{%- if cookiecutter.offline != "excluded" %}
       <OfflinePanel />
-    </>
-{%- else %}
-    <SettingsList
-      initialSettings={settings.data ?? []}
-      // Null when the read failed: a save is then refused rather than sent unversioned.
-      initialEtag={settings.data ? etagOf(settings.response) : null}
-      features={features.data ?? []}
-    />
 {%- endif %}
+    </>
   )
 }

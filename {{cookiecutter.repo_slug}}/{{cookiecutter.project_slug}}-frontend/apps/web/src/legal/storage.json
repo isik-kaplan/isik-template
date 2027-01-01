@@ -36,6 +36,14 @@
       "lasts": "cleared",
       "choice": "keep"
     },
+    {
+      "name": "paintings",
+      "kind": "cookie",
+      "purpose": "paintings",
+      "setBy": "site",
+      "lasts": "year",
+      "choice": "keep"
+    },
     { "name": "pending-act", "kind": "sessionStorage", "purpose": "pendingAct", "setBy": "site", "lasts": "tab" },
     {
       "name": "too-young",

@@ -8,6 +8,7 @@ import { LanguageSwitcher } from '@/components/app-auth/LanguageSwitcher'
 import { LogoutButton } from '@/components/app-auth/LogoutButton'
 import { NotificationBell } from '@/components/app-auth/NotificationBell'
 import { CommandPalette } from '@/components/app-search/CommandPalette'
+import { PaintingsMenu } from '@/components/app/PaintingOptions'
 import { ThemeToggle } from '@/components/app/ThemeToggle'
 {%- if cookiecutter.offline != "excluded" %}
 import { WaitingChanges } from '@/components/app/WaitingChanges'
@@ -16,8 +17,8 @@ import { Avatar, AvatarFallback{% if cookiecutter.profile_photo != "excluded" %}
 
 import { getInitials } from '@/lib/utils'
 
-/** The bar over the admin and the profile alike: the brand and where you are, then search, notices, language, theme,
- *  sign-out and the way to your profile. `leading` sits before the brand, as the admin's sidebar trigger does. */
+/** The bar over the admin and the profile alike: the brand and where you are, then search, notices, language,
+ *  paintings, theme, sign-out and the way to your profile. `leading` sits before the brand, as the admin's sidebar trigger does. */
 export function TopBar({
   brandName,
   segment,
@@ -56,11 +57,17 @@ export function TopBar({
 {%- endif %}
         <NotificationBell />
         <LanguageSwitcher />
+        <PaintingsMenu />
         <ThemeToggle />
         <LogoutButton variant="ghost" size="icon-sm" className="text-muted-foreground">
           <LogOut className="size-4" />
         </LogoutButton>
-        <a href={profileHref} aria-label={accountLabel} className="group/profile-link shrink-0">
+        <a
+          href={profileHref}
+          aria-label={accountLabel}
+          data-slot="profile-link"
+          className="group/profile-link shrink-0"
+        >
           <Avatar>
 {%- if cookiecutter.profile_photo != "excluded" %}
             {/* No alt: the link already says whose. */}

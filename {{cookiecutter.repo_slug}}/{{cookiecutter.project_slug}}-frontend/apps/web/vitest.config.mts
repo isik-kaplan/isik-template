@@ -50,6 +50,8 @@ export default defineConfig({
     environment: 'jsdom',
     globals: false,
     setupFiles: ['./vitest.setup.ts'],
+    // The one setting without a default.
+    env: { {{ cookiecutter.config_prefix }}__DOMAIN: 'test-project.test' },
     // fast-check's test.prop renders many cases in one test; 5s leaves no headroom on a loaded runner.
     testTimeout: 15_000,
     sequence: { sequencer: NarrowestFirst },

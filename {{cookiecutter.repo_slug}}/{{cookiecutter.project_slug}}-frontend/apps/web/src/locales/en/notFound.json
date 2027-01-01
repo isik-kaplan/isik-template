@@ -1,4 +1,6 @@
 {
   "title": "Page not found",
-  "backHome": "Back home"
+  "hint": "The address may be mistyped, or the page has moved.",
+  "backHome": "Back home",
+  "goBack": "Go back"
 }

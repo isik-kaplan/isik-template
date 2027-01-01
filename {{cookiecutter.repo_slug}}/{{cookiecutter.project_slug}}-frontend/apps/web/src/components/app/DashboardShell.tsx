@@ -7,6 +7,7 @@ import type React from 'react'
 
 import { ArrowLeft } from 'lucide-react'
 
+import { PaintedPage } from '@/components/app/PaintedPage'
 import { SessionWatcher } from '@/components/app/SessionWatcher'
 import { TopBar } from '@/components/app/TopBar'
 import {
@@ -47,6 +48,8 @@ export type DashboardShellProps = {
   sidebarOpen: boolean
   // The groups left folded, by name.
   sidebarFolded?: readonly string[]
+  // The pages with nothing at their top right, where a painted branch can hang in.
+  hangs?: readonly string[]
   children: React.ReactNode
 }
 
@@ -81,6 +84,7 @@ export function DashboardShell({
   labels,
   sidebarOpen,
   sidebarFolded,
+  hangs = [],
   children,
 }: DashboardShellProps) {
   const pathname = usePathname()
@@ -159,8 +163,12 @@ export function DashboardShell({
           </SidebarFooter>
         </Sidebar>
         <SidebarInset className="min-h-0 overflow-y-auto">
-          <div className="mx-auto flex w-full max-w-[90rem] flex-1 flex-col gap-4 px-4 pt-6 pb-16 md:px-10">
-            {children}
+          {/* As tall as the page, so the paint lies at its foot and not at the window's. */}
+          <div className="relative isolate flex flex-1 flex-col">
+            <PaintedPage hangs={hangs} />
+            <div className="mx-auto flex w-full max-w-[90rem] flex-1 flex-col gap-4 px-4 pt-6 pb-48 md:px-10">
+              {children}
+            </div>
           </div>
         </SidebarInset>
       </div>

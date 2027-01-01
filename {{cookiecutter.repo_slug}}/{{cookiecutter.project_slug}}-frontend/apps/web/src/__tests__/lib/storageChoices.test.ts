@@ -33,6 +33,17 @@ describe('storageChoices', () => {
     expect(window.localStorage.getItem('storage-off')).toBe('["theme","sidebar_state"]')
   })
 
+  it('forgets a cookie the app and the admin share too', () => {
+    const written = vi.spyOn(document, 'cookie', 'set')
+    chooseToKeep('paintings', false)
+    expect(written.mock.calls).toEqual([
+      ['paintings=; path=/; max-age=0'],
+      ['paintings=; domain=test-project.test; path=/; max-age=0'],
+    ])
+    chooseToKeep('paintings', true)
+    expect(written).toHaveBeenCalledTimes(2)
+  })
+
   it('may keep it again once allowed, and leaves what is stored by then alone', () => {
     chooseToKeep('theme', false)
     chooseToKeep('sidebar_state', false)

@@ -29,6 +29,7 @@ import { geist, newsreader } from '@/app/fonts'
 import MonkeyPatches from '@/app/monkeypatches'
 import { PublicConfigScript } from '@/config/public'
 import { LanguageProvider } from '@/lib/LanguageContext'
+import { PaintingsProvider } from '@/lib/PaintingsContext'
 import { SessionProvider } from '@/lib/SessionContext'
 import { TimeZoneProvider } from '@/lib/TimeZoneContext'
 import { mfaIsOn } from '@/lib/access'
@@ -47,6 +48,7 @@ import { lastTimeZone } from '@/lib/lastTimeZone'
 import { legalDocuments } from '@/lib/legalDocumentList'
 import { legalDocumentsAreOn } from '@/lib/legalDocuments'
 {%- endif %}
+import { paintingsHere } from '@/lib/paintingsHere'
 {%- if cookiecutter.impersonation != "excluded" %}
 import { requestOrigin } from '@/lib/requestOrigin'
 {%- endif %}
@@ -167,10 +169,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <LanguageProvider language={language} offered={offeredLanguages}>
 {%- if cookiecutter.offline != "excluded" %}
               <TimeZoneProvider last={await lastTimeZone()}>
-                <OfflineProvider days={offlineDays}>{page}</OfflineProvider>
+                <OfflineProvider days={offlineDays}>
+                  <PaintingsProvider kept={await paintingsHere()}>{page}</PaintingsProvider>
+                </OfflineProvider>
               </TimeZoneProvider>
 {%- else %}
-              <TimeZoneProvider last={await lastTimeZone()}>{page}</TimeZoneProvider>
+              <TimeZoneProvider last={await lastTimeZone()}>
+                <PaintingsProvider kept={await paintingsHere()}>{page}</PaintingsProvider>
+              </TimeZoneProvider>
 {%- endif %}
             </LanguageProvider>
           </SessionProvider>

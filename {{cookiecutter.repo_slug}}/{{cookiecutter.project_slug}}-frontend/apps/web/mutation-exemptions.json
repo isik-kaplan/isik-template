@@ -1,4 +1,146 @@
 {
+  "src/components/app/PaintedPage.tsx": [
+    {
+      "mutator": "EqualityOperator",
+      "fingerprint": "ee51effb78bd",
+      "reason": [
+        "equivalent mutant. The number drawn is one of four billion, and none of the seeds painted here draws exactly",
+        "this one."
+      ]
+    }
+  ],
+  "src/components/app/PaintingOptions.tsx": [
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    },
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "56eb6d8002e5",
+      "reason": [
+        "equivalent mutant. Every t() call here names its full 'auth:key', so this array only matters for an",
+        "unprefixed lookup - none of them are."
+      ]
+    }
+  ],
+  "src/lib/paint/Sheet.ts": [
+    {
+      "mutator": "EqualityOperator",
+      "fingerprint": "ed4f05fd02bb",
+      "reason": [
+        "equivalent mutant. The noise is a fraction of many digits, and nowhere is it exactly the edge it is compared",
+        "with."
+      ]
+    },
+    {
+      "mutator": "EqualityOperator",
+      "fingerprint": "4c8a0d7d7ecf",
+      "reason": [
+        "equivalent mutant. The noise is a fraction of many digits, and nowhere is it exactly the edge it is compared",
+        "with."
+      ]
+    }
+  ],
+  "src/lib/paint/page.ts": [
+    {
+      "mutator": "EqualityOperator",
+      "fingerprint": "96693df072ba",
+      "reason": ["equivalent mutant. A drop's size comes from a number drawn at random, and is never exactly this."]
+    },
+    {
+      "mutator": "EqualityOperator",
+      "fingerprint": "d1d3135f3a3e",
+      "reason": [
+        "equivalent mutant. The number drawn is one of four billion, and none of the seeds painted here draws exactly",
+        "this one."
+      ]
+    },
+    {
+      "mutator": "ArrayDeclaration",
+      "fingerprint": "b46e6ad75e73",
+      "reason": [
+        "equivalent mutant. The ends of the branch itself are kept beside those of its shoots and never read: only",
+        "shoots carry leaves."
+      ]
+    }
+  ],
+  "src/lib/paint/tree.ts": [
+    {
+      "mutator": "EqualityOperator",
+      "fingerprint": "1390ebe140a0",
+      "reason": [
+        "equivalent mutant. The number drawn is one of four billion, and none of the seeds painted here draws exactly",
+        "this one."
+      ]
+    },
+    {
+      "mutator": "EqualityOperator",
+      "fingerprint": "6d67b881cbb4",
+      "reason": [
+        "equivalent mutant. The number drawn is one of four billion, and none of the seeds painted here draws exactly",
+        "this one."
+      ]
+    },
+    {
+      "mutator": "EqualityOperator",
+      "fingerprint": "3b3cd136d694",
+      "reason": [
+        "equivalent mutant. The number drawn is one of four billion, and none of the seeds painted here draws exactly",
+        "this one."
+      ]
+    },
+    {
+      "mutator": "EqualityOperator",
+      "fingerprint": "1e17f80ab871",
+      "reason": [
+        "equivalent mutant. The number drawn is one of four billion, and none of the seeds painted here draws exactly",
+        "this one."
+      ]
+    },
+    {
+      "mutator": "ArithmeticOperator",
+      "fingerprint": "950212d930a9",
+      "reason": [
+        "equivalent mutant. The room around a wash only says how far to look for paint, and there is none beyond it."
+      ]
+    },
+    {
+      "mutator": "EqualityOperator",
+      "fingerprint": "90d1515e470e",
+      "reason": [
+        "equivalent mutant. Neither the number drawn nor how high a twig ends is ever exactly what it is compared",
+        "with."
+      ]
+    },
+    {
+      "mutator": "ArithmeticOperator",
+      "fingerprint": "df413f013294",
+      "reason": [
+        "equivalent mutant. The room around a wash only says how far to look for paint, and there is none beyond it."
+      ]
+    },
+    {
+      "mutator": "EqualityOperator",
+      "fingerprint": "86b1002a461a",
+      "reason": [
+        "equivalent mutant. The number drawn is one of four billion, and none of the seeds painted here draws exactly",
+        "this one."
+      ]
+    }
+  ],
+  "src/lib/paintings.ts": [
+    {
+      "mutator": "StringLiteral",
+      "fingerprint": "18852f5644c3",
+      "reason": [
+        "equivalent mutant. A word the cookie doesn't know changes nothing, so any other than its own reads as none."
+      ]
+    }
+  ],
   "src/app/admin/task-runs/page.tsx": [
     {
       "mutator": "ArrayDeclaration",

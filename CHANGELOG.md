@@ -10,6 +10,29 @@ lands.
 
 ## [Unreleased]
 
+## [0.19.0] - 2027-01-01
+
+### Added
+
+- Branches and splashes of watercolor behind the pages of the profile and the admin, each page its own. The brush in the
+  top bar and **Settings** in the profile turn them off, keep them to one season, or add brush strokes and a corner wash.
+  `apps/web/src/config/paintings.ts` turns them off for the whole project.
+- `PaintedTree`, a whole tree in watercolor, painted in the browser from a seed.
+
+### Changed
+
+- The profile, the admin and the legal pages look like paper: a faint grain, cream bars and table heads, and darker grey
+  text. A project's own colours in `packages/brand/theme.json` still win.
+- The 404 page has a tree that depends on the address, and a **Go back** button beside **Back home**.
+
+### Upgrading
+
+- The profile and the admin look different after this release. To leave the branches and splashes out, set `on: false` in
+  `apps/web/src/config/paintings.ts`. To have the old colors back, name `sidebar`, `card`, `background` and `muted` in
+  `packages/brand/theme.json`; the grain itself is two background images in `apps/web/src/app/globals.css`.
+- If you translate the website, translate the new texts: `paintings…`, `storagePurposePaintings`, and `hint` and `goBack`
+  in `notFound.json`.
+
 ## [0.18.0] - 2026-12-31
 
 ### Security

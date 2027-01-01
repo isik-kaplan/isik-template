@@ -54,6 +54,9 @@ afterEach(() => {
   cleanup()
 })
 
+// jsdom has no canvas, and only logs that; support/canvas.ts is one for the properties of what is painted.
+if (typeof window !== 'undefined') HTMLCanvasElement.prototype.getContext = () => null
+
 // jsdom has no matchMedia, which next-themes and sonner call on mount. Guarded: the server project has no window.
 if (typeof window !== 'undefined')
   window.matchMedia ??= (query: string) =>
@@ -82,7 +85,12 @@ vi.mock('next/navigation', async (original) => {
   const { NOT_FOUND, REDIRECT, navigation } = await import('./support/requests')
   return {
     ...(await original<typeof import('next/navigation')>()),
-    useRouter: () => ({ push: navigation.push, refresh: navigation.refresh, replace: navigation.replace }),
+    useRouter: () => ({
+      push: navigation.push,
+      back: navigation.back,
+      refresh: navigation.refresh,
+      replace: navigation.replace,
+    }),
     usePathname: () => navigation.pathname,
     useSearchParams: () => navigation.searchParams,
     notFound: navigation.notFound,

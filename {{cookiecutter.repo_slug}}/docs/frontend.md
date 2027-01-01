@@ -93,6 +93,23 @@ The logic is a hook, `lib/use<Screen>.ts`, and the component is only the look: `
 and `EmailsList`.{% if cookiecutter.include_mobile %} The app does the same, with hooks of the same names in `apps/mobile/lib/`.{% endif %} To give a screen another look,
 write another component on the same hook.
 
+## Pictures
+
+`Tree` is a small drawn tree, for an empty list or while something loads. `PaintedTree` is a whole one in watercolor, for
+a page with room, as the 404 has. Nothing is downloaded for it: the browser paints it from a seed, and the same seed
+always gives the same tree.
+
+```tsx
+<PaintedTree seed={project.slug} season={Season.AUTUMN} className="w-72" />
+```
+
+Without `season` the seed picks one. `lib/paint/seasons.ts` holds the colors.
+
+The profile and the admin have branches and splashes behind every page, painted from its address. Each person can turn
+them off, keep to one season, or add brush strokes and a wash, with the brush in the top bar or under **Settings** in
+their profile; a cookie keeps it. Buttons at the top right of a page need that corner, so a branch hangs there only on
+the pages `DashboardShell` is given as `hangs`.
+
 ## Bringing an older page over
 
 1. Write its `resource.ts`, and turn the page into `listPage` or `detailPage`. Keep the page's tests as they are: one that

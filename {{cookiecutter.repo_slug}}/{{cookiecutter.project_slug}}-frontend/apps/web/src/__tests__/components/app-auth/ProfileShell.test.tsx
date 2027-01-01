@@ -96,6 +96,17 @@ describe('ProfileShell', () => {
     expect(screen.getByText('content')).toBeTruthy()
   })
 
+  it('hangs a branch in where the top right is free: not beside a heading with buttons, nor on the pages of its own', async () => {
+    render(await ProfileShell({ children: null }))
+
+    const hangs = props().hangs as string[]
+    expect(hangs.slice(0, 2)).toEqual(['/profile/details', '/profile/emails'])
+    expect(hangs).toContain('/profile/settings')
+    expect(hangs.filter((href) => !href.startsWith('/profile/'))).toEqual([])
+    expect(hangs).not.toContain('/profile/notifications')
+    expect(hangs).not.toContain('/profile/activity')
+  })
+
   it("still opens while the API can't say who they are, named from the session and without what needs their rights", async () => {
     me.mockResolvedValue({ data: undefined })
 

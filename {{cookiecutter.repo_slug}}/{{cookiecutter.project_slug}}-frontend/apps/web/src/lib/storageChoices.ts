@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
+import { CONFIG } from '@/config/public'
+
 const KEY = 'storage-off'
 const CHANGED = 'storage-off'
 
@@ -40,7 +42,11 @@ export function chooseToKeep(name: string, on: boolean): void {
   } catch {
     // A browser that stores nothing has nothing to forget.
   }
-  if (!on) document.cookie = `${name}=; path=/; max-age=0`
+  if (!on) {
+    document.cookie = `${name}=; path=/; max-age=0`
+    // The paintings' is one the app and the admin share.
+    document.cookie = `${name}=; domain=${CONFIG.DOMAIN}; path=/; max-age=0`
+  }
   window.dispatchEvent(new Event(CHANGED))
 }
 

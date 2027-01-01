@@ -24,6 +24,7 @@ const ALWAYS = [
   'sidebar_state',
   'time_zone',
   'theme',
+  'paintings',
   'pending-act',
   'push-sw.js',
   'storage-off',
@@ -68,6 +69,7 @@ describe('storageItems', () => {
       ['sidebar_state', 'keep'],
       ['time_zone', 'keep'],
       ['theme', 'keep'],
+      ['paintings', 'keep'],
       ['push-sw.js', 'push'],
 {%- if cookiecutter.offline != "excluded" %}
       ['offline-copy', 'offline'],
@@ -105,7 +107,7 @@ describe('storageItems', () => {
 describe('the note of somebody too young', () => {
   it('is listed only while an age is asked', () => {
     const on = names({ analytics: null, minimumAge: true{% if cookiecutter.impersonation != "excluded" %}, impersonation: false{% endif %} })
-    expect(on).toEqual([...ALWAYS.slice(0, 6), 'too-young', 'push-sw.js', 'storage-off'])
+    expect(on).toEqual([...ALWAYS.slice(0, 7), 'too-young', 'push-sw.js', 'storage-off'])
   })
 })
 
@@ -113,7 +115,7 @@ describe('the note of somebody too young', () => {
 describe('what working offline stores', () => {
   it('is listed only while it is on', () => {
     expect(names({ analytics: null, offline: true{% if cookiecutter.impersonation != "excluded" %}, impersonation: false{% endif %} })).toEqual([
-      ...ALWAYS.slice(0, 7),
+      ...ALWAYS.slice(0, 8),
       'offline-copy',
       'offline-signed-out',
       'sync-<account>',
@@ -177,6 +179,7 @@ describe('labels', () => {
       analyticsChoice: 'legal:storagePurposeAnalyticsChoice',
       gaVisitor: 'legal:storagePurposeGaVisitor',
       gaVisit: 'legal:storagePurposeGaVisit',
+      paintings: 'legal:storagePurposePaintings',
     })
     expect(storageSetByLabels(echoKeys)).toEqual({
       site: 'legal:storageSetBySite',

@@ -51,5 +51,8 @@ if (typeof window !== 'undefined') {
   document.elementFromPoint ??= () => null
 }
 
+// jsdom has no canvas, and only logs that; support/canvas.ts is one for the tests of what is painted.
+if (typeof window !== 'undefined') HTMLCanvasElement.prototype.getContext = () => null
+
 // jsdom lays nothing out, so there is nowhere to scroll.
 if (typeof window !== 'undefined') Element.prototype.scrollIntoView ??= () => {}

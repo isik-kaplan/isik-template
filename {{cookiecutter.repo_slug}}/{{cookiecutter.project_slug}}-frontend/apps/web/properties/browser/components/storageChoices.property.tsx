@@ -3,12 +3,15 @@ import { LegalPaper } from '@/components/app-legal/LegalPaper'
 import { SiteFooter } from '@/components/app-legal/SiteFooter'
 import { StorageDisclosure } from '@/components/app-legal/StorageDisclosure'
 import { ForgottenTheme } from '@/components/app/ForgottenTheme'
+import { PaintingsPanel } from '@/components/app/PaintingOptions'
 import { ThemeToggle } from '@/components/app/ThemeToggle'
 import { SidebarProvider, useSidebar } from '@/components/base/sidebar'
 
+import { PaintingsProvider } from '@/lib/PaintingsContext'
 import { TimeZoneProvider } from '@/lib/TimeZoneContext'
 import type { Analytics } from '@/lib/analytics'
 import { analyticsChoice } from '@/lib/analyticsChoice'
+import { readPaintings } from '@/lib/paintings'
 import { chooseToKeep, mayKeep } from '@/lib/storageChoices'
 import { STORAGE_ITEMS, storageItems } from '@/lib/storageDisclosure'
 
@@ -62,7 +65,7 @@ describe('what a visitor lets the site keep', () => {
   )
 
   test.prop([fc.uniqueArray(fc.constantFrom(...KEPT))], { examples: [[[]], [KEPT]] })(
-    'is not stored again by the theme, the sidebar and the time zone once refused, in this tab or by another',
+    'is not stored again by the theme, the paintings, the sidebar and the time zone once refused, in this tab or by another',
     (refused) => {
       freshDom()
       window.localStorage.clear()
@@ -74,10 +77,17 @@ describe('what a visitor lets the site keep', () => {
         removeEventListener: () => {},
       }))
       for (const name of refused) chooseToKeep(name, false)
+      // For a domain jsdom isn't at, so it is never in the jar.
+      const written = vi.spyOn(document, 'cookie', 'set')
+      const painted = () =>
+        written.mock.calls.some(([cookie]) => cookie.startsWith('paintings=o')) ? ['paintings'] : []
       render(
         <ThemeProvider attribute="data-theme" defaultTheme="system" enableSystem>
           <ForgottenTheme />
           <ThemeToggle />
+          <PaintingsProvider kept={readPaintings(undefined)}>
+            <PaintingsPanel />
+          </PaintingsProvider>
           <TimeZoneProvider last="UTC">
             <SidebarProvider>
               <Edge />
@@ -87,8 +97,10 @@ describe('what a visitor lets the site keep', () => {
       )
       fireEvent.click(screen.getByRole('button', { name: /theme$/ }))
       fireEvent.click(screen.getByRole('button', { name: 'Edge' }))
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Paintings' }))
       act(() => void window.dispatchEvent(new StorageEvent('storage', { key: 'theme', newValue: null })))
-      for (const name of KEPT) expect(stored().includes(name)).toBe(!refused.includes(name))
+      for (const name of KEPT) expect([...stored(), ...painted()].includes(name)).toBe(!refused.includes(name))
+      written.mockRestore()
       for (const name of KEPT) chooseToKeep(name, false)
       vi.unstubAllGlobals()
     }

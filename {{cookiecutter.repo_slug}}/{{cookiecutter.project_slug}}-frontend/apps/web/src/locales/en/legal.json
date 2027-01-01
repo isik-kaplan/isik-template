@@ -64,6 +64,7 @@
   "storagePurposeSidebar": "Remembers whether you left the sidebar and its groups open or closed.",
   "storagePurposeTimeZone": "Remembers your time zone, so times are shown in it. If you are signed in, your account keeps it too, for the times in your email.",
   "storagePurposeTheme": "Remembers the light or dark theme you picked.",
+  "storagePurposePaintings": "Remembers what you chose for the paintings on your pages.",
   "storagePurposeTooYoung": "Remembers that a birth date given here was too young for an account, so another one isn't tried right away. It holds the time, not the date, and is never sent to us.",
   "storagePurposePendingAct": "Holds what you asked for while you confirm it's you, so it can go on afterwards.",
 {%- endraw %}{% if cookiecutter.offline != "excluded" %}{% raw %}

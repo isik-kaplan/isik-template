@@ -604,6 +604,7 @@ export const SHARDS = {
     'src/app/manifest.ts',
     'src/app/monkeypatches.tsx',
     'src/app/not-found.tsx',
+    'src/components/app/GoBack.tsx',
     'src/app/too-many-requests/page.tsx',
     'src/app/page.tsx',
     'src/lib/brandIcon.tsx',
@@ -685,6 +686,26 @@ export const SHARDS = {
   ],
   // The generated trees: almost half of what the shared components cost, so a shard of their own.
   tree: ['src/components/app/Tree.tsx', 'src/components/app/trees.ts'],
+  // The painted pictures, and choosing them.
+  paint: [
+    'src/components/app/PaintedPage.tsx',
+    'src/components/app/PaintedTree.tsx',
+    'src/components/app/Painting.tsx',
+    'src/components/app/PaintingOptions.tsx',
+    'src/config/paintings.ts',
+    'src/lib/PaintingsContext.tsx',
+    'src/lib/paint/Shape.ts',
+    'src/lib/paint/Sheet.ts',
+    'src/lib/paint/chance.ts',
+    'src/lib/paint/counting.ts',
+    'src/lib/paint/grain.ts',
+    'src/lib/paint/leaves.ts',
+    'src/lib/paint/page.ts',
+    'src/lib/paint/seasons.ts',
+    'src/lib/paint/tree.ts',
+    'src/lib/paintings.ts',
+    'src/lib/paintingsHere.ts',
+  ],
   // The base components every screen is built from.
   base: [
     'src/components/base/avatar.tsx',
