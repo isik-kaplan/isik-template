@@ -12,6 +12,11 @@ history rows name whoever caused it.
 Nothing reloads code on its own, the worker included: after changing the backend, run
 `docker compose restart backend worker scheduler`, or a task or webhook handled before that runs the old code.
 
+Tasks that wait are kept on the `broker_data` volume, so they outlast a deploy. RabbitMQ takes its user and password
+from `.env` only while that volume is empty. To change the password later, run
+`docker compose exec broker rabbitmqctl change_password <user> <password>`, put it in `.env`, and run
+`docker compose up -d`.
+
 ## How many run at once
 
 The worker runs two tasks at once, each in a process of its own, set by `{{ cookiecutter.config_prefix }}__WORKER__CONCURRENCY`.

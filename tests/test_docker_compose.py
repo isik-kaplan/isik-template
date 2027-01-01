@@ -175,6 +175,42 @@ def test_every_container_a_deploy_runs_reports_its_health(cookies, context_name)
     assert "/tmp/beat-heartbeat" in " ".join(services["scheduler"]["healthcheck"]["test"])
 
 
+# The folders these images declare as volumes. Left unmounted, Docker makes an unnamed one for each new container,
+# which `docker compose down -v` misses once the container was ever replaced.
+DECLARED_VOLUMES = {
+    "broker": "/var/lib/rabbitmq",
+    "database": "/var/lib/postgresql",
+    "cache": "/data",
+    "certbot": "/var/lib/letsencrypt",
+    "authentik-postgres": "/var/lib/postgresql/data",
+    "authentik-redis": "/data",
+}
+
+
+@pytest.mark.parametrize("context_name", ["default", "self-tls", "minimal", "disk-redis"])
+def test_no_service_leaves_an_unnamed_volume(cookies, context_name):
+    result = cookies.bake(extra_context=load_context(context_name))
+    files = [
+        "docker-compose.yml",
+        "docker-compose.self-tls.yml",
+        "e2e/docker-compose.e2e.yml",
+        "e2e/docker-compose.authentik-for-e2e.yml",
+    ]
+    here = [part for name in files if (result.project_path / name).exists() for part in ("-f", name)]
+    services = _services(result.project_path, *here, "--profile", "*")
+
+    assert {"broker", "database"} <= services.keys()
+    for name in DECLARED_VOLUMES.keys() & services.keys():
+        mounted = [volume["target"] for volume in services[name].get("volumes", []) if volume.get("source")]
+        assert DECLARED_VOLUMES[name] in [*mounted, *services[name].get("tmpfs", [])], name
+
+
+def test_the_broker_finds_its_queues_again_in_a_new_container(cookies):
+    broker = _services(cookies.bake(extra_context=load_context("default")).project_path)["broker"]
+    assert broker["hostname"] == "broker"
+    assert [(volume["type"], volume["target"]) for volume in broker["volumes"]] == [("volume", "/var/lib/rabbitmq")]
+
+
 @pytest.mark.parametrize("context_name", ["default", "self-tls", "minimal"])
 def test_every_project_runs_a_broker_a_worker_and_beat(cookies, context_name):
     result = cookies.bake(extra_context=load_context(context_name))

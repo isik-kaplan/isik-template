@@ -10,6 +10,16 @@ lands.
 
 ## [Unreleased]
 
+## [0.19.1] - 2027-01-01
+
+### Fixed
+
+- Background tasks still waiting are no longer lost when a deploy replaces RabbitMQ's container: they are kept on a
+  volume of their own, `broker_data`. Tasks waiting during the deploy that brings this release are lost one last time.
+  Changing RabbitMQ's password in `.env` now takes one more command: see `docs/background-jobs.md`.
+- Containers leave no unnamed Docker volumes behind when they are replaced. Older ones stay until you remove them;
+  `docker volume ls -f dangling=true` lists what nothing uses.
+
 ## [0.19.0] - 2027-01-01
 
 ### Added

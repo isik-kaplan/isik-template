@@ -95,6 +95,10 @@ services:
     build:
       context: ./broker
     image: ${COMPOSE_PROJECT_NAME:-{{ cookiecutter.repo_slug }}}-broker:latest
+    # RabbitMQ keeps its queues under its host's name; a new container would otherwise start without the tasks waiting.
+    hostname: broker
+    volumes:
+      - broker_data:/var/lib/rabbitmq
     environment:
       RABBITMQ_DEFAULT_USER: {{ '${' + cookiecutter.config_prefix + '__BROKER__USER}' }}
       RABBITMQ_DEFAULT_PASS: {{ '${' + cookiecutter.config_prefix + '__BROKER__PASSWORD}' }}
@@ -113,6 +117,9 @@ services:
   cache:
     image: redis:8.8-alpine
     profiles: ["redis"]
+    # Over the volume its image declares, which Docker would leave behind unnamed.
+    tmpfs:
+      - /data
     command:
       - redis-server
       - --requirepass
@@ -407,6 +414,7 @@ secrets:
     environment: SENTRY_AUTH_TOKEN
 
 volumes:
+  broker_data:
   postgres_data:
   postgres_socket:
   # pgBackRest's repo 1: this host's copy of every backup and WAL segment. Repo 2, the remote, is optional.

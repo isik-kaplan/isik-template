@@ -7,6 +7,8 @@ services:
       POSTGRES_DB: authentik
       POSTGRES_USER: authentik
       POSTGRES_PASSWORD: authentik-e2e-only
+    volumes:
+      - authentik_postgres:/var/lib/postgresql/data
     networks:
       # IPAM ignores a static IP until its service claims it, so it must sit outside the dynamic range.
       internal:
@@ -19,6 +21,8 @@ services:
 
   authentik-redis:
     image: redis:7-alpine
+    volumes:
+      - authentik_redis:/data
     networks:
       internal:
         ipv4_address: ${E2E_SUBNET_PREFIX:-172.30.0}.21
@@ -95,3 +99,8 @@ services:
     depends_on:
       authentik-server:
         condition: service_healthy
+
+# Named, so `docker compose down -v` takes them along.
+volumes:
+  authentik_postgres:
+  authentik_redis:

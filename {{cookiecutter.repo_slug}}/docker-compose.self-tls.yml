@@ -19,6 +19,9 @@ services:
   # Issues and renews the certificate; nginx reloads periodically to pick it up from the shared volume.
   certbot:
     image: certbot/certbot:latest
+    # Over the volume its image declares, which Docker would leave behind unnamed.
+    tmpfs:
+      - /var/lib/letsencrypt
     volumes:
       - letsencrypt:/etc/letsencrypt
       - acme_webroot:/var/www/certbot
